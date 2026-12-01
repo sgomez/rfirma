@@ -10,10 +10,10 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@astrojs/sitemap": "3.7.4",
-    "@astrojs/starlight": "0.42.7",
+    "@astrojs/sitemap": "3.7.6",
+    "@astrojs/starlight": "0.43.1",
     "@types/jsdom": "30.0.0",
-    "astro": "7.4.2",
+    "astro": "7.4.13",
     "jsdom": "catalog:",
     "sharp": "0.35.5",
     "vitest": "catalog:"
