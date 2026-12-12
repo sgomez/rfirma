@@ -86,7 +86,8 @@ Cada uno tiene su historia en «Flujos/Firma/SigningPanel», salvo que se diga o
 | Varios certificados | `SeveralCertificates` | El desplegable los lista todos al abrirse |
 | Certificados abiertos | `Open` de «Dominio/Firma/CertificateSelect» | El buscador en lugar de la caja y la lista flotando |
 | Firma visible | `VisibleSignature*` | Una página, varias, todas, otra página a la vista y sin colocar |
-| Rango con error | `RangeOutOfDocument` | Campo en error y firmar al 55 %. Es lo único que apaga firmar |
+| Rango con error | `RangeOutOfDocument` | Campo en error y firmar al 55 % |
+| Recuadro vacío | `RubricOnlyWithoutImage`, `EmptyCustomPhrase` | Aviso junto al control que lo arregla y firmar al 55 %. Ver «El recuadro vacío» |
 | Modelos y rúbrica | `CompleteModelWithRubric`, `RubricOnlyModel`, `RubricWithoutImage`, `RubricFailed`, `CustomModel` | Ver «El modelo» y «La rúbrica» |
 | Firmas previas | `PreviousSignatures*`, `ClosedDocument` | Ver «El aviso de firmas previas» |
 | Destino no disponible | `UnwritableDestination` | La caja avisa; firmar no se apaga y `Cambiar` sigue ahí |
@@ -243,6 +244,21 @@ viaja como JPEG sin alfa, así que un PNG recortado sale sobre blanco y así se 
 El selector filtra PNG y JPEG; una imagen demasiado grande se reduce en silencio,
 y los fallos se dicen al elegir, nunca al firmar
 ([ADR-0012](../adr/0012-normalizacion-de-la-rubrica-en-rust.md)).
+
+### El recuadro vacío
+
+No se firma con la firma visible encendida y el recuadro en blanco. El aviso,
+con el mismo aspecto que el del rango, sale en cuanto se da el caso:
+
+- **«Solo rúbrica» sin imagen**: bajo la fila de la rúbrica
+  (`panel.visibleSignature.rubric.missing`). Si la imagen ha fallado al
+  cargarse, queda solo la tarjeta del fallo.
+- **Personalizada sin frase, o con solo espacios**: bajo la frase, con el campo en
+  error (`panel.visibleSignature.phrase.missing`). Con la rúbrica encendida y
+  cargada, la frase puede ir vacía.
+
+Con texto y «Con rúbrica» encendida sin imagen **sí se firma**: la firma se ve, y
+el hueco punteado avisa antes.
 
 ## Guardar en
 

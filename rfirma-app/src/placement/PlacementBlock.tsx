@@ -3,8 +3,8 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
-import { Icon } from "../design-system/icons";
 import { Stack } from "../design-system/Stack";
+import { FieldError } from "./FieldError";
 import { messageFor } from "./placementField";
 import type { PlacementState } from "./usePlacement";
 import "./PlacementBlock.css";
@@ -94,12 +94,7 @@ export function PlacementBlock({ state }: { state: PlacementBlockState }) {
             />
             {button}
           </div>
-          {rangeError !== null && (
-            <p className="panel__range-error">
-              <Icon name="warning" size={15} />
-              <span className="rf-body">{messageFor(rangeError, t)}</span>
-            </p>
-          )}
+          {rangeError !== null && <FieldError>{messageFor(rangeError, t)}</FieldError>}
         </Stack>
       )}
     </>

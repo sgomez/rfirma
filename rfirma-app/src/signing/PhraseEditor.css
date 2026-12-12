@@ -17,6 +17,11 @@
   background: var(--rf-bg);
 }
 
+.panel__phrase-field--error {
+  padding: 3px 3px 3px 9px;
+  border: 2px solid var(--rf-text);
+}
+
 .panel__phrase-field:has(.panel__phrase-text:focus-visible) {
   outline: var(--rf-focus-ring-width) solid var(--rf-focus-ring);
   outline-offset: var(--rf-focus-ring-offset);

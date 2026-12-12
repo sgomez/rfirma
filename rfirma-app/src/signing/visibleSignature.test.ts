@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_VISIBLE_SIGNATURE,
+  emptyBoxFor,
+  type PhrasePart,
   rubricGapFor,
   type VisibleSignature,
   visibleSignatureFrom,
@@ -44,5 +46,44 @@ describe("el hueco de la rúbrica", () => {
 
   it("draws no gap when the rubric is off", () => {
     expect(rubricGapFor(complete, false)).toBeNull();
+  });
+});
+
+describe("el recuadro vacío", () => {
+  const custom = (phrase: PhrasePart[], withRubric = false): VisibleSignature => ({
+    ...complete,
+    withRubric,
+    content: { model: "custom", phrase },
+  });
+
+  it("misses the rubric when the model is rubric only and nothing is loaded", () => {
+    const rubricOnly: VisibleSignature = {
+      ...complete,
+      withRubric: true,
+      content: { model: "rubricOnly" },
+    };
+    expect(emptyBoxFor(rubricOnly, false)).toBe("missingRubric");
+    expect(emptyBoxFor(rubricOnly, true)).toBeNull();
+  });
+
+  it.each([
+    ["no parts", []],
+    ["only spaces", [{ text: " \u00a0" }]],
+  ])("misses the phrase when it has %s", (_, phrase) => {
+    expect(emptyBoxFor(custom(phrase), false)).toBe("missingPhrase");
+    expect(emptyBoxFor(custom(phrase, true), false)).toBe("missingPhrase");
+  });
+
+  it("misses the phrase when the loaded rubric is switched off", () => {
+    expect(emptyBoxFor(custom([]), true)).toBe("missingPhrase");
+  });
+
+  it("lets the phrase be empty beside a loaded rubric", () => {
+    expect(emptyBoxFor(custom([], true), true)).toBeNull();
+  });
+
+  it("is not empty with a single datum or with the complete model", () => {
+    expect(emptyBoxFor(custom([{ datum: "signer" }]), false)).toBeNull();
+    expect(emptyBoxFor({ ...complete, withRubric: true }, false)).toBeNull();
   });
 });

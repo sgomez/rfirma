@@ -234,6 +234,24 @@ export const RubricWithoutImage: Story = {
   },
 };
 
+export const RubricOnlyWithoutImage: Story = {
+  args: {
+    ...singlePageSeal,
+    signature: aVisibleSignatureSection({
+      ...visible,
+      withRubric: true,
+      content: { model: "rubricOnly" },
+    }),
+  },
+};
+
+export const EmptyCustomPhrase: Story = {
+  args: {
+    ...singlePageSeal,
+    signature: aVisibleSignatureSection({ ...visible, content: { model: "custom", phrase: [] } }),
+  },
+};
+
 export const RubricFailed: Story = {
   args: {
     ...singlePageSeal,
