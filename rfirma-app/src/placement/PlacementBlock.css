@@ -104,21 +104,3 @@
 .panel__range-input--error {
   border: 2px solid var(--rf-text);
 }
-
-.panel__range-error {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--rf-space-xs);
-  margin: 0;
-  color: var(--rf-text);
-}
-
-.panel__range-error svg {
-  flex: none;
-}
-
-.panel__range-error .rf-body {
-  flex: 1;
-  line-height: var(--rf-body-leading);
-  font-weight: var(--rf-title-weight);
-}

@@ -87,3 +87,16 @@ export function rubricGapFor(signature: VisibleSignature, hasRubric: boolean): R
   if (signature.content.model === "rubricOnly") return "fill";
   return signature.withRubric ? "beside" : null;
 }
+
+/** Lo que falta para que el recuadro enseñe algo. */
+export type EmptyBox = "missingRubric" | "missingPhrase";
+
+export function emptyBoxFor(
+  { content, withRubric }: VisibleSignature,
+  hasRubric: boolean,
+): EmptyBox | null {
+  if (content.model === "complete" || (withRubric && hasRubric)) return null;
+  if (content.model === "rubricOnly") return "missingRubric";
+  const written = content.phrase.some((part) => "datum" in part || part.text.trim() !== "");
+  return written ? null : "missingPhrase";
+}

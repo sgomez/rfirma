@@ -677,6 +677,9 @@ msgstr "Approved by "
 msgid "panel.visibleSignature.phrase.seedJoin"
 msgstr ", "
 
+msgid "panel.visibleSignature.phrase.missing"
+msgstr "Write the signature phrase."
+
 msgid "panel.visibleSignature.rubric.toggle"
 msgstr "With rubric"
 
@@ -685,6 +688,9 @@ msgstr "Rubric only needs it"
 
 msgid "panel.visibleSignature.rubric.noImageTitle"
 msgstr "No rubric loaded"
+
+msgid "panel.visibleSignature.rubric.missing"
+msgstr "Load a rubric or choose another model."
 
 msgid "panel.visibleSignature.rubric.choose"
 msgstr "Load…"

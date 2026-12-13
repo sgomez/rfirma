@@ -675,6 +675,9 @@ msgstr "Visto e prace de "
 msgid "panel.visibleSignature.phrase.seedJoin"
 msgstr ", "
 
+msgid "panel.visibleSignature.phrase.missing"
+msgstr "Escribe a frase da sinatura."
+
 msgid "panel.visibleSignature.rubric.toggle"
 msgstr "Con rúbrica"
 
@@ -683,6 +686,9 @@ msgstr "Só rúbrica precísaa"
 
 msgid "panel.visibleSignature.rubric.noImageTitle"
 msgstr "Sen rúbrica cargada"
+
+msgid "panel.visibleSignature.rubric.missing"
+msgstr "Carga unha rúbrica ou escolle outro modelo."
 
 msgid "panel.visibleSignature.rubric.choose"
 msgstr "Cargar…"

@@ -6,10 +6,16 @@ import { Button } from "../design-system/Button";
 import { Icon } from "../design-system/icons";
 import { Switch } from "../design-system/Switch";
 import { ErrorNotice } from "../errors/ErrorNotice";
+import { FieldError } from "../placement/FieldError";
 import type { Certificate } from "./certificate";
 import { PhraseEditor } from "./PhraseEditor";
 import type { Rubric, RubricFailure } from "./rubric";
-import { type PhrasePart, rubricRuleFor, type VisibleSignature } from "./visibleSignature";
+import {
+  type EmptyBox,
+  type PhrasePart,
+  rubricRuleFor,
+  type VisibleSignature,
+} from "./visibleSignature";
 
 interface ModelFieldsetProps {
   signature: VisibleSignature;
@@ -17,6 +23,7 @@ interface ModelFieldsetProps {
   certificate: Certificate | null;
   rubric: Rubric | null;
   rubricFailure: RubricFailure | null;
+  emptyBox: EmptyBox | null;
   onChooseRubric: () => void;
   onOpenHelp?: () => void;
 }
@@ -28,6 +35,7 @@ export function ModelFieldset({
   certificate,
   rubric,
   rubricFailure,
+  emptyBox,
   onChooseRubric,
   onOpenHelp,
 }: ModelFieldsetProps) {
@@ -213,10 +221,18 @@ export function ModelFieldset({
             onOpenHelp={onOpenHelp}
           />
         )}
+        {emptyBox === "missingRubric" && !rubricFailure && (
+          <FieldError>{t("panel.visibleSignature.rubric.missing")}</FieldError>
+        )}
       </div>
 
       {signature.content.model === "custom" && (
-        <PhraseEditor phrase={signature.content.phrase} samples={samples} onChange={changePhrase} />
+        <PhraseEditor
+          phrase={signature.content.phrase}
+          samples={samples}
+          missing={emptyBox === "missingPhrase"}
+          onChange={changePhrase}
+        />
       )}
     </>
   );

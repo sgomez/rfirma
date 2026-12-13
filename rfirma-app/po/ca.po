@@ -677,6 +677,9 @@ msgstr "Vist i plau de "
 msgid "panel.visibleSignature.phrase.seedJoin"
 msgstr ", "
 
+msgid "panel.visibleSignature.phrase.missing"
+msgstr "Escriu la frase de la signatura."
+
 msgid "panel.visibleSignature.rubric.toggle"
 msgstr "Amb rúbrica"
 
@@ -685,6 +688,9 @@ msgstr "Només rúbrica la necessita"
 
 msgid "panel.visibleSignature.rubric.noImageTitle"
 msgstr "Sense rúbrica carregada"
+
+msgid "panel.visibleSignature.rubric.missing"
+msgstr "Carrega una rúbrica o tria un altre model."
 
 msgid "panel.visibleSignature.rubric.choose"
 msgstr "Carregar…"

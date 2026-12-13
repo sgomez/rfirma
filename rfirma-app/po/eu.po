@@ -678,6 +678,9 @@ msgstr "Oniritzia: "
 msgid "panel.visibleSignature.phrase.seedJoin"
 msgstr ", "
 
+msgid "panel.visibleSignature.phrase.missing"
+msgstr "Idatzi sinaduraren esaldia."
+
 msgid "panel.visibleSignature.rubric.toggle"
 msgstr "Errubrikarekin"
 
@@ -686,6 +689,9 @@ msgstr "Errubrika bakarrik behar du"
 
 msgid "panel.visibleSignature.rubric.noImageTitle"
 msgstr "Ez dago errubrikarik kargatuta"
+
+msgid "panel.visibleSignature.rubric.missing"
+msgstr "Kargatu errubrika bat edo aukeratu beste eredu bat."
 
 msgid "panel.visibleSignature.rubric.choose"
 msgstr "Kargatu…"

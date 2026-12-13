@@ -666,6 +666,9 @@ msgstr ""
 msgid "panel.visibleSignature.phrase.seedJoin"
 msgstr ""
 
+msgid "panel.visibleSignature.phrase.missing"
+msgstr ""
+
 msgid "panel.visibleSignature.rubric.toggle"
 msgstr ""
 
@@ -673,6 +676,9 @@ msgid "panel.visibleSignature.rubric.lockedTitle"
 msgstr ""
 
 msgid "panel.visibleSignature.rubric.noImageTitle"
+msgstr ""
+
+msgid "panel.visibleSignature.rubric.missing"
 msgstr ""
 
 msgid "panel.visibleSignature.rubric.choose"
