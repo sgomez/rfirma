@@ -424,7 +424,8 @@ done
 echo "  dnf: generando repodata"
 # `--no-database` porque los sqlite del indice solo los usa yum viejo y son la
 # mitad del peso; dnf lee el XML.
-createrepo_c --quiet --no-database "$arbol/rpm"
+# gzip explicito: createrepo_c 1.x pasa a zstd por omision y cambiaria el formato publicado.
+createrepo_c --quiet --no-database --general-compress-type=gz "$arbol/rpm"
 firma_separada "$arbol/rpm/repodata/repomd.xml" "$arbol/rpm/repodata/repomd.xml.asc"
 
 # El `.repo` servido, igual que el `.sources` de apt y con la MISMA URL literal
