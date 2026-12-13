@@ -313,7 +313,7 @@ function valueLabel(t: TFunction, row: SignalRow): string {
       return row.value;
     case "localCaCertificate": {
       if (row.value === "") return "";
-      const [trusted, total] = row.value.split("/").map(Number);
+      const [trusted = 0, total = 0] = row.value.split("/").map(Number);
       return t("status.values.localCaCertificate", { count: total, trusted });
     }
     case "userCertificates": {
