@@ -264,7 +264,7 @@ tempfile = "3"
 # Verifica en las pruebas la firma que devuelve el token, sin montar el
 # ensamblado PAdES entero (docs/research/pkcs11-mecanismo-firma.md, punto 5).
 # Solo de pruebas: rfirma no hace criptografia RSA en Rust, la delega en el token.
-rsa = "0.10"
+rsa = { version = "0.10", features = ["pkcs1v15"] }
 # La bandera `oid` es la que hace que la verificacion use el envoltorio
 # DigestInfo de PKCS#1 v1.5. Sin ella `rsa` no acepta Sha256 como digest con
 # prefijo, que es justo lo que el ID-16 exige contrastar.
