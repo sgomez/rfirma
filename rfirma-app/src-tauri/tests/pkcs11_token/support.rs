@@ -12,7 +12,7 @@ use rfirma_lib::identity::domain::certificate::{CertificateRef, TokenCertificate
 use rfirma_lib::identity::domain::error::TokenError;
 use rsa::pkcs1v15::VerifyingKey;
 use rsa::pkcs8::DecodePublicKey;
-use rsa::RsaPublicKey;
+use rsa::PublicKey;
 use sha2::Sha256;
 use x509_cert::der::{Decode, Encode};
 
@@ -88,7 +88,7 @@ pub(crate) fn verifying_key(certificate: &TokenCertificate) -> VerifyingKey<Sha2
         .subject_public_key_info()
         .to_der()
         .expect("el SPKI deberia serializarse");
-    let public_key = RsaPublicKey::from_public_key_der(&spki).expect("clave publica RSA");
+    let public_key = PublicKey::from_public_key_der(&spki).expect("clave publica RSA");
     VerifyingKey::<Sha256>::new(public_key)
 }
 

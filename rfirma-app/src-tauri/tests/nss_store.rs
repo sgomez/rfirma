@@ -14,7 +14,7 @@ use rfirma_lib::identity::domain::store::{Store, StoreClass};
 use rsa::pkcs1v15::{Signature, VerifyingKey};
 use rsa::pkcs8::DecodePublicKey;
 use rsa::signature::Verifier;
-use rsa::RsaPublicKey;
+use rsa::PublicKey;
 use sha2::Sha256;
 use x509_cert::der::{Decode, Encode};
 
@@ -343,7 +343,7 @@ fn verifying_key(certificate: &TokenCertificate) -> VerifyingKey<Sha256> {
         .subject_public_key_info()
         .to_der()
         .expect("el SPKI deberia serializarse");
-    let public_key = RsaPublicKey::from_public_key_der(&spki).expect("clave publica RSA");
+    let public_key = PublicKey::from_public_key_der(&spki).expect("clave publica RSA");
     VerifyingKey::<Sha256>::new(public_key)
 }
 

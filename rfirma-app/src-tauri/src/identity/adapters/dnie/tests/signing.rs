@@ -1,5 +1,5 @@
 use rdnie_emulator::EmulatedDnie;
-use rsa::{Pkcs1v15Sign, RsaPublicKey};
+use rsa::{Pkcs1v15Sign, PublicKey};
 use sha2::{Digest, Sha256, Sha384, Sha512};
 
 use super::in_the_reader::{the_pin, the_signing_certificate, InTheReader};
@@ -11,7 +11,7 @@ use crate::identity::ports::Token;
 
 const SIGNED: &[u8] = b"los atributos firmados de un documento";
 
-fn verifies(key: &RsaPublicKey, algorithm: SignatureAlgorithm, signature: &[u8]) -> bool {
+fn verifies(key: &PublicKey, algorithm: SignatureAlgorithm, signature: &[u8]) -> bool {
     let (scheme, digest) = match algorithm {
         SignatureAlgorithm::Sha256Rsa => (
             Pkcs1v15Sign::new::<Sha256>(),

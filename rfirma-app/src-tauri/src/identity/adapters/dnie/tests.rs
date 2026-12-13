@@ -79,7 +79,7 @@ fn the_dnie_store_is_a_card() {
 #[test]
 fn lists_only_the_signing_certificate_without_a_pin() {
     for (version, card) in the_two_versions() {
-        let signing_key = card().signing_public_key().n().to_bytes_be();
+        let signing_key = card().signing_public_key().n().to_be_bytes().into_vec();
 
         let found = listed_by(&the_dnie(card));
 

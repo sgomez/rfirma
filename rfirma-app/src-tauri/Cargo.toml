@@ -239,12 +239,12 @@ tauri-plugin-updater = { version = "2", default-features = false, features = ["n
 
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
 # El DNIe por PC/SC, sin controlador del sistema; versión fija (ADR-0040).
-rdnie = "=0.4.0"
+rdnie = "=0.5.0"
 
 [target.'cfg(any(target_os = "linux", target_os = "macos"))'.dev-dependencies]
 # El DNIe emulado de las pruebas, que activa la feature `emulator` de rdnie; `faults` queda fuera de
 # semver, así que la versión es exacta y se revisa al actualizarla.
-rdnie-emulator = { version = "=0.4.0", features = ["faults"] }
+rdnie-emulator = { version = "=0.5.0", features = ["faults"] }
 
 [target.'cfg(not(windows))'.dev-dependencies]
 # La tarjeta falsa de las pruebas: no se compila en Windows y nunca llega a un paquete (ADR-0004).
@@ -264,11 +264,11 @@ tempfile = "3"
 # Verifica en las pruebas la firma que devuelve el token, sin montar el
 # ensamblado PAdES entero (docs/research/pkcs11-mecanismo-firma.md, punto 5).
 # Solo de pruebas: rfirma no hace criptografia RSA en Rust, la delega en el token.
-rsa = "0.9"
+rsa = "0.10"
 # La bandera `oid` es la que hace que la verificacion use el envoltorio
 # DigestInfo de PKCS#1 v1.5. Sin ella `rsa` no acepta Sha256 como digest con
 # prefijo, que es justo lo que el ID-16 exige contrastar.
-sha2 = { version = "0.10", features = ["oid"] }
+sha2 = { version = "0.11", features = ["oid"] }
 # Las pruebas validan el `--json` de la línea de órdenes contra su JSON Schema
 # (ADR-0041); los esquemas se leen del disco, sin red.
 jsonschema = { version = "0.58", default-features = false }
