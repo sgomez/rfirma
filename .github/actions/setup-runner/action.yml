@@ -180,7 +180,8 @@ runs:
         curl -fsSL -o "$directorio/$archivo" \
           "https://github.com/casey/just/releases/download/${JUST_VERSION}/${archivo}"
         echo "${JUST_SHA256_WINDOWS}  $directorio/$archivo" | sha256sum -c -
-        unzip -o -q "$directorio/$archivo" just.exe -d "$directorio"
+        # El tar de Git Bash no abre zip y la imagen no trae unzip.
+        "$(cygpath -S)/tar.exe" -xf "$directorio/$archivo" -C "$directorio" just.exe
         cygpath -w "$directorio" >> "$GITHUB_PATH"
         "$directorio/just.exe" --version
 
