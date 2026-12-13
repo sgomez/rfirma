@@ -13,7 +13,7 @@ use rfirma_lib::site::domain::protocol::SafCode;
 use rsa::pkcs1v15::{Signature, VerifyingKey};
 use rsa::pkcs8::DecodePublicKey;
 use rsa::signature::Verifier as _;
-use rsa::RsaPublicKey;
+use rsa::PublicKey;
 use sha2::{Sha256, Sha512};
 use x509_cert::der::{Decode, Encode};
 
@@ -50,7 +50,7 @@ fn public_key_der(certificate: &TokenCertificate) -> Vec<u8> {
         .expect("el SPKI deberia serializarse")
 }
 
-fn public_key(certificate: &TokenCertificate) -> RsaPublicKey {
+fn public_key(certificate: &TokenCertificate) -> PublicKey {
     let parsed =
         x509_cert::Certificate::from_der(certificate.der()).expect("el DER deberia parsearse");
     let spki = parsed
@@ -58,7 +58,7 @@ fn public_key(certificate: &TokenCertificate) -> RsaPublicKey {
         .subject_public_key_info()
         .to_der()
         .expect("el SPKI deberia serializarse");
-    RsaPublicKey::from_public_key_der(&spki).expect("clave publica RSA")
+    PublicKey::from_public_key_der(&spki).expect("clave publica RSA")
 }
 
 #[test]
