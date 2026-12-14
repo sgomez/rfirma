@@ -16,7 +16,7 @@ import { type CardHelpPlatform, ReaderLine } from "./ReaderLine";
 import type { RubricSection } from "./rubric";
 import "./SigningPanel.css";
 import { VisibleSignatureFieldset } from "./VisibleSignatureFieldset";
-import type { VisibleSignatureSection } from "./visibleSignature";
+import { emptyBoxFor, type VisibleSignatureSection } from "./visibleSignature";
 
 /** El documento que se va a firmar, con lo que el panel enseña de él. */
 interface SigningDocument {
@@ -82,7 +82,8 @@ export function SigningPanel({
   const chosen = certificate.kind === "chosen" ? certificate.certificate : null;
 
   const visible = signature.enabled && chosen !== null;
-  const blocked = visible && placementState.rangeError !== null;
+  const emptyBox = emptyBoxFor(signature, rubric.value !== null);
+  const blocked = visible && (placementState.rangeError !== null || emptyBox !== null);
 
   return (
     <div className="panel">
@@ -155,6 +156,7 @@ export function SigningPanel({
                   certificate={chosen}
                   rubric={rubric.value}
                   rubricFailure={rubric.failure}
+                  emptyBox={emptyBox}
                   onChooseRubric={rubric.choose}
                   onOpenHelp={onOpenHelp}
                 />

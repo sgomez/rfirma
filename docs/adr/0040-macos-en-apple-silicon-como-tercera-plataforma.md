@@ -41,7 +41,7 @@ DGP ni OpenSC son una vía fiable en Apple Silicon. Por eso:
 
 - **El DNIe 3.0 y 4.0 por contacto lo lee rFirma por PC/SC con rdnie**, el driver propio del
   proyecto: certificados sin PIN, intentos restantes antes de pedirlo y firma del resumen en la
-  tarjeta, todo en Rust (ADR-0001). Si un módulo PKCS#11 ve también el DNIe, gana rdnie.
+  tarjeta, todo en Rust (ADR-0001). Su convivencia con los módulos PKCS#11, en el ADR-0048.
 - **Cualquier otra tarjeta solo entra por PKCS#11 si `RFIRMA_PKCS11_MODULE` nombra su módulo.**
   Sin él, la línea del lector da el mensaje genérico de tarjeta ilegible, y la variable se
   explica en la documentación.
@@ -109,7 +109,7 @@ de terceros. Con firma ad hoc, cada versión es otra identidad de código para m
 
 ## GraalVM: la 25.0.2 en el CI, la 25.0.1 en un Mac Intel
 
-El CI construye con la 25.0.2 fijada (ADR-0035) en `macos-14`, que es Apple Silicon. La 25.0.2 no
+El CI construye con la 25.0.2 fijada (ADR-0035) en `macos-15`, que es Apple Silicon. La 25.0.2 no
 publica versión para macOS x64, así que en un Mac Intel se desarrolla con la 25.0.1, que sí la
 publica. `native-image` no compila en cruzado: la `.dylib` de un Mac Intel es x86_64 y solo sirve
 para probar allí; el paquete arm64 sale siempre del CI o de un Mac con Apple Silicon. El código de

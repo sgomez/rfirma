@@ -13,9 +13,9 @@ use rfirma_lib::identity::adapters::pkcs11;
 use rfirma_lib::identity::adapters::pkcs11::RealToken;
 use rfirma_lib::identity::application::certificates::certificates_with_their_chains;
 use rfirma_lib::identity::application::readers::LastListing;
+use rfirma_lib::identity::domain::algorithm::SignatureAlgorithm;
 use rfirma_lib::identity::domain::certificate::TokenCertificate;
 use rfirma_lib::identity::domain::store::Store;
-use rfirma_lib::signing::application::cycle::ALGORITHM;
 use rfirma_lib::signing::domain::bridge::{Format, SignatureOperation};
 use rfirma_lib::signing::domain::document_signatures::Validity;
 use rfirma_lib::site::domain::protocol::site_filter;
@@ -75,7 +75,7 @@ fn a_pdf_signed_with_the_fake_card_is_valid_and_the_card_saw_the_pin_once() {
         &certificate,
         FakeCard::PIN,
         Format::Pades,
-        ALGORITHM,
+        SignatureAlgorithm::Sha256Rsa,
         &a_one_page_pdf(),
         SignatureOperation::Sign,
         &[],
@@ -87,12 +87,22 @@ fn a_pdf_signed_with_the_fake_card_is_valid_and_the_card_saw_the_pin_once() {
     assert_eq!(report.count(), 1);
     assert_eq!(report.signatures()[0].validity, Validity::Valid);
     assert_eq!(
-        card.calls_to("C_Login").len(),
+        card.calls_to("C_Login CKU_USER").len(),
         1,
         "{:?}",
         card.calls_to("C_Login")
     );
-    assert!(!card.calls_to("C_Sign").is_empty(), "{:?}", card.calls());
+    assert_eq!(
+        card.calls_to("C_Login CKU_CONTEXT_SPECIFIC").len(),
+        1,
+        "{:?}",
+        card.calls_to("C_Login")
+    );
+    assert!(
+        !card.calls_to("C_SignFinal").is_empty(),
+        "{:?}",
+        card.calls()
+    );
 }
 
 /// La lista en caliente de la ventana de sede, con el motor de filtros de verdad (ADR-0048).

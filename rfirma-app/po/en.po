@@ -401,6 +401,12 @@ msgstr "Drag to place"
 msgid "viewer.outOfPage"
 msgstr "The box can't go off the page."
 
+msgid "viewer.offThisPage"
+msgstr "The box goes off this page."
+
+msgid "viewer.relocate"
+msgstr "Reposition"
+
 msgid "viewer.stamp.onDemand"
 msgstr "The document is large: the visible signature isn't redrawn on its own"
 
@@ -524,6 +530,12 @@ msgstr "Card ready"
 
 msgid "panel.certificate.reader.unreadable"
 msgstr "rFirma cannot read the card in the reader"
+
+msgid "panel.certificate.reader.legacyDnie"
+msgstr "rFirma cannot sign with a DNIe 1.0 or 2.0. Renew your DNIe."
+
+msgid "panel.certificate.reader.burnedDnie"
+msgstr "The chip of the DNIe does not work. Renew your DNIe."
 
 msgid "panel.certificate.reader.unreadableHelp.windows"
 msgstr ""
@@ -665,6 +677,9 @@ msgstr "Approved by "
 msgid "panel.visibleSignature.phrase.seedJoin"
 msgstr ", "
 
+msgid "panel.visibleSignature.phrase.missing"
+msgstr "Write the signature phrase."
+
 msgid "panel.visibleSignature.rubric.toggle"
 msgstr "With rubric"
 
@@ -673,6 +688,9 @@ msgstr "Rubric only needs it"
 
 msgid "panel.visibleSignature.rubric.noImageTitle"
 msgstr "No rubric loaded"
+
+msgid "panel.visibleSignature.rubric.missing"
+msgstr "Load a rubric or choose another model."
 
 msgid "panel.visibleSignature.rubric.choose"
 msgstr "Load…"
@@ -1511,18 +1529,22 @@ msgstr "This site uses an insecure signing method"
 msgid "sede.received.siteServer"
 msgstr "The site's server prepares the signature with this document"
 
+#. Encabezado del lote remoto: cuenta firmas, porque los documentos no se ven.
 msgid "sede.received.signatures"
 msgid_plural "sede.received.signatures"
 msgstr[0] "You are making 1 signature"
 msgstr[1] "You are making {{count}} signatures"
 msgstr[2] "You are making {{count}} signatures"
 
+#. Aviso de lo recibido en un lote remoto: los documentos los tiene el servidor de la sede.
 msgid "sede.received.remoteBatch"
-msgstr "The documents stay on the site's server, and rFirma cannot show them to you"
+msgstr ""
+"The documents stay on the site's server, and rFirma cannot show them to you"
 
 #. Aviso informativo: la sede solo manda la huella del documento y rFirma no tiene qué enseñar.
 msgid "sede.received.precalculatedHash"
-msgstr "The site only sends the document's hash, so rFirma cannot show it to you"
+msgstr ""
+"The site only sends the document's hash, so rFirma cannot show it to you"
 
 #. El botón de firmar cuando la sede pide SHA-1 sin permiso en Preferencias; lleva la cuenta atrás obligada.
 msgid "sede.received.signAnyway"

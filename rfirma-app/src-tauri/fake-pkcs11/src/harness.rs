@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
 use crate::card::{
-    Profile, CALL_LOG, HANGS_ON_INITIALIZE, INTERFERENCE, PROFILE, REMOVED_FROM, TRIES_LEFT,
+    CALL_LOG, HANGS_ON_INITIALIZE, RAW_ONLY, READER, REMOVED_FROM, TRIES_LEFT, WITHOUT_LOGIN,
 };
 
 /// Una tarjeta aislada: cada copia del módulo es una instancia aparte, aunque viva en el mismo proceso.
@@ -38,21 +38,27 @@ impl FakeCard {
         Ok(Self { dir })
     }
 
-    /// Pasa a ser una tarjeta que no es el DNIe: da `COUNT_LOW`, `FINAL_TRY` y `LOCKED` siempre y exige un login por firma.
-    pub fn signals_profile(self) -> io::Result<Self> {
-        fs::write(self.dir.path().join(PROFILE), Profile::SIGNALS_NAME)?;
-        Ok(self)
-    }
-
-    /// Otro programa usa la tarjeta tras abrirse la primera sesión: el primer `C_Login` de las sesiones abiertas falla.
-    pub fn interfered(self) -> io::Result<Self> {
-        fs::write(self.dir.path().join(INTERFERENCE), "")?;
-        Ok(self)
-    }
-
     /// Retira la tarjeta a partir de la llamada `call`, contada desde 1: esa y las siguientes fallan como sin tarjeta.
     pub fn removed_from_call(self, call: usize) -> io::Result<Self> {
         fs::write(self.dir.path().join(REMOVED_FROM), call.to_string())?;
+        Ok(self)
+    }
+
+    /// La pone en el lector `name`, que la ranura describe como un lector de DNIe.
+    pub fn in_reader(self, name: &str) -> io::Result<Self> {
+        fs::write(self.dir.path().join(READER), name)?;
+        Ok(self)
+    }
+
+    /// Una ranura que solo firma con `CKM_RSA_PKCS`, como los HSM que dejan el resumen a quien llama.
+    pub fn without_composed_mechanisms(self) -> io::Result<Self> {
+        fs::write(self.dir.path().join(RAW_ONLY), "")?;
+        Ok(self)
+    }
+
+    /// Un token sin `CKF_LOGIN_REQUIRED` que autoriza cada firma por su cuenta: `C_Login` y `C_Logout` no los implementa.
+    pub fn without_login(self) -> io::Result<Self> {
+        fs::write(self.dir.path().join(WITHOUT_LOGIN), "")?;
         Ok(self)
     }
 

@@ -13,7 +13,7 @@ import "./DocumentViewer.css";
 import type { Placement, UserSpaceRect } from "../placement/pageSets";
 import type { PdfDocument } from "./pdf";
 import { StampPill } from "./StampPill";
-import { GRIP_PX } from "./signatureBox";
+import { fitsInPage, GRIP_PX } from "./signatureBox";
 import type { DocumentFailure } from "./source";
 import { useViewerBox } from "./useViewerBox";
 import { useViewerPage } from "./useViewerPage";
@@ -185,18 +185,21 @@ export function DocumentViewer({
     onPageChange?.(page);
   }, [page, onPageChange]);
 
-  const { boxElement, sheet, ghost, pixels, drag, tracing, gesturing, nudge } = useViewerBox({
-    placement,
-    onMove,
-    onTrace,
-    canPlace,
-    onGesture,
-    page,
-    zoom,
-    viewport,
-    surface,
-    setOutOfPage,
-  });
+  const { boxElement, sheet, ghost, pixels, drag, tracing, gesturing, nudge, relocate } =
+    useViewerBox({
+      placement,
+      onMove,
+      onTrace,
+      canPlace,
+      onGesture,
+      page,
+      zoom,
+      viewport,
+      surface,
+      setOutOfPage,
+    });
+
+  const offThisPage = pixels !== null && viewport !== null && !fitsInPage(pixels, viewport);
 
   const percent = new Intl.NumberFormat(i18n.language, {
     style: "percent",
@@ -353,6 +356,17 @@ export function DocumentViewer({
         <p className="viewer__alert rf-body" role="alert">
           {t("viewer.outOfPage")}
         </p>
+      ) : offThisPage && onMove ? (
+        <div className="viewer__stamp" role="status">
+          <div className="viewer__stamp-text">
+            <p className="rf-body viewer__stamp-line">{t("viewer.offThisPage")}</p>
+          </div>
+          <span className="viewer__stamp-slot">
+            <Button variant="secondary" className="viewer__stamp-button" onClick={relocate}>
+              {t("viewer.relocate")}
+            </Button>
+          </span>
+        </div>
       ) : (
         stamp && <StampPill state={stamp} onCompose={onComposeStamp ?? noop} />
       )}

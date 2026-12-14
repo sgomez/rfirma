@@ -3,9 +3,9 @@ import type { Dictionary } from "./es";
 export const eu: Dictionary = {
   "meta.title": "rFirma: sinadura elektronikoa Javarik gabe, AutoFirmaren alternatiba",
   "meta.description":
-    "AutoFirmaren alternatiba, Javarik gabe. Sinatu PDFak zure ziurtagiri digitalarekin edo NANe elektronikoarekin Linux eta Windows sistemetan, baita AutoFirma eskatzen duten egoitzetan ere. Alfa bertsioa.",
+    "AutoFirmaren alternatiba, Javarik gabe. Sinatu PDFak zure ziurtagiri digitalarekin edo NANe elektronikoarekin Linux, macOS eta Windows sistemetan, baita AutoFirma eskatzen duten egoitzetan ere. Alfa bertsioa.",
   "meta.image.alt":
-    "rFirmaren logotipoa hondo berdearen gainean, «Alternativa a AutoFirma» leloarekin eta rfirma.sgomez.me domeinuarekin",
+    "rFirmaren logotipoa hondo berdearen gainean, «Alternativa a AutoFirma» leloarekin eta rfirma.com domeinuarekin",
 
   "notice.aria": "Titulartasun ofizialari buruzko oharra",
   "notice.badge": "Oharra",
@@ -103,9 +103,9 @@ export const eu: Dictionary = {
   "comparison.pin.label": "PINa idaztea Linuxen",
   "comparison.pin.autofirma": "Javaren leiho bat",
   "comparison.pin.rfirma": "Sistemaren leihoa eta memoria babestua",
-  "comparison.dnie.label": "DNIe-arekin sinatzea",
-  "comparison.dnie.autofirma": "Bai, jMulticard bidez",
-  "comparison.dnie.rfirma": "Bai, txartela sartu bezain laster antzematen du, macOS-en ere",
+  "comparison.dnie.label": "DNIe-aren detekzioa",
+  "comparison.dnie.autofirma": "Abiaraztean",
+  "comparison.dnie.rfirma": "Beroan",
   "comparison.store.label": "<code>.p12</code> ziurtagiriak",
   "comparison.store.autofirma": "Fitxategia leiho batean aukeratzen duzu",
   "comparison.store.rfirma": "Biltegi zifratu propioa",
@@ -125,7 +125,7 @@ export const eu: Dictionary = {
   "comparison.lang.rfirma": "Gaztelania, katalana, euskara, galiziera eta ingelesa",
   "comparison.os.label": "Sistema eragileak",
   "comparison.os.autofirma": "Windows, macOS, Linux, Android eta iOS",
-  "comparison.os.rfirma": "Linux eta Windows",
+  "comparison.os.rfirma": "Linux, macOS eta Windows",
   "comparison.updates.label": "Eguneraketak",
   "comparison.updates.autofirma": "Eskuz deskargatuta",
   "comparison.updates.rfirma": "Automatikoak",
@@ -179,7 +179,7 @@ export const eu: Dictionary = {
     'Sinadura-logikak <a href="https://github.com/ctt-gob-es/clienteafirma" target="_blank" rel="noopener noreferrer">ctt-gob-es/clienteafirma</a>ren artefaktuak erabiltzen ditu, GraalVM Native Image bidez jatorrizko liburutegi batean konpilatuta.',
   "transparency.key.title": "Paketeak sinatzeko gakoa",
   "transparency.key.body":
-    'Gako publikoa <a href="https://rfirma.sgomez.me/rfirma.asc">rfirma.asc</a>en. Egiaztatu bere hatz-marka deskargatu ondoren, <code>gpg --show-keys rfirma.asc</code> erabiliz:',
+    'Gako publikoa <a href="https://rfirma.com/rfirma.asc">rfirma.asc</a>en. Egiaztatu bere hatz-marka deskargatu ondoren, <code>gpg --show-keys rfirma.asc</code> erabiliz:',
 
   "footer.tagline":
     "Mahaigainerako jatorrizko sinadura elektronikoa, motor kriptografiko ofizialarekin eta zure ordenagailuan Javarik gabe.",
@@ -193,7 +193,7 @@ export const eu: Dictionary = {
   "footer.comparison": "AutoFirmarekiko desberdintasunak",
 
   "notFound.title": "Ez da orria aurkitu — rFirma",
-  "notFound.description": "Ireki duzun helbidea ez dago rfirma.sgomez.me webgunean.",
+  "notFound.description": "Ireki duzun helbidea ez dago rfirma.com webgunean.",
   "notFound.heading": "Orri hau ez dago",
   "notFound.body": "Baliteke esteka gaizki idatzita egotea edo orria lekuz aldatu izana.",
   "notFound.home": "Itzuli hasierara",

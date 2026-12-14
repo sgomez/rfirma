@@ -1,28 +1,40 @@
-# Borra las caches que deja una PR al cerrarse, antes de que desplacen a las vigentes.
+# Borra las caches que dejan las PR cerradas, antes de que desplacen a las vigentes.
 
 name: Limpieza de caches
 
 on:
-  # `pull_request_target` para que el token pueda borrar tambien en las PR de
-  # forks; no se hace checkout de nada, asi que no se ejecuta codigo de la PR.
-  pull_request_target:
-    types: [closed]
+  # Sin evento de PR: GitHub bloquea `pull_request_target`, y con `pull_request` el token de un fork no puede borrar.
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '13 5 * * *'
 
 permissions: {}
 
+concurrency:
+  group: cache-cleanup
+
 jobs:
   cleanup:
-    name: Borra las caches de la PR
+    name: Borra las caches de las PR cerradas
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: write
+      pull-requests: read
     steps:
-      - name: Borra las caches de refs/pull/N/merge
+      # Las caches se listan antes que las PR: una PR abierta entre medias no pierde las suyas.
+      - name: Borra las caches de refs/pull/N/merge sin PR abierta
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          REF: refs/pull/${{ github.event.pull_request.number }}/merge
         run: |
-          gh cache list --ref "$REF" --limit 100 --json id --jq '.[].id' \
-            | while read -r id; do gh cache delete "$id"; done
+          set -euo pipefail
+          caches=$(gh cache list --limit 1000 --json id,ref \
+            --jq '.[] | select(.ref | startswith("refs/pull/")) | "\(.id) \(.ref | split("/")[2])"')
+          open=$(gh pr list --state open --limit 1000 --json number --jq '.[].number')
+          while read -r id pr; do
+            [ -n "$id" ] || continue
+            grep -qx "$pr" <<< "$open" || gh cache delete "$id"
+          done <<< "$caches"

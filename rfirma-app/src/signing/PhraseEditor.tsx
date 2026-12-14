@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
 import { Icon } from "../design-system/icons";
 import { Menu, MenuItem } from "../design-system/Menu";
+import { FieldError } from "../placement/FieldError";
 import {
   datumOf,
   isCanonical,
@@ -35,11 +36,13 @@ interface PhraseEditorProps {
   phrase: PhrasePart[];
   /** El valor con el que se ve cada dato, sacado del certificado elegido. */
   samples: Record<Datum, string>;
+  /** Si el recuadro se quedaría vacío por falta de frase. */
+  missing: boolean;
   onChange: (phrase: PhrasePart[]) => void;
 }
 
 /** La frase de *Personalizada*: texto libre con los datos como pastillas, y el menú «+ Dato». */
-export function PhraseEditor({ phrase, samples, onChange }: PhraseEditorProps) {
+export function PhraseEditor({ phrase, samples, missing, onChange }: PhraseEditorProps) {
   const { t } = useTranslation();
   const field = useRef<HTMLDivElement>(null);
   const shown = useRef<{ phrase: PhrasePart[]; pill: unknown } | null>(null);
@@ -170,7 +173,11 @@ export function PhraseEditor({ phrase, samples, onChange }: PhraseEditorProps) {
 
   return (
     <div className="panel__phrase" ref={container}>
-      <div className="panel__phrase-field">
+      <div
+        className={
+          missing ? "panel__phrase-field panel__phrase-field--error" : "panel__phrase-field"
+        }
+      >
         {/* biome-ignore lint/a11y/useSemanticElements: un `<textarea>` no puede llevar las pastillas dentro del texto. */}
         <div
           ref={field}
@@ -179,6 +186,7 @@ export function PhraseEditor({ phrase, samples, onChange }: PhraseEditorProps) {
           suppressContentEditableWarning
           role="textbox"
           aria-label={t("panel.visibleSignature.phrase.label")}
+          aria-invalid={missing}
           tabIndex={0}
           onInput={emit}
           onKeyDown={onKeyDown}
@@ -206,6 +214,7 @@ export function PhraseEditor({ phrase, samples, onChange }: PhraseEditorProps) {
           {t("panel.visibleSignature.phrase.addDatum")}
         </Button>
       </div>
+      {missing && <FieldError>{t("panel.visibleSignature.phrase.missing")}</FieldError>}
       <Menu
         open={menuOpen}
         onClose={closeMenu}

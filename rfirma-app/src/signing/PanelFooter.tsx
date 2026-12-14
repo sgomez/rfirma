@@ -189,7 +189,7 @@ export function PanelFooter(props: PanelFooterProps) {
 interface SignButtonProps {
   chosen: Certificate | null;
   signing: boolean;
-  /** Con el interruptor encendido y sin colocar, o con el rango en error. */
+  /** Con la firma visible encendida y el rango en error o el recuadro vacío. */
   blocked: boolean;
   closed: boolean;
   onSign: () => void;

@@ -1,15 +1,22 @@
+mod engine;
+
 use super::{
     admitted_bytes, begin, cancel, config_for, finish, is_live, note_delivered,
     previous_signatures_in, sign_on_token, signed_document, signed_document_signatures_in,
-    signed_folder, take_signed_cycle, DocumentToSign, SigningSession,
+    signed_folder, take_signed_cycle, CycleFailure, DocumentToSign, SigningSession,
 };
 use crate::crossing::Failure;
 use crate::documents::domain::document::Document;
-use crate::identity::application::tests::{a_certificate, NoToken, TestAuthority};
+use crate::identity::application::tests::{
+    a_certificate, a_usable_certificate, an_rsa_certificate, NoToken, TestAuthority,
+};
+use crate::identity::domain::algorithm::SignatureAlgorithm;
+use crate::identity::domain::certificate::{CertificateRef, TokenCertificate};
 use crate::identity::domain::protected_secret::ProtectedSecret;
+use crate::identity::domain::secret::StoreSecret;
 use crate::signing::adapters::orders::{PlacementOrder, SigningOrder};
 use crate::signing::application::tests::{
-    an_order, AnEngineThatReports, DocumentsInMemory, NoIsolate,
+    an_order, ABridgeThatSigns, AnEngineThatReports, AnIsolateWith, DocumentsInMemory, NoIsolate,
 };
 use crate::signing::domain::{Format, PageSet, SignatureConfig, SigningChoice, Waivers};
 use base64::Engine;
@@ -128,6 +135,39 @@ fn a_box_outside_the_page_is_refused_instead_of_being_clipped_in_silence() {
         }),
         ..an_order()
     };
+
+    let failure = order.choice().expect_err("se sale");
+
+    assert_eq!(Failure::from(failure).situation, "boxOutOfPage");
+}
+
+fn an_order_outside_the_page_over(pages: PageSet) -> SigningOrder {
+    SigningOrder {
+        placement: Some(PlacementOrder {
+            rect: [72.0, 500.0, 900.0, 600.0],
+            pages,
+            ..an_order().placement.expect("el andamio trae recuadro")
+        }),
+        ..an_order()
+    }
+}
+
+#[test]
+fn a_box_outside_the_first_page_is_accepted_when_the_set_has_several_pages() {
+    for pages in [PageSet::All, PageSet::only([1, 2]).expect("hay paginas")] {
+        let order = an_order_outside_the_page_over(pages.clone());
+
+        let choice = order.choice().expect("el puente descarta las paginas");
+
+        let placement = choice.placement.expect("hay colocacion");
+        assert_eq!(placement.pages, pages);
+        assert_eq!(placement.rect.upper_right_x, 900);
+    }
+}
+
+#[test]
+fn a_box_outside_the_only_page_is_still_refused() {
+    let order = an_order_outside_the_page_over(PageSet::only_page(2));
 
     let failure = order.choice().expect_err("se sale");
 
@@ -487,121 +527,90 @@ fn there_are_no_signatures_to_read_before_the_first_signature_of_the_session() {
     assert!(signed_document_signatures_in(&files, &engine, &session).is_err());
 }
 
-const SITE_DATA_PATH: &str = "/run/user/1000/sede/datos.bin";
-const SITE_DATA: &[u8] = b"los datos de la sede";
+/// Un token que apunta el algoritmo que se le ofrece y que no admite que se le pida el secreto.
+struct ATokenThatNotesTheAlgorithmOffered(std::sync::Mutex<Vec<SignatureAlgorithm>>);
 
-fn a_site_signature_begun_in(
-    format: Format,
-    session: &SigningSession,
-) -> Result<crate::identity::domain::secret::StoreSecret, super::CycleFailure> {
-    use super::{begin_for_the_site, DeclaredByTheSite};
-    use crate::identity::domain::algorithm::SignatureAlgorithm;
-    use crate::signing::domain::bridge::SignatureOperation;
-
-    begin_for_the_site(
-        &DocumentsInMemory::default().with(SITE_DATA_PATH, SITE_DATA),
-        DocumentToSign {
-            handle: "asa".to_owned(),
-            document: Document::opened(SITE_DATA_PATH),
-        },
-        &TestAuthority::root("FIRMANTE DE PRUEBAS").as_certificate("FIRMA"),
-        DeclaredByTheSite {
-            format,
-            algorithm: SignatureAlgorithm::Sha256Ecdsa,
-            operation: SignatureOperation::Sign,
-            parameters: &std::collections::BTreeMap::new(),
-            allow_unregistered_signatures: false,
-        },
-        &ATokenThatMarksWhatItSigns,
-        &NoIsolate,
-        session,
-    )
-}
-
-#[cfg(not(feature = "rades"))]
-#[test]
-fn without_rades_a_cms_and_a_cades_for_the_site_go_to_the_bridge() {
-    for format in [Format::Cms, Format::Cades] {
-        let refused = a_site_signature_begun_in(format, &SigningSession::default())
-            .expect_err("sin rades los prefirma el puente, que en grada A no está");
-
-        assert!(
-            format!("{refused:?}").contains("no hay libreria en grada A"),
-            "{format}: {refused:?}"
-        );
-    }
-}
-
-#[cfg(feature = "rades")]
-#[test]
-fn with_rades_the_cades_asic_s_still_goes_to_the_bridge() {
-    let refused = a_site_signature_begun_in(Format::CadesAsicS, &SigningSession::default())
-        .expect_err("el puente no está en grada A");
-
-    assert!(
-        format!("{refused:?}").contains("no hay libreria en grada A"),
-        "{refused:?}"
-    );
-}
-
-/// Un token que devuelve un `ECDSA-Sig-Value` con la forma debida, sin firmar nada.
-#[cfg(feature = "rades")]
-struct AnEcdsaShapedToken;
-
-#[cfg(feature = "rades")]
-impl crate::signing::ports::Signer for AnEcdsaShapedToken {
+impl crate::signing::ports::Signer for ATokenThatNotesTheAlgorithmOffered {
     fn secret_of(
         &self,
-        reference: &crate::identity::domain::certificate::CertificateRef,
-    ) -> Result<
-        crate::identity::domain::secret::StoreSecret,
-        crate::identity::domain::error::TokenError,
-    > {
-        ATokenThatMarksWhatItSigns.secret_of(reference)
+        _reference: &CertificateRef,
+    ) -> Result<StoreSecret, crate::identity::domain::error::TokenError> {
+        Ok(StoreSecret::NotNeeded)
     }
 
     fn offers(
         &self,
-        reference: &crate::identity::domain::certificate::CertificateRef,
-        algorithm: crate::identity::domain::algorithm::SignatureAlgorithm,
+        _reference: &CertificateRef,
+        algorithm: SignatureAlgorithm,
     ) -> Result<(), crate::identity::domain::error::TokenError> {
-        ATokenThatMarksWhatItSigns.offers(reference, algorithm)
+        crate::lock(&self.0).push(algorithm);
+        Ok(())
     }
 
     fn sign_with_secret(
         &self,
-        _reference: &crate::identity::domain::certificate::CertificateRef,
+        _reference: &CertificateRef,
         _secret: &crate::identity::domain::protected_secret::ProtectedSecret,
-        _algorithm: crate::identity::domain::algorithm::SignatureAlgorithm,
+        _algorithm: SignatureAlgorithm,
         _data: &[u8],
     ) -> Result<Vec<u8>, crate::identity::domain::error::TokenError> {
-        Ok(vec![0x30, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01])
+        unreachable!("abrir el ciclo no firma")
     }
 
     fn accepts_the_secret(
         &self,
-        reference: &crate::identity::domain::certificate::CertificateRef,
-        secret: &crate::identity::domain::protected_secret::ProtectedSecret,
+        _reference: &CertificateRef,
+        _secret: &crate::identity::domain::protected_secret::ProtectedSecret,
     ) -> Result<(), crate::identity::domain::error::TokenError> {
-        ATokenThatMarksWhatItSigns.accepts_the_secret(reference, secret)
+        unreachable!("abrir el ciclo no prueba el secreto")
     }
 }
 
-#[cfg(feature = "rades")]
-#[test]
-fn with_rades_a_cms_for_the_site_is_presigned_and_postsigned_without_the_bridge() {
-    let session = SigningSession::default();
-
-    a_site_signature_begun_in(Format::Cms, &session)
-        .expect("rades prefirma el CMS sin el hilo del puente");
-    sign_on_token(
-        &AnEcdsaShapedToken,
-        &session,
-        &ProtectedSecret::from_str(""),
+fn begin_with(
+    certificate: &TokenCertificate,
+    token: &ATokenThatNotesTheAlgorithmOffered,
+) -> Result<StoreSecret, CycleFailure> {
+    let order = an_order();
+    let files = DocumentsInMemory::default().with(&order.document, b"%PDF-1.7 contenido");
+    let bridge = ABridgeThatSigns::default();
+    begin(
+        &files,
+        DocumentToSign {
+            handle: order.document.clone(),
+            document: Document::opened(order.document.clone()),
+        },
+        certificate,
+        &chosen(&order),
+        token,
+        &AnIsolateWith(&bridge),
+        &SigningSession::default(),
     )
-    .expect("el token firma");
-    let signed = finish(&NoIsolate, &session).expect("rades postfirma sin el hilo del puente");
+}
 
-    let decoded = ::rades::cades::decode(signed.completed.signed_document()).expect("sale un CMS");
-    assert_eq!(decoded.content(), Some(SITE_DATA));
+#[test]
+fn a_certificate_of_an_elliptic_curve_asks_the_token_for_sha256_ecdsa() {
+    let token = ATokenThatNotesTheAlgorithmOffered(Default::default());
+
+    begin_with(&a_usable_certificate("FIRMA"), &token).expect("el ciclo se abre");
+
+    assert_eq!(*crate::lock(&token.0), [SignatureAlgorithm::Sha256Ecdsa]);
+}
+
+#[test]
+fn a_certificate_of_an_rsa_key_asks_the_token_for_sha256_rsa() {
+    let token = ATokenThatNotesTheAlgorithmOffered(Default::default());
+
+    begin_with(&an_rsa_certificate("FIRMA"), &token).expect("el ciclo se abre");
+
+    assert_eq!(*crate::lock(&token.0), [SignatureAlgorithm::Sha256Rsa]);
+}
+
+#[test]
+fn a_key_that_is_neither_rsa_nor_elliptic_is_refused_before_the_token_is_asked() {
+    let token = ATokenThatNotesTheAlgorithmOffered(Default::default());
+
+    let failure = begin_with(&a_certificate("FIRMA", &[]), &token).expect_err("esa clave no firma");
+
+    assert_eq!(Failure::from(failure).situation, "keyKindUnsupported");
+    assert!(crate::lock(&token.0).is_empty());
 }

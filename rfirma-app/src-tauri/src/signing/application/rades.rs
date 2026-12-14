@@ -6,7 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use ::rades::cades::{self, Certificates, Content, ContentHints, Options};
 use ::rades::{
     Certificate, DigestAlgorithm, ExplicitPolicy, ObjectIdentifier, PolicyHashAlgorithm,
-    PolicyQualifier, SignaturePolicy, SignatureValue, SigningTime,
+    PolicyQualifier, SignatureValue, SigningTime,
 };
 use base64::Engine;
 use serde::{Deserialize, Serialize};
@@ -255,9 +255,7 @@ fn options_of(parameters: &BTreeMap<String, String>) -> Result<Options, BridgeEr
     Ok(options)
 }
 
-fn policy_of(
-    parameters: &BTreeMap<String, String>,
-) -> Result<Option<SignaturePolicy>, BridgeError> {
+fn policy_of(parameters: &BTreeMap<String, String>) -> Result<Option<ExplicitPolicy>, BridgeError> {
     let Some(identifier) = parameters.get(POLICY_IDENTIFIER) else {
         if let Some(qualifier) = parameters.get(POLICY_QUALIFIER) {
             return Err(BridgeError::NotSupported(format!(
@@ -266,7 +264,7 @@ fn policy_of(
         }
         return match parameters.get(EXP_POLICY).map(String::as_str) {
             None => Ok(None),
-            Some("FirmaAGE" | "FirmaAGE19") => Ok(Some(SignaturePolicy::age_v1_9())),
+            Some("FirmaAGE" | "FirmaAGE19") => Ok(Some(ExplicitPolicy::age_v1_9())),
             Some(other) => Err(BridgeError::NotSupported(format!("{EXP_POLICY}={other}"))),
         };
     };
@@ -284,7 +282,7 @@ fn policy_of(
     if let Some(url) = parameters.get(POLICY_QUALIFIER) {
         policy = policy.qualifier(PolicyQualifier::Spuri(url.clone()));
     }
-    Ok(Some(policy.into()))
+    Ok(Some(policy))
 }
 
 fn policy_hash_algorithm(name: &str) -> Result<PolicyHashAlgorithm, BridgeError> {

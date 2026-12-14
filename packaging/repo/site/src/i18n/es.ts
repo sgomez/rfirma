@@ -1,9 +1,9 @@
 export const es = {
   "meta.title": "rFirma: firma electrónica sin Java, alternativa a AutoFirma",
   "meta.description":
-    "Alternativa a AutoFirma sin Java. Firma PDF con tu certificado digital o DNIe en Linux y Windows, también en las sedes que piden AutoFirma. Versión alfa.",
+    "Alternativa a AutoFirma sin Java. Firma PDF con tu certificado digital o DNIe en Linux, macOS y Windows, también en las sedes que piden AutoFirma. Versión alfa.",
   "meta.image.alt":
-    "Logotipo de rFirma sobre fondo verde con el lema «Alternativa a AutoFirma» y el dominio rfirma.sgomez.me",
+    "Logotipo de rFirma sobre fondo verde con el lema «Alternativa a AutoFirma» y el dominio rfirma.com",
 
   "notice.aria": "Aviso sobre titularidad oficial",
   "notice.badge": "Aviso",
@@ -100,9 +100,9 @@ export const es = {
   "comparison.pin.label": "Lectura del PIN en Linux",
   "comparison.pin.autofirma": "Ventana de Java",
   "comparison.pin.rfirma": "Diálogo nativo y memoria protegida",
-  "comparison.dnie.label": "Firma con DNIe",
-  "comparison.dnie.autofirma": "Sí, con jMulticard",
-  "comparison.dnie.rfirma": "Sí, con autodetección en caliente, también en macOS",
+  "comparison.dnie.label": "Detección del DNIe",
+  "comparison.dnie.autofirma": "Al arrancar",
+  "comparison.dnie.rfirma": "En caliente",
   "comparison.store.label": "Certificados <code>.p12</code>",
   "comparison.store.autofirma": "Eliges el fichero en un diálogo",
   "comparison.store.rfirma": "Almacén cifrado propio",
@@ -121,7 +121,7 @@ export const es = {
   "comparison.lang.rfirma": "Castellano, catalán, euskera, gallego e inglés",
   "comparison.os.label": "Sistemas operativos",
   "comparison.os.autofirma": "Windows, macOS, Linux, Android e iOS",
-  "comparison.os.rfirma": "Linux y Windows",
+  "comparison.os.rfirma": "Linux, macOS y Windows",
   "comparison.updates.label": "Actualizaciones",
   "comparison.updates.autofirma": "Descarga manual",
   "comparison.updates.rfirma": "Automáticas",
@@ -174,7 +174,7 @@ export const es = {
     'La lógica de firma consume los artefactos de <a href="https://github.com/ctt-gob-es/clienteafirma" target="_blank" rel="noopener noreferrer">ctt-gob-es/clienteafirma</a>, compilados en una biblioteca nativa con GraalVM Native Image.',
   "transparency.key.title": "Clave de firma de paquetes",
   "transparency.key.body":
-    'Clave pública en <a href="https://rfirma.sgomez.me/rfirma.asc">rfirma.asc</a>. Comprueba su huella tras descargarla con <code>gpg --show-keys rfirma.asc</code>:',
+    'Clave pública en <a href="https://rfirma.com/rfirma.asc">rfirma.asc</a>. Comprueba su huella tras descargarla con <code>gpg --show-keys rfirma.asc</code>:',
 
   "footer.tagline":
     "Firma electrónica nativa para el escritorio, con el motor criptográfico oficial y sin Java en tu equipo.",
@@ -188,7 +188,7 @@ export const es = {
   "footer.comparison": "Diferencias con AutoFirma",
 
   "notFound.title": "Página no encontrada — rFirma",
-  "notFound.description": "La dirección que has abierto no existe en rfirma.sgomez.me.",
+  "notFound.description": "La dirección que has abierto no existe en rfirma.com.",
   "notFound.heading": "Esta página no existe",
   "notFound.body": "Puede que el enlace esté mal escrito o que la página haya cambiado de sitio.",
   "notFound.home": "Volver a la portada",

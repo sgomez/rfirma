@@ -23,10 +23,10 @@ describe("DesignRoot", () => {
 
   it("keeps the body background transparent so the canvas shows through", () => {
     const root = render(<DesignRoot theme="dark">uno</DesignRoot>);
-    expect(document.body.style.background).toBe("transparent");
+    expect(document.body.style.backgroundColor).toBe("transparent");
 
     root.unmount();
-    expect(document.body.style.background).toBe("");
+    expect(document.body.style.backgroundColor).toBe("");
   });
 
   it("leaves the body with the theme of the first root still mounted", () => {

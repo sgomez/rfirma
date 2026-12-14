@@ -402,6 +402,12 @@ msgstr "Arrastatu kokatzeko"
 msgid "viewer.outOfPage"
 msgstr "Laukia ezin da orrialdetik atera."
 
+msgid "viewer.offThisPage"
+msgstr "Laukia orri honetatik ateratzen da."
+
+msgid "viewer.relocate"
+msgstr "Berriz kokatu"
+
 msgid "viewer.stamp.onDemand"
 msgstr "Dokumentu handia: sinadura ikusgaia ez da bere kabuz birkalkulatzen"
 
@@ -525,6 +531,12 @@ msgstr "Txartela prest"
 
 msgid "panel.certificate.reader.unreadable"
 msgstr "rFirmak ezin du irakurgailuko txartela irakurri"
+
+msgid "panel.certificate.reader.legacyDnie"
+msgstr "rFirmak ez du sinatzen DNIe 1.0rekin ez 2.0rekin. Berritu DNIe-a."
+
+msgid "panel.certificate.reader.burnedDnie"
+msgstr "DNIe-ren txipak ez du funtzionatzen. Berritu DNIe-a."
 
 msgid "panel.certificate.reader.unreadableHelp.windows"
 msgstr ""
@@ -666,6 +678,9 @@ msgstr "Oniritzia: "
 msgid "panel.visibleSignature.phrase.seedJoin"
 msgstr ", "
 
+msgid "panel.visibleSignature.phrase.missing"
+msgstr "Idatzi sinaduraren esaldia."
+
 msgid "panel.visibleSignature.rubric.toggle"
 msgstr "Errubrikarekin"
 
@@ -674,6 +689,9 @@ msgstr "Errubrika bakarrik behar du"
 
 msgid "panel.visibleSignature.rubric.noImageTitle"
 msgstr "Ez dago errubrikarik kargatuta"
+
+msgid "panel.visibleSignature.rubric.missing"
+msgstr "Kargatu errubrika bat edo aukeratu beste eredu bat."
 
 msgid "panel.visibleSignature.rubric.choose"
 msgstr "Kargatu…"
@@ -1516,18 +1534,24 @@ msgstr "Egoitza honek sinatzeko metodo ez oso segurua erabiltzen du"
 msgid "sede.received.siteServer"
 msgstr "Egoitzaren zerbitzariak sinadura dokumentu honekin prestatzen du"
 
+#. Encabezado del lote remoto: cuenta firmas, porque los documentos no se ven.
 msgid "sede.received.signatures"
 msgid_plural "sede.received.signatures"
 msgstr[0] "Sinadura 1 egingo duzu"
 msgstr[1] "{{count}} sinadura egingo dituzu"
 msgstr[2] "{{count}} sinadura egingo dituzu"
 
+#. Aviso de lo recibido en un lote remoto: los documentos los tiene el servidor de la sede.
 msgid "sede.received.remoteBatch"
-msgstr "Dokumentuak egoitzaren zerbitzarian geratzen dira, eta rFirmak ezin dizkizu erakutsi"
+msgstr ""
+"Dokumentuak egoitzaren zerbitzarian geratzen dira, eta rFirmak ezin dizkizu "
+"erakutsi"
 
 #. Aviso informativo: la sede solo manda la huella del documento y rFirma no tiene qué enseñar.
 msgid "sede.received.precalculatedHash"
-msgstr "Egoitzak dokumentuaren hatz-marka soilik bidaltzen du, beraz rFirmak ezin dizu erakutsi"
+msgstr ""
+"Egoitzak dokumentuaren hatz-marka soilik bidaltzen du, beraz rFirmak ezin "
+"dizu erakutsi"
 
 #. El botón de firmar cuando la sede pide SHA-1 sin permiso en Preferencias; lleva la cuenta atrás obligada.
 msgid "sede.received.signAnyway"

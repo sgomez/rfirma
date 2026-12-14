@@ -391,6 +391,12 @@ msgstr ""
 msgid "viewer.outOfPage"
 msgstr ""
 
+msgid "viewer.offThisPage"
+msgstr ""
+
+msgid "viewer.relocate"
+msgstr ""
+
 msgid "viewer.stamp.onDemand"
 msgstr ""
 
@@ -513,6 +519,12 @@ msgid "panel.certificate.reader.cardReady"
 msgstr ""
 
 msgid "panel.certificate.reader.unreadable"
+msgstr ""
+
+msgid "panel.certificate.reader.legacyDnie"
+msgstr ""
+
+msgid "panel.certificate.reader.burnedDnie"
 msgstr ""
 
 msgid "panel.certificate.reader.unreadableHelp.windows"
@@ -654,6 +666,9 @@ msgstr ""
 msgid "panel.visibleSignature.phrase.seedJoin"
 msgstr ""
 
+msgid "panel.visibleSignature.phrase.missing"
+msgstr ""
+
 msgid "panel.visibleSignature.rubric.toggle"
 msgstr ""
 
@@ -661,6 +676,9 @@ msgid "panel.visibleSignature.rubric.lockedTitle"
 msgstr ""
 
 msgid "panel.visibleSignature.rubric.noImageTitle"
+msgstr ""
+
+msgid "panel.visibleSignature.rubric.missing"
 msgstr ""
 
 msgid "panel.visibleSignature.rubric.choose"

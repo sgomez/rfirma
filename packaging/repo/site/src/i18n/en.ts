@@ -3,9 +3,9 @@ import type { Dictionary } from "./es";
 export const en: Dictionary = {
   "meta.title": "rFirma: e-signature without Java, an AutoFirma alternative",
   "meta.description":
-    "An AutoFirma alternative with no Java. Sign PDFs with your digital certificate or DNIe on Linux and Windows, including on the government sites that require AutoFirma. Alpha version.",
+    "An AutoFirma alternative with no Java. Sign PDFs with your digital certificate or DNIe on Linux, macOS and Windows, including on the government sites that require AutoFirma. Alpha version.",
   "meta.image.alt":
-    "The rFirma logo on a green background with the tagline “Alternativa a AutoFirma” and the domain rfirma.sgomez.me",
+    "The rFirma logo on a green background with the tagline “Alternativa a AutoFirma” and the domain rfirma.com",
 
   "notice.aria": "Notice about official ownership",
   "notice.badge": "Notice",
@@ -102,9 +102,9 @@ export const en: Dictionary = {
   "comparison.pin.label": "Entering your PIN on Linux",
   "comparison.pin.autofirma": "Java window",
   "comparison.pin.rfirma": "Native dialogue and protected memory",
-  "comparison.dnie.label": "Signing with your DNIe",
-  "comparison.dnie.autofirma": "Yes, with jMulticard",
-  "comparison.dnie.rfirma": "Yes, detected as soon as you insert it, on macOS too",
+  "comparison.dnie.label": "DNIe detection",
+  "comparison.dnie.autofirma": "At startup",
+  "comparison.dnie.rfirma": "Hot-plug",
   "comparison.store.label": "<code>.p12</code> certificates",
   "comparison.store.autofirma": "You pick the file in a dialogue",
   "comparison.store.rfirma": "Its own encrypted store",
@@ -123,7 +123,7 @@ export const en: Dictionary = {
   "comparison.lang.rfirma": "Spanish, Catalan, Basque, Galician and English",
   "comparison.os.label": "Operating systems",
   "comparison.os.autofirma": "Windows, macOS, Linux, Android and iOS",
-  "comparison.os.rfirma": "Linux and Windows",
+  "comparison.os.rfirma": "Linux, macOS and Windows",
   "comparison.updates.label": "Updates",
   "comparison.updates.autofirma": "Manual download",
   "comparison.updates.rfirma": "Automatic",
@@ -177,7 +177,7 @@ export const en: Dictionary = {
     'The signing logic consumes the artefacts from <a href="https://github.com/ctt-gob-es/clienteafirma" target="_blank" rel="noopener noreferrer">ctt-gob-es/clienteafirma</a>, compiled into a native library with GraalVM Native Image.',
   "transparency.key.title": "Package signing key",
   "transparency.key.body":
-    'Public key at <a href="https://rfirma.sgomez.me/rfirma.asc">rfirma.asc</a>. Check its fingerprint after downloading it with <code>gpg --show-keys rfirma.asc</code>:',
+    'Public key at <a href="https://rfirma.com/rfirma.asc">rfirma.asc</a>. Check its fingerprint after downloading it with <code>gpg --show-keys rfirma.asc</code>:',
 
   "footer.tagline":
     "Native electronic signature for the desktop, with the official cryptographic engine and no Java on your computer.",
@@ -191,7 +191,7 @@ export const en: Dictionary = {
   "footer.comparison": "Differences from AutoFirma",
 
   "notFound.title": "Page not found — rFirma",
-  "notFound.description": "The address you opened does not exist on rfirma.sgomez.me.",
+  "notFound.description": "The address you opened does not exist on rfirma.com.",
   "notFound.heading": "This page does not exist",
   "notFound.body": "The link may be mistyped, or the page may have moved.",
   "notFound.home": "Back to the home page",

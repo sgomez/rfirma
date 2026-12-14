@@ -677,7 +677,7 @@ mutants:
     cargo mutants --in-place --in-diff "$diff" \
         --exclude 'adapters/tauri.rs' --exclude 'main.rs' --exclude '{{ ffi_allow }}'
 
-# Lint, construccion y pruebas de la landing de rfirma.sgomez.me; las pruebas leen la salida de dist/.
+# Lint, construccion y pruebas de la landing de rfirma.com; las pruebas leen la salida de dist/.
 [group('ci')]
 [script('bash')]
 check-landing:
@@ -714,22 +714,20 @@ storybook-a11y: po-import
 dev *args: vcpkg-libs check-native po-import
     cd {{ app }} && RFIRMA_LIB_DIR="$(dirname "{{ native_lib }}")" pnpm exec tauri dev --features rades -- -- {{ args }}
 
-# Como `dev`, con la tarjeta falsa de las pruebas como unico almacen: `tries` intentos (0, bloqueada)
-# y perfil `dnie` o `signals`. Cada arranque la restaura; su registro, en <target>/fake-card/calls.log.
+# Como `dev`, con la tarjeta falsa de las pruebas como unico almacen: `tries` intentos (0, bloqueada).
+# Cada arranque la restaura; su registro, en <target>/fake-card/calls.log.
 [group('dev')]
 [linux]
-dev-fake-card tries="3" profile="dnie" *args: check-native po-import
+dev-fake-card tries="3" *args: check-native po-import
     #!/usr/bin/env bash
     set -euo pipefail
     case "{{ tries }}" in [0-3]) ;; *) echo "tries va de 0 a 3: {{ tries }}" >&2; exit 1 ;; esac
-    case "{{ profile }}" in dnie|signals) ;; *) echo "perfil desconocido: {{ profile }} (dnie o signals)" >&2; exit 1 ;; esac
     card="$CARGO_TARGET_DIR/fake-card"
     (cd "{{ tauri }}" && cargo build -q -p fake-pkcs11)
     mkdir -p "$card"
     cp "$CARGO_TARGET_DIR/debug/libfake_pkcs11.so" "$card/"
-    rm -f "$card/calls.log" "$card/profile" "$card/interference" "$card/removed-from"
+    rm -f "$card/calls.log" "$card/removed-from"
     echo "{{ tries }}" > "$card/tries-left"
-    if [ "{{ profile }}" = "signals" ]; then echo signals > "$card/profile"; fi
     echo "tarjeta falsa: $card (PIN 12345678)"
     cd "{{ app }}"
     RFIRMA_LIB_DIR="$(dirname "{{ native_lib }}")" RFIRMA_PKCS11_MODULE="$card/libfake_pkcs11.so" exec pnpm exec tauri dev -- -- {{ args }}
@@ -751,6 +749,13 @@ sede port="8443": autoscript
 [group('dev')]
 conformance: autoscript conformance-console
     cd {{ conformance_suite }} && cargo run -q
+
+# Compila el build local de rFirma que la suite ofrece como candidato, con custom-protocol y las
+# features que se pidan (`just conformance-candidate rades`), y apunta junto a el su checkout.
+[group('dev')]
+conformance-candidate features="": vcpkg-libs build-ts
+    cd {{ tauri }} && cargo build --release --bin rfirma --features "custom-protocol{{ if features == "" { "" } else { "," + features } }}"
+    printf '%s\n' "{{ root }}" > "$CARGO_TARGET_DIR/release/rfirma.checkout"
 
 # Compila la consola web de la suite en rfirma-conformance/console/dist, que el servidor lee al
 # arrancar: regenera antes los tipos del contrato que ts-rs deriva de Rust.
@@ -811,3 +816,32 @@ release version:
         echo "Sin subir. Para publicar: git push --atomic origin main $tag"
         echo "Para deshacer: git tag -d $tag && git reset --hard origin/main"
     fi
+
+# Repite la entrega de <version> con su changelog al día y su etiqueta en main, solo si no llegó a crear su Release.
+[group('release')]
+[script('bash')]
+release-retry version:
+    set -euo pipefail
+    cd "{{ root }}"
+    version="{{ version }}"
+    tag="v$version"
+    fail() { echo "$1" >&2; exit 1; }
+    [ "$(git branch --show-current)" = main ] || fail "Se publica desde main."
+    [ -z "$(git status --porcelain)" ] || fail "El árbol tiene cambios sin comitear."
+    git fetch --quiet origin main
+    [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || fail "main no coincide con origin/main."
+    [ "$(scripts/app_version.py check)" = "$version" ] || fail "La versión de main no es $version."
+    git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null || fail "La etiqueta $tag no existe en origin: usa just release."
+    if gh release view "$tag" >/dev/null 2>&1; then fail "$tag ya tiene Release, aunque sea en borrador: publica una versión nueva."; fi
+    scripts/app_version.py retry "$version"
+    git add -A
+    git diff --cached --quiet || git commit --quiet -m "chore: changelog $version"
+    before="$(git ls-remote --tags origin "refs/tags/$tag" | cut -c1-8)"
+    echo
+    git show --stat --format='%h %s' HEAD
+    echo
+    echo "$tag pasa de $before a $(git rev-parse --short=8 HEAD)."
+    read -r -p "¿Subir main y mover $tag en origin? [s/N] " answer
+    [ "$answer" = s ] || [ "$answer" = S ] || fail "Sin subir. Para deshacer: git reset --hard origin/main"
+    git tag -f "$tag"
+    git push --atomic origin main "+refs/tags/$tag"

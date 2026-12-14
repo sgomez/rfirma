@@ -70,6 +70,34 @@ fn the_card_presents_itself_as_a_dnie_in_a_removable_reader() {
 }
 
 #[test]
+fn the_slot_describes_the_reader_it_is_put_in() {
+    let card = FakeCard::new()
+        .and_then(|card| card.in_reader("Lector de la mesa 00 00"))
+        .unwrap();
+    let (context, slot) = process(&card);
+
+    let reader = context.get_slot_info(slot).unwrap();
+
+    assert_eq!(reader.slot_description().trim(), "Lector de la mesa 00 00");
+}
+
+#[test]
+fn a_long_reader_name_is_cut_to_the_sixty_four_characters_of_the_slot_description() {
+    let name = format!("{} 00 00", "Lector de nombre muy largo".repeat(3));
+    let card = FakeCard::new()
+        .and_then(|card| card.in_reader(&name))
+        .unwrap();
+    let (context, slot) = process(&card);
+
+    let reader = context.get_slot_info(slot).unwrap();
+
+    assert_eq!(
+        reader.slot_description(),
+        "Lector de nombre muy largoLector de nombre muy largoLector de no"
+    );
+}
+
+#[test]
 fn the_slot_offers_rsa_signing_with_its_digest() {
     let card = FakeCard::new().unwrap();
     let (context, slot) = process(&card);
@@ -82,6 +110,45 @@ fn the_slot_offers_rsa_signing_with_its_digest() {
         .unwrap();
     assert!(info.sign());
     assert_eq!(info.max_key_size(), 2048);
+}
+
+#[test]
+fn a_card_without_composed_mechanisms_offers_and_accepts_only_the_raw_one() {
+    let card = FakeCard::new()
+        .and_then(FakeCard::without_composed_mechanisms)
+        .unwrap();
+    let (context, slot) = process(&card);
+    let session = session(&context, slot);
+    logged_in(&session);
+
+    assert_eq!(
+        context.get_mechanism_list(slot).unwrap(),
+        vec![MechanismType::RSA_PKCS]
+    );
+    assert!(matches!(
+        context.get_mechanism_info(slot, MechanismType::SHA256_RSA_PKCS),
+        Err(Error::Pkcs11(RvError::MechanismInvalid, _))
+    ));
+    assert!(matches!(
+        session.sign(&Mechanism::Sha256RsaPkcs, signing_key(&session), b"datos"),
+        Err(Error::Pkcs11(RvError::MechanismInvalid, _))
+    ));
+}
+
+#[test]
+fn a_card_without_login_shows_its_key_and_signs_but_refuses_c_login() {
+    let card = FakeCard::new().and_then(FakeCard::without_login).unwrap();
+    let (context, slot) = process(&card);
+    let session = session(&context, slot);
+
+    assert!(!context.get_token_info(slot).unwrap().login_required());
+    assert!(matches!(
+        session.login(UserType::User, Some(&AuthPin::new(FakeCard::PIN.into()))),
+        Err(Error::Pkcs11(RvError::FunctionNotSupported, _))
+    ));
+    session
+        .sign(&Mechanism::Sha256RsaPkcs, signing_key(&session), b"datos")
+        .unwrap();
 }
 
 #[test]
@@ -101,9 +168,17 @@ fn the_raw_mechanism_signs_a_digest_info() {
     ]
     .concat();
 
-    let signature = session
-        .sign(&Mechanism::RsaPkcs, signing_key(&session), &digest_info)
+    session
+        .sign_init(&Mechanism::RsaPkcs, signing_key(&session))
         .unwrap();
+    session
+        .login(
+            UserType::ContextSpecific,
+            Some(&AuthPin::new(FakeCard::PIN.into())),
+        )
+        .unwrap();
+    session.sign_update(&digest_info).unwrap();
+    let signature = session.sign_final().unwrap();
 
     let public_key = signing_certificate(&session).public_key().unwrap();
     let mut verifier = Verifier::new(MessageDigest::sha256(), &public_key).unwrap();

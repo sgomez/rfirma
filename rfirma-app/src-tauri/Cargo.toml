@@ -1,6 +1,6 @@
 [package]
 name = "rfirma"
-version = "0.16.0"
+version = "0.17.0"
 edition = "2021"
 rust-version = "1.88"
 description = "rfirma: firma y cofirma de PDFs en PAdES con firma visible."
@@ -179,8 +179,8 @@ ecb = "0.2.1"
 sys-locale = "0.3"
 # La fecha declarada de `verify -v`, en hora local y con su desplazamiento.
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
-# Por git y fijado a un `rev`, para iterar sobre él sin sacar versión; tras la feature `rades`.
-rades = { git = "https://github.com/sgomez/rades", rev = "7f1497e21cea6f52731b066f5d0827e980b10391", optional = true }
+# Tras la feature `rades`: CMS y CAdES firmados en Rust.
+rades = { version = "0.2", optional = true }
 
 # Lo que solo existe en un escritorio Linux; Windows y macOS llevan en su lugar
 # sus adaptadores o los pendientes (ADR-0035).
@@ -240,13 +240,15 @@ security-framework-sys = "2.17"
 core-foundation = "0.10"
 # Como en Windows: el `.app` se actualiza sola, también la que instaló Homebrew (ADR-0040).
 tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls"] }
-# El DNIe por PC/SC, sin controlador del sistema; versión fija (ADR-0040).
-rdnie = "=0.1.1"
 
-[target.'cfg(target_os = "macos")'.dev-dependencies]
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+# El DNIe por PC/SC, sin controlador del sistema; versión fija (ADR-0040).
+rdnie = "=0.5.0"
+
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dev-dependencies]
 # El DNIe emulado de las pruebas, que activa la feature `emulator` de rdnie; `faults` queda fuera de
 # semver, así que la versión es exacta y se revisa al actualizarla.
-rdnie-emulator = { version = "=0.1.0", features = ["faults"] }
+rdnie-emulator = { version = "=0.5.0", features = ["faults"] }
 
 [target.'cfg(not(windows))'.dev-dependencies]
 # La tarjeta falsa de las pruebas: no se compila en Windows y nunca llega a un paquete (ADR-0004).
@@ -266,11 +268,11 @@ tempfile = "3"
 # Verifica en las pruebas la firma que devuelve el token, sin montar el
 # ensamblado PAdES entero (docs/research/pkcs11-mecanismo-firma.md, punto 5).
 # Solo de pruebas: rfirma no hace criptografia RSA en Rust, la delega en el token.
-rsa = "0.9"
+rsa = { version = "0.10", features = ["pkcs1v15"] }
 # La bandera `oid` es la que hace que la verificacion use el envoltorio
 # DigestInfo de PKCS#1 v1.5. Sin ella `rsa` no acepta Sha256 como digest con
 # prefijo, que es justo lo que el ID-16 exige contrastar.
-sha2 = { version = "0.10", features = ["oid"] }
+sha2 = { version = "0.11", features = ["oid"] }
 # Las pruebas validan el `--json` de la línea de órdenes contra su JSON Schema
 # (ADR-0041); los esquemas se leen del disco, sin red.
 jsonschema = { version = "0.58", default-features = false }

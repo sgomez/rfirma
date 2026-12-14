@@ -355,7 +355,7 @@ fn the_age_policy_the_site_expands_is_the_age_v1_9_in_an_implicit_and_an_explici
 
         assert_eq!(
             policy_of(&signature),
-            ::rades::SignaturePolicy::age_v1_9(),
+            ::rades::SignaturePolicy::Explicit(::rades::ExplicitPolicy::age_v1_9()),
             "{mode}"
         );
     }
@@ -367,7 +367,10 @@ fn an_unexpanded_age_policy_gives_the_age_v1_9_too() {
 
     let signature = a_cades(&chain, "expPolicy=FirmaAGE\n");
 
-    assert_eq!(policy_of(&signature), ::rades::SignaturePolicy::age_v1_9());
+    assert_eq!(
+        policy_of(&signature),
+        ::rades::SignaturePolicy::Explicit(::rades::ExplicitPolicy::age_v1_9())
+    );
 }
 
 #[test]

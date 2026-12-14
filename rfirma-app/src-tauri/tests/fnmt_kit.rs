@@ -91,7 +91,10 @@ fn fingerprint(path: &Path) -> String {
         fs::read(path).unwrap_or_else(|e| panic!("no se puede leer {}: {e}", path.display()));
     let mut h = Sha256::new();
     h.update(&bytes);
-    format!("{:x}", h.finalize())
+    h.finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
 }
 
 #[test]

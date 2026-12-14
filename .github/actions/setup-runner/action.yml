@@ -80,7 +80,7 @@ runs:
 
     # Con `version:` busca la etiqueta `graal-<versión>`, no la última CE de `java-version` (ADR-0035).
     - if: inputs.java == 'graalvm'
-      uses: graalvm/setup-graalvm@0426e2e191540e8514dff98dc52a5f5146a2a276 # v1.6.6
+      uses: graalvm/setup-graalvm@aa9f8f0403ea5923f3136e7d965d41f98c28ac37 # v1.6.11
       with:
         distribution: graalvm-community
         version: ${{ steps.graalvm.outputs.version }}
@@ -109,11 +109,11 @@ runs:
 
     # Las dependencias las instala `just deps`.
     - if: inputs.node == 'true'
-      uses: pnpm/setup@fbda4c85fc2e1e08721cd8763afea8f48d60f024 # v3.0.0
+      uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
       with:
         install: false
     - if: inputs.node == 'true'
-      uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 24
         cache: pnpm
@@ -130,7 +130,7 @@ runs:
         toolchain: ${{ env.RUST_VERSION }}
         components: ${{ inputs.rust == 'lint' && 'clippy, rustfmt, llvm-tools-preview' || inputs.rust == 'native' && 'llvm-tools-preview' || '' }}
 
-    - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+    - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       if: inputs.rust != 'none'
       with:
         workspaces: rfirma-app/src-tauri
@@ -180,7 +180,8 @@ runs:
         curl -fsSL -o "$directorio/$archivo" \
           "https://github.com/casey/just/releases/download/${JUST_VERSION}/${archivo}"
         echo "${JUST_SHA256_WINDOWS}  $directorio/$archivo" | sha256sum -c -
-        unzip -o -q "$directorio/$archivo" just.exe -d "$directorio"
+        # El tar de Git Bash no abre zip y la imagen no trae unzip.
+        "$(cygpath -S)/tar.exe" -xf "$directorio/$archivo" -C "$directorio" just.exe
         cygpath -w "$directorio" >> "$GITHUB_PATH"
         "$directorio/just.exe" --version
 
@@ -221,7 +222,7 @@ runs:
         sudo apt-get install -y --no-install-recommends "${packages[@]}"
 
     - if: steps.inputs.outputs.cargo-tools == 'true'
-      uses: cargo-bins/cargo-binstall@b874e25ea559687bec77e281e9b271aa1367b624 # v1.23.0
+      uses: cargo-bins/cargo-binstall@4d49f1d1ac88532b821c23d8f99c7ead3753d536 # v1.29.0
 
     - if: inputs.tools != ''
       shell: bash

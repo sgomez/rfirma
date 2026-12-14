@@ -68,7 +68,12 @@ fn a_rades_signed_by(
 #[test]
 #[ignore = "grada C con la feature rades: necesita el token y librfirma_crypto.so"]
 fn an_implicit_rades_cms_with_the_rsa_certificate_validates_in_the_bridge_and_in_openssl() {
-    let signed = a_rades_signed_by(Format::Cms, &signing_certificate(), cycle::ALGORITHM, &[]);
+    let signed = a_rades_signed_by(
+        Format::Cms,
+        &signing_certificate(),
+        SignatureAlgorithm::Sha256Rsa,
+        &[],
+    );
     let signature = write_to_target("rades-cms-implicito.p7s", &signed);
 
     assert_eq!(openssl_cms_verify(&signature, None), CHALLENGE);
@@ -81,7 +86,7 @@ fn an_explicit_rades_cms_is_detached_and_openssl_verifies_it_against_the_challen
     let signed = a_rades_signed_by(
         Format::Cms,
         &signing_certificate(),
-        cycle::ALGORITHM,
+        SignatureAlgorithm::Sha256Rsa,
         &[("mode", "explicit")],
     );
     let signature = write_to_target("rades-cms-explicito.p7s", &signed);
@@ -107,7 +112,12 @@ fn a_rades_cms_with_the_ec_certificate_validates_in_the_bridge_and_in_openssl() 
 #[test]
 #[ignore = "grada C con la feature rades: necesita el token y librfirma_crypto.so"]
 fn an_implicit_rades_cades_with_the_rsa_certificate_validates_in_the_bridge_and_in_openssl() {
-    let signed = a_rades_signed_by(Format::Cades, &signing_certificate(), cycle::ALGORITHM, &[]);
+    let signed = a_rades_signed_by(
+        Format::Cades,
+        &signing_certificate(),
+        SignatureAlgorithm::Sha256Rsa,
+        &[],
+    );
     let signature = write_to_target("rades-cades-implicita.p7s", &signed);
 
     assert_eq!(openssl_cms_verify(&signature, None), CHALLENGE);
@@ -120,7 +130,7 @@ fn an_explicit_rades_cades_is_detached_and_openssl_verifies_it_against_the_chall
     let signed = a_rades_signed_by(
         Format::Cades,
         &signing_certificate(),
-        cycle::ALGORITHM,
+        SignatureAlgorithm::Sha256Rsa,
         &[("mode", "explicit")],
     );
     let signature = write_to_target("rades-cades-explicita.p7s", &signed);
@@ -163,7 +173,7 @@ fn a_rades_cades_under_the_age_policy_carries_the_policy_and_the_data_and_valida
     let signed = a_rades_signed_by(
         Format::Cades,
         &signing_certificate(),
-        cycle::ALGORITHM,
+        SignatureAlgorithm::Sha256Rsa,
         &THE_AGE_POLICY,
     );
     let signature = write_to_target("rades-cades-politica-age.p7s", &signed);
@@ -171,7 +181,9 @@ fn a_rades_cades_under_the_age_policy_carries_the_policy_and_the_data_and_valida
     let decoded = rades::cades::decode(&signed).expect("rades lee su CAdES");
     assert_eq!(
         decoded.signers()[0].signature_policy(),
-        Some(&rades::SignaturePolicy::age_v1_9())
+        Some(&rades::SignaturePolicy::Explicit(
+            rades::ExplicitPolicy::age_v1_9()
+        ))
     );
     assert_eq!(openssl_cms_verify(&signature, None), CHALLENGE);
     the_original_validator_accepts(&signature);

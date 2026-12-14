@@ -23,7 +23,7 @@ Busca en este índice, y si aun así necesitas el fichero, entra con
 | 0012 | La rúbrica la normaliza Rust, no Java |
 | 0013 | Estructura del repositorio y cadena de compilación (el `justfile`, el *bundler*) |
 | 0014 | Gradas de prueba y puerta de calidad (CRAP), y qué carriles del CI corren en cada evento |
-| 0015 | Canal propio: repositorios y canal de Windows en `rfirma.sgomez.me`, y Releases |
+| 0015 | Canal propio: repositorios y canal de Windows en `rfirma.com`, y Releases |
 | 0016 | El sello de sesión: una sola invariante |
 | 0017 | La arquitectura de los dos lados: puertos en la ventana, contextos con capas en el backend |
 | 0018 | rFirma no es un lector de PDF: la firma empieza por un verbo |
@@ -65,6 +65,7 @@ comparten la numeración: el siguiente ADR, esté donde esté, toma el número l
 | 0027 | Dos sedes: la publicada para lo de punta a punta, la escrita a mano para la gramática |
 | 0028 | Un clic por trámite: la suite quita el PIN, pero no esconde la elección del certificado |
 | 0031 | La sede verifica las firmas sin dependencias externas, con su propia C14N inclusiva |
+| 0052 | La suite se optimiza para rFirma al encontrar, lanzar y conducir el cliente, y nunca al juzgarlo; matiza ADR-0028 |
 
 ## `research/` — mediciones (por qué algo es como es)
 
@@ -76,7 +77,7 @@ ficheros más grandes del repositorio (hasta 32 KB).
 `contrato-protocolo-afirma` · `coordenadas-recuadro-pades` · `dnie-en-flatpak` · `dnie-en-linux` · `dnie-en-macos` · `dnie-en-windows` ·
 `exclusion-afirma-ui-utils` · `filtros-sede-unmeasured` · `firma-visible-trifasica` ·
 `flathub-libreria-nativa` · `flatpak-canal-unico` · `glibc-libreria-nativa` ·
-`graalvm-libawt-shared` · `i18next-y-el-po` · `native-image-postfirma` ·
+`graalvm-libawt-shared` · `i18next-y-el-po` · `invocacion-desde-un-portafirmas` · `native-image-postfirma` ·
 `native-image-postfirma-ce25` · `native-image-shared-pades` ·
 `native-image-xades` ·
 `opensc-del-sistema` · `p12-en-almacen-nss` · `pades-triphase-contract` ·

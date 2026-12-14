@@ -1,0 +1,19 @@
+/* El aviso de un control que impide firmar (docs/design/panel-de-firma.md). */
+
+.panel__field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--rf-space-xs);
+  margin: 0;
+  color: var(--rf-text);
+}
+
+.panel__field-error svg {
+  flex: none;
+}
+
+.panel__field-error .rf-body {
+  flex: 1;
+  line-height: var(--rf-body-leading);
+  font-weight: var(--rf-title-weight);
+}

@@ -8,12 +8,11 @@ use openssl::pkey::PKey;
 use openssl::rsa::Rsa;
 use openssl::x509::extension::BasicConstraints;
 use openssl::x509::{X509Name, X509};
-use rdnie::{Session, INTERMEDIATE_CA_LABEL, SIGNATURE_LABEL};
+use rdnie::{Atr, Session, INTERMEDIATE_CA_LABEL, SIGNATURE_LABEL};
 use rdnie_emulator::{EmulatedDnie, HolderCertificate, Step, DNIE_3_ATR, DNIE_4_ATR};
 use rsa::traits::PublicKeyParts;
 
 use super::{dnie_store, seen_dnie, CardOpener, DnieToken};
-use crate::identity::adapters::macos_store::MacosToken;
 use crate::identity::application::certificates::{certificates_with_their_chains, on_the_desktop};
 use crate::identity::application::readers::LastListing;
 use crate::identity::application::tests::a_dnie_der;
@@ -78,36 +77,46 @@ fn the_dnie_store_is_a_card() {
 }
 
 #[test]
-fn lists_the_signing_and_the_authentication_certificates_without_a_pin() {
+fn lists_only_the_signing_certificate_without_a_pin() {
     for (version, card) in the_two_versions() {
-        let emulated = card();
-        let signing_key = emulated.signing_public_key().n().to_bytes_be();
-        let authentication_key = emulated.authentication_public_key().n().to_bytes_be();
+        let signing_key = card().signing_public_key().n().to_be_bytes().into_vec();
 
         let found = listed_by(&the_dnie(card));
 
+        assert_eq!(labels_of(&found), vec![SIGNATURE_LABEL], "{version}");
+        assert_eq!(modulus_of(found[0].der()), signing_key, "{version}");
+        assert_eq!(found[0].reference().store(), dnie_store(), "{version}");
+    }
+}
+
+#[test]
+fn every_certificate_gives_the_authentication_the_signing_and_the_intermediate_ca() {
+    for (version, card) in the_two_versions() {
+        let police = OfThePolice::new();
+        let dnie = police.clone().in_the(card);
+
+        let every = dnie
+            .every_certificate(&dnie_store())
+            .expect("el DNIe deberia listarse");
+
         assert_eq!(
-            labels_of(&found),
-            vec![AUTHENTICATION_LABEL, SIGNATURE_LABEL],
+            labels_of(&every),
+            vec![AUTHENTICATION_LABEL, INTERMEDIATE_CA_LABEL, SIGNATURE_LABEL],
             "{version}"
         );
-        let key_of = |label: &str| {
-            found
+        let der_of = |label: &str| {
+            every
                 .iter()
                 .find(|certificate| certificate.reference().label() == label)
-                .map(|certificate| modulus_of(certificate.der()))
+                .map(|certificate| certificate.der().to_vec())
         };
-        assert_eq!(key_of(SIGNATURE_LABEL), Some(signing_key), "{version}");
         assert_eq!(
-            key_of(AUTHENTICATION_LABEL),
-            Some(authentication_key),
-            "{version}"
+            der_of(INTERMEDIATE_CA_LABEL),
+            Some(police.intermediate.clone())
         );
-        assert!(
-            found
-                .iter()
-                .all(|certificate| certificate.reference().store() == dnie_store()),
-            "{version}"
+        assert_eq!(
+            der_of(AUTHENTICATION_LABEL),
+            Some(police.authentication.clone())
         );
     }
 }
@@ -231,7 +240,7 @@ fn the_dnie_intermediate_der() -> Vec<u8> {
 }
 
 #[test]
-fn the_intermediate_ca_completes_the_chain_of_both_certificates_for_a_site() {
+fn the_intermediate_ca_completes_the_chain_of_the_signing_certificate_for_a_site() {
     for (version, card) in the_two_versions() {
         let police = OfThePolice::new();
         let dnie = police.clone().in_the(card);
@@ -240,11 +249,7 @@ fn the_intermediate_ca_completes_the_chain_of_both_certificates_for_a_site() {
             certificates_with_their_chains(&dnie, &[dnie_store()], &LastListing::default())
                 .expect("el DNIe deberia listarse");
 
-        assert_eq!(
-            labels_of(&offered),
-            vec![AUTHENTICATION_LABEL, SIGNATURE_LABEL],
-            "{version}"
-        );
+        assert_eq!(labels_of(&offered), vec![SIGNATURE_LABEL], "{version}");
         for certificate in &offered {
             assert_eq!(
                 certificate.chain(),
@@ -256,7 +261,7 @@ fn the_intermediate_ca_completes_the_chain_of_both_certificates_for_a_site() {
 }
 
 #[test]
-fn a_full_listing_with_holders_and_chain_opens_the_card_once() {
+fn a_full_listing_opens_the_card_once_for_the_holder_and_its_chain() {
     for (version, card) in the_two_versions() {
         let police = OfThePolice::new();
         let opened = Arc::new(AtomicUsize::new(0));
@@ -270,13 +275,13 @@ fn a_full_listing_with_holders_and_chain_opens_the_card_once() {
             certificates_with_their_chains(&dnie, &[dnie_store()], &LastListing::default())
                 .expect("el DNIe deberia listarse");
 
-        assert_eq!(offered.len(), 2, "{version}");
+        assert_eq!(offered.len(), 1, "{version}");
         assert_eq!(opened.load(Ordering::SeqCst), 1, "{version}");
     }
 }
 
 #[test]
-fn the_chain_of_a_later_listing_is_read_from_the_card_again() {
+fn a_later_listing_and_its_chain_come_from_the_session_already_open() {
     let police = OfThePolice::new();
     let opened = Arc::new(AtomicUsize::new(0));
     let counter = Arc::clone(&opened);
@@ -290,7 +295,7 @@ fn the_chain_of_a_later_listing_is_read_from_the_card_again() {
     certificates_with_their_chains(&dnie, &[dnie_store()], &LastListing::default())
         .expect("el DNIe deberia listarse");
 
-    assert_eq!(opened.load(Ordering::SeqCst), 2);
+    assert_eq!(opened.load(Ordering::SeqCst), 1);
 }
 
 #[test]
@@ -303,16 +308,6 @@ fn the_signing_panel_offers_only_the_signing_certificate_of_the_dnie() {
         assert_eq!(labels_of(&offered), vec![SIGNATURE_LABEL], "{version}");
         assert!(offered[0].is_from_a_dnie(), "{version}");
     }
-}
-
-#[test]
-fn the_macos_token_hands_the_dnie_store_to_the_dnie() {
-    let token = MacosToken::with_the_dnie(the_dnie(EmulatedDnie::dnie_4));
-
-    assert_eq!(
-        labels_of(&listed_by(&token)),
-        vec![AUTHENTICATION_LABEL, SIGNATURE_LABEL]
-    );
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -399,8 +394,41 @@ fn the_rdnie_version_is_the_one_in_the_lockfile() {
         super::RDNIE_VERSION
     );
 }
+
+const DNIE_2_ATR: [u8; 20] = [
+    0x3B, 0x7F, 0x38, 0x00, 0x00, 0x00, 0x6A, 0x44, 0x4E, 0x49, 0x65, 0x10, 0x02, 0x4C, 0x34, 0x01,
+    0x13, 0x03, 0x90, 0x00,
+];
+
+fn burned(atr: &[u8]) -> Vec<u8> {
+    let mut burned = atr.to_vec();
+    let end = burned.len();
+    burned[end - 2..].copy_from_slice(&[0x65, 0x81]);
+    burned
+}
+
+#[test]
+fn rdnie_recognises_every_dnie_in_the_reader() {
+    for atr in [
+        DNIE_3_ATR.to_vec(),
+        DNIE_4_ATR.to_vec(),
+        DNIE_2_ATR.to_vec(),
+        burned(&DNIE_4_ATR),
+    ] {
+        assert!(super::rdnie_recognises(&Atr::new(atr)));
+    }
+}
+
+#[test]
+fn rdnie_does_not_recognise_any_other_card() {
+    assert!(!super::rdnie_recognises(&Atr::new(vec![0x3B, 0x00])));
+}
+
+mod at_once;
 mod failures;
+mod files_read;
 mod in_the_reader;
+mod one_insertion;
 mod prompting;
 mod removed_card;
 mod signing;

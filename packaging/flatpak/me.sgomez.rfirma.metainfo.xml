@@ -82,14 +82,14 @@
     <control>pointing</control>
   </supports>
   <launchable type="desktop-id">me.sgomez.rfirma.desktop</launchable>
-  <url type="homepage">https://rfirma.sgomez.me</url>
+  <url type="homepage">https://rfirma.com</url>
   <url type="bugtracker">https://github.com/sgomez/rfirma/issues</url>
   <developer id="me.sgomez">
     <name>Sergio Gómez</name>
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="0.16.0" date="2026-10-20">
+    <release version="0.17.0" date="2026-10-27">
       <url type="details">https://github.com/sgomez/rfirma/blob/main/CHANGELOG.md</url>
     </release>
   </releases>

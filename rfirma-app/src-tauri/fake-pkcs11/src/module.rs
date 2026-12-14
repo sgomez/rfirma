@@ -1,18 +1,18 @@
 //! El estado de un proceso que ha cargado el módulo: sesiones, login, búsquedas y firmas en curso.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use cryptoki_sys::{
-    CKF_SERIAL_SESSION, CKR_KEY_HANDLE_INVALID, CKR_MECHANISM_INVALID, CKR_OBJECT_HANDLE_INVALID,
-    CKR_OK, CKR_OPERATION_ACTIVE, CKR_OPERATION_NOT_INITIALIZED, CKR_SESSION_HANDLE_INVALID,
-    CKR_SESSION_PARALLEL_NOT_SUPPORTED, CKR_SLOT_ID_INVALID, CKR_USER_ALREADY_LOGGED_IN,
-    CKR_USER_NOT_LOGGED_IN, CKR_USER_TYPE_INVALID, CKU_CONTEXT_SPECIFIC, CKU_USER,
-    CK_ATTRIBUTE_TYPE, CK_FLAGS, CK_MECHANISM_TYPE, CK_OBJECT_HANDLE, CK_RV, CK_SESSION_HANDLE,
-    CK_SLOT_ID, CK_USER_TYPE,
+    CKF_SERIAL_SESSION, CKR_FUNCTION_NOT_SUPPORTED, CKR_KEY_HANDLE_INVALID, CKR_MECHANISM_INVALID,
+    CKR_OBJECT_HANDLE_INVALID, CKR_OK, CKR_OPERATION_ACTIVE, CKR_OPERATION_NOT_INITIALIZED,
+    CKR_SESSION_HANDLE_INVALID, CKR_SESSION_PARALLEL_NOT_SUPPORTED, CKR_SLOT_ID_INVALID,
+    CKR_USER_ALREADY_LOGGED_IN, CKR_USER_NOT_LOGGED_IN, CKR_USER_TYPE_INVALID,
+    CKU_CONTEXT_SPECIFIC, CKU_USER, CK_ATTRIBUTE_TYPE, CK_FLAGS, CK_MECHANISM_TYPE,
+    CK_OBJECT_HANDLE, CK_RV, CK_SESSION_HANDLE, CK_SLOT_ID, CK_USER_TYPE,
 };
 
-use crate::card::{self, Profile};
+use crate::card;
 use crate::material::{self, Failure, Material};
 use crate::objects::{self, key_role, KeyRole, Lookup, Object};
 use crate::pin;
@@ -30,13 +30,11 @@ struct Session {
 
 pub(crate) struct Module {
     dir: PathBuf,
+    mechanisms: &'static [CK_MECHANISM_TYPE],
+    login_required: bool,
     material: Material,
-    profile: Profile,
     objects: Vec<Object>,
     logged_in: bool,
-    pin_signals: CK_FLAGS,
-    interference_pending: bool,
-    stale_sessions: BTreeSet<CK_SESSION_HANDLE>,
     sessions: BTreeMap<CK_SESSION_HANDLE, Session>,
     next_session: CK_SESSION_HANDLE,
 }
@@ -44,27 +42,21 @@ pub(crate) struct Module {
 impl Module {
     pub(crate) fn load(dir: PathBuf) -> Result<Self, Failure> {
         let material = material::load_or_generate(&dir)?;
-        let profile = card::read_profile(&dir);
-        let objects = objects::objects_of(&material, profile)?;
+        let objects = objects::objects_of(&material, card::login_required(&dir))?;
         Ok(Self {
-            interference_pending: card::interference_configured(&dir),
+            mechanisms: signing::offered(card::raw_only(&dir)),
+            login_required: card::login_required(&dir),
             dir,
             material,
-            profile,
             objects,
             logged_in: false,
-            pin_signals: 0,
-            stale_sessions: BTreeSet::new(),
             sessions: BTreeMap::new(),
             next_session: 1,
         })
     }
 
     pub(crate) fn pin_signals(&self) -> CK_FLAGS {
-        match self.profile {
-            Profile::Dnie => self.pin_signals,
-            Profile::Signals => pin::standing_signals(card::read_tries_left(&self.dir)),
-        }
+        pin::standing_signals(card::read_tries_left(&self.dir))
     }
 
     pub(crate) fn session_count(&self) -> usize {
@@ -73,6 +65,14 @@ impl Module {
 
     pub(crate) fn is_logged_in(&self) -> bool {
         self.logged_in
+    }
+
+    pub(crate) fn login_required(&self) -> bool {
+        self.login_required
+    }
+
+    fn keys_open(&self) -> bool {
+        self.logged_in || !self.login_required
     }
 
     pub(crate) fn open_session(
@@ -121,19 +121,19 @@ impl Module {
         pin: Option<&[u8]>,
     ) -> Result<(), CK_RV> {
         self.check_session(handle)?;
+        if !self.login_required {
+            return Err(CKR_FUNCTION_NOT_SUPPORTED);
+        }
         match user {
-            CKU_USER => self.login_user(handle, pin),
+            CKU_USER => self.login_user(pin),
             CKU_CONTEXT_SPECIFIC => self.login_for_signature(handle, pin),
             _ => Err(CKR_USER_TYPE_INVALID),
         }
     }
 
-    fn login_user(&mut self, handle: CK_SESSION_HANDLE, pin: Option<&[u8]>) -> Result<(), CK_RV> {
+    fn login_user(&mut self, pin: Option<&[u8]>) -> Result<(), CK_RV> {
         if self.logged_in {
             return Err(CKR_USER_ALREADY_LOGGED_IN);
-        }
-        if self.interfered_with(handle) {
-            return Err(CKR_USER_NOT_LOGGED_IN);
         }
         self.submit_pin(pin)?;
         self.logged_in = true;
@@ -156,20 +156,8 @@ impl Module {
         Ok(())
     }
 
-    /// Otro programa usa la tarjeta una vez: las sesiones abiertas hasta entonces pierden su canal.
-    fn interfered_with(&mut self, handle: CK_SESSION_HANDLE) -> bool {
-        if std::mem::take(&mut self.interference_pending) {
-            self.stale_sessions.extend(self.sessions.keys().copied());
-        }
-        self.stale_sessions.remove(&handle)
-    }
-
     fn submit_pin(&mut self, pin: Option<&[u8]>) -> Result<(), CK_RV> {
-        let attempt = pin::verify(&self.dir, pin);
-        if let Some(signals) = attempt.signals {
-            self.pin_signals = signals;
-        }
-        match attempt.rv {
+        match pin::verify(&self.dir, pin) {
             CKR_OK => Ok(()),
             rv => Err(rv),
         }
@@ -177,6 +165,9 @@ impl Module {
 
     pub(crate) fn logout(&mut self, handle: CK_SESSION_HANDLE) -> Result<(), CK_RV> {
         self.check_session(handle)?;
+        if !self.login_required {
+            return Err(CKR_FUNCTION_NOT_SUPPORTED);
+        }
         if !self.logged_in {
             return Err(CKR_USER_NOT_LOGGED_IN);
         }
@@ -245,16 +236,20 @@ impl Module {
         Ok(self.object(handle, object)?.lookup(kind))
     }
 
+    pub(crate) fn mechanisms(&self) -> &'static [CK_MECHANISM_TYPE] {
+        self.mechanisms
+    }
+
     pub(crate) fn sign_init(
         &mut self,
         handle: CK_SESSION_HANDLE,
         mechanism: CK_MECHANISM_TYPE,
         key: CK_OBJECT_HANDLE,
     ) -> Result<(), CK_RV> {
-        if !signing::MECHANISMS.contains(&mechanism) {
+        if !self.mechanisms.contains(&mechanism) {
             return Err(CKR_MECHANISM_INVALID);
         }
-        if !self.logged_in {
+        if !self.keys_open() {
             return Err(CKR_USER_NOT_LOGGED_IN);
         }
         key_role(key).ok_or(CKR_KEY_HANDLE_INVALID)?;
@@ -316,7 +311,7 @@ impl Module {
     }
 
     fn requires_login_per_signature(&self, role: KeyRole) -> bool {
-        self.profile == Profile::Signals && role == KeyRole::Signing
+        self.login_required && role == KeyRole::Signing
     }
 
     fn signing_operation(
@@ -335,10 +330,10 @@ impl Module {
     }
 
     fn visible_objects(&self) -> impl Iterator<Item = (CK_OBJECT_HANDLE, &Object)> {
-        let logged_in = self.logged_in;
+        let keys_open = self.keys_open();
         (1..)
             .zip(self.objects.iter())
-            .filter(move |(_, object)| logged_in || !object.is_private())
+            .filter(move |(_, object)| keys_open || !object.is_private())
     }
 }
 

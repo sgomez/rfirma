@@ -130,6 +130,14 @@ export const CardReady: Story = {
   args: { certificate: withReader({ kind: "cardReady" }) },
 };
 
+export const LegacyDnie: Story = {
+  args: { certificate: withReader({ kind: "legacyDnie" }) },
+};
+
+export const BurnedDnie: Story = {
+  args: { certificate: withReader({ kind: "burnedDnie" }) },
+};
+
 export const UnreadableCardOnWindows: Story = {
   args: { certificate: withReader({ kind: "unreadable" }), platform: "windows" },
 };
@@ -223,6 +231,24 @@ export const RubricWithoutImage: Story = {
   args: {
     ...singlePageSeal,
     signature: aVisibleSignatureSection({ ...visible, withRubric: true }),
+  },
+};
+
+export const RubricOnlyWithoutImage: Story = {
+  args: {
+    ...singlePageSeal,
+    signature: aVisibleSignatureSection({
+      ...visible,
+      withRubric: true,
+      content: { model: "rubricOnly" },
+    }),
+  },
+};
+
+export const EmptyCustomPhrase: Story = {
+  args: {
+    ...singlePageSeal,
+    signature: aVisibleSignatureSection({ ...visible, content: { model: "custom", phrase: [] } }),
   },
 };
 
