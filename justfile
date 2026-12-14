@@ -100,6 +100,9 @@ windows_allow := "src/identity/adapters/windows_store/cng.rs"
 macos_store_allow := "src/identity/adapters/macos_store"
 macos_trust_allow := "src/site/adapters/macos_trust.rs"
 
+# El adaptador de rades, que el CI no compila en las pruebas: se mide a mano con su feature.
+rades_allow := "src/signing/application/rades.rs"
+
 autoscript_url := "https://raw.githubusercontent.com/ctt-gob-es/clienteafirma/v" + autofirma_version + "/afirma-ui-miniapplet-deploy/src/main/webapp/js/autoscript.js"
 
 # Librerias -dev del WebView que necesita Tauri; lista canonica que instala
@@ -446,7 +449,7 @@ coverage: (certs "install") build-ts llvm-cov-tag
 crap: coverage
     cd {{ tauri }} && cargo crap --lcov "{{ coverage_out }}/coverage/lcov.info" --threshold 30 --fail-above \
         --allow '{{ ffi_allow }}' --allow '{{ windows_allow }}' \
-        --allow '{{ macos_store_allow }}/**' --allow '{{ macos_trust_allow }}'
+        --allow '{{ macos_store_allow }}/**' --allow '{{ macos_trust_allow }}' --allow '{{ rades_allow }}'
 
 # Cobertura del diff contra origin/main (ADR-0014): reutiliza el lcov.info que
 # ya dejo `coverage` (dependencia de `check-rust`) en disco, sin volver a
