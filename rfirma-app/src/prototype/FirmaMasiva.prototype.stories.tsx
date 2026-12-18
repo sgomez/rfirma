@@ -1,20 +1,22 @@
 //! PROTOTIPO desechable de la Firma masiva en la ventana principal: tres variantes (A, B, C) en tres momentos cada una; vive solo en la rama prototype/firma-masiva.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { fn } from "storybook/test";
 import { Admonition } from "../design-system/Admonition";
-import { Badge } from "../design-system/Badge";
 import { Button } from "../design-system/Button";
 import { Dialog } from "../design-system/Dialog";
 import { Icon } from "../design-system/icons";
 import type { IconName } from "../design-system/icons/names";
 import { ProgressBar } from "../design-system/ProgressBar";
+import { Tab, Tabs } from "../design-system/Tabs";
 import { DocumentTabs } from "../documents/DocumentTabs";
 import { storyRecents } from "../documents/testing/fixtures";
 import { MainWindow } from "../shell/MainWindow";
 import { SigningPanel } from "../signing/SigningPanel";
 import panelMeta from "../signing/SigningPanel.stories";
+import { aDestinationSection, aVisibleSignatureSection } from "../signing/testing/fixtures";
+import { DEFAULT_VISIBLE_SIGNATURE } from "../signing/visibleSignature";
 import { DocumentViewer } from "../viewer/DocumentViewer";
 import { storyPdf } from "../viewer/testing/storyPdf";
 
@@ -164,11 +166,22 @@ function ReviewNotices() {
       <Admonition
         tone="warning"
         title="Fuera del lote: 1 documento"
-        action={<Button size="sm">Ver</Button>}
+        action={
+          <Button variant="ghost" style={nowrap}>
+            Ver
+          </Button>
+        }
       >
         Presupuesto-cifrado.pdf está protegido con contraseña.
       </Admonition>
-      <Admonition tone="neutral" action={<Button size="sm">Ver cuáles</Button>}>
+      <Admonition
+        tone="neutral"
+        action={
+          <Button variant="ghost" style={nowrap}>
+            Ver cuáles
+          </Button>
+        }
+      >
         3 documentos ya traen firmas. Se firmarán igualmente.
       </Admonition>
     </div>
@@ -205,6 +218,12 @@ function batchPanel(name: string, signingNow = false) {
     <SigningPanel
       {...panelMeta.args}
       document={{ id: "batch", name, sizeBytes: 0 }}
+      signature={aVisibleSignatureSection({ ...DEFAULT_VISIBLE_SIGNATURE, enabled: true })}
+      destination={aDestinationSection({
+        folder: "Junto a cada original",
+        name: "<nombre>-firmado.pdf",
+        writable: true,
+      })}
       signing={{ ...panelMeta.args.signing, ...(signingNow ? { running: true } : {}) }}
     />
   );
@@ -260,6 +279,15 @@ function Window({ tabs, viewer, panel }: { tabs: ReactNode; viewer: ReactNode; p
     />
   );
 }
+
+const nowrap = { whiteSpace: "nowrap", flexShrink: 0 } as const;
+const ellipsis = {
+  flex: 1,
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const;
 
 function Strip({ children }: { children: ReactNode }) {
   return (
@@ -317,19 +345,26 @@ const resultFooter = (
 function VariantA({ moment }: { moment: Moment }) {
   const tabs = tabsWith(`Firma masiva · ${TOTAL}`);
   const viewer = (
-    <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
+    <div
+      style={{
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        minWidth: 0,
+        overflow: "hidden",
+      }}
+    >
       <Strip>
         <Icon name="folder" size={16} />
-        <span>
-          Plantilla: <strong>{NAMES[0][0]}</strong>, el primero de {TOTAL} documentos de «{FOLDER}».
-          El recuadro se coloca igual en todos.
+        <span style={ellipsis}>
+          Plantilla: <strong>{NAMES[0][0]}</strong>, el primero de {TOTAL}. El recuadro va igual en
+          todos.
         </span>
-        <span style={{ flex: 1 }} />
-        <Button size="sm" variant="ghost">
+        <Button variant="ghost" style={nowrap}>
           Ver los {TOTAL}
         </Button>
       </Strip>
-      <div style={{ flex: 1, display: "grid" }}>
+      <div style={{ flex: 1, display: "grid", minHeight: 0, overflow: "hidden" }}>
         <DocumentViewer
           pdf={template}
           placement={placement}
@@ -347,7 +382,7 @@ function VariantA({ moment }: { moment: Moment }) {
       <>
         <Window tabs={tabs} viewer={viewer} panel={batchPanel(`${TOTAL} documentos`, true)} />
         <Dialog label="Firma masiva" className="rf-stack" style={{ width: 420, padding: 24 }}>
-          <span className="rf-heading">Firmando los documentos</span>
+          <span className="rf-title">Firmando los documentos</span>
           <ProgressBlock />
           <div className="rf-caption" style={muted}>
             No retires la tarjeta hasta que acabe.
@@ -369,47 +404,75 @@ function VariantA({ moment }: { moment: Moment }) {
   );
 }
 
-// B: la lista ocupa el sitio del visor y avanza fila a fila; la plantilla se coloca a demanda.
-function VariantB({ moment }: { moment: Moment }) {
+type BView = "list" | "template";
+
+// B: la lista ocupa el sitio del visor; la pestaña «Plantilla» enseña el primer PDF para colocar el recuadro.
+function VariantB({ moment, view: initial = "list" }: { moment: Moment; view?: BView }) {
+  const [view, setView] = useState<BView>(initial);
   const tabs = tabsWith(`Firma masiva · ${TOTAL}`);
-  const list = (
-    <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
+  const center = (
+    <div
+      style={{
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        minHeight: 0,
+        minWidth: 0,
+        overflow: "hidden",
+      }}
+    >
       <Strip>
-        <Icon name="folder" size={16} />
-        <strong>{FOLDER}</strong>
-        <span style={muted}>{TOTAL} documentos · 2 ficheros que no son PDF saltados</span>
-        <span style={{ flex: 1 }} />
-        {moment === "review" && (
-          <>
-            <Button size="sm" variant="ghost">
-              Añadir…
-            </Button>
-            <Button size="sm" variant="ghost">
-              Colocar la firma visible en el primero
-            </Button>
-          </>
+        <Tabs aria-label="Vista de la Firma masiva" variant="underline" style={{ flex: "none" }}>
+          <Tab selected={view === "list"} onClick={() => setView("list")}>
+            Documentos ({TOTAL})
+          </Tab>
+          <Tab selected={view === "template"} onClick={() => setView("template")}>
+            Plantilla
+          </Tab>
+        </Tabs>
+        <span style={{ ...ellipsis, ...muted }}>
+          {view === "list"
+            ? `«${FOLDER}» · 2 ficheros que no son PDF saltados`
+            : `${NAMES[0][0]}, el primero: el recuadro va igual en todos`}
+        </span>
+        {moment === "review" && view === "list" && (
+          <Button variant="ghost" style={nowrap}>
+            Añadir…
+          </Button>
         )}
-        {moment === "result" && (
-          <Button size="sm" variant="ghost">
-            Solo los que tienen problemas
+        {moment === "result" && view === "list" && (
+          <Button variant="ghost" style={nowrap}>
+            Solo con problemas
           </Button>
         )}
       </Strip>
-      {moment === "signing" && (
-        <div style={{ padding: "10px 16px" }}>
-          <ProgressBlock />
+      {view === "template" ? (
+        <div style={{ flex: 1, display: "grid", minHeight: 0, overflow: "hidden" }}>
+          <DocumentViewer
+            pdf={template}
+            placement={placement}
+            onMove={fn()}
+            onTrace={fn()}
+            onOpen={fn()}
+          />
         </div>
+      ) : (
+        <>
+          {moment === "signing" && (
+            <div style={{ padding: "10px 16px" }}>
+              <ProgressBlock />
+            </div>
+          )}
+          {moment === "review" && (
+            <div style={{ padding: "10px 16px 0" }}>
+              <ReviewNotices />
+            </div>
+          )}
+          <div style={{ flex: 1, overflow: "auto", padding: "0 8px", minHeight: 0 }}>
+            <BatchTable moment={moment} />
+          </div>
+        </>
       )}
-      {moment === "review" && (
-        <div style={{ padding: "10px 16px 0" }}>
-          <Admonition tone="warning" title="Fuera del lote: Presupuesto-cifrado.pdf">
-            Está protegido con contraseña.
-          </Admonition>
-        </div>
-      )}
-      <div style={{ flex: 1, overflow: "auto", padding: "0 8px" }}>
-        <BatchTable moment={moment} />
-      </div>
     </div>
   );
   const panel =
@@ -420,94 +483,7 @@ function VariantB({ moment }: { moment: Moment }) {
     ) : (
       batchPanel(`${TOTAL} documentos`, moment === "signing")
     );
-  return <Window tabs={tabs} viewer={list} panel={panel} />;
-}
-
-// C: un asistente con velo sobre la ventana: documentos → firma → resultado.
-function VariantC({ moment }: { moment: Moment }) {
-  const step = { review: 1, signing: 2, result: 3 }[moment];
-  const steps = ["Documentos", "Firma", "Resultado"];
-  return (
-    <>
-      <Window
-        tabs={tabsWith(null)}
-        viewer={<DocumentViewer pdf={storyPdf()} placement={null} onOpen={fn()} />}
-        panel={null}
-      />
-      <Dialog
-        label="Firma masiva"
-        className="rf-stack"
-        style={{ width: 860, height: 540, padding: 0, display: "flex", flexDirection: "column" }}
-      >
-        <div
-          className="rf-row rf-gap-md"
-          style={{ padding: "14px 24px", borderBottom: "1px solid var(--rf-border-subtle)" }}
-        >
-          <span className="rf-heading">Firmar varios documentos</span>
-          <span style={{ flex: 1 }} />
-          {steps.map((label, index) => (
-            <span key={label} className="rf-row rf-gap-xs rf-caption">
-              {index + 1 === step ? (
-                <Badge variant="primary">{index + 1}</Badge>
-              ) : (
-                <Badge>{index + 1}</Badge>
-              )}
-              <span style={index + 1 === step ? { fontWeight: 700 } : muted}>{label}</span>
-            </span>
-          ))}
-        </div>
-        <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
-          {moment === "result" ? (
-            <div style={{ flex: 1, overflow: "auto", padding: "14px 24px" }}>
-              <ResultSummary />
-              <BatchTable moment="result" compact />
-            </div>
-          ) : (
-            <>
-              <div style={{ flex: 1, display: "grid", minWidth: 0 }}>
-                <DocumentViewer
-                  pdf={template}
-                  placement={placement}
-                  onMove={fn()}
-                  onTrace={fn()}
-                  onOpen={fn()}
-                />
-              </div>
-              <div
-                style={{
-                  width: 340,
-                  overflow: "auto",
-                  padding: "14px 20px",
-                  borderLeft: "1px solid var(--rf-border-subtle)",
-                }}
-                className="rf-stack"
-              >
-                {moment === "review" ? <ReviewNotices /> : <ProgressBlock />}
-                <BatchTable moment={moment} compact />
-              </div>
-            </>
-          )}
-        </div>
-        <div
-          className="rf-row"
-          style={{
-            padding: "10px 24px",
-            borderTop: "1px solid var(--rf-border-subtle)",
-            justifyContent: "flex-end",
-          }}
-        >
-          {moment === "review" && (
-            <>
-              <Button variant="ghost">Cancelar</Button>
-              <Button variant="primary">Siguiente: certificado y PIN</Button>
-            </>
-          )}
-          {moment === "signing" && <Button variant="secondary">Detener tras este documento</Button>}
-          {moment === "result" && resultFooter}
-        </div>
-      </Dialog>
-    </>
-  );
+  return <Window tabs={tabs} viewer={center} panel={panel} />;
 }
 
 const meta = {
@@ -539,8 +515,8 @@ export const A1PlantillaRevisar: Story = { render: () => <VariantA moment="revie
 export const A2PlantillaFirmando: Story = { render: () => <VariantA moment="signing" /> };
 export const A3PlantillaResultado: Story = { render: () => <VariantA moment="result" /> };
 export const B1ListaRevisar: Story = { render: () => <VariantB moment="review" /> };
+export const B1bListaPlantilla: Story = {
+  render: () => <VariantB moment="review" view="template" />,
+};
 export const B2ListaFirmando: Story = { render: () => <VariantB moment="signing" /> };
 export const B3ListaResultado: Story = { render: () => <VariantB moment="result" /> };
-export const C1AsistenteRevisar: Story = { render: () => <VariantC moment="review" /> };
-export const C2AsistenteFirmando: Story = { render: () => <VariantC moment="signing" /> };
-export const C3AsistenteResultado: Story = { render: () => <VariantC moment="result" /> };
