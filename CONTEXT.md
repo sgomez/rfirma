@@ -106,10 +106,12 @@ Dónde y en qué páginas se estampa el recuadro de la firma visible: un
 rectángulo en espacio de usuario y el conjunto de páginas que lo llevan. No hay
 colocación «vacía»: encender la firma visible la coloca en la página a la
 vista, y apagarla deja firmar sin ella; no existe «encendida y sin colocar». El conjunto
-puede ser una página, algunas o todas, y el recuadro se dibuja idéntico en
+puede ser una página, algunas o todas, contadas desde el principio o desde el
+final, y el recuadro se dibuja idéntico en
 todas ellas y en ninguna más, porque el PDF lleva un solo campo de firma con su
 widget replicado. En la ventana principal se recuerda por documento: «las
-páginas 3, 7 y 9» no significa nada en otro PDF. En un trámite de sede que pide
+páginas 3, 7 y 9» no significa nada en otro PDF; «la última», sí, y por eso la
+Firma masiva lleva una sola colocación a documentos de distinta longitud. En un trámite de sede que pide
 firma visible sin traer recuadro, la persona la coloca igual y dura lo que el
 trámite: no se guarda.
 _Avoid_: ancla, posición de la firma, página de firma
