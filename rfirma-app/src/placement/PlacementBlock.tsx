@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
 import { Stack } from "../design-system/Stack";
 import { FieldError } from "./FieldError";
+import type { PageMode } from "./pageSets";
 import { messageFor } from "./placementField";
 import type { PlacementState } from "./usePlacement";
 import "./PlacementBlock.css";
@@ -26,6 +27,8 @@ export type PlacementBlockState = Pick<
 const MODES = [
   { mode: "single", label: "panel.placement.single" },
   { mode: "these", label: "panel.placement.these" },
+  // PROTOTIPO: «Última» solo existe en la rama prototype/firma-masiva.
+  { mode: "last", label: "Última" },
   { mode: "all", label: "panel.placement.all" },
 ] as const;
 
@@ -52,17 +55,19 @@ export function PlacementBlock({ state }: { state: PlacementBlockState }) {
           <label
             key={mode}
             className={
-              pageMode === mode ? "panel__segment panel__segment--chosen" : "panel__segment"
+              (pageMode as string) === mode
+                ? "panel__segment panel__segment--chosen"
+                : "panel__segment"
             }
           >
             <input
               type="radio"
               className="panel__segment-input"
               name={group}
-              checked={pageMode === mode}
-              onChange={() => state.changePageMode(mode)}
+              checked={(pageMode as string) === mode}
+              onChange={() => state.changePageMode(mode as PageMode)}
             />
-            {t(label)}
+            {mode === "last" ? label : t(label)}
           </label>
         ))}
       </div>

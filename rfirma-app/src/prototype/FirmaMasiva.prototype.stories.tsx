@@ -13,6 +13,8 @@ import { Select } from "../design-system/Select";
 import { Tab, Tabs } from "../design-system/Tabs";
 import { DocumentTabs } from "../documents/DocumentTabs";
 import { storyRecents } from "../documents/testing/fixtures";
+import type { PageMode } from "../placement/pageSets";
+import { placementStateOf } from "../placement/testing/fixtures";
 import { MainWindow } from "../shell/MainWindow";
 import { SigningPanel } from "../signing/SigningPanel";
 import panelMeta from "../signing/SigningPanel.stories";
@@ -75,11 +77,11 @@ const UNSEALED = new Set(
 const FAILED = new Map([[12, "El documento está dañado y no se puede firmar."]]);
 const CURRENT = 9;
 
-function rows(moment: Moment): Row[] {
+function rows(moment: Moment, last = false): Row[] {
   return NAMES.map(([name, folder, pages], index) => {
     const base = { name, folder: `${FOLDER}/${folder}`, pages };
     if (moment === "review") {
-      if (UNSEALED.has(index)) return { ...base, state: "noPage" };
+      if (!last && UNSEALED.has(index)) return { ...base, state: "noPage" };
       return { ...base, state: PREVIOUS.has(index) ? "previous" : "ready" };
     }
     if (moment === "signing") {
@@ -147,10 +149,12 @@ function BatchTable({
   moment,
   compact = false,
   excluded = false,
+  last = false,
 }: {
   moment: Moment;
   compact?: boolean;
   excluded?: boolean;
+  last?: boolean;
 }) {
   return (
     <table className="rf-body" style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -163,7 +167,7 @@ function BatchTable({
         </tr>
       </thead>
       <tbody>
-        {rows(moment).map((row) => (
+        {rows(moment, last).map((row) => (
           <tr key={row.name} style={{ borderTop: "1px solid var(--rf-border-subtle)" }}>
             <td style={{ padding: "6px 8px" }}>
               {row.name}
@@ -235,7 +239,7 @@ const template = storyPdf(4);
 const EXAMPLES = NAMES.map(([name]) => ({ value: name, label: name }));
 const placement = { rect: { x0: 340, y0: 60, x1: 540, y1: 140 }, pages: { only: [2] } };
 
-function batchPanel(name: string, signingNow = false) {
+function batchPanel(name: string, signingNow = false, last = false) {
   return (
     <SigningPanel
       {...panelMeta.args}
@@ -247,6 +251,10 @@ function batchPanel(name: string, signingNow = false) {
         writable: true,
       })}
       signing={{ ...panelMeta.args.signing, ...(signingNow ? { running: true } : {}) }}
+      placementState={{
+        ...placementStateOf({ viewedPage: 2, pageCount: 4 }),
+        ...(last ? { pageMode: "last" as PageMode } : {}),
+      }}
     />
   );
 }
@@ -433,10 +441,12 @@ function VariantB({
   moment,
   view: initial = "list",
   example: firstExample = NAMES[0][0],
+  last = false,
 }: {
   moment: Moment;
   view?: BView;
   example?: string;
+  last?: boolean;
 }) {
   const [view, setView] = useState<BView>(initial);
   const [example, setExample] = useState<string>(firstExample);
@@ -463,7 +473,9 @@ function VariantB({
           </Tab>
         </Tabs>
         <span className="rf-caption" style={{ ...ellipsis, ...muted, textAlign: "right" }}>
-          {view === "template" && examplePages < VISIBLE_PAGE ? `Sin página ${VISIBLE_PAGE}` : ""}
+          {view === "template" && !last && examplePages < VISIBLE_PAGE
+            ? `Sin página ${VISIBLE_PAGE}`
+            : ""}
         </span>
         {view === "template" && (
           <div style={{ width: 240, flex: "none" }}>
@@ -491,8 +503,8 @@ function VariantB({
         <div style={{ flex: 1, display: "grid", minHeight: 0, overflow: "hidden" }}>
           <DocumentViewer
             pdf={storyPdf(examplePages)}
+            placement={last ? { ...placement, pages: { only: [examplePages] } } : placement}
             key={example}
-            placement={placement}
             onMove={fn()}
             onTrace={fn()}
             onOpen={fn()}
@@ -506,7 +518,7 @@ function VariantB({
             </div>
           )}
           <div style={{ flex: 1, overflow: "auto", padding: "0 8px", minHeight: 0 }}>
-            <BatchTable moment={moment} excluded={moment === "review"} />
+            <BatchTable moment={moment} excluded={moment === "review"} last={last} />
             {moment === "review" && (
               <div className="rf-caption" style={{ padding: "8px", ...muted }}>
                 2 ficheros saltados: no son PDF.
@@ -523,7 +535,7 @@ function VariantB({
         <LeanSummary />
       </ColumnShell>
     ) : (
-      batchPanel(`${TOTAL} documentos`, moment === "signing")
+      batchPanel(`${TOTAL} documentos`, moment === "signing", last)
     );
   return <Window tabs={tabs} viewer={center} panel={panel} />;
 }
@@ -562,6 +574,10 @@ export const B1bListaPlantilla: Story = {
 };
 export const B1cPlantillaEnUnAnexo: Story = {
   render: () => <VariantB moment="review" view="template" example="Anexo-002.pdf" />,
+};
+export const B1dUltimaPagina: Story = { render: () => <VariantB moment="review" last /> };
+export const B1eUltimaPaginaEnUnAnexo: Story = {
+  render: () => <VariantB moment="review" view="template" example="Anexo-002.pdf" last />,
 };
 export const B2ListaFirmando: Story = { render: () => <VariantB moment="signing" /> };
 export const B3ListaResultado: Story = { render: () => <VariantB moment="result" /> };
