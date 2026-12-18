@@ -253,7 +253,7 @@ function batchPanel(name: string, signingNow = false, last = false) {
       signing={{ ...panelMeta.args.signing, ...(signingNow ? { running: true } : {}) }}
       placementState={{
         ...placementStateOf({ viewedPage: 2, pageCount: 4 }),
-        ...(last ? { pageMode: "last" as PageMode } : {}),
+        ...(last ? { pageMode: "these" as PageMode, pagesText: "-1", rangeError: null } : {}),
       }}
     />
   );
@@ -575,8 +575,8 @@ export const B1bListaPlantilla: Story = {
 export const B1cPlantillaEnUnAnexo: Story = {
   render: () => <VariantB moment="review" view="template" example="Anexo-002.pdf" />,
 };
-export const B1dUltimaPagina: Story = { render: () => <VariantB moment="review" last /> };
-export const B1eUltimaPaginaEnUnAnexo: Story = {
+export const B1dVariasUltima: Story = { render: () => <VariantB moment="review" last /> };
+export const B1eVariasUltimaEnUnAnexo: Story = {
   render: () => <VariantB moment="review" view="template" example="Anexo-002.pdf" last />,
 };
 export const B2ListaFirmando: Story = { render: () => <VariantB moment="signing" /> };

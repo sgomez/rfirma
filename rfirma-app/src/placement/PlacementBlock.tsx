@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
 import { Stack } from "../design-system/Stack";
 import { FieldError } from "./FieldError";
-import type { PageMode } from "./pageSets";
 import { messageFor } from "./placementField";
 import type { PlacementState } from "./usePlacement";
 import "./PlacementBlock.css";
@@ -27,8 +26,6 @@ export type PlacementBlockState = Pick<
 const MODES = [
   { mode: "single", label: "panel.placement.single" },
   { mode: "these", label: "panel.placement.these" },
-  // PROTOTIPO: «Última» solo existe en la rama prototype/firma-masiva.
-  { mode: "last", label: "Última" },
   { mode: "all", label: "panel.placement.all" },
 ] as const;
 
@@ -55,19 +52,17 @@ export function PlacementBlock({ state }: { state: PlacementBlockState }) {
           <label
             key={mode}
             className={
-              (pageMode as string) === mode
-                ? "panel__segment panel__segment--chosen"
-                : "panel__segment"
+              pageMode === mode ? "panel__segment panel__segment--chosen" : "panel__segment"
             }
           >
             <input
               type="radio"
               className="panel__segment-input"
               name={group}
-              checked={(pageMode as string) === mode}
-              onChange={() => state.changePageMode(mode as PageMode)}
+              checked={pageMode === mode}
+              onChange={() => state.changePageMode(mode)}
             />
-            {mode === "last" ? label : t(label)}
+            {t(label)}
           </label>
         ))}
       </div>
@@ -100,6 +95,8 @@ export function PlacementBlock({ state }: { state: PlacementBlockState }) {
             {button}
           </div>
           {rangeError !== null && <FieldError>{messageFor(rangeError, t)}</FieldError>}
+          {/* PROTOTIPO: la pista solo existe en la rama prototype/firma-masiva. */}
+          {rangeError === null && <span className="rf-hint">-1 es la última</span>}
         </Stack>
       )}
     </>
