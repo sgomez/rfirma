@@ -94,7 +94,7 @@ const STATE_ICON: Record<RowState, IconName | null> = {
 
 const STATE_TEXT: Record<RowState, string> = {
   ready: "Lista",
-  previous: "Ya trae firmas",
+  previous: "Ya firmado",
   pending: "En espera",
   current: "Firmando…",
   signed: "Firmado",
@@ -114,7 +114,27 @@ function StateCell({ state }: { state: RowState }) {
   );
 }
 
-function BatchTable({ moment, compact = false }: { moment: Moment; compact?: boolean }) {
+function LeanSummary() {
+  return (
+    <div className="rf-stack">
+      <span className="rf-title">
+        {SIGNED + UNSEALED.size} de {TOTAL} firmados
+      </span>
+      <span className="rf-body">1 sin firmar</span>
+      <span className="rf-body">{UNSEALED.size} sin firma visible</span>
+    </div>
+  );
+}
+
+function BatchTable({
+  moment,
+  compact = false,
+  excluded = false,
+}: {
+  moment: Moment;
+  compact?: boolean;
+  excluded?: boolean;
+}) {
   return (
     <table className="rf-body" style={{ width: "100%", borderCollapse: "collapse" }}>
       <thead>
@@ -151,40 +171,24 @@ function BatchTable({ moment, compact = false }: { moment: Moment; compact?: boo
             </td>
           </tr>
         ))}
+        {excluded && (
+          <tr style={{ borderTop: "1px solid var(--rf-border-subtle)", ...muted }}>
+            <td style={{ padding: "6px 8px", textDecoration: "line-through" }}>
+              Presupuesto-cifrado.pdf
+            </td>
+            {!compact && (
+              <td className="rf-caption" style={{ padding: "6px 8px" }}>
+                {FOLDER}/abril
+              </td>
+            )}
+            {!compact && <td />}
+            <td className="rf-caption" style={{ padding: "6px 8px" }}>
+              Fuera: con contraseña
+            </td>
+          </tr>
+        )}
       </tbody>
     </table>
-  );
-}
-
-function ReviewNotices() {
-  return (
-    <div className="rf-stack">
-      <Admonition tone="info">
-        Se han saltado 2 ficheros que no son PDF. {TOTAL} documentos de la carpeta «{FOLDER}» y sus
-        subcarpetas.
-      </Admonition>
-      <Admonition
-        tone="warning"
-        title="Fuera del lote: 1 documento"
-        action={
-          <Button variant="ghost" style={nowrap}>
-            Ver
-          </Button>
-        }
-      >
-        Presupuesto-cifrado.pdf está protegido con contraseña.
-      </Admonition>
-      <Admonition
-        tone="neutral"
-        action={
-          <Button variant="ghost" style={nowrap}>
-            Ver cuáles
-          </Button>
-        }
-      >
-        3 documentos ya traen firmas. Se firmarán igualmente.
-      </Admonition>
-    </div>
   );
 }
 
@@ -430,11 +434,7 @@ function VariantB({ moment, view: initial = "list" }: { moment: Moment; view?: B
             Plantilla
           </Tab>
         </Tabs>
-        <span style={{ ...ellipsis, ...muted }}>
-          {view === "list"
-            ? `«${FOLDER}» · 2 ficheros que no son PDF saltados`
-            : `${NAMES[0][0]}, el primero: el recuadro va igual en todos`}
-        </span>
+        <span style={ellipsis} />
         {moment === "review" && view === "list" && (
           <Button variant="ghost" style={nowrap}>
             Añadir…
@@ -463,13 +463,13 @@ function VariantB({ moment, view: initial = "list" }: { moment: Moment; view?: B
               <ProgressBlock />
             </div>
           )}
-          {moment === "review" && (
-            <div style={{ padding: "10px 16px 0" }}>
-              <ReviewNotices />
-            </div>
-          )}
           <div style={{ flex: 1, overflow: "auto", padding: "0 8px", minHeight: 0 }}>
-            <BatchTable moment={moment} />
+            <BatchTable moment={moment} excluded={moment === "review"} />
+            {moment === "review" && (
+              <div className="rf-caption" style={{ padding: "8px", ...muted }}>
+                2 ficheros saltados: no son PDF.
+              </div>
+            )}
           </div>
         </>
       )}
@@ -478,7 +478,7 @@ function VariantB({ moment, view: initial = "list" }: { moment: Moment; view?: B
   const panel =
     moment === "result" ? (
       <ColumnShell footer={resultFooter}>
-        <ResultSummary />
+        <LeanSummary />
       </ColumnShell>
     ) : (
       batchPanel(`${TOTAL} documentos`, moment === "signing")
