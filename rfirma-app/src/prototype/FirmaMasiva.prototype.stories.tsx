@@ -9,6 +9,7 @@ import { Dialog } from "../design-system/Dialog";
 import { Icon } from "../design-system/icons";
 import type { IconName } from "../design-system/icons/names";
 import { ProgressBar } from "../design-system/ProgressBar";
+import { Select } from "../design-system/Select";
 import { Tab, Tabs } from "../design-system/Tabs";
 import { DocumentTabs } from "../documents/DocumentTabs";
 import { storyRecents } from "../documents/testing/fixtures";
@@ -21,7 +22,15 @@ import { DocumentViewer } from "../viewer/DocumentViewer";
 import { storyPdf } from "../viewer/testing/storyPdf";
 
 type Moment = "review" | "signing" | "result";
-type RowState = "ready" | "previous" | "pending" | "current" | "signed" | "unsealed" | "failed";
+type RowState =
+  | "ready"
+  | "noPage"
+  | "previous"
+  | "pending"
+  | "current"
+  | "signed"
+  | "unsealed"
+  | "failed";
 
 interface Row {
   name: string;
@@ -59,14 +68,21 @@ const NAMES = [
 ] as const;
 
 const PREVIOUS = new Set([4, 9, 15]);
-const UNSEALED = new Set([2, 17]);
+const VISIBLE_PAGE = 2;
+const UNSEALED = new Set(
+  NAMES.flatMap(([, , pages], index) => (pages < VISIBLE_PAGE ? [index] : [])),
+);
 const FAILED = new Map([[12, "El documento está dañado y no se puede firmar."]]);
 const CURRENT = 9;
 
 function rows(moment: Moment): Row[] {
   return NAMES.map(([name, folder, pages], index) => {
     const base = { name, folder: `${FOLDER}/${folder}`, pages };
-    if (moment === "review") return { ...base, state: PREVIOUS.has(index) ? "previous" : "ready" };
+    if (moment === "review") {
+      if (UNSEALED.has(index))
+        return { ...base, state: "noPage", reason: `No tiene la página ${VISIBLE_PAGE}.` };
+      return { ...base, state: PREVIOUS.has(index) ? "previous" : "ready" };
+    }
     if (moment === "signing") {
       if (index < CURRENT) return { ...base, state: UNSEALED.has(index) ? "unsealed" : "signed" };
       return { ...base, state: index === CURRENT ? "current" : "pending" };
@@ -84,6 +100,7 @@ const SIGNED = TOTAL - FAILED.size - UNSEALED.size;
 
 const STATE_ICON: Record<RowState, IconName | null> = {
   ready: "documentPdf",
+  noPage: "warning",
   previous: "signed",
   pending: null,
   current: "loading",
@@ -94,6 +111,7 @@ const STATE_ICON: Record<RowState, IconName | null> = {
 
 const STATE_TEXT: Record<RowState, string> = {
   ready: "Lista",
+  noPage: "Sin firma visible",
   previous: "Ya firmado",
   pending: "En espera",
   current: "Firmando…",
@@ -205,7 +223,7 @@ function ResultSummary() {
         Contrato-010.pdf: el documento está dañado y no se puede firmar.
       </Admonition>
       <Admonition tone="warning" title="2 sin firma visible">
-        Anexo-002.pdf y Anexo-014.pdf no tienen la página 2.
+        No tienen la página {VISIBLE_PAGE}.
       </Admonition>
       <div className="rf-caption" style={muted}>
         Guardados junto a cada original, con «-firmado» en el nombre.
@@ -215,6 +233,7 @@ function ResultSummary() {
 }
 
 const template = storyPdf(4);
+const EXAMPLES = NAMES.map(([name]) => ({ value: name, label: name }));
 const placement = { rect: { x0: 340, y0: 60, x1: 540, y1: 140 }, pages: { only: [2] } };
 
 function batchPanel(name: string, signingNow = false) {
@@ -411,8 +430,18 @@ function VariantA({ moment }: { moment: Moment }) {
 type BView = "list" | "template";
 
 // B: la lista ocupa el sitio del visor; la pestaña «Plantilla» enseña el primer PDF para colocar el recuadro.
-function VariantB({ moment, view: initial = "list" }: { moment: Moment; view?: BView }) {
+function VariantB({
+  moment,
+  view: initial = "list",
+  example: firstExample = NAMES[0][0],
+}: {
+  moment: Moment;
+  view?: BView;
+  example?: string;
+}) {
   const [view, setView] = useState<BView>(initial);
+  const [example, setExample] = useState<string>(firstExample);
+  const examplePages = NAMES.find(([name]) => name === example)?.[2] ?? 4;
   const tabs = tabsWith(`Firma masiva · ${TOTAL}`);
   const center = (
     <div
@@ -434,7 +463,22 @@ function VariantB({ moment, view: initial = "list" }: { moment: Moment; view?: B
             Plantilla
           </Tab>
         </Tabs>
-        <span style={ellipsis} />
+        <span className="rf-caption" style={{ ...ellipsis, ...muted, textAlign: "right" }}>
+          {view === "template" && examplePages < VISIBLE_PAGE
+            ? `Sin firma visible: no tiene la página ${VISIBLE_PAGE}`
+            : ""}
+        </span>
+        {view === "template" && (
+          <div style={{ width: 240, flex: "none" }}>
+            <Select
+              label="Ver en"
+              hideLabel
+              value={example}
+              options={EXAMPLES}
+              onChange={setExample}
+            />
+          </div>
+        )}
         {moment === "review" && view === "list" && (
           <Button variant="ghost" style={nowrap}>
             Añadir…
@@ -449,7 +493,8 @@ function VariantB({ moment, view: initial = "list" }: { moment: Moment; view?: B
       {view === "template" ? (
         <div style={{ flex: 1, display: "grid", minHeight: 0, overflow: "hidden" }}>
           <DocumentViewer
-            pdf={template}
+            pdf={storyPdf(examplePages)}
+            key={example}
             placement={placement}
             onMove={fn()}
             onTrace={fn()}
@@ -517,6 +562,9 @@ export const A3PlantillaResultado: Story = { render: () => <VariantA moment="res
 export const B1ListaRevisar: Story = { render: () => <VariantB moment="review" /> };
 export const B1bListaPlantilla: Story = {
   render: () => <VariantB moment="review" view="template" />,
+};
+export const B1cPlantillaEnUnAnexo: Story = {
+  render: () => <VariantB moment="review" view="template" example="Anexo-002.pdf" />,
 };
 export const B2ListaFirmando: Story = { render: () => <VariantB moment="signing" /> };
 export const B3ListaResultado: Story = { render: () => <VariantB moment="result" /> };
