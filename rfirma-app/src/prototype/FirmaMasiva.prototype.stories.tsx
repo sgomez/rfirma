@@ -79,8 +79,7 @@ function rows(moment: Moment): Row[] {
   return NAMES.map(([name, folder, pages], index) => {
     const base = { name, folder: `${FOLDER}/${folder}`, pages };
     if (moment === "review") {
-      if (UNSEALED.has(index))
-        return { ...base, state: "noPage", reason: `No tiene la página ${VISIBLE_PAGE}.` };
+      if (UNSEALED.has(index)) return { ...base, state: "noPage" };
       return { ...base, state: PREVIOUS.has(index) ? "previous" : "ready" };
     }
     if (moment === "signing") {
@@ -111,7 +110,7 @@ const STATE_ICON: Record<RowState, IconName | null> = {
 
 const STATE_TEXT: Record<RowState, string> = {
   ready: "Lista",
-  noPage: "Sin firma visible",
+  noPage: `Sin página ${VISIBLE_PAGE}`,
   previous: "Ya firmado",
   pending: "En espera",
   current: "Firmando…",
@@ -464,9 +463,7 @@ function VariantB({
           </Tab>
         </Tabs>
         <span className="rf-caption" style={{ ...ellipsis, ...muted, textAlign: "right" }}>
-          {view === "template" && examplePages < VISIBLE_PAGE
-            ? `Sin firma visible: no tiene la página ${VISIBLE_PAGE}`
-            : ""}
+          {view === "template" && examplePages < VISIBLE_PAGE ? `Sin página ${VISIBLE_PAGE}` : ""}
         </span>
         {view === "template" && (
           <div style={{ width: 240, flex: "none" }}>
