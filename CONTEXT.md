@@ -53,6 +53,13 @@ Lo que la ventana enseña del documento recién firmado en ella: sus firmas, dó
 quedó y cómo llegar hasta él. Es del documento que lo produjo.
 _Avoid_: resumen, justificante, recibo, panel firmado
 
+**Firma masiva**:
+La firma de varios documentos que empieza la persona, no una sede: los ficheros
+y carpetas que elige, firmados con un solo certificado, una sola configuración
+de firma y un solo PIN, cada uno en el formato que pide su tipo. No es el lote
+de una sede: sólo comparte con él la firma trifásica.
+_Avoid_: lote, lote local, firma en lote
+
 **Lectura de firmas** (TS `SignatureReading`):
 Las firmas de un documento abierto solo para verlas, con su validez, sin haberlo
 firmado en la ventana.
