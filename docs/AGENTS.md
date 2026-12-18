@@ -73,6 +73,7 @@ Se consultan **solo si vas a cambiar la decisión que sostienen**. Son los
 ficheros más grandes del repositorio (hasta 32 KB).
 
 `ancla-y-paginas-en-el-puente` · `arrastre-bajo-el-sandbox` · `barra-de-titulo-en-linux` ·
+`cancelar-firma-masiva-autofirma` ·
 `ca-en-los-almacenes-de-confianza` · `ca-nss-navegador-abierto` · `campos-de-firma-vacios` ·
 `contrato-protocolo-afirma` · `coordenadas-recuadro-pades` · `dnie-en-flatpak` · `dnie-en-linux` · `dnie-en-macos` · `dnie-en-windows` ·
 `exclusion-afirma-ui-utils` · `filtros-sede-unmeasured` · `firma-visible-trifasica` ·
