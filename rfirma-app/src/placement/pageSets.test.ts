@@ -129,6 +129,24 @@ describe("las páginas contadas desde el final", () => {
   });
 });
 
+describe("las páginas que el documento delante no tiene", () => {
+  const rect = { x0: 50, y0: 60, x1: 250, y1: 140 };
+
+  it("keeps them as written when a page is sealed", () => {
+    expect(sealing({ rect, pages: { relative: "5,-1" } }, 1, 4)).toEqual({
+      rect,
+      pages: { relative: "1,5,-1" },
+    });
+  });
+
+  it("keeps them as written when a page is taken off", () => {
+    expect(unsealing({ rect, pages: { relative: "3,-1" } }, 1, 1)).toEqual({
+      rect,
+      pages: { relative: "3" },
+    });
+  });
+});
+
 /**
  * El conjunto propio de cada modo (#188).
  *

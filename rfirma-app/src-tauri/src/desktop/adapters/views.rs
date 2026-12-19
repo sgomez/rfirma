@@ -395,7 +395,6 @@ crossing! {
         pub open_menu: String,
         /// Rótulo de la sección de la Firma masiva.
         pub mass_signing: String,
-        /// Entrada que elige ficheros para la Firma masiva.
         /// Entrada que elige una carpeta para la Firma masiva.
         pub mass_signing_folder: String,
     }

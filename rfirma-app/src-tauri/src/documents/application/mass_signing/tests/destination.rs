@@ -69,6 +69,34 @@ fn the_documents_inside_the_chosen_folder_leave_the_list_and_do_not_enter_again(
 }
 
 #[test]
+fn what_a_chosen_folder_left_out_enters_again_once_another_folder_is_chosen() {
+    let files = a_disk_with_an_output_folder();
+    let list = a_folder_listed(&files);
+
+    for folder in ["/home/quien/Contratos/2024", OUTPUT] {
+        chosen_destination(&ChoosingDialog::folder(folder), &files, &list)
+            .expect("se elige")
+            .expect("no se cerró");
+    }
+    let dropped_again = dropped(
+        &files,
+        &OpenedDocuments::new(),
+        &list,
+        &[PathBuf::from("/home/quien/Contratos")],
+        &admitted,
+    )
+    .expect("se añade");
+
+    assert_eq!(
+        names(&dropped_again),
+        [
+            "/home/quien/Contratos/a.pdf",
+            "/home/quien/Contratos/2024/b.pdf",
+        ]
+    );
+}
+
+#[test]
 fn with_a_chosen_folder_nothing_lands_beside_its_original() {
     let home = tempfile::tempdir().expect("hay temporal");
     let memory = a_memory_in(DestinationMode::NextToTheOriginal, home.path());

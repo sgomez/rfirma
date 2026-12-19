@@ -288,7 +288,7 @@ export function App({
     />
   );
   const massList = massShown ? massSigning.list : null;
-  const markedCount = massList?.documents.filter((row) => row.included).length ?? 0;
+  const markedCount = massSigning.list?.documents.filter((row) => row.included).length ?? 0;
 
   return (
     <>
@@ -347,7 +347,7 @@ export function App({
               onMassSigning={massSigning.enter}
               massSigning={
                 massSigning.list && {
-                  total: massSigning.list.documents.length,
+                  total: markedCount,
                   active: massShown,
                   onActivate: massSigning.show,
                   onClose: massClosing.closeTab,
@@ -398,7 +398,7 @@ export function App({
             <SigningPanel
               document={{
                 id: "mass-signing",
-                name: t("massSigning.tab", { count: massList.documents.length }),
+                name: t("massSigning.tab", { count: markedCount }),
                 sizeBytes: null,
               }}
               previousSignatures={NO_PREVIOUS_SIGNATURES}

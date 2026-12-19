@@ -93,7 +93,8 @@ function inStep(front: Front): Front {
 function onlySealedPage(placing: Placing, pageCount: number): number | null {
   const pages = pagesOf(placing.sets, placing.mode);
   const sealed = pages === null ? [] : sealedPages(pages, pageCount);
-  return sealed.length === 1 ? (sealed[0] ?? null) : null;
+  const only = sealed.length === 1 ? (sealed[0] ?? null) : null;
+  return only !== null && only <= pageCount ? only : null;
 }
 
 /** La colocación de la firma visible y las órdenes que la cambian. */
@@ -146,7 +147,7 @@ export function usePlacement({
     async (next: Placing) => {
       const pages = pagesOf(next.sets, next.mode);
       if (next.rect !== null || pages === null || standardRectOn === null) return apply(next);
-      const first = sealedPages(pages, pageCount)[0] ?? 1;
+      const first = sealedPages(pages, pageCount).find((page) => page <= pageCount) ?? 1;
       apply({ ...next, rect: await standardRectOn(first) });
     },
     [apply, standardRectOn, pageCount],

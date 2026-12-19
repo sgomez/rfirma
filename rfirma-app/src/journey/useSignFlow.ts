@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DocumentInHand } from "../documents/document";
-import { firstSealedPage, type Placement, sealedPages } from "../placement/pageSets";
+import { measuredPage, type Placement, sealedPages } from "../placement/pageSets";
 import type { PlacedDocument } from "../placement/usePlacement";
 import type { Certificate } from "../signing/certificate";
 import { isUsable } from "../signing/certificate";
@@ -344,7 +344,7 @@ function useSigningInstant(opening: PlacedDocument | null) {
  * porque el widget se replica idéntico en todas.
  */
 async function geometryOf(pdf: PdfDocument, placement: Placement): Promise<PageGeometry> {
-  const first = firstSealedPage(placement, pdf.pageCount) ?? 1;
+  const first = measuredPage(placement, pdf.pageCount);
   const page = await pdf.getPage(first);
   return { page: first, view: page.view, rotate: page.rotate };
 }

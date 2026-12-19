@@ -101,7 +101,13 @@ function aPdfOf(pageCount: number): PdfDocument {
     getViewport: ({ scale }) => viewportAt(scale),
     render: () => ({ promise: Promise.resolve(), cancel: () => {} }),
   });
-  return { pageCount, getPage: (number) => Promise.resolve(pageOf(number)) };
+  return {
+    pageCount,
+    getPage: (number) =>
+      number < 1 || number > pageCount
+        ? Promise.reject(new Error("Invalid page request."))
+        : Promise.resolve(pageOf(number)),
+  };
 }
 
 /** Un origen que abre cada documento con las páginas que se le digan. */

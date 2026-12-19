@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import type { DocumentInHand } from "../documents/document";
 import type { OpenPdf } from "../documents/useOpenPdf";
 import { classify, type NamedFailure } from "../errors/classify";
-import { firstSealedPage } from "../placement/pageSets";
+import { measuredPage } from "../placement/pageSets";
 import type { PlacementState } from "../placement/usePlacement";
 import type { DestinationSource, SignedDocumentOpener } from "../signing/destination";
 import type { SigningBackend } from "../signing/flow";
@@ -97,8 +97,7 @@ export function useSigningJourney({
 
   // Se lee aquí, y no en la vista previa, porque es asíncrono y el ciclo de la
   // firma se decide con la orden ya armada.
-  const boxPage =
-    placement === null ? null : (firstSealedPage(placement, pdf?.pageCount ?? 0) ?? 1);
+  const boxPage = placement === null ? null : measuredPage(placement, pdf?.pageCount ?? 0);
   const geometry = usePageGeometry(pdf, boxPage);
 
   const outcome = useSigningOutcome(signing, activeId, reopenDocument, signer, opener);

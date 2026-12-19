@@ -57,6 +57,8 @@ struct ListState {
     listed: Listed,
     known: HashSet<PathBuf>,
     left_unsigned: HashSet<PathBuf>,
+    /// Lo que sacó la carpeta de salida actual: no vuelve a entrar hasta que se elija otra.
+    left_out: HashSet<PathBuf>,
 }
 
 /// Lo que la persona eligió con el diálogo de ficheros, añadido a la lista; nada si cerró el diálogo.
@@ -187,9 +189,26 @@ pub fn chosen_destination(
         return Ok(None);
     };
     let mut state = crate::lock(&list.0);
-    let listed = &mut state.listed;
+    let ListState {
+        listed,
+        known,
+        left_out,
+        ..
+    } = &mut *state;
+    for released in left_out.drain() {
+        known.remove(&released);
+    }
     listed.entries.retain(|entry| {
-        !falls_inside_the_destination(files, &entry.input, entry.inside.as_ref(), &folder)
+        let kept =
+            !falls_inside_the_destination(files, &entry.input, entry.inside.as_ref(), &folder);
+        if !kept {
+            left_out.insert(
+                files
+                    .canonical(&entry.input)
+                    .unwrap_or_else(|| entry.input.clone()),
+            );
+        }
+        kept
     });
     listed.destination = Some(folder);
     Ok(Some(listed.clone()))

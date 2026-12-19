@@ -241,7 +241,7 @@ describe("App, la lista de la Firma masiva", () => {
 
     await enterMassSigning(user, "Abrir carpeta…");
 
-    await screen.findByRole("tab", { name: "4 documentos" });
+    await screen.findByRole("tab", { name: "3 documentos" });
     const rows = within(documentsTable()).getAllByRole("row");
     expect(rows.map((row) => row.textContent)).toEqual([
       "Normal.pdf",
@@ -431,6 +431,23 @@ describe("App, las páginas de la firma visible con varios documentos", () => {
     expect(await within(rowOf("Anexo-002")).findByText("Solo tiene 1 página")).toBeInTheDocument();
   });
 
+  it("signs a page the document in view does not have, measured on one it has", async () => {
+    const user = userEvent.setup();
+    const massSigning = render();
+    await enterMassSigning(user, "Abrir carpeta…");
+    await user.click(
+      await within(documentsTable()).findByRole("button", { name: "Anexo-002.pdf" }),
+    );
+    await within(viewer()).findByText("de 1");
+    await typeThesePages(user, "2");
+    await waitFor(() => expect(massSigning.reviewed.at(-1)).toEqual({ only: [2] }));
+
+    await user.click(screen.getByRole("button", { name: "Firmar 2 documentos" }));
+
+    await waitFor(() => expect(massSigning.signed).toHaveLength(1));
+    expect(massSigning.signed[0]?.placement?.pages).toEqual({ only: [2] });
+  });
+
   it("draws no box on the document in view where it does not fit", async () => {
     const user = userEvent.setup();
     render();
@@ -542,6 +559,15 @@ describe("App, las casillas de la Firma masiva", () => {
     expect(await screen.findByRole("button", { name: "Firmar 2 documentos" })).toBeInTheDocument();
     expect(screen.getByText("Contratos 2026 · 2")).toBeInTheDocument();
     expect(massSigning.marks).toEqual([{ ids: [january1.id], included: false }]);
+  });
+
+  it("names its tab after how many are marked", async () => {
+    const { user } = await enterFolder();
+
+    await user.click(screen.getByRole("checkbox", { name: "Incluir Contrato-001.pdf" }));
+
+    expect(await screen.findByRole("tab", { name: "2 documentos" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "3 documentos" })).not.toBeInTheDocument();
   });
 
   it("marks and unmarks the whole group with the checkbox of its subfolder", async () => {
