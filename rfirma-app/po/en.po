@@ -466,9 +466,12 @@ msgstr "Open the folder"
 msgid "massSigning.result.another"
 msgstr "Sign other documents"
 
-#. Botón de la franja que deja en la tabla solo los documentos con problemas.
-msgid "massSigning.result.onlyProblems"
-msgstr "Only with problems"
+#. Botón del resultado que devuelve la lista a revisar con solo los sin firmar marcados; sin número.
+msgid "massSigning.result.retry"
+msgid_plural "massSigning.result.retry"
+msgstr[0] "Retry the one left"
+msgstr[1] "Retry the ones left"
+msgstr[2] "Retry the ones left"
 
 #. Aviso de que no se puede añadir a la Firma masiva mientras firma o enseña su resultado.
 msgid "massSigning.busy"

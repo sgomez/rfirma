@@ -138,7 +138,12 @@ function Batch({
         }
         panel={
           run.kind === "finished" ? (
-            <MassSigningResult report={run.report} onOpenFolder={fn()} onSignOthers={fn()} />
+            <MassSigningResult
+              report={run.report}
+              onOpenFolder={fn()}
+              onSignOthers={fn()}
+              onRetry={fn()}
+            />
           ) : (
             <SigningPanel
               document={{ id: "mass-signing", name: tab, sizeBytes: null }}

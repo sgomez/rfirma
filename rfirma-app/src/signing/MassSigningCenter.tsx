@@ -83,8 +83,8 @@ function finishedOutcomes(run: Extract<MassSigningRun, { kind: "finished" }>) {
   return Object.fromEntries(run.report.documents.map((outcome) => [outcome.id, outcome]));
 }
 
-function hasProblem(state: RowState | undefined) {
-  return state !== undefined && state.kind !== "signed" && state.kind !== "before";
+function failedOrStopped(state: RowState | undefined) {
+  return state?.kind === "failed" || state?.kind === "stopped";
 }
 
 /** La lista a la izquierda y, mientras se revisa, el visor de la fila elegida a la derecha. */
@@ -101,17 +101,12 @@ export function MassSigningCenter({
   notice = null,
 }: MassSigningCenterProps) {
   const { t } = useTranslation();
-  const [onlyProblems, setOnlyProblems] = useState(false);
   const reviewing = run.kind === "idle";
   const finished = run.kind === "finished";
   const included = list.documents.filter((row) => row.included);
   const admitted = admittedInOrder(reviewing ? list.documents : included);
   const states = rowStates(admitted, run, t);
-  const shown = reviewing
-    ? list.documents
-    : onlyProblems && finished
-      ? included.filter((row) => hasProblem(states.get(row.id)))
-      : included;
+  const shown = reviewing ? list.documents : included;
   const body = (
     <section className="mass-signing__list" aria-label={t("massSigning.list")}>
       <div className="mass-signing__head rf-caption">
@@ -120,16 +115,6 @@ export function MassSigningCenter({
           {notice}
         </span>
         {reviewing && <AddMenu onAdd={onAdd} />}
-        {finished && (
-          <Button
-            variant="ghost"
-            className="mass-signing__problems"
-            aria-pressed={onlyProblems}
-            onClick={() => setOnlyProblems((was) => !was)}
-          >
-            {t("massSigning.result.onlyProblems")}
-          </Button>
-        )}
       </div>
       {run.kind === "signing" && (
         <Progress admitted={admitted} states={states} stopping={run.stopping} onStop={onStop} />
@@ -138,6 +123,7 @@ export function MassSigningCenter({
         <MassSigningTable
           documents={shown}
           states={states}
+          failedFirst={finished}
           chosenId={reviewing ? (chosen?.id ?? null) : null}
           onChoose={reviewing ? onChoose : null}
           onMark={reviewing ? onMark : null}
@@ -247,6 +233,7 @@ function Progress({
 function MassSigningTable({
   documents,
   states,
+  failedFirst: failedOnTop,
   chosenId,
   onChoose,
   onMark,
@@ -254,6 +241,8 @@ function MassSigningTable({
 }: {
   documents: readonly MassSigningRow[];
   states: ReadonlyMap<string, RowState>;
+  /** Si los que fallan van primeros en su grupo, como en el resultado. */
+  failedFirst: boolean;
   chosenId: string | null;
   onChoose: ((id: string) => void) | null;
   /** Sin él no hay casillas: se está firmando o ya se firmó. */
@@ -291,7 +280,7 @@ function MassSigningTable({
               </th>
             </tr>
           )}
-          {group.rows.map((row) => (
+          {(failedOnTop ? failedFirst(group.rows, states) : group.rows).map((row) => (
             <tr
               key={row.id}
               className={rowClass(row, row.id === chosenId)}
@@ -335,6 +324,13 @@ function MassSigningTable({
       ))}
     </table>
   );
+}
+
+function failedFirst(rows: readonly MassSigningRow[], states: ReadonlyMap<string, RowState>) {
+  return [
+    ...rows.filter((row) => failedOrStopped(states.get(row.id))),
+    ...rows.filter((row) => !failedOrStopped(states.get(row.id))),
+  ];
 }
 
 /** La cabecera de una subcarpeta: su casilla de tres estados y cuántos van. */
