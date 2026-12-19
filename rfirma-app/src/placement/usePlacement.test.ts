@@ -349,12 +349,27 @@ describe("the page button", () => {
   it("starts «these pages» with no range yet from the page in view, at the standard position", async () => {
     const { result } = renderPlaced(null);
     act(() => result.current.changePageMode("these"));
-    act(() => result.current.viewPage(5));
+    act(() => result.current.viewPage(4));
 
     act(() => result.current.sealViewedPage());
 
     await waitFor(() =>
-      expect(result.current.placement).toEqual({ rect: standardOn(5), pages: { only: [5] } }),
+      expect(result.current.placement).toEqual({ rect: standardOn(4), pages: { only: [4] } }),
+    );
+  });
+
+  it("starts «these pages» with no range yet as -1 from the last page", async () => {
+    const { result } = renderPlaced(null);
+    act(() => result.current.changePageMode("these"));
+    act(() => result.current.viewPage(PAGE_COUNT));
+
+    act(() => result.current.sealViewedPage());
+
+    await waitFor(() =>
+      expect(result.current.placement).toEqual({
+        rect: standardOn(PAGE_COUNT),
+        pages: { relative: "-1" },
+      }),
     );
   });
 

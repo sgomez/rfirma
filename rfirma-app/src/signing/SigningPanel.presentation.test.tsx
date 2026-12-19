@@ -402,14 +402,13 @@ describe("the signing panel, by state", () => {
       expect(block().textContent).not.toMatch(/sell/i);
     });
 
-    it("signs on the last page with -1, echoing it as a number under the field", () => {
+    it("signs on the last page with -1, echoing it in words under the field", () => {
       renderWithCatalog(<VisibleSignatureOnTheLastPage />);
 
       expect(screen.getByRole("textbox", { name: "Páginas de la firma visible" })).toHaveValue(
         "-1",
       );
-      expect(within(block()).getByText("Página 27")).toBeInTheDocument();
-      expect(within(block()).getByText("-1 es la última")).toBeInTheDocument();
+      expect(within(block()).getByText("La última página")).toBeInTheDocument();
       expect(button("Firmar")).toBeEnabled();
     });
 

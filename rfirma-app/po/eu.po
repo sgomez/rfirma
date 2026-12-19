@@ -500,16 +500,6 @@ msgstr "Jarraitu sinatzen"
 msgid "massSigning.close.confirm"
 msgstr "Gelditu eta itxi"
 
-#. El eco del campo en la plantilla de la Firma masiva; {{pages}} son las páginas resueltas contra la plantilla y {{count}}, cuántas son.
-msgid "panel.placement.resolvedInTemplate"
-msgid_plural "panel.placement.resolvedInTemplate"
-msgstr[0] ""
-"{{pages}}. orria txantiloian; dokumentu bakoitzean amaieratik zenbatzen dira"
-msgstr[1] ""
-"{{pages}}. orriak txantiloian; dokumentu bakoitzean amaieratik zenbatzen dira"
-msgstr[2] ""
-"{{pages}}. orriak txantiloian; dokumentu bakoitzean amaieratik zenbatzen dira"
-
 #. Encabezado de la lista de recientes y nombre accesible de la flecha del botón partido que la despliega.
 msgid "recents.heading"
 msgstr "Azken irekiak"
@@ -709,16 +699,63 @@ msgstr "Bereizi orrialdeak komaz"
 msgid "panel.placement.errors.empty"
 msgstr "Idatzi orrialdeak"
 
-#. Pista fija bajo el campo de páginas: las negativas se cuentan desde el final.
-msgid "panel.placement.lastHint"
-msgstr "-1 azkena da"
+#. Eco de «Varias» para una sola página; {{page}} es su número.
+msgid "panel.placement.echo.page"
+msgstr "{{page}}. orrialdea"
 
-#. {{pages}} son las páginas que nombra el campo, ya resueltas a números (1-3,25-27); {{count}}, cuántas son.
-msgid "panel.placement.resolved"
-msgid_plural "panel.placement.resolved"
-msgstr[0] "Orrialdea: {{pages}}"
-msgstr[1] "Orrialdeak: {{pages}}"
-msgstr[2] "Orrialdeak: {{pages}}"
+#. Eco de «Varias» para un rango; {{from}} y {{to}} son sus extremos.
+msgid "panel.placement.echo.pages"
+msgstr "{{from}}. orrialdetik {{to}}.era"
+
+#. Eco de «Varias» para -1.
+msgid "panel.placement.echo.last"
+msgstr "Azken orrialdea"
+
+#. Eco de «Varias» para -N--1; {{count}} es cuántas páginas del final.
+msgid "panel.placement.echo.lastOnes"
+msgid_plural "panel.placement.echo.lastOnes"
+msgstr[0] "Azken orrialdea"
+msgstr[1] "Azken {{count}} orrialdeak"
+msgstr[2] "Azken {{count}} orrialdeak"
+
+#. Eco de «Varias» para N--1; {{from}} es la primera página.
+msgid "panel.placement.echo.toTheLast"
+msgstr "{{from}}. orrialdetik azkenera"
+
+#. Eco de «Varias» con varias entradas; {{pages}} es la lista ya unida con la conjunción del idioma.
+msgid "panel.placement.echo.list"
+msgstr "Orrialde hauek: {{pages}}"
+
+#. Un rango dentro de la lista del eco de «Varias».
+msgid "panel.placement.echo.item.pages"
+msgstr "{{from}}.etik {{to}}.era"
+
+#. -1 dentro de la lista del eco de «Varias».
+msgid "panel.placement.echo.item.last"
+msgstr "azkena"
+
+#. -N--1 dentro de la lista del eco de «Varias»; {{count}} es cuántas páginas del final.
+msgid "panel.placement.echo.item.lastOnes"
+msgid_plural "panel.placement.echo.item.lastOnes"
+msgstr[0] "azkena"
+msgstr[1] "azken {{count}}ak"
+msgstr[2] "azken {{count}}ak"
+
+#. N--1 dentro de la lista del eco de «Varias».
+msgid "panel.placement.echo.item.toTheLast"
+msgstr "{{from}}.etik azkenera"
+
+#. Eco de «Varias» resuelto en el documento a la vista, una página.
+msgid "panel.placement.echo.here.page"
+msgstr "Dokumentu honetan, {{page}}. orrialdea"
+
+#. Eco de «Varias» resuelto en el documento a la vista, un rango.
+msgid "panel.placement.echo.here.pages"
+msgstr "Dokumentu honetan, {{from}}. orrialdetik {{to}}.era"
+
+#. Eco de «Varias» resuelto en el documento a la vista, varias; {{pages}} es la lista ya unida.
+msgid "panel.placement.echo.here.list"
+msgstr "Dokumentu honetan, orrialde hauek: {{pages}}"
 
 msgid "panel.certificate.title"
 msgstr "Ziurtagiria"
