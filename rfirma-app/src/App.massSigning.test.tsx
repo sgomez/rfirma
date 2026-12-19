@@ -356,7 +356,7 @@ describe("App, la lista de la Firma masiva", () => {
     const user = userEvent.setup();
     renderApp({
       massSigning: inMemoryMassSigning({
-        files: [first],
+        folder: [first],
         destination: {
           folder: "Firmados",
           refusal: null,
@@ -367,7 +367,7 @@ describe("App, la lista de la Firma masiva", () => {
       pdfs: pdfsOf(PAGES),
     });
 
-    await enterMassSigning(user, "Ficheros…");
+    await enterMassSigning(user, "Abrir carpeta…");
 
     const panel = await screen.findByRole("region", { name: "Panel de firma" });
     expect(await within(panel).findByText("Firmados")).toBeInTheDocument();
@@ -392,7 +392,7 @@ describe("App, la lista de la Firma masiva", () => {
       },
     });
     renderApp({ massSigning, pdfs: pdfsOf(PAGES) });
-    await enterMassSigning(user, "Carpeta…");
+    await enterMassSigning(user, "Abrir carpeta…");
     const panel = await screen.findByRole("region", { name: "Panel de firma" });
     expect(await within(panel).findByText("Junto a cada original")).toBeInTheDocument();
 
@@ -417,7 +417,7 @@ describe("App, la lista de la Firma masiva", () => {
       }),
       pdfs: pdfsOf(PAGES),
     });
-    await enterMassSigning(user, "Carpeta…");
+    await enterMassSigning(user, "Abrir carpeta…");
     const panel = await screen.findByRole("region", { name: "Panel de firma" });
 
     await user.click(await within(panel).findByRole("button", { name: "Cambiar" }));
