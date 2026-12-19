@@ -216,5 +216,5 @@ decide el sistema de diseño en el sitio donde se puede escribir con el ejemplo 
 - **Las subcarpetas son la excepción a «no se crea nunca»:** la carpeta de
   destino tiene que existir, y se comprueba antes del PIN; las subcarpetas que
   conserva la estructura de lo elegido, sí se crean.
-- **Su «Cambiar» abre el selector de carpeta**, no el de guardar, y elige la carpeta
-  de destino de esa firma: no toca la preferencia ni se recuerda para la siguiente.
+- **Su «Cambiar» abre el selector de carpeta, no el de guardar**, y vale solo para esa
+  firma: no toca la preferencia, como el de un documento suelto.

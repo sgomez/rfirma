@@ -447,9 +447,8 @@ enseñar.
 _Avoid_: historial, documento abierto, favorito
 
 **Carpeta de destino** (Rust `DestinationFolder`):
-Carpeta que la persona elige en Preferencias, o, solo para una Firma masiva,
-la que elige junto al botón de firmar. Recibe el documento firmado con
-el modo de destino «en esta carpeta», y con «junto al original» cuando el
+Carpeta que la persona elige en Preferencias, o para una sola Firma masiva.
+Recibe el documento firmado con el modo de destino «en esta carpeta», y con «junto al original» cuando el
 original entra por el portal y no tiene carpeta propia. La aplicación no la
 crea nunca: si no está, no está. La enseña por su ruta donde la conoce y por su
 nombre donde no (ADR-0011).
