@@ -6,8 +6,7 @@ import { createI18n } from "../i18n/i18n";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import { inMemoryLanguagePreference } from "../i18n/preference";
 import { PlacementBlock } from "./PlacementBlock";
-import { NO_PAGE_SETS, type Placement, type UserSpaceRect } from "./pageSets";
-import { placementStateOf } from "./testing/fixtures";
+import type { Placement, UserSpaceRect } from "./pageSets";
 import { type PlacementState, type StandardRectOn, usePlacement } from "./usePlacement";
 
 const PAGE_COUNT = 27;
@@ -21,17 +20,20 @@ const standardRectOn: StandardRectOn = async (page) => ({
   y1: page + 40,
 });
 
-const i18n = createI18n("es");
+type Language = Parameters<typeof createI18n>[0];
 
-function WithCatalog({ children }: { children: ReactNode }) {
-  return (
-    <LanguageProvider i18n={i18n} preference={inMemoryLanguagePreference("es")}>
-      {children}
-    </LanguageProvider>
-  );
+function catalogIn(language: Language) {
+  const i18n = createI18n(language);
+  return function WithCatalog({ children }: { children: ReactNode }) {
+    return (
+      <LanguageProvider i18n={i18n} preference={inMemoryLanguagePreference(language)}>
+        {children}
+      </LanguageProvider>
+    );
+  };
 }
 
-function renderBlock(saved: Placement | null) {
+function renderBlock(saved: Placement | null, language: Language = "es") {
   const onChange = vi.fn();
   const document = { placement: saved, pageCount: PAGE_COUNT };
   const state: { current: PlacementState | null } = { current: null };
@@ -40,7 +42,7 @@ function renderBlock(saved: Placement | null) {
     state.current = placement;
     return <PlacementBlock state={placement} />;
   }
-  render(<Live />, { wrapper: WithCatalog });
+  render(<Live />, { wrapper: catalogIn(language) });
   const latest = () => {
     if (state.current === null) throw new Error("el bloque no se ha pintado");
     return state.current;
@@ -106,6 +108,17 @@ describe("PlacementBlock", () => {
     await user.click(screen.getByRole("button", { name: "Ponerla aquí" }));
 
     expect(field()).toHaveValue("3,5,10");
+  });
+
+  it("writes -1 under «several» when the page put on is the last one", async () => {
+    const user = userEvent.setup();
+    const { latest } = renderBlock(onThreeAndTen);
+    act(() => latest().viewPage(PAGE_COUNT));
+
+    await user.click(screen.getByRole("button", { name: "Ponerla aquí" }));
+
+    expect(field()).toHaveValue("3,10,-1");
+    expect(latest().placement?.pages).toEqual({ relative: "3,10,-1" });
   });
 
   it("shows nothing under «all pages»", async () => {
@@ -216,28 +229,57 @@ describe("PlacementBlock", () => {
     expect(field()).toHaveValue("-1");
   });
 
-  it("tells, under the field, that -1 is the last page", () => {
+  it("shows no fixed hint under the field", () => {
     renderBlock(onThreeAndTen);
 
-    expect(screen.getByText("-1 es la última")).toBeInTheDocument();
+    expect(screen.queryByText("-1 es la última")).not.toBeInTheDocument();
   });
 
-  it("echoes the pages counted from the end as numbers of the document in front", () => {
+  it.each([
+    ["2", "La página 2"],
+    ["2-5", "De la página 2 a la 5"],
+    ["-1", "La última página"],
+    ["-3--1", "Las 3 últimas páginas"],
+    ["3--1", "De la página 3 a la última"],
+    ["1, -1", "Las páginas 1 y la última"],
+    ["1,3,7", "Las páginas 1, 3 y 7"],
+    ["1-3,-3--1", "Las páginas 1 a 3 y las 3 últimas"],
+    ["-2", "En este documento, la página 26"],
+    ["-4--2", "En este documento, de la página 24 a la 26"],
+    ["1,-2", "En este documento, las páginas 1 y 26"],
+  ])("echoes %s as «%s»", (typed, said) => {
     renderBlock(onThreeAndTen);
 
-    fireEvent.change(field(), { target: { value: "1-3,-3--1" } });
-    expect(screen.getByText("Páginas 1-3,25-27")).toBeInTheDocument();
+    fireEvent.change(field(), { target: { value: typed } });
 
-    fireEvent.change(field(), { target: { value: "-1" } });
-    expect(screen.getByText("Página 27")).toBeInTheDocument();
+    expect(screen.getByText(said)).toBeInTheDocument();
   });
 
-  it("echoes nothing for pages that are already numbers, nor for what does not resolve", () => {
+  it("echoes the field as it is written right after opening, without typing", () => {
     renderBlock(onThreeAndTen);
-    expect(screen.queryByText(/^Páginas? /)).not.toBeInTheDocument();
 
-    fireEvent.change(field(), { target: { value: "-30" } });
-    expect(screen.queryByText(/^Páginas? /)).not.toBeInTheDocument();
+    expect(screen.getByText("Las páginas 3 y 10")).toBeInTheDocument();
+  });
+
+  it("echoes nothing while the field has an error, and the error stays inline", () => {
+    renderBlock(onThreeAndTen);
+
+    fireEvent.change(field(), { target: { value: "5-3" } });
+
+    expect(screen.getByText("«5-3» va al revés")).toBeInTheDocument();
+    expect(screen.queryByText(/^(La|Las|De la|En este) /)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["ca", "1,3,-3--1", "Les pàgines 1, 3 i les 3 últimes"],
+    ["en", "-3--1", "The last 3 pages"],
+    ["en", "-2--1", "The last 2 pages"],
+  ] as const)("says the echo in the language of the window (%s, %s)", (language, typed, said) => {
+    renderBlock(onThreeAndTen, language);
+
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: typed } });
+
+    expect(screen.getByText(said)).toBeInTheDocument();
   });
 
   it("brings back the pages from the end of a remembered placement as they were written", () => {
@@ -261,23 +303,5 @@ describe("PlacementBlock", () => {
     act(() => latest().unsealPage(27));
 
     await waitFor(() => expect(field()).toHaveValue("25-26"));
-  });
-});
-
-describe("PlacementBlock, en la plantilla de una Firma masiva", () => {
-  it("echoes the pages against the template and says each document counts them from the end", () => {
-    const state = placementStateOf({
-      rect: RECT,
-      sets: { ...NO_PAGE_SETS, these: { relative: "-1" } },
-      mode: "these",
-      pageCount: 4,
-    });
-    const echo = state.pagesEcho && { ...state.pagesEcho, inTemplate: true };
-
-    render(<PlacementBlock state={{ ...state, pagesEcho: echo }} />, { wrapper: WithCatalog });
-
-    expect(
-      screen.getByText("Página 4 en la plantilla; en cada documento se cuentan desde el final"),
-    ).toBeInTheDocument();
   });
 });

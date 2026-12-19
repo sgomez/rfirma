@@ -342,4 +342,26 @@ describe("App, la plantilla de la Firma masiva", () => {
 
     expect(await screen.findByText("Solo tiene 1 página")).toBeInTheDocument();
   });
+
+  it("echoes «Varias» as with a single document, in numbers of the document in front", async () => {
+    const user = userEvent.setup();
+    renderApp({
+      massSigning: inMemoryMassSigning({ files: [first, second] }),
+      pdfs: pdfsOf(PAGES),
+      certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
+    });
+    await enterMassSigning(user, "Ficheros…");
+    await user.click(await screen.findByRole("switch", { name: "Firma visible" }));
+    await user.click(await screen.findByRole("radio", { name: "Varias" }));
+    const field = screen.getByRole("textbox", { name: "Páginas de la firma visible" });
+
+    await user.clear(field);
+    await user.type(field, "-1");
+    expect(await screen.findByText("La última página")).toBeInTheDocument();
+
+    await user.clear(field);
+    await user.type(field, "-2");
+    expect(await screen.findByText("En este documento, la página 3")).toBeInTheDocument();
+    expect(screen.queryByText(/plantilla/)).not.toBeInTheDocument();
+  });
 });
