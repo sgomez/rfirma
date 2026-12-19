@@ -140,9 +140,10 @@ fn listing_without_a_session_still_lists_them() {
             .iter()
             .filter(|certificate| !certificate.reference().label().starts_with("KIT-"))
             .count(),
-        13,
-        "los tokens de pruebas tienen trece certificados con clave: cinco de RSA, uno de curva \
-         eliptica, seis de representante y el mismo de representante repetido en un segundo almacen"
+        15,
+        "los tokens de pruebas tienen quince certificados con clave: cinco de RSA, uno de curva \
+         eliptica, dos de RSA grande, seis de representante y el mismo de representante repetido \
+         en un segundo almacen"
     );
     assert!(
         found

@@ -118,7 +118,9 @@ list_objects() {
 # Deja inicializado el token indicado y apunta a el las importaciones que sigan.
 use_token() {
     token_label="$1"
-    if ! softhsm2-util --show-slots | grep -q "$token_label"; then
+    local slots
+    slots="$(softhsm2-util --show-slots)"
+    if ! grep -q "$token_label" <<<"$slots"; then
         softhsm2-util --init-token --free --label "$token_label" \
             --so-pin "$so_pin" --pin "$pin" >/dev/null
         echo "token $token_label inicializado"
@@ -134,7 +136,7 @@ trap 'rm -rf "$workdir"' EXIT
 # etiqueta, asi que buscarlos por ella daria por importado el segundo en cuanto
 # estuviera el primero.
 has_id() {
-    printf '%s\n' "$1" | grep -q "ID:[[:space:]]*$2[[:space:]]*$"
+    grep -q "ID:[[:space:]]*$2[[:space:]]*$" <<<"$1"
 }
 
 # import_certificate <fichero .p12> <contrasena> <id> <etiqueta>
