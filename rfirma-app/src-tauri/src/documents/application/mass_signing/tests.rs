@@ -659,3 +659,5 @@ fn nothing_is_retried_while_the_batch_is_signing() {
 
     assert_eq!(retried(&list), Err(MassListError::Busy));
 }
+
+mod destination;

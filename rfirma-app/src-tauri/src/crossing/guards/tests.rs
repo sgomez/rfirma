@@ -212,7 +212,7 @@ fn the_list_of_commands_is_closed_and_this_is_how_long_it_is() {
         .map(|(_, source)| production_half(source).matches("#[tauri::command").count())
         .sum();
 
-    assert_eq!(orders, 77, "la lista de ordenes es cerrada a proposito");
+    assert_eq!(orders, 78, "la lista de ordenes es cerrada a proposito");
 }
 
 #[test]
@@ -241,6 +241,10 @@ fn every_command_that_touches_the_portal_runs_off_the_main_thread() {
         (
             "signing/adapters/tauri_mass_signing.rs",
             "pub fn choose_mass_signing_folder(",
+        ),
+        (
+            "signing/adapters/tauri_mass_signing.rs",
+            "pub fn choose_mass_signing_destination(",
         ),
         (
             "signing/adapters/tauri_mass_signing.rs",

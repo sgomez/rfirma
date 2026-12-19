@@ -65,6 +65,7 @@ fn a_row_tells_the_pages_that_do_not_resolve_in_its_document() {
             folder: "Firmados".to_owned(),
             refusal: None,
             beside_the_originals: 0,
+            folder_entered: true,
         },
     );
 
@@ -85,6 +86,7 @@ fn a_row_tells_how_many_pages_its_document_has() {
             folder: "Firmados".to_owned(),
             refusal: None,
             beside_the_originals: 0,
+            folder_entered: true,
         },
     );
 
@@ -103,8 +105,22 @@ fn a_row_tells_whether_it_is_marked() {
             folder: "Firmados".to_owned(),
             refusal: None,
             beside_the_originals: 0,
+            folder_entered: true,
         },
     );
 
     assert!(!view.documents[0].included);
+}
+
+#[test]
+fn the_destination_tells_whether_a_folder_entered_and_loose_files_do_not() {
+    let a_folder = a_list_with("/home/quien/Contratos/2024/x.pdf");
+    let mut loose = a_folder.clone();
+    loose.entries[0].inside = None;
+
+    let of_a_folder = MassSigningDestinationView::of("Firmados", None, 0, &a_folder);
+    let of_loose_files = MassSigningDestinationView::of("Firmados", None, 0, &loose);
+
+    assert!(of_a_folder.folder_entered);
+    assert!(!of_loose_files.folder_entered);
 }
