@@ -57,3 +57,41 @@ async fn get_or_create_pin_from_within_an_async_tokio_context_does_not_panic() {
 
     assert_eq!(pin, read);
 }
+
+fn portal_answer(response: oo7::ashpd::desktop::ResponseError) -> oo7::Error {
+    oo7::Error::File(oo7::file::Error::Portal(oo7::ashpd::Error::Response(
+        response,
+    )))
+}
+
+#[test]
+fn a_cancelled_portal_answer_is_access_not_given() {
+    let error = portal_answer(oo7::ashpd::desktop::ResponseError::Cancelled);
+
+    assert_eq!(classify(error), KeyringError::AccessDenied);
+}
+
+#[test]
+fn a_failed_portal_answer_is_a_key_not_delivered() {
+    let error = portal_answer(oo7::ashpd::desktop::ResponseError::Other);
+
+    assert_eq!(classify(error), KeyringError::KeyNotDelivered);
+}
+
+#[test]
+fn a_dismissed_secret_service_prompt_is_access_not_given() {
+    let error = oo7::Error::DBus(oo7::dbus::Error::Dismissed);
+
+    assert_eq!(classify(error), KeyringError::AccessDenied);
+}
+
+#[test]
+fn a_missing_portal_or_a_dbus_failure_is_no_keyring() {
+    let missing = oo7::Error::File(oo7::file::Error::Portal(oo7::ashpd::Error::PortalNotFound(
+        "org.freedesktop.portal.Secret".try_into().unwrap(),
+    )));
+    let dbus = oo7::Error::DBus(oo7::dbus::Error::NotFound("login".into()));
+
+    assert_eq!(classify(missing), KeyringError::NoKeyring);
+    assert_eq!(classify(dbus), KeyringError::NoKeyring);
+}

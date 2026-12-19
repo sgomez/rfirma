@@ -93,6 +93,8 @@ const DESK_TITLE: Record<(typeof NAMED_BY_THE_DESK)[number], string> = {
   removalNotSupported: "No se puede quitar solo este certificado",
   noKeyring: "El llavero del escritorio no responde",
   keyringPinMissing: "El llavero ha perdido el PIN del Almacén",
+  keyringAccessDenied: "No has dado acceso al llavero",
+  keyringKeyNotDelivered: "El llavero no ha entregado la clave",
 };
 
 /** Grada A: el momento 4, el desenlace: qué se dice de cada rechazo y su cierre a los quince segundos. Lo que enseña cada historia está en `SedeWindow.presentation.test.tsx`. */

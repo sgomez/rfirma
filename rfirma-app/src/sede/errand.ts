@@ -164,6 +164,8 @@ export const NAMED_BY_THE_DESK = [
   "removalNotSupported",
   "noKeyring",
   "keyringPinMissing",
+  "keyringAccessDenied",
+  "keyringKeyNotDelivered",
 ] as const satisfies readonly ErrorSituation[];
 
 export type NamedByTheDesk = (typeof NAMED_BY_THE_DESK)[number];

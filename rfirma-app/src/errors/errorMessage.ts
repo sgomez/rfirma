@@ -26,7 +26,9 @@ type ErrorMessage =
   | "noFreeName"
   | "cancelled"
   | "noKeyring"
-  | "keyringPinMissing";
+  | "keyringPinMissing"
+  | "keyringAccessDenied"
+  | "keyringKeyNotDelivered";
 
 /** Cada situación que puede mandar el backend, con el mensaje que la cuenta. */
 export const MESSAGE_OF = {
@@ -80,6 +82,8 @@ export const MESSAGE_OF = {
   cancelled: "cancelled",
   noKeyring: "noKeyring",
   keyringPinMissing: "keyringPinMissing",
+  keyringAccessDenied: "keyringAccessDenied",
+  keyringKeyNotDelivered: "keyringKeyNotDelivered",
 } as const satisfies Record<string, ErrorMessage>;
 
 /** Lo que el backend sabe nombrar de un fallo. */
@@ -197,6 +201,16 @@ export function errorText(situation: string, t: TFunction): ErrorText {
       return {
         title: t("errors.messages.noKeyring.title"),
         body: t("errors.messages.noKeyring.body"),
+      };
+    case "keyringAccessDenied":
+      return {
+        title: t("errors.messages.keyringAccessDenied.title"),
+        body: t("errors.messages.keyringAccessDenied.body"),
+      };
+    case "keyringKeyNotDelivered":
+      return {
+        title: t("errors.messages.keyringKeyNotDelivered.title"),
+        body: t("errors.messages.keyringKeyNotDelivered.body"),
       };
     case "keyringPinMissing":
       return {

@@ -224,6 +224,18 @@ msgid "errors.messages.noKeyring.body"
 msgstr ""
 "Desbloquéalo o comprueba que tu escritorio tiene uno, y vuelve a intentarlo."
 
+msgid "errors.messages.keyringAccessDenied.title"
+msgstr "No has dado acceso al llavero"
+
+msgid "errors.messages.keyringAccessDenied.body"
+msgstr "No se ha hecho nada porque no diste acceso al llavero del escritorio. Puedes volver a intentarlo."
+
+msgid "errors.messages.keyringKeyNotDelivered.title"
+msgstr "El llavero no ha entregado la clave"
+
+msgid "errors.messages.keyringKeyNotDelivered.body"
+msgstr "Es probable que tu sesión entre sin contraseña y no tenga el llavero «login». Créalo en Contraseñas y claves, con un llavero nuevo llamado «login», y vuelve a intentarlo. Mientras, puedes importar el .p12 en Firefox y firmar desde su Almacén NSS."
+
 msgid "errors.messages.keyringPinMissing.title"
 msgstr "El llavero ha perdido el PIN del Almacén"
 

@@ -94,6 +94,8 @@ const SITUATION_LABELS: Record<RefusalSituation, string> = {
   removalNotSupported: "Escritorio: no se puede quitar",
   noKeyring: "Escritorio: sin llavero",
   keyringPinMissing: "Escritorio: falta el PIN del llavero",
+  keyringAccessDenied: "Escritorio: sin acceso al llavero",
+  keyringKeyNotDelivered: "Escritorio: el llavero no da la clave",
 };
 
 const SITUATIONS = [...Object.keys(REFUSAL_ACTION_OF), ...NAMED_BY_THE_DESK].filter(

@@ -224,6 +224,18 @@ msgstr "The desktop keyring isn't responding"
 msgid "errors.messages.noKeyring.body"
 msgstr "Unlock it or check that your desktop has one, then try again."
 
+msgid "errors.messages.keyringAccessDenied.title"
+msgstr "You didn't give access to the keyring"
+
+msgid "errors.messages.keyringAccessDenied.body"
+msgstr "Nothing was done because you didn't give access to the desktop keyring. You can try again."
+
+msgid "errors.messages.keyringKeyNotDelivered.title"
+msgstr "The keyring didn't hand over the key"
+
+msgid "errors.messages.keyringKeyNotDelivered.body"
+msgstr "Your session probably signs in without a password and has no \"login\" keyring. Create it in Passwords and Keys, with a new keyring named \"login\", and try again. Meanwhile, you can import the .p12 in Firefox and sign from its NSS Store."
+
 msgid "errors.messages.keyringPinMissing.title"
 msgstr "The keyring lost the Store PIN"
 

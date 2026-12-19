@@ -36,6 +36,10 @@ pub enum Situation {
     KeyringUnavailable,
     /// El llavero del escritorio no tiene todavía el PIN del Almacén de rFirma (ADR-0034).
     KeyringPinMissing,
+    /// La persona no dio acceso al llavero del escritorio (ADR-0034).
+    KeyringAccessDenied,
+    /// El llavero del escritorio respondió pero no entregó su clave (ADR-0034).
+    KeyringKeyNotDelivered,
     /// Error no clasificado con código crudo.
     Unknown,
 }
@@ -128,6 +132,8 @@ impl From<KeyringError> for TokenError {
         let situation = match error {
             KeyringError::NoKeyring => Situation::KeyringUnavailable,
             KeyringError::PinMissing => Situation::KeyringPinMissing,
+            KeyringError::AccessDenied => Situation::KeyringAccessDenied,
+            KeyringError::KeyNotDelivered => Situation::KeyringKeyNotDelivered,
         };
         Self::new(situation, error.to_string())
     }
