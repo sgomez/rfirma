@@ -148,7 +148,7 @@ pub fn without_semantics_prefix(identifier: &str) -> &str {
 pub struct PromptedHolder {
     /// El `CN` del subject, entero.
     pub name: String,
-    /// El `SERIALNUMBER` del subject, vacío si el certificado no lo lleva.
+    /// El `SERIALNUMBER` del subject sin su prefijo semántico, vacío si el certificado no lo lleva.
     pub id_number: String,
 }
 
@@ -163,6 +163,7 @@ pub fn prompted_holder_of(der: &[u8]) -> Option<PromptedHolder> {
     if name.is_empty() {
         return None;
     }
+    let id_number = without_semantics_prefix(&id_number).to_owned();
     Some(PromptedHolder { name, id_number })
 }
 

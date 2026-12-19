@@ -94,6 +94,29 @@ describe("certificateSubtitle", () => {
   });
 });
 
+describe("an entity seal", () => {
+  const seal = aCertificate({
+    holderName: "SERVICIO DE PRUEBAS",
+    givenName: "",
+    surname: "",
+    idNumber: "Q0000000J",
+    organizationIdentifier: "VATES-Q0000000J",
+    entityName: null,
+  });
+
+  it("is named by its common name and its tax id, never as a personal certificate", () => {
+    expect(certificateHeadline(seal)).toBe("SERVICIO DE PRUEBAS");
+    expect(certificateSubtitle(seal, t)).toBe("Sello de entidad · Q0000000J");
+    expect(certificateCompactSubtitle(seal, t)).toBe("Sello de entidad · Q0000000J");
+  });
+
+  it("is told apart from a pseudonym certificate, which carries no id number", () => {
+    const pseudonym = aCertificate({ ...seal, idNumber: "" });
+
+    expect(certificateSubtitle(pseudonym, t)).toBe("A título personal · ");
+  });
+});
+
 describe("certificateCompactSubtitle", () => {
   it("drops the representative's id number for a representative certificate", () => {
     const certificate = aCertificate({

@@ -805,6 +805,10 @@ msgstr ""
 msgid "panel.certificate.personalCapacity"
 msgstr ""
 
+#. Segunda línea de un certificado de sello de entidad. {{idNumber}} es el NIF de la entidad.
+msgid "panel.certificate.entitySeal"
+msgstr ""
+
 #. La palabra por la que el buscador del selector encuentra un certificado
 #. personal (sin entidad). No se muestra en pantalla, solo se compara.
 msgid "panel.certificate.personalKeyword"
