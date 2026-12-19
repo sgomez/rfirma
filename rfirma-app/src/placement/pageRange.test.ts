@@ -72,10 +72,54 @@ describe("parsePageRange", () => {
     });
   });
 
-  it("refuses the negative ranges of AutoFirma, which are not this syntax", () => {
-    expect(parsePageRange("-3--1", 27)).toEqual({
+  it("reads the pages counted from the end as written, without resolving them away", () => {
+    expect(parsePageRange("-1", 7)).toEqual({ ok: true, pages: { relative: "-1" } });
+    expect(parsePageRange("-3--1", 7)).toEqual({ ok: true, pages: { relative: "-3--1" } });
+    expect(parsePageRange("2--1", 7)).toEqual({ ok: true, pages: { relative: "2--1" } });
+    expect(parsePageRange(" 1-3 , -3--1 ", 7)).toEqual({
+      ok: true,
+      pages: { relative: "1-3,-3--1" },
+    });
+  });
+
+  it("refuses a range from the end that runs out of the document, even in part", () => {
+    expect(parsePageRange("-3--1", 2)).toEqual({
       ok: false,
-      error: { kind: "malformed", entry: "-3--1" },
+      error: { kind: "beyond", page: 3, pageCount: 2 },
+    });
+    expect(parsePageRange("1,-5", 3)).toEqual({
+      ok: false,
+      error: { kind: "beyond", page: 5, pageCount: 3 },
+    });
+    expect(parsePageRange("4--1", 3)).toEqual({
+      ok: false,
+      error: { kind: "beyond", page: 4, pageCount: 3 },
+    });
+  });
+
+  it("refuses a range from the end that runs backwards", () => {
+    expect(parsePageRange("-1--3", 7)).toEqual({
+      ok: false,
+      error: { kind: "reversed", entry: "-1--3" },
+    });
+    expect(parsePageRange("7--3", 7)).toEqual({
+      ok: false,
+      error: { kind: "reversed", entry: "7--3" },
+    });
+  });
+
+  it("refuses page zero counted from the end too", () => {
+    expect(parsePageRange("-0", 7)).toEqual({ ok: false, error: { kind: "zero" } });
+  });
+
+  it("refuses what is not the syntax of pages", () => {
+    expect(parsePageRange("--1", 7)).toEqual({
+      ok: false,
+      error: { kind: "malformed", entry: "--1" },
+    });
+    expect(parsePageRange("1---2", 7)).toEqual({
+      ok: false,
+      error: { kind: "malformed", entry: "1---2" },
     });
   });
 
@@ -107,6 +151,10 @@ describe("formatPageRange", () => {
     const left = unsealing({ rect, pages: parsed.pages }, 12, 27);
 
     expect(left && formatPageRange(left.pages, 27)).toBe("3,10-11,13-20");
+  });
+
+  it("writes the pages counted from the end as they were written", () => {
+    expect(formatPageRange({ relative: "1-3,-3--1" }, 7)).toBe("1-3,-3--1");
   });
 
   it("round-trips whatever it wrote", () => {
