@@ -10,6 +10,7 @@ import {
   placementOf,
   sealedPages,
   sealing,
+  sealingAt,
   sealsPage,
   storing,
   unsealing,
@@ -96,6 +97,15 @@ describe("las páginas contadas desde el final", () => {
     expect(sealing(last, 7, 7)).toBe(last);
   });
 
+  it("writes the last page as -1 when it is sealed under «several»", () => {
+    expect(sealing({ rect, pages: { only: [2] } }, 7, 7)).toEqual({
+      rect,
+      pages: { relative: "2,-1" },
+    });
+    const nothing = { rect: null, sets: NO_PAGE_SETS, mode: "these" as const };
+    expect(sealingAt(nothing, 7, rect, 7).sets.these).toEqual({ relative: "-1" });
+  });
+
   it("turns the entry from the end that covers the page taken off into pages", () => {
     expect(unsealing({ rect, pages: { relative: "-3--1" } }, 7, 7)).toEqual({
       rect,
@@ -116,6 +126,24 @@ describe("las páginas contadas desde el final", () => {
 
   it("takes the whole placement away when the only page from the end is taken off", () => {
     expect(unsealing({ rect, pages: { relative: "-1" } }, 7, 7)).toBeNull();
+  });
+});
+
+describe("las páginas que el documento delante no tiene", () => {
+  const rect = { x0: 50, y0: 60, x1: 250, y1: 140 };
+
+  it("keeps them as written when a page is sealed", () => {
+    expect(sealing({ rect, pages: { relative: "5,-1" } }, 1, 4)).toEqual({
+      rect,
+      pages: { relative: "1,5,-1" },
+    });
+  });
+
+  it("keeps them as written when a page is taken off", () => {
+    expect(unsealing({ rect, pages: { relative: "3,-1" } }, 1, 1)).toEqual({
+      rect,
+      pages: { relative: "3" },
+    });
   });
 });
 

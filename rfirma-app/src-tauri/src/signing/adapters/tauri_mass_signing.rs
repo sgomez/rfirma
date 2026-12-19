@@ -1,4 +1,4 @@
-//! Las órdenes de la Firma masiva del escritorio: elegir ficheros o una carpeta, recoger lo soltado, revisar, firmar con avance, detener, volver a empezar y abrir el destino.
+//! Las órdenes de la Firma masiva del escritorio: elegir ficheros o una carpeta, recoger lo soltado, revisar, marcar, elegir la carpeta de salida, firmar con avance, detener, reintentar, volver a empezar y abrir el destino.
 
 use std::path::Path;
 use std::sync::atomic::Ordering;
@@ -67,6 +67,38 @@ pub fn review_mass_signing(
     documents: State<'_, DocumentsRoot>,
 ) -> MassSigningListView {
     list_view(&documents, &documents.mass_signing_listed(), pages.as_ref())
+}
+
+/// Marca o desmarca esos documentos de la lista y la devuelve revisada contra las páginas escritas.
+#[tauri::command(async)]
+pub fn mark_mass_signing(
+    ids: Vec<String>,
+    included: bool,
+    pages: Option<PageSet>,
+    documents: State<'_, DocumentsRoot>,
+) -> Result<MassSigningListView, Failure> {
+    let listed = documents.mass_signing_marked(&ids, included)?;
+    Ok(list_view(&documents, &listed, pages.as_ref()))
+}
+
+/// Vuelve a revisar la misma lista con solo lo que quedó sin firmar marcado, con la configuración, la colocación y el destino conservados.
+#[tauri::command(async)]
+pub fn retry_mass_signing(
+    pages: Option<PageSet>,
+    documents: State<'_, DocumentsRoot>,
+) -> Result<MassSigningListView, Failure> {
+    let listed = documents.mass_signing_retried()?;
+    Ok(list_view(&documents, &listed, pages.as_ref()))
+}
+
+/// Elige con el selector de carpeta del sistema la carpeta de salida de esta Firma masiva, sin tocar la preferencia; nada si se cerró (ADR-0011).
+#[tauri::command(async)]
+pub fn choose_mass_signing_destination(
+    pages: Option<PageSet>,
+    documents: State<'_, DocumentsRoot>,
+) -> Result<Option<MassSigningListView>, Failure> {
+    let listed = documents.mass_signing_with_a_chosen_destination()?;
+    Ok(listed.map(|listed| list_view(&documents, &listed, pages.as_ref())))
 }
 
 /// Firma la lista con un solo PIN, de uno en uno, y cuenta cada documento por `mass-signing-progress` en cuanto sale.
@@ -158,7 +190,7 @@ impl MassRun<'_> {
     ) -> Result<MassSigningReportView, Failure> {
         let documents = self.app_handle.state::<DocumentsRoot>();
         let report = reported.inspect_err(|_| documents.mass_signing_reopened())?;
-        documents.mass_signing_finished();
+        documents.mass_signing_finished(&report);
         if report.signed() > 0 {
             self.app_handle
                 .state::<IdentityRoot>()
@@ -224,11 +256,12 @@ fn list_view(
 
 fn destination_view(documents: &DocumentsRoot, listed: &Listed) -> MassSigningDestinationView {
     MassSigningDestinationView::of(
-        documents.chosen_folder().name(),
+        documents.mass_signing_destination_folder(listed).name(),
         documents
             .mass_signing_destination()
             .err()
             .map(Failure::from),
         documents.mass_signing_beside_the_originals(listed),
+        listed,
     )
 }

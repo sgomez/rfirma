@@ -13,9 +13,11 @@ import { useStartupNotices } from "./App.useStartupNotices";
 import { useStartupWelcome } from "./App.useStartupWelcome";
 import { AboutDialog } from "./about/AboutDialog";
 import { DocumentTabs } from "./documents/DocumentTabs";
+import { DragVeil } from "./documents/DragVeil";
 import { isAPdf } from "./documents/document";
 import type { RecentDocument } from "./documents/recents";
 import { type Documents, useDocuments } from "./documents/useDocuments";
+import { useDragging } from "./documents/useDragging";
 import { useOpenPdf } from "./documents/useOpenPdf";
 import { Welcome } from "./documents/Welcome";
 import { SigningJourneyDialogs } from "./journey/SigningJourneyDialogs";
@@ -27,7 +29,7 @@ import { type MenuAnchor, menuAnchorFor } from "./shell/menuAnchor";
 import { MassSigningCenter } from "./signing/MassSigningCenter";
 import { MassSigningCloseDialog } from "./signing/MassSigningCloseDialog";
 import { MassSigningResult } from "./signing/MassSigningResult";
-import { batchDestinationOf } from "./signing/massSigning";
+import { batchDestinationOf, type MassSigningList } from "./signing/massSigning";
 import { NO_PREVIOUS_SIGNATURES } from "./signing/previousSignatures";
 import { SignaturesPanel } from "./signing/SignaturesPanel";
 import { SigningPanel } from "./signing/SigningPanel";
@@ -158,6 +160,7 @@ export function App({
     standardRectOn,
     pageBoundsOn,
     onChange: massShown ? massSigning.place : documents.place,
+    fieldPageCount: massShown ? longestOf(massSigning.list) : null,
   });
   const { placement, viewPage, moveBox, sealPage } = placementState;
 
@@ -181,6 +184,7 @@ export function App({
     massShown ? null : documents.active,
     visibleRecents.find((row) => row.id === activeId),
   );
+  const dragging = useDragging(drops);
   const { dropNotice, invocation } = useDropNotices(
     drops,
     documents.accept,
@@ -204,6 +208,7 @@ export function App({
   };
 
   const modalOpen = dialog !== null || journey.signals.dialogOpen || massClosing.asking;
+  const openFolder = () => massSigning.enter("folder");
   const signMass = async () => {
     const order = await journey.batchOrder();
     if (order !== null) await massSigning.sign(order);
@@ -245,7 +250,6 @@ export function App({
       feedback: unlessModal(openHelp),
       about: unlessModal(() => setDialog("about")),
       clearRecents: unlessModal(clearRecents),
-      massSigningFiles: unlessModal(() => massSigning.enter("files")),
       massSigningFolder: unlessModal(() => massSigning.enter("folder")),
       recent: (id) => {
         const row = visibleRecents.find((one) => one.id === id);
@@ -268,12 +272,13 @@ export function App({
       stamped={stamp.pdf}
       stampFrozen={stamp.frozen}
       onGesture={stamp.onGesture}
-      placement={placement}
+      placement={massShown && massSigning.templateRow?.pagesUnresolved ? null : placement}
       canPlace={journey.signature.value.enabled}
       onMove={moveBox}
       onTrace={sealPage}
       onPageChange={viewPage}
       onOpen={openDocument}
+      onOpenFolder={openFolder}
       failure={viewerFailure}
       withoutPreview={front && !isAPdf(front) ? front.name : null}
       stamp={stamp.state}
@@ -283,9 +288,7 @@ export function App({
     />
   );
   const massList = massShown ? massSigning.list : null;
-  const massPlacementState = placementState.pagesEcho
-    ? { ...placementState, pagesEcho: { ...placementState.pagesEcho, inTemplate: true } }
-    : placementState;
+  const markedCount = massSigning.list?.documents.filter((row) => row.included).length ?? 0;
 
   return (
     <>
@@ -344,7 +347,7 @@ export function App({
               onMassSigning={massSigning.enter}
               massSigning={
                 massSigning.list && {
-                  total: massSigning.list.documents.length,
+                  total: markedCount,
                   active: massShown,
                   onActivate: massSigning.show,
                   onClose: massClosing.closeTab,
@@ -361,6 +364,7 @@ export function App({
               showWelcome={settings?.showWelcome ?? welcomeAtStartup}
               onShowWelcomeChange={(show) => void changeShowWelcome(show)}
               onOpen={openDocument}
+              onOpenFolder={openFolder}
               onOpenStatus={() => setView("status")}
               onSelectRecent={documents.select}
               onClearRecents={clearRecents}
@@ -368,12 +372,12 @@ export function App({
           ) : startupScreen === "waiting" ? null : massList ? (
             <MassSigningCenter
               list={massList}
-              view={massSigning.view}
-              onViewChange={massSigning.setView}
-              templateRow={massSigning.templateRow}
-              onChooseTemplate={massSigning.chooseTemplate}
-              template={documentViewer}
+              chosen={massSigning.templateRow}
+              onChoose={massSigning.chooseTemplate}
+              viewer={documentViewer}
+              pagesInError={placementState.rangeError !== null}
               onAdd={massSigning.enter}
+              onMark={(ids, included) => massSigning.mark(ids, included, signedPages)}
               run={massSigning.run}
               onStop={massSigning.stop}
               notice={massSigning.busy ? t("massSigning.busy") : null}
@@ -388,26 +392,35 @@ export function App({
               report={massSigning.run.report}
               onOpenFolder={massSigning.openDestination}
               onSignOthers={massSigning.startAgain}
+              onRetry={() => massSigning.retry(signedPages)}
             />
           ) : massList ? (
             <SigningPanel
               document={{
                 id: "mass-signing",
-                name: t("massSigning.tab", { total: massList.documents.length }),
+                name: t("massSigning.tab", { count: markedCount }),
                 sizeBytes: null,
               }}
               previousSignatures={NO_PREVIOUS_SIGNATURES}
               certificate={journey.certificate}
               signature={journey.signature}
-              placementState={massPlacementState}
+              placementState={placementState}
               rubric={rubricSection}
               destination={{
                 value: batchDestinationOf(massList, {
                   besideEach: t("massSigning.besideEach"),
                   signedName: t("massSigning.signedName"),
+                  signedNameInFolder: t("massSigning.signedNameInFolder"),
                 }),
+                chooseSingle: () => massSigning.chooseDestination(signedPages),
               }}
-              signing={{ running: massRunning, sign: signMass, back: massSigning.dismissFailure }}
+              signing={{
+                running: massRunning,
+                label: t("massSigning.signCount", { count: markedCount }),
+                disabled: markedCount === 0,
+                sign: signMass,
+                back: massSigning.dismissFailure,
+              }}
               onOpenHelp={openHelp}
               failure={massSigning.run.kind === "idle" ? massSigning.run.failure : null}
               onEmptyStore={() => void certificateListing.emptyStore()}
@@ -469,6 +482,7 @@ export function App({
           onClose={() => setDialog(null)}
         />
       )}
+      {dragging !== null && <DragVeil dragging={dragging} />}
       <SigningJourneyDialogs journey={journey} />
       {massClosing.asking && (
         <MassSigningCloseDialog
@@ -478,6 +492,13 @@ export function App({
       )}
     </>
   );
+}
+
+function longestOf(list: MassSigningList | null): number | null {
+  const pages = (list?.documents ?? []).flatMap((row) =>
+    row.refusal === null && row.pages !== null ? [row.pages] : [],
+  );
+  return pages.length === 0 ? null : Math.max(...pages);
 }
 
 /** Un documento traído delante, abierto, soltado o elegido, quita de delante la Firma masiva, salvo mientras firma. */

@@ -256,6 +256,11 @@ export function tauriMassSigning(): MassSigningBackend {
     chooseFolder: () => invoke<MassSigningList | null>("choose_mass_signing_folder"),
     addDropped: () => invoke<MassSigningList>("add_dropped_to_mass_signing"),
     review: (pages) => invoke<MassSigningList>("review_mass_signing", { pages }),
+    mark: (ids, included, pages) =>
+      invoke<MassSigningList>("mark_mass_signing", { ids, included, pages }),
+    retry: (pages) => invoke<MassSigningList>("retry_mass_signing", { pages }),
+    chooseDestination: (pages) =>
+      invoke<MassSigningList | null>("choose_mass_signing_destination", { pages }),
     restart: () => invoke<MassSigningList>("restart_mass_signing"),
     sign: (order) => invoke<MassSigningReport>("sign_mass_signing", { order }),
     stop: () => invoke<void>("stop_mass_signing"),

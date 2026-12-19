@@ -86,29 +86,49 @@ export function firstSealedPage(placement: Placement | null, pageCount: number):
   return sealedPages(placement.pages, pageCount)[0] ?? null;
 }
 
-/** Añade una página al conjunto, conservando las entradas contadas desde el final. Si ya estaba, no cambia nada. */
+/** La página que mide el recuadro: la primera del conjunto que tiene el documento, o la 1. */
+export function measuredPage(pages: PageSet, pageCount: number): number {
+  if (pages === "all") return 1;
+  return sealedPages(pages, pageCount).find((page) => page <= pageCount) ?? 1;
+}
+
+const THE_LAST: PageSpan = {
+  written: "-1",
+  first: { page: 1, fromEnd: true },
+  last: { page: 1, fromEnd: true },
+};
+
+/** Añade una página al conjunto, conservando lo que se escribe tal cual; la última entra como `-1`. Si ya estaba, no cambia nada. */
 export function sealing(placement: Placement, page: number, pageCount: number): Placement {
   const { pages } = placement;
   if (sealsPage(pages, page, pageCount)) return placement;
   if (pages === "all") return placement;
-  if ("only" in pages) {
-    const only = pageSetOf([...pages.only, page]);
-    return only === null ? placement : { ...placement, pages: only };
-  }
-  const spans = spansOf(pages.relative) ?? [];
-  const fromStart = spans.filter((span) => !countsFromEnd(span));
-  const fromEnd = spans.filter(countsFromEnd);
-  return {
-    ...placement,
-    pages: rewritten([...pagesOfSpans(fromStart, pageCount), page], fromEnd) ?? pages,
-  };
+  const spans = "only" in pages ? [] : (spansOf(pages.relative) ?? []);
+  const asWritten = spans.filter((span) => keptAsWritten(span, pageCount));
+  const fromStart =
+    "only" in pages
+      ? pages.only
+      : pagesOfSpans(
+          spans.filter((span) => !asWritten.includes(span)),
+          pageCount,
+        );
+  const sealed =
+    page === pageCount
+      ? rewritten(fromStart, [...asWritten, THE_LAST])
+      : rewritten([...fromStart, page], asWritten);
+  return { ...placement, pages: sealed ?? pages };
 }
 
-/** Las páginas sueltas en forma comprimida y, detrás, las entradas contadas desde el final tal como se escribieron. */
-function rewritten(pages: Iterable<number>, fromEnd: readonly PageSpan[]): PageSet | null {
+/** Las entradas contadas desde el final y las que no caben en este documento, que puede tenerlas otro de la Firma masiva. */
+function keptAsWritten(span: PageSpan, pageCount: number): boolean {
+  return countsFromEnd(span) || pagesIn(span, pageCount) === null;
+}
+
+/** Las páginas sueltas en forma comprimida y, detrás, las entradas que se conservan tal como se escribieron. */
+function rewritten(pages: Iterable<number>, asWritten: readonly PageSpan[]): PageSet | null {
   const only = pageSetOf(pages);
-  if (fromEnd.length === 0) return only;
-  const written = fromEnd.map((span) => span.written);
+  if (asWritten.length === 0) return only;
+  const written = asWritten.map((span) => span.written);
   const leading = only === null ? [] : [compressed(only.only)];
   return { relative: [...leading, ...written].join(",") };
 }
@@ -132,7 +152,7 @@ function pagesUnsealing(pages: PageSet, page: number, pageCount: number): PageSe
   }
   const spans = spansOf(pages.relative) ?? [];
   const covers = (span: PageSpan) => (pagesIn(span, pageCount) ?? []).includes(page);
-  const kept = spans.filter((span) => countsFromEnd(span) && !covers(span));
+  const kept = spans.filter((span) => keptAsWritten(span, pageCount) && !covers(span));
   const resolved = spans.filter((span) => !kept.includes(span));
   return rewritten(pagesOfSpans(resolved, pageCount).filter(others), kept);
 }
@@ -288,6 +308,7 @@ function pagesSealingAt(
   page: number,
   pageCount: number,
 ): PageSet {
+  if (current === null && mode === "these" && page === pageCount) return { relative: "-1" };
   if (current === null) return mode === "all" ? "all" : { only: [page] };
   if (mode === "single") return { only: [page] };
   return sealing(current, page, pageCount).pages;

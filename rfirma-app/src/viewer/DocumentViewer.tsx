@@ -49,6 +49,7 @@ interface DocumentViewerProps {
   onPageChange?: (page: number) => void;
   /** Abrir un documento, que va por el portal igual que desde el botón partido de abrir. */
   onOpen: () => void;
+  onOpenFolder?: () => void;
   /**
    * Por qué no se ha podido pintar el documento que se eligió, si es que no se
    * ha podido.
@@ -147,6 +148,7 @@ export function DocumentViewer({
   onMove,
   onTrace,
   onOpen,
+  onOpenFolder,
   onPageChange,
   canPlace = true,
   failure = null,
@@ -229,7 +231,7 @@ export function DocumentViewer({
             onOpenHelp={onOpenHelp}
           />
         )}
-        <DropZone onOpen={onOpen} />
+        <DropZone onOpen={onOpen} onOpenFolder={onOpenFolder} />
       </div>
     );
   }

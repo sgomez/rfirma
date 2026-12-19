@@ -269,7 +269,14 @@ fn signing_other_documents_empties_the_list_and_reviews_again() {
     )
     .expect("se añade");
     begun(&list).expect("empieza");
-    finished(&list);
+    finished(
+        &list,
+        &MassSigningReport {
+            outcomes: Vec::new(),
+            skipped: 0,
+            stopped: false,
+        },
+    );
 
     restarted(&list);
     let listed = dropped(
@@ -306,6 +313,32 @@ fn several_files_or_any_folder_are_a_mass_signing_but_a_single_pdf_is_not() {
     assert!(!is_for_mass_signing(&files, &one));
     assert!(is_for_mass_signing(&files, &two));
     assert!(is_for_mass_signing(&files, &a_folder));
+}
+
+#[test]
+fn dragging_one_file_would_open_it_and_several_or_a_folder_the_mass_signing() {
+    let files = a_disk();
+    let one = [PathBuf::from("/home/quien/suelto.pdf")];
+    let two = [one[0].clone(), PathBuf::from("/home/quien/Contratos/a.pdf")];
+    let folder = [PathBuf::from("/home/quien/Contratos")];
+
+    assert_eq!(dragged(&files, &one), Some(Dragged::One));
+    assert_eq!(dragged(&files, &two), Some(Dragged::Several));
+    assert_eq!(dragged(&files, &folder), Some(Dragged::Several));
+    assert_eq!(dragged(&files, &[]), None);
+}
+
+#[test]
+fn the_open_dialog_gives_one_pdf_to_its_tab_and_several_to_the_mass_signing() {
+    let pick = |paths: &[&str]| chosen_to_open(&ChoosingDialog::files(paths), &DialogClues::new());
+    let (a, b) = ("/home/quien/a.pdf", "/home/quien/b.pdf");
+
+    assert_eq!(pick(&[a]), Ok(ToOpen::One(PathBuf::from(a))));
+    assert_eq!(
+        pick(&[a, b]),
+        Ok(ToOpen::Several(vec![PathBuf::from(a), PathBuf::from(b)]))
+    );
+    assert_eq!(pick(&[]), Ok(ToOpen::Nothing));
 }
 
 fn a_memory_in(mode: DestinationMode, home: &Path) -> Memory {
@@ -446,3 +479,59 @@ fn the_destination_folder_has_to_exist_before_the_pin_and_is_never_created() {
 
     assert!(matches!(refused, Err(DocumentError::Destination(_))));
 }
+
+fn included(listed: &Listed) -> Vec<String> {
+    listed
+        .entries
+        .iter()
+        .filter(|entry| entry.included)
+        .map(|entry| entry.input.display().to_string())
+        .collect()
+}
+
+fn a_folder_listed(files: &InMemoryFiles) -> MassSigningList {
+    let list = MassSigningList::default();
+    dropped(
+        files,
+        &OpenedDocuments::new(),
+        &list,
+        &[PathBuf::from("/home/quien/Contratos")],
+        &admitted,
+    )
+    .expect("se añade");
+    list
+}
+
+fn ids_of(listed: &Listed, inputs: &[&str]) -> Vec<String> {
+    listed
+        .entries
+        .iter()
+        .filter(|entry| inputs.iter().any(|input| entry.input == Path::new(input)))
+        .map(|entry| entry.id.clone())
+        .collect()
+}
+fn a_report_where(signed: &str, unsigned: &str, stopped: bool) -> MassSigningReport {
+    use crate::documents::domain::mass_signing::DocumentOutcome;
+    MassSigningReport {
+        outcomes: vec![
+            DocumentOutcome {
+                input: PathBuf::from(signed),
+                result: Ok(PathBuf::from(DESTINATION).join("firmado.pdf")),
+                warnings: Vec::new(),
+            },
+            DocumentOutcome {
+                input: PathBuf::from(unsigned),
+                result: Err(DocumentFailure {
+                    situation: "cancelled".to_owned(),
+                    detail: "detenida".to_owned(),
+                }),
+                warnings: Vec::new(),
+            },
+        ],
+        skipped: 0,
+        stopped,
+    }
+}
+
+mod destination;
+mod marking;

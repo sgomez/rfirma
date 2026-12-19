@@ -92,6 +92,7 @@ fn an_entry(input: &str, page_count: Option<u32>) -> MassEntry {
             previous_signatures: false,
             page_count,
         },
+        included: true,
     }
 }
 

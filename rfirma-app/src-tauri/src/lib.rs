@@ -228,8 +228,8 @@ fn with_the_five_roots(
         .manage(signing)
         .manage(site)
         .on_window_event(|window, event| {
-            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
-                documents::adapters::dropping::told_to_the_window(window, paths);
+            if let tauri::WindowEvent::DragDrop(drag) = event {
+                documents::adapters::dropping::told_about(window, drag);
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -244,6 +244,9 @@ fn with_the_five_roots(
             signing::adapters::tauri_mass_signing::choose_mass_signing_folder,
             signing::adapters::tauri_mass_signing::add_dropped_to_mass_signing,
             signing::adapters::tauri_mass_signing::review_mass_signing,
+            signing::adapters::tauri_mass_signing::mark_mass_signing,
+            signing::adapters::tauri_mass_signing::retry_mass_signing,
+            signing::adapters::tauri_mass_signing::choose_mass_signing_destination,
             signing::adapters::tauri_mass_signing::sign_mass_signing,
             signing::adapters::tauri_mass_signing::stop_mass_signing,
             signing::adapters::tauri_mass_signing::restart_mass_signing,

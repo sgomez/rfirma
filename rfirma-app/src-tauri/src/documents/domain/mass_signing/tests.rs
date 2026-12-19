@@ -17,6 +17,7 @@ fn entry(input: &str, inside: Option<(&str, &str)>) -> MassEntry {
         input: PathBuf::from(input),
         inside: inside.map(|(entered, relative)| (entered.to_owned(), PathBuf::from(relative))),
         inspection: admitted(),
+        included: true,
     }
 }
 

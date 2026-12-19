@@ -130,7 +130,7 @@ function MassSigningTabItem({
   locked: boolean;
 }) {
   const { t } = useTranslation();
-  const name = t("massSigning.tab", { total: tab.total });
+  const name = t("massSigning.tab", { count: tab.total });
   const disabled = locked && !tab.active;
   return (
     <div
@@ -162,19 +162,14 @@ function MassSigningTabItem({
   );
 }
 
-/** «Ficheros…» y «Carpeta…», los dos gestos con que entra la Firma masiva. */
+/** «Abrir carpeta…», el gesto del menú con que entra la Firma masiva. */
 export function MassSigningMenuItems({
   onChoose,
 }: {
   onChoose: (gesture: MassSigningGesture) => void;
 }) {
   const { t } = useTranslation();
-  return (
-    <>
-      <MenuItem onClick={() => onChoose("files")}>{t("massSigning.files")}</MenuItem>
-      <MenuItem onClick={() => onChoose("folder")}>{t("massSigning.folder")}</MenuItem>
-    </>
-  );
+  return <MenuItem onClick={() => onChoose("folder")}>{t("tabs.openFolder")}</MenuItem>;
 }
 
 interface HiddenTabsMenuProps {

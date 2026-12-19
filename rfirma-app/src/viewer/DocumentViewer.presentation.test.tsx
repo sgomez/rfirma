@@ -25,9 +25,9 @@ describe("the empty viewer", () => {
   it("draws an icon in the drop zone, with no floating bar", () => {
     renderWithCatalog(<Empty />);
 
-    const dropZone = screen.getByRole("button", { name: /Arrastra un PDF/ });
+    const dropZone = screen.getByText("Arrastra aquí un PDF o una carpeta").parentElement;
 
-    expect(dropZone.querySelector("svg")).not.toBeNull();
+    expect(dropZone?.querySelector("svg")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Acercar" })).not.toBeInTheDocument();
   });
 });

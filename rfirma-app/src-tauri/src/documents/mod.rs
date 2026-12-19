@@ -16,7 +16,7 @@ use application::single_destination::{self as single, SingleDestinations};
 use domain::destination::{CheckedFolder, DestinationFolder};
 use domain::document::Document;
 use domain::error::DocumentError;
-use domain::mass_signing::{Inspection, MassSigning};
+use domain::mass_signing::{Inspection, MassSigning, MassSigningReport};
 use domain::told::{ChosenDestination, Destination, DroppedDocument, SignedDocument};
 use ports::{DocumentFiles, DocumentsMemory};
 
@@ -158,6 +158,11 @@ impl DocumentsRoot {
 }
 
 impl DocumentsRoot {
+    /// Qué abriría soltar estas rutas, mientras se arrastran encima de la ventana.
+    pub fn what_dragging_would_open(&self, paths: &[PathBuf]) -> Option<mass::Dragged> {
+        mass::dragged(self.files.as_ref(), paths)
+    }
+
     /// Guarda lo soltado si abre la Firma masiva —varios ficheros o alguna carpeta— y dice si lo abre.
     pub fn held_for_mass_signing(&self, paths: &[PathBuf]) -> bool {
         if !mass::is_for_mass_signing(self.files.as_ref(), paths) {
@@ -210,6 +215,30 @@ impl DocumentsRoot {
         )
     }
 
+    /// Marca o desmarca esos documentos de la Firma masiva y devuelve la lista revisada.
+    pub fn mass_signing_marked(
+        &self,
+        ids: &[String],
+        included: bool,
+    ) -> Result<Listed, MassListError> {
+        mass::marked(&self.mass, ids, included)
+    }
+
+    /// Elige la carpeta de salida de esta Firma masiva con el selector de carpeta; nada si se cerró.
+    pub fn mass_signing_with_a_chosen_destination(&self) -> Result<Option<Listed>, MassListError> {
+        mass::chosen_destination(self.portal.as_ref(), self.files.as_ref(), &self.mass)
+    }
+
+    /// La carpeta de destino de la Firma masiva: la elegida para ella o la preferencia.
+    pub fn mass_signing_destination_folder(&self, listed: &Listed) -> DestinationFolder {
+        mass::destination_of(self.memory.as_ref(), &self.documents_folder, listed)
+    }
+
+    /// Vuelve a revisar la lista de la Firma masiva con solo lo que quedó sin firmar marcado.
+    pub fn mass_signing_retried(&self) -> Result<Listed, MassListError> {
+        mass::retried(&self.mass)
+    }
+
     /// La lista de la Firma masiva tal como está.
     pub fn mass_signing_listed(&self) -> Listed {
         mass::listed_now(&self.mass)
@@ -230,7 +259,7 @@ impl DocumentsRoot {
                 let failure = Failure::from(error);
                 Err(Failure::new(
                     &failure.situation,
-                    self.chosen_folder().name(),
+                    self.mass_signing_destination_folder(&listed).name(),
                 ))
             }
         }
@@ -242,7 +271,10 @@ impl DocumentsRoot {
             self.memory.as_ref(),
             self.files.as_ref(),
             &self.documents_folder,
-            &Listed::default(),
+            &Listed {
+                entries: Vec::new(),
+                ..self.mass_signing_listed()
+            },
         )
         .map(|(_, destination)| destination)
     }
@@ -258,8 +290,8 @@ impl DocumentsRoot {
     }
 
     /// La Firma masiva ha terminado y enseña su resultado.
-    pub fn mass_signing_finished(&self) {
-        mass::finished(&self.mass);
+    pub fn mass_signing_finished(&self, report: &MassSigningReport) {
+        mass::finished(&self.mass, report);
     }
 
     /// Vacía la lista de la Firma masiva para firmar otros documentos.

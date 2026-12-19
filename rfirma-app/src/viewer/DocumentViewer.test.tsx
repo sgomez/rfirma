@@ -33,7 +33,7 @@ describe("el visor vacío", () => {
     const onOpen = vi.fn();
     renderWithCatalog(<DocumentViewer pdf={null} placement={null} onOpen={onOpen} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Arrastra un PDF/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Abrir PDF…" }));
 
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: "Acercar" })).not.toBeInTheDocument();

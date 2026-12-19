@@ -17,6 +17,7 @@ interface WelcomeProps {
   showWelcome: boolean;
   onShowWelcomeChange: (show: boolean) => void;
   onOpen: () => void;
+  onOpenFolder: () => void;
   onOpenStatus: () => void;
   onSelectRecent: (row: RecentDocument) => void;
   onClearRecents: () => void;
@@ -28,6 +29,7 @@ export function Welcome({
   showWelcome,
   onShowWelcomeChange,
   onOpen,
+  onOpenFolder,
   onOpenStatus,
   onSelectRecent,
   onClearRecents,
@@ -49,17 +51,13 @@ export function Welcome({
                 {t("welcome.start")}
               </h2>
               <div className="welcome__buttons">
-                <Button variant="ghost" onClick={onOpen}>
-                  <Icon name="folder" />
-                  {t("tabs.openPdf")}
-                </Button>
                 <Button variant="ghost" onClick={onOpenStatus}>
                   <Icon name="info" />
                   {t("status.title")}
                 </Button>
               </div>
             </div>
-            <DropZone onOpen={onOpen} />
+            <DropZone onOpen={onOpen} onOpenFolder={onOpenFolder} />
           </section>
 
           <div className="welcome__recents">

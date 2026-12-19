@@ -5,10 +5,14 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use crate::documents::application::documents::{self as opening, checked, OpenedDocuments};
-use crate::documents::domain::destination::{CheckedFolder, DestinationMode, FolderFact};
+use crate::documents::domain::destination::{
+    CheckedFolder, DestinationFolder, DestinationMode, FolderFact,
+};
 use crate::documents::domain::document::{is_a_portal_grant, Document};
 use crate::documents::domain::error::DocumentError;
-use crate::documents::domain::mass_signing::{DocumentFailure, Inspection, MassEntry, MassSigning};
+use crate::documents::domain::mass_signing::{
+    DocumentFailure, Inspection, MassEntry, MassSigning, MassSigningReport,
+};
 use crate::documents::ports::{DialogClues, DocumentFiles, DocumentsMemory, PortalDialogs};
 use crate::site::domain::protocol::{shape_of, DetectedShape};
 
@@ -34,12 +38,14 @@ pub enum MassListError {
     Dialog(String),
 }
 
-/// La lista tal como está: sus documentos en orden, cuántos ficheros se saltaron por no ser PDF y su fase.
+/// La lista tal como está: sus documentos en orden, cuántos ficheros se saltaron por no ser PDF, su fase y la carpeta de salida elegida para ella.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Listed {
     pub entries: Vec<MassEntry>,
     pub skipped: usize,
     pub phase: MassPhase,
+    /// La carpeta de salida de esta Firma masiva; sin ella manda la preferencia.
+    pub destination: Option<PathBuf>,
 }
 
 /// La única lista de la Firma masiva de esta sesión.
@@ -50,6 +56,9 @@ pub struct MassSigningList(Mutex<ListState>);
 struct ListState {
     listed: Listed,
     known: HashSet<PathBuf>,
+    left_unsigned: HashSet<PathBuf>,
+    /// Lo que sacó la carpeta de salida actual: no vuelve a entrar hasta que se elija otra.
+    left_out: HashSet<PathBuf>,
 }
 
 /// Lo que la persona eligió con el diálogo de ficheros, añadido a la lista; nada si cerró el diálogo.
@@ -97,11 +106,21 @@ pub fn dropped(
     inspect: &dyn Fn(&[u8]) -> Inspection,
 ) -> Result<Listed, MassListError> {
     let mut state = crate::lock(&list.0);
-    let ListState { listed, known } = &mut *state;
+    let ListState { listed, known, .. } = &mut *state;
     if listed.phase != MassPhase::Reviewing {
         return Err(MassListError::Busy);
     }
-    for (path, inside) in paths.iter().flat_map(|path| candidates_of(files, path)) {
+    let outside_the_destination = |path: &Path, inside: Option<&(String, PathBuf)>| {
+        listed.destination.as_deref().is_none_or(|destination| {
+            !falls_inside_the_destination(files, path, inside, destination)
+        })
+    };
+    let candidates: Vec<_> = paths
+        .iter()
+        .flat_map(|path| candidates_of(files, path))
+        .filter(|(path, inside)| outside_the_destination(path, inside.as_ref()))
+        .collect();
+    for (path, inside) in candidates {
         let canonical = files.canonical(&path).unwrap_or_else(|| path.clone());
         if !known.insert(canonical) {
             continue;
@@ -121,6 +140,7 @@ pub fn dropped(
             id: opened.mint(Document::passing_through(path.clone())),
             input: path,
             inside,
+            included: inspection.is_admitted(),
             inspection,
         });
     }
@@ -155,6 +175,63 @@ fn refused_once_begun(list: &MassSigningList) -> Result<(), MassListError> {
     }
 }
 
+/// La carpeta de salida de esta Firma masiva, elegida con el selector de carpeta sin tocar la preferencia; nada si se cerró (ADR-0011).
+pub fn chosen_destination(
+    portal: &dyn PortalDialogs,
+    files: &dyn DocumentFiles,
+    list: &MassSigningList,
+) -> Result<Option<Listed>, MassListError> {
+    refused_once_begun(list)?;
+    let Some(folder) = portal
+        .pick_folder(&DialogClues::new())
+        .map_err(MassListError::Dialog)?
+    else {
+        return Ok(None);
+    };
+    let mut state = crate::lock(&list.0);
+    let ListState {
+        listed,
+        known,
+        left_out,
+        ..
+    } = &mut *state;
+    for released in left_out.drain() {
+        known.remove(&released);
+    }
+    listed.entries.retain(|entry| {
+        let kept =
+            !falls_inside_the_destination(files, &entry.input, entry.inside.as_ref(), &folder);
+        if !kept {
+            left_out.insert(
+                files
+                    .canonical(&entry.input)
+                    .unwrap_or_else(|| entry.input.clone()),
+            );
+        }
+        kept
+    });
+    listed.destination = Some(folder);
+    Ok(Some(listed.clone()))
+}
+
+fn falls_inside_the_destination(
+    files: &dyn DocumentFiles,
+    path: &Path,
+    inside: Option<&(String, PathBuf)>,
+    destination: &Path,
+) -> bool {
+    let canonical = |path: &Path| files.canonical(path).unwrap_or_else(|| path.to_path_buf());
+    let Some(entered) =
+        inside.and_then(|(_, relative)| path.ancestors().nth(relative.components().count()))
+    else {
+        return false;
+    };
+    let (entered, destination) = (canonical(entered), canonical(destination));
+    destination != entered
+        && destination.starts_with(&entered)
+        && canonical(path).starts_with(&destination)
+}
+
 /// Si lo soltado abre la Firma masiva: varios ficheros o alguna carpeta; un solo fichero abre su pestaña.
 pub fn is_for_mass_signing(files: &dyn DocumentFiles, paths: &[PathBuf]) -> bool {
     paths.len() > 1
@@ -163,28 +240,112 @@ pub fn is_for_mass_signing(files: &dyn DocumentFiles, paths: &[PathBuf]) -> bool
             .any(|path| files.folder_fact(path) == FolderFact::Folder)
 }
 
+/// Qué entraría de lo que se arrastra encima de la ventana.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Dragged {
+    One,
+    Several,
+}
+
+/// Qué abriría soltar estas rutas; nada si no hay ninguna.
+pub fn dragged(files: &dyn DocumentFiles, paths: &[PathBuf]) -> Option<Dragged> {
+    if paths.is_empty() {
+        None
+    } else if is_for_mass_signing(files, paths) {
+        Some(Dragged::Several)
+    } else {
+        Some(Dragged::One)
+    }
+}
+
+/// Lo que eligió la persona en el diálogo de abrir.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ToOpen {
+    Nothing,
+    One(PathBuf),
+    Several(Vec<PathBuf>),
+}
+
+/// Abre el diálogo de abrir con selección múltiple: uno abre su pestaña, varios van a la Firma masiva.
+pub fn chosen_to_open(portal: &dyn PortalDialogs, clues: &DialogClues) -> Result<ToOpen, String> {
+    let mut chosen = portal.pick_files(clues)?;
+    Ok(match chosen.len() {
+        0 => ToOpen::Nothing,
+        1 => ToOpen::One(chosen.remove(0)),
+        _ => ToOpen::Several(chosen),
+    })
+}
+
+/// Marca o desmarca esos documentos mientras se revisa la lista; uno rechazado nunca se marca.
+pub fn marked(
+    list: &MassSigningList,
+    ids: &[String],
+    included: bool,
+) -> Result<Listed, MassListError> {
+    let mut state = crate::lock(&list.0);
+    let listed = &mut state.listed;
+    if listed.phase != MassPhase::Reviewing {
+        return Err(MassListError::Busy);
+    }
+    for entry in listed
+        .entries
+        .iter_mut()
+        .filter(|entry| ids.contains(&entry.id))
+    {
+        entry.included = included && entry.inspection.is_admitted();
+    }
+    Ok(listed.clone())
+}
+
 /// La lista tal como está.
 pub fn listed_now(list: &MassSigningList) -> Listed {
     crate::lock(&list.0).listed.clone()
 }
 
-/// Cierra la lista y pasa a firmar, si tiene algún documento.
+/// Cierra la lista y pasa a firmar, si tiene algún documento marcado.
 pub fn begun(list: &MassSigningList) -> Result<Listed, MassListError> {
     let mut state = crate::lock(&list.0);
     let listed = &mut state.listed;
     if listed.phase != MassPhase::Reviewing {
         return Err(MassListError::Busy);
     }
-    if listed.entries.is_empty() {
+    if !listed.entries.iter().any(|entry| entry.included) {
         return Err(MassListError::Empty);
     }
     listed.phase = MassPhase::Signing;
     Ok(listed.clone())
 }
 
-/// La Firma masiva ha terminado y enseña su resultado.
-pub fn finished(list: &MassSigningList) {
-    crate::lock(&list.0).listed.phase = MassPhase::Finished;
+/// La Firma masiva ha terminado y enseña su resultado, del que recuerda lo que quedó sin firmar.
+pub fn finished(list: &MassSigningList, report: &MassSigningReport) {
+    let mut state = crate::lock(&list.0);
+    state.listed.phase = MassPhase::Finished;
+    state.left_unsigned = report
+        .outcomes
+        .iter()
+        .filter(|outcome| outcome.result.is_err())
+        .map(|outcome| outcome.input.clone())
+        .collect();
+}
+
+/// Vuelve a revisar la misma lista con solo lo que quedó sin firmar marcado, también tras «Detener».
+pub fn retried(list: &MassSigningList) -> Result<Listed, MassListError> {
+    let mut state = crate::lock(&list.0);
+    let ListState {
+        listed,
+        left_unsigned,
+        ..
+    } = &mut *state;
+    match listed.phase {
+        MassPhase::Signing => return Err(MassListError::Busy),
+        MassPhase::Reviewing => return Ok(listed.clone()),
+        MassPhase::Finished => {}
+    }
+    for entry in &mut listed.entries {
+        entry.included = entry.inspection.is_admitted() && left_unsigned.contains(&entry.input);
+    }
+    listed.phase = MassPhase::Reviewing;
+    Ok(listed.clone())
 }
 
 /// Vuelve a revisar la misma lista, cuando la firma no llegó a empezar.
@@ -199,7 +360,9 @@ pub fn restarted(list: &MassSigningList) {
 
 /// Cuántos documentos de la lista caerían junto a su original, según el modo de destino y si vinieron del portal (ADR-0011).
 pub fn beside_the_originals(memory: &dyn DocumentsMemory, listed: &Listed) -> usize {
-    if memory.destination_mode() != DestinationMode::NextToTheOriginal {
+    if listed.destination.is_some()
+        || memory.destination_mode() != DestinationMode::NextToTheOriginal
+    {
         return 0;
     }
     listed
@@ -209,18 +372,32 @@ pub fn beside_the_originals(memory: &dyn DocumentsMemory, listed: &Listed) -> us
         .count()
 }
 
-/// Dónde cae cada documento de la lista y la carpeta de destino, que tiene que existir antes del PIN (ADR-0011).
+/// La carpeta de destino de la lista: la elegida para ella o, sin elegir, la preferencia.
+pub fn destination_of(
+    memory: &dyn DocumentsMemory,
+    documents_folder: &Path,
+    listed: &Listed,
+) -> DestinationFolder {
+    match &listed.destination {
+        Some(chosen) => DestinationFolder::at(chosen),
+        None => opening::chosen_folder(memory, documents_folder),
+    }
+}
+
+/// Dónde cae cada documento marcado de la lista y la carpeta de destino, que tiene que existir antes del PIN (ADR-0011).
 pub fn planned(
     memory: &dyn DocumentsMemory,
     files: &dyn DocumentFiles,
     documents_folder: &Path,
     listed: &Listed,
 ) -> Result<(MassSigning, CheckedFolder), DocumentError> {
-    let destination = checked(files, &opening::chosen_folder(memory, documents_folder))?;
-    let beside_the_original = memory.destination_mode() == DestinationMode::NextToTheOriginal;
+    let destination = checked(files, &destination_of(memory, documents_folder, listed))?;
+    let beside_the_original = listed.destination.is_none()
+        && memory.destination_mode() == DestinationMode::NextToTheOriginal;
     let documents = listed
         .entries
         .iter()
+        .filter(|entry| entry.included)
         .map(|entry| entry.landing_in(destination.path(), beside_the_original))
         .collect();
     Ok((MassSigning::of(documents, listed.skipped), destination))

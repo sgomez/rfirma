@@ -1,6 +1,9 @@
 //! Las órdenes de documentos: abrir por el portal, leer, recientes, rúbrica, destino y abrir el PDF firmado o su carpeta.
 
-use tauri::State;
+use tauri::{Emitter as _, State};
+
+use crate::documents::adapters::dropping::MASS_SIGNING_DROPPED;
+use crate::documents::application::mass_signing::{chosen_to_open, ToOpen};
 
 use crate::documents::DocumentsRoot;
 use crate::signing::SigningRoot;
@@ -17,32 +20,48 @@ use crate::signing::domain::VisibleBox;
 /// Abre el diálogo del sistema y apunta lo que el portal conceda.
 #[tauri::command(async)]
 pub fn open_document(
+    app_handle: tauri::AppHandle,
     documents: State<'_, DocumentsRoot>,
 ) -> Result<Option<OpenedDocumentView>, Failure> {
-    let mut clues = crate::documents::ports::DialogClues::new().with_filter("PDF", &["pdf"]);
-    if let Some(folder) = crate::documents::application::documents::starting_folder(
+    let chosen = chosen_to_open(documents.portal.as_ref(), &dialog_clues(&documents))
+        .map_err(|error| Failure::new("documentUnreadable", error))?;
+    Ok(opened_or_held(&app_handle, &documents, chosen))
+}
+
+fn opened_or_held(
+    app_handle: &tauri::AppHandle,
+    documents: &DocumentsRoot,
+    chosen: ToOpen,
+) -> Option<OpenedDocumentView> {
+    match chosen {
+        ToOpen::Nothing => None,
+        ToOpen::One(handle) => Some(
+            crate::documents::application::documents::note_opened(
+                documents.memory.as_ref(),
+                documents.files.as_ref(),
+                &documents.opened,
+                handle,
+            )
+            .into(),
+        ),
+        ToOpen::Several(paths) => {
+            documents.held_for_mass_signing(&paths);
+            let _ = app_handle.emit(MASS_SIGNING_DROPPED, ());
+            None
+        }
+    }
+}
+
+fn dialog_clues(documents: &DocumentsRoot) -> crate::documents::ports::DialogClues {
+    let clues = crate::documents::ports::DialogClues::new().with_filter("PDF", &["pdf"]);
+    match crate::documents::application::documents::starting_folder(
         documents.memory.as_ref(),
         documents.files.as_ref(),
         &documents.chosen_folder(),
     ) {
-        clues = clues.with_starting_folder(folder);
+        Some(folder) => clues.with_starting_folder(folder),
+        None => clues,
     }
-    let chosen = documents
-        .portal
-        .pick_file(&clues)
-        .map_err(|error| Failure::new("documentUnreadable", error))?;
-    let Some(handle) = chosen else {
-        return Ok(None);
-    };
-    Ok(Some(
-        crate::documents::application::documents::note_opened(
-            documents.memory.as_ref(),
-            documents.files.as_ref(),
-            &documents.opened,
-            handle,
-        )
-        .into(),
-    ))
 }
 
 /// Los bytes del documento abierto.

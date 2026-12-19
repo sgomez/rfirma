@@ -71,6 +71,7 @@ export function aMassSigningRow(
     refusal: null,
     previousSignatures: false,
     pagesUnresolved: false,
+    included: overrides.refusal === undefined || overrides.refusal === null,
     ...overrides,
   };
 }
@@ -110,7 +111,12 @@ export function aStoryMassSigningList(againstTheLast = false): MassSigningList {
     documents,
     skipped: 2,
     withPreviousSignatures: 2,
-    destination: { folder: "Documentos", refusal: null, besideTheOriginals: STORY_BATCH.length },
+    destination: {
+      folder: "Documentos",
+      refusal: null,
+      besideTheOriginals: STORY_BATCH.length,
+      folderEntered: true,
+    },
   };
 }
 

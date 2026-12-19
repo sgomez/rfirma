@@ -101,7 +101,13 @@ function aPdfOf(pageCount: number): PdfDocument {
     getViewport: ({ scale }) => viewportAt(scale),
     render: () => ({ promise: Promise.resolve(), cancel: () => {} }),
   });
-  return { pageCount, getPage: (number) => Promise.resolve(pageOf(number)) };
+  return {
+    pageCount,
+    getPage: (number) =>
+      number < 1 || number > pageCount
+        ? Promise.reject(new Error("Invalid page request."))
+        : Promise.resolve(pageOf(number)),
+  };
 }
 
 /** Un origen que abre cada documento con las páginas que se le digan. */
@@ -221,5 +227,12 @@ export function renderApp({
 
 /** Abre un PDF por el segmento principal del botón partido. */
 export async function openPdf(user: UserEvent) {
-  await user.click(screen.getByRole("button", { name: "Abrir PDF…" }));
+  await user.click(openPdfButton());
+}
+
+/** El botón partido de abrir, el primero con ese nombre: la zona de soltar del visor vacío lleva otro. */
+function openPdfButton(): HTMLElement {
+  const [button] = screen.getAllByRole("button", { name: "Abrir PDF…" });
+  if (!button) throw new Error("no hay botón «Abrir PDF…»");
+  return button;
 }
