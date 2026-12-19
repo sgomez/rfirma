@@ -222,6 +222,18 @@ msgstr "O chaveiro do escritorio non responde"
 msgid "errors.messages.noKeyring.body"
 msgstr "Desbloquéao ou comproba que o teu escritorio ten un, e volve tentalo."
 
+msgid "errors.messages.keyringAccessDenied.title"
+msgstr "Non deches acceso ao chaveiro"
+
+msgid "errors.messages.keyringAccessDenied.body"
+msgstr "Non se fixo nada porque non deches acceso ao chaveiro do escritorio. Podes volver tentalo."
+
+msgid "errors.messages.keyringKeyNotDelivered.title"
+msgstr "O chaveiro non entregou a clave"
+
+msgid "errors.messages.keyringKeyNotDelivered.body"
+msgstr "É probable que a túa sesión entre sen contrasinal e non teña o chaveiro «login». Créao en Contrasinais e chaves, cun chaveiro novo chamado «login», e volve tentalo. Mentres, podes importar o .p12 en Firefox e asinar desde o seu Almacén NSS."
+
 msgid "errors.messages.keyringPinMissing.title"
 msgstr "O chaveiro perdeu o PIN do Almacén"
 

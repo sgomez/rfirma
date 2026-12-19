@@ -149,3 +149,35 @@ fn a_pin_window_the_person_cancels_crosses_as_her_cancellation_and_not_as_a_fail
         SafCode::CannotAccessKeystore
     );
 }
+
+#[test]
+fn the_two_new_keyring_situations_have_their_own_names_and_the_same_protocol_code() {
+    assert_eq!(
+        situation_name(Situation::KeyringAccessDenied),
+        "keyringAccessDenied"
+    );
+    assert_eq!(
+        situation_name(Situation::KeyringKeyNotDelivered),
+        "keyringKeyNotDelivered"
+    );
+    assert_eq!(
+        code_of_token(Situation::KeyringAccessDenied),
+        code_of_token(Situation::KeyringUnavailable)
+    );
+    assert_eq!(
+        code_of_token(Situation::KeyringKeyNotDelivered),
+        code_of_token(Situation::KeyringUnavailable)
+    );
+}
+
+#[test]
+fn the_keyring_failure_names_tell_which_of_the_three_cases_it_was() {
+    assert_eq!(
+        Failure::from(KeyringError::AccessDenied).situation,
+        "keyringAccessDenied"
+    );
+    assert_eq!(
+        Failure::from(KeyringError::KeyNotDelivered).situation,
+        "keyringKeyNotDelivered"
+    );
+}

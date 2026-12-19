@@ -225,6 +225,18 @@ msgid "errors.messages.noKeyring.body"
 msgstr ""
 "Desblokea ezazu edo egiaztatu zure mahaigainak bat duela, eta saiatu berriro."
 
+msgid "errors.messages.keyringAccessDenied.title"
+msgstr "Ez diozu giltzatzarako sarbiderik eman"
+
+msgid "errors.messages.keyringAccessDenied.body"
+msgstr "Ez da ezer egin, ez zenuelako mahaigaineko giltzatzarako sarbiderik eman. Berriro saia zaitezke."
+
+msgid "errors.messages.keyringKeyNotDelivered.title"
+msgstr "Giltzatzak ez du gakoa eman"
+
+msgid "errors.messages.keyringKeyNotDelivered.body"
+msgstr "Seguruenik zure saioa pasahitzik gabe hasten da eta ez du «login» giltzatzarik. Sortu ezazu Pasahitzak eta gakoak atalean, «login» izeneko giltzatza berri batekin, eta saiatu berriro. Bitartean, .p12 Firefox-en inportatu eta bere NSS Biltegitik sina dezakezu."
+
 msgid "errors.messages.keyringPinMissing.title"
 msgstr "Gako-sortak Biltegiaren PINa galdu du"
 

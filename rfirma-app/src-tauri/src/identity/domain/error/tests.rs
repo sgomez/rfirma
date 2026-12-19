@@ -108,3 +108,15 @@ fn the_final_try_is_one_attempt_left_and_a_locked_pin_none() {
         Some(0)
     );
 }
+
+#[test]
+fn a_keyring_that_was_not_unlocked_and_one_that_gave_no_key_map_to_their_own_situations() {
+    assert_eq!(
+        TokenError::from(KeyringError::AccessDenied).situation(),
+        Situation::KeyringAccessDenied
+    );
+    assert_eq!(
+        TokenError::from(KeyringError::KeyNotDelivered).situation(),
+        Situation::KeyringKeyNotDelivered
+    );
+}

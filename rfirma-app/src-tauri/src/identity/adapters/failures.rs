@@ -28,6 +28,10 @@ fn token_told(situation: Situation) -> (&'static str, SafCode) {
         Situation::MechanismNotOffered => ("mechanismNotOffered", SafCode::SignatureFailed),
         Situation::KeyringUnavailable => ("noKeyring", SafCode::CannotAccessKeystore),
         Situation::KeyringPinMissing => ("keyringPinMissing", SafCode::CannotAccessKeystore),
+        Situation::KeyringAccessDenied => ("keyringAccessDenied", SafCode::CannotAccessKeystore),
+        Situation::KeyringKeyNotDelivered => {
+            ("keyringKeyNotDelivered", SafCode::CannotAccessKeystore)
+        }
         Situation::Unknown => ("unknown", SafCode::CannotAccessKeystore),
     }
 }
@@ -79,6 +83,8 @@ impl From<KeyringError> for Failure {
         let situation = match error {
             KeyringError::NoKeyring => "noKeyring",
             KeyringError::PinMissing => "keyringPinMissing",
+            KeyringError::AccessDenied => "keyringAccessDenied",
+            KeyringError::KeyNotDelivered => "keyringKeyNotDelivered",
         };
         Self::new(situation, error.to_string())
     }

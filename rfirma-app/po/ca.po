@@ -224,6 +224,18 @@ msgstr ""
 "Desbloqueja'l o comprova que el teu escriptori en té un, i torna-ho a "
 "intentar."
 
+msgid "errors.messages.keyringAccessDenied.title"
+msgstr "No has donat accés al clauer"
+
+msgid "errors.messages.keyringAccessDenied.body"
+msgstr "No s'ha fet res perquè no vas donar accés al clauer de l'escriptori. Pots tornar-ho a provar."
+
+msgid "errors.messages.keyringKeyNotDelivered.title"
+msgstr "El clauer no ha lliurat la clau"
+
+msgid "errors.messages.keyringKeyNotDelivered.body"
+msgstr "Probablement la teva sessió entra sense contrasenya i no té el clauer «login». Crea'l a Contrasenyes i claus, amb un clauer nou anomenat «login», i torna-ho a provar. Mentrestant, pots importar el .p12 a Firefox i signar des del seu Emmagatzematge NSS."
+
 msgid "errors.messages.keyringPinMissing.title"
 msgstr "El clauer ha perdut el PIN de l'Emmagatzematge"
 

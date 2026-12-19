@@ -38,6 +38,29 @@ describe("el aviso de error", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Algo ha fallado");
   });
 
+  it("dice que no se dio acceso al llavero y que se puede reintentar", () => {
+    renderIn("es", <ErrorNotice situation="keyringAccessDenied" />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("No has dado acceso al llavero");
+    expect(screen.getByRole("alert")).toHaveTextContent(/volver a intentarlo/);
+  });
+
+  it("explica el llavero «login» que falta y la salida por Firefox", () => {
+    renderIn("es", <ErrorNotice situation="keyringKeyNotDelivered" />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("El llavero no ha entregado la clave");
+    expect(screen.getByRole("alert")).toHaveTextContent(/Contraseñas y claves/);
+    expect(screen.getByRole("alert")).toHaveTextContent(/Firefox/);
+  });
+
+  it("dice lo mismo de los llaveros nuevos en inglés y en gallego", () => {
+    const english = renderIn("en", <ErrorNotice situation="keyringKeyNotDelivered" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("The keyring didn't hand over the key");
+    english.unmount();
+    renderIn("gl", <ErrorNotice situation="keyringAccessDenied" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Non deches acceso ao chaveiro");
+  });
+
   it("traduce la situación al idioma de la aplicación", () => {
     renderIn("en", <ErrorNotice situation="incorrectPin" technicalDetail={RAW_DETAIL} />);
 

@@ -3,6 +3,8 @@
 use std::collections::HashMap;
 use std::future::Future;
 
+use oo7::ashpd::desktop::ResponseError;
+
 use crate::identity::domain::keyring::{generate_pin, KeyringError};
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::identity::ports::Keyring;
@@ -28,6 +30,19 @@ where
     })
 }
 
+fn classify(error: oo7::Error) -> KeyringError {
+    match error {
+        oo7::Error::File(oo7::file::Error::Portal(oo7::ashpd::Error::Response(response))) => {
+            match response {
+                ResponseError::Cancelled => KeyringError::AccessDenied,
+                ResponseError::Other => KeyringError::KeyNotDelivered,
+            }
+        }
+        oo7::Error::DBus(oo7::dbus::Error::Dismissed) => KeyringError::AccessDenied,
+        _ => KeyringError::NoKeyring,
+    }
+}
+
 /// El llavero del escritorio, alcanzado por el portal de secretos o Secret Service con `oo7`.
 pub struct RealKeyring {
     backend: oo7::Keyring,
@@ -36,7 +51,7 @@ pub struct RealKeyring {
 impl RealKeyring {
     /// Detecta el portal de secretos dentro del flatpak, o Secret Service por D-Bus fuera de él.
     pub fn new() -> Result<Self, KeyringError> {
-        let backend = block_on(oo7::Keyring::new()).map_err(|_| KeyringError::NoKeyring)?;
+        let backend = block_on(oo7::Keyring::new()).map_err(classify)?;
         Ok(Self { backend })
     }
 
@@ -53,9 +68,9 @@ impl Keyring for RealKeyring {
                 .backend
                 .search_items(&item_attributes())
                 .await
-                .map_err(|_| KeyringError::NoKeyring)?;
+                .map_err(classify)?;
             let item = items.first().ok_or(KeyringError::PinMissing)?;
-            let secret = item.secret().await.map_err(|_| KeyringError::NoKeyring)?;
+            let secret = item.secret().await.map_err(classify)?;
             Ok(ProtectedSecret::new(secret.as_ref()))
         })
     }
@@ -66,7 +81,7 @@ impl Keyring for RealKeyring {
             self.backend
                 .create_item(ITEM_LABEL, &item_attributes(), pin.as_bytes(), true),
         )
-        .map_err(|_| KeyringError::NoKeyring)?;
+        .map_err(classify)?;
         Ok(pin)
     }
 }

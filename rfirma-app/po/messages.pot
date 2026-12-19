@@ -216,6 +216,18 @@ msgstr ""
 msgid "errors.messages.noKeyring.body"
 msgstr ""
 
+msgid "errors.messages.keyringAccessDenied.title"
+msgstr ""
+
+msgid "errors.messages.keyringAccessDenied.body"
+msgstr ""
+
+msgid "errors.messages.keyringKeyNotDelivered.title"
+msgstr ""
+
+msgid "errors.messages.keyringKeyNotDelivered.body"
+msgstr ""
+
 msgid "errors.messages.keyringPinMissing.title"
 msgstr ""
 

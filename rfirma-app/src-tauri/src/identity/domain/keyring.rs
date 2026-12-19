@@ -25,6 +25,10 @@ pub enum KeyringError {
     NoKeyring,
     /// El llavero está disponible pero no tiene el PIN, o lo perdió.
     PinMissing,
+    /// La persona no dio acceso al llavero: canceló su ventana de desbloqueo.
+    AccessDenied,
+    /// El llavero respondió pero no entregó la clave: sin colección `login`, por ejemplo con inicio automático.
+    KeyNotDelivered,
 }
 
 impl fmt::Display for KeyringError {
@@ -32,6 +36,8 @@ impl fmt::Display for KeyringError {
         match self {
             Self::NoKeyring => write!(f, "no hay llavero del escritorio disponible"),
             Self::PinMissing => write!(f, "el llavero no tiene el PIN del almacén"),
+            Self::AccessDenied => write!(f, "la persona no dio acceso al llavero"),
+            Self::KeyNotDelivered => write!(f, "el llavero no entregó la clave"),
         }
     }
 }
