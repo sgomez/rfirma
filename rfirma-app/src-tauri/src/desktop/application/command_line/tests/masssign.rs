@@ -8,6 +8,10 @@ use crate::signing::domain::{DocumentSignature, Validity};
 const A: &str = "/carpeta/a.pdf";
 const B: &str = "/carpeta/b.pdf";
 
+fn signed_in_the_folder(name: &str) -> String {
+    Path::new("/carpeta").join(name).display().to_string()
+}
+
 #[derive(Default)]
 struct BatchSigner {
     signed: RefCell<Vec<PathBuf>>,
@@ -291,7 +295,7 @@ fn a_document_that_fails_does_not_stop_the_batch_and_the_json_says_why() {
         result["documents"],
         json!([
             {"input": A, "failure": "pdfDamaged"},
-            {"input": B, "output": "/carpeta/b-firmado.pdf"},
+            {"input": B, "output": signed_in_the_folder("b-firmado.pdf")},
         ])
     );
 }
@@ -371,7 +375,7 @@ fn what_is_not_a_pdf_is_skipped_and_only_counted() {
     assert_eq!(result["skipped"], 1);
     assert_eq!(
         result["documents"],
-        json!([{"input": A, "output": "/carpeta/a-firmado.pdf"}])
+        json!([{"input": A, "output": signed_in_the_folder("a-firmado.pdf")}])
     );
     assert!(said(&outcome).contains("1 fichero"), "{}", said(&outcome));
     assert_eq!(files.at("/carpeta/notas-firmado.xml"), None);
@@ -417,7 +421,10 @@ fn each_document_reports_its_line_with_a_counter_as_it_finishes() {
 
     let reported = terminal.reported.borrow();
     assert_eq!(reported.len(), 2, "{reported:?}");
-    assert_eq!(reported[0], "[1/2] a.pdf → /carpeta/a-firmado.pdf");
+    assert_eq!(
+        reported[0],
+        format!("[1/2] a.pdf → {}", signed_in_the_folder("a-firmado.pdf"))
+    );
     assert!(
         reported[1].starts_with("[2/2] b.pdf → sin firmar"),
         "{reported:?}"
@@ -499,7 +506,7 @@ fn what_cannot_be_signed_is_a_failure_with_its_reason_and_the_batch_goes_on() {
         the_json_of(&outcome)["documents"],
         json!([
             {"input": A, "failure": "documentEncrypted"},
-            {"input": B, "output": "/carpeta/b-firmado.pdf"},
+            {"input": B, "output": signed_in_the_folder("b-firmado.pdf")},
         ])
     );
 }
@@ -626,7 +633,7 @@ fn a_document_where_the_pages_do_not_resolve_is_signed_without_visible_signature
         assert!(parameters.is_empty(), "{parameters:?}");
         assert_eq!(
             the_json_of(&outcome)["documents"],
-            json!([{"input": A, "output": "/carpeta/a-firmado.pdf", "warnings": ["pageNotFound"]}])
+            json!([{"input": A, "output": signed_in_the_folder("a-firmado.pdf"), "warnings": ["pageNotFound"]}])
         );
         assert!(terminal.reported.borrow()[0].contains("sin firma visible"));
     }

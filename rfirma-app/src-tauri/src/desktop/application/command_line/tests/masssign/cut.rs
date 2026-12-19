@@ -27,7 +27,7 @@ fn after_a_ctrl_c_no_more_documents_start_and_the_pending_leave_cancelled_with_1
     assert_eq!(
         the_json_of(&outcome)["documents"],
         json!([
-            {"input": A, "output": "/carpeta/a-firmado.pdf"},
+            {"input": A, "output": signed_in_the_folder("a-firmado.pdf")},
             {"input": B, "failure": "cancelled"},
             {"input": C, "failure": "cancelled"},
         ])
@@ -83,7 +83,7 @@ fn a_lost_session_stops_the_batch_and_the_pending_go_unsigned_with_its_reason() 
     assert_eq!(
         the_json_of(&outcome)["documents"],
         json!([
-            {"input": A, "output": "/carpeta/a-firmado.pdf"},
+            {"input": A, "output": signed_in_the_folder("a-firmado.pdf")},
             {"input": B, "failure": "tokenAbsent"},
             {"input": C, "failure": "tokenAbsent"},
         ])
