@@ -1,5 +1,7 @@
 use super::{PlacementOrder, SigningOrder};
-use crate::signing::domain::{Datum, PageSet, PhrasePart, VisibleContent};
+use std::collections::BTreeSet;
+
+use crate::signing::domain::{Datum, PhrasePart, PlacementError, ResolvedPages, VisibleContent};
 
 #[test]
 fn accepts_a_rect_with_the_fractional_coordinates_the_viewer_sends() {
@@ -65,12 +67,38 @@ fn carries_the_page_set_through_to_the_placement() {
     let placed = order_placed_on(serde_json::json!("all"), 3)
         .placement()
         .expect("cabe y existe");
-    assert_eq!(placed.pages, PageSet::All);
+    assert_eq!(placed.pages, ResolvedPages::All);
 
     let placed = order_placed_on(serde_json::json!({ "only": [3, 1] }), 3)
         .placement()
         .expect("cabe y existe");
-    assert_eq!(placed.pages, PageSet::only([1, 3]).expect("no esta vacio"));
+    assert_eq!(placed.pages, ResolvedPages::Only(BTreeSet::from([1, 3])));
+}
+
+#[test]
+fn hands_the_bridge_the_pages_written_from_the_end_already_counted() {
+    let placed = order_placed_on(serde_json::json!({ "relative": "1,-2--1" }), 7)
+        .placement()
+        .expect("cabe y existe");
+    assert_eq!(placed.pages, ResolvedPages::Only(BTreeSet::from([1, 6, 7])));
+    assert_eq!(
+        placed
+            .extra_params()
+            .into_iter()
+            .find(|(key, _)| key == "signaturePages"),
+        Some(("signaturePages".to_owned(), "1,6,7".to_owned()))
+    );
+}
+
+#[test]
+fn refuses_pages_written_from_the_end_that_the_document_does_not_have() {
+    let refusal = order_placed_on(serde_json::json!({ "relative": "-3--1" }), 2)
+        .placement()
+        .expect_err("no se recorta");
+    assert!(
+        matches!(refusal, PlacementError::OutOfDocument(_)),
+        "{refusal:?}"
+    );
 }
 
 fn a_signing_order() -> serde_json::Value {

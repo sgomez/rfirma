@@ -449,10 +449,11 @@ impl From<DocumentSignatures> for PreviousSignaturesReportView {
 }
 
 crossing! {
-    lent from "signing/domain/placement.rs":
+    lent from "signing/domain/pages.rs":
     pub enum PageSet {
         All,
         Only(BTreeSet<u32>),
+        Relative(String),
     }
 }
 

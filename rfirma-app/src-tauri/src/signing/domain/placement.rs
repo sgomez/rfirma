@@ -1,8 +1,7 @@
-//! Conversión del recuadro arrastrado en el visor al `/Rect` PAdES del puente: `PageSet`, `VisibleBox`, `Spot`, `BoxSize` y `PlacementError` (ADR-0006).
+//! Conversión del recuadro arrastrado en el visor al `/Rect` PAdES del puente: `VisibleBox`, `Spot`, `BoxSize` y `PlacementError` (ADR-0006).
 
 use super::config::PadesRect;
-use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use super::pages::{OutOfDocument, PageSet};
 use std::fmt;
 
 /// La `/Rotate` de la página, que solo puede ser uno de cuatro valores.
@@ -333,68 +332,6 @@ impl fmt::Display for OutOfPage {
 
 impl std::error::Error for OutOfPage {}
 
-/// En qué páginas se estampa el recuadro.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum PageSet {
-    /// Todas las páginas del documento, sean cuantas sean.
-    All,
-    /// Estas y ninguna más, 1-based, ordenadas y sin repetir.
-    Only(BTreeSet<u32>),
-}
-
-impl PageSet {
-    /// El conjunto de una sola página.
-    pub fn only_page(page: u32) -> Self {
-        Self::Only(BTreeSet::from([page]))
-    }
-
-    /// Un conjunto explícito, o `None` si venía vacío.
-    pub fn only(pages: impl IntoIterator<Item = u32>) -> Option<Self> {
-        let pages: BTreeSet<u32> = pages.into_iter().collect();
-        (!pages.is_empty()).then_some(Self::Only(pages))
-    }
-
-    /// Las páginas que este conjunto nombra en un documento de `page_count`.
-    pub fn resolve(&self, page_count: u32) -> BTreeSet<u32> {
-        match self {
-            Self::All => (1..=page_count).collect(),
-            Self::Only(pages) => pages.clone(),
-        }
-    }
-
-    /// El literal de `signaturePages`.
-    pub fn literal(&self) -> String {
-        match self {
-            Self::All => ALL_PAGES.to_owned(),
-            Self::Only(pages) => pages
-                .iter()
-                .map(u32::to_string)
-                .collect::<Vec<_>>()
-                .join(","),
-        }
-    }
-
-    /// Valida que el documento contenga las páginas solicitadas.
-    pub fn validate(&self, page_count: u32) -> Result<(), OutOfDocument> {
-        let missing: Vec<u32> = match self {
-            Self::All => Vec::new(),
-            Self::Only(pages) => pages
-                .iter()
-                .copied()
-                .filter(|page| *page < 1 || *page > page_count)
-                .collect(),
-        };
-        if !missing.is_empty() || self.resolve(page_count).is_empty() {
-            return Err(OutOfDocument {
-                missing,
-                page_count,
-            });
-        }
-        Ok(())
-    }
-}
-
 /// Por qué la colocación que pidió la ventana no vale.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PlacementError {
@@ -431,39 +368,6 @@ impl fmt::Display for PlacementError {
 }
 
 impl std::error::Error for PlacementError {}
-
-/// Literal con el que el puente nombra todas las páginas.
-const ALL_PAGES: &str = "all";
-
-/// El destino no existe en el documento.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OutOfDocument {
-    /// Las páginas pedidas que el documento no tiene.
-    pub missing: Vec<u32>,
-    /// Cuántas páginas tiene el documento de verdad.
-    pub page_count: u32,
-}
-
-impl fmt::Display for OutOfDocument {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if self.missing.is_empty() {
-            return write!(
-                f,
-                "el conjunto de paginas no nombra ninguna pagina de un documento de {}",
-                self.page_count
-            );
-        }
-        let missing: Vec<String> = self.missing.iter().map(u32::to_string).collect();
-        write!(
-            f,
-            "el documento tiene {} paginas y el recuadro se colocaria en la {}",
-            self.page_count,
-            missing.join(", ")
-        )
-    }
-}
-
-impl std::error::Error for OutOfDocument {}
 
 #[cfg(test)]
 mod tests;

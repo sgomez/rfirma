@@ -217,9 +217,15 @@ final class PreviousSignaturesBridge {
             Validity validity, Reason validityReason,
             SigningDate signingDate, boolean closesDocument, List<Signature> countersignatures) { }
 
-    /** Las firmas en orden cronologico, si el documento cambio despues de la ultima, y sus hallazgos. */
+    /** Las firmas en orden cronologico, si el documento cambio despues de la ultima, sus hallazgos y sus paginas, 0 si no es un PDF legible. */
     record Report(List<Signature> signatures, boolean changedAfterLastSignature,
-            List<Finding> findings) { }
+            List<Finding> findings, int pageCount) {
+
+        Report(final List<Signature> signatures, final boolean changedAfterLastSignature,
+                final List<Finding> findings) {
+            this(signatures, changedAfterLastSignature, findings, 0);
+        }
+    }
 
     static Report read(final byte[] document) {
         final AOCAdESSigner cades = new AOCAdESSigner();
@@ -602,7 +608,7 @@ final class PreviousSignaturesBridge {
                 Comparator.nullsLast(Comparator.naturalOrder())));
         final Finding suspect = changedAfterLastSignature(reader, fields);
         return new Report(dated.stream().map(Dated::signature).toList(),
-                suspect != null, findings(reader, fields, suspect));
+                suspect != null, findings(reader, fields, suspect), reader.getNumberOfPages());
     }
 
     /** La firma de la revision mas alta, que es la ultima: {@code getSignatureNames} no tiene orden. */

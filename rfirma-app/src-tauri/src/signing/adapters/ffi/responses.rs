@@ -180,7 +180,19 @@ pub fn parse_previous_signatures(json: &str) -> Result<DocumentSignatures, Bridg
         .iter()
         .map(finding_of)
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(DocumentSignatures::new(signatures, changed_after_last_signature).with_findings(findings))
+    let report =
+        DocumentSignatures::new(signatures, changed_after_last_signature).with_findings(findings);
+    Ok(match page_count_of(&response) {
+        Some(page_count) => report.with_page_count(page_count),
+        None => report,
+    })
+}
+
+fn page_count_of(response: &serde_json::Value) -> Option<u32> {
+    response
+        .get("pageCount")
+        .and_then(serde_json::Value::as_u64)
+        .and_then(|count| u32::try_from(count).ok())
 }
 
 fn finding_of(wire_name: &serde_json::Value) -> Result<DocumentFinding, BridgeError> {

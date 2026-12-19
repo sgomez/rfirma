@@ -2,9 +2,13 @@
 
 use std::collections::BTreeMap;
 
+use crate::signing::domain::PageSet;
 use crate::site::domain::protocol::{
     pairs_of, visible_signature_of, without_the_launcher_keys, IfCancelled, SiteVisibleSignature,
 };
+
+const PAGES: &str = "signaturePages";
+const PAGE: &str = "signaturePage";
 
 /// Los parámetros de la firma que declara `-config`, o por qué no se aceptan.
 pub fn parameters_of(config: Option<&str>) -> Result<BTreeMap<String, String>, String> {
@@ -24,6 +28,26 @@ pub fn parameters_of(config: Option<&str>) -> Result<BTreeMap<String, String>, S
         ),
         Ok(_) => Ok(parameters),
     }
+}
+
+/// Los parámetros con las páginas del recuadro resueltas a positivas en el documento, que el puente ya no recorta.
+pub fn with_the_pages_resolved(
+    mut parameters: BTreeMap<String, String>,
+    page_count: impl FnOnce() -> Result<u32, String>,
+) -> Result<BTreeMap<String, String>, String> {
+    let Some(written) = parameters
+        .remove(PAGES)
+        .or_else(|| parameters.get(PAGE).cloned())
+    else {
+        return Ok(parameters);
+    };
+    parameters.remove(PAGE);
+    let pages = PageSet::written(&written).map_err(|unreadable| unreadable.to_string())?;
+    let resolved = pages
+        .resolved(page_count()?)
+        .map_err(|out| out.to_string())?;
+    parameters.insert(PAGES.to_owned(), resolved.literal());
+    Ok(parameters)
 }
 
 /// El original parte `-config` por el `\n` literal que deja la consola, no por el salto de línea.

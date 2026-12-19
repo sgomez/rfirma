@@ -85,6 +85,17 @@ class BridgeContractTest {
     }
 
     @Test
+    void the_previous_signatures_report_of_a_pdf_says_how_many_pages_it_has() {
+        final String json = NativeBridge.previousSignaturesJson(
+                new PreviousSignaturesBridge.Report(List.of(), false, List.of(), 7));
+
+        assertEquals("{\"ok\":true,\"signatures\":[],\"changedAfterLastSignature\":false,"
+                + "\"findings\":[],\"pageCount\":7}",
+                json,
+                "Rust lee estos nombres: cambiar uno rompe el enlace sin que falle la compilacion");
+    }
+
+    @Test
     void the_previous_signatures_report_nests_each_countersignature() {
         final PreviousSignaturesBridge.Signature counter = new PreviousSignaturesBridge.Signature(
                 "CN=C", "CN=B", "8", null, null, null, null, null, PreviousSignaturesBridge.Validity.VALID,

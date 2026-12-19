@@ -373,3 +373,23 @@ fn the_holder_the_closer_and_the_tsa_cross_by_their_common_name() {
         })
     );
 }
+
+#[test]
+fn a_pdf_report_says_how_many_pages_the_document_has() {
+    let report = parse_previous_signatures(
+        r#"{"ok":true,"signatures":[],"changedAfterLastSignature":false,"findings":[],"pageCount":7}"#,
+    )
+    .expect("es valida");
+
+    assert_eq!(report.page_count(), Some(7));
+}
+
+#[test]
+fn a_report_without_pages_is_of_a_document_the_bridge_could_not_count() {
+    let report = parse_previous_signatures(
+        r#"{"ok":true,"signatures":[],"changedAfterLastSignature":false,"findings":[]}"#,
+    )
+    .expect("es valida");
+
+    assert_eq!(report.page_count(), None);
+}
