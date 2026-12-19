@@ -63,7 +63,7 @@ export function useViewerPage({
   // La página inicial sale del `placement`: montado ya con un documento
   // delante, no hay cambio de `pdf` que reponga la página que guardaba su fila.
   const [page, setPage] = useState(() =>
-    within(firstSealedPage(placement) ?? 1, pdf?.pageCount ?? 0),
+    within(firstSealedPage(placement, pdf?.pageCount ?? 0) ?? 1, pdf?.pageCount ?? 0),
   );
   const [zoom, setZoom] = useState(1);
   // Cómo se mira, que no es lo mismo que cuánto se amplía: sobrevive al cambio
@@ -107,7 +107,7 @@ export function useViewerPage({
   const [shown, setShown] = useState(pdf);
   if (pdf !== shown) {
     setShown(pdf);
-    setPage(within(firstSealedPage(placement) ?? 1, pdf?.pageCount ?? 0));
+    setPage(within(firstSealedPage(placement, pdf?.pageCount ?? 0) ?? 1, pdf?.pageCount ?? 0));
     setViewport(null);
     setPagePoints(null);
     // El modo cruza al documento siguiente entero, sea de ajuste o un

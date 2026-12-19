@@ -33,6 +33,7 @@ interface UseViewerBoxArgs {
   canPlace: boolean;
   onGesture?: (active: boolean) => void;
   page: number;
+  pageCount: number;
   zoom: number;
   viewport: Viewport | null;
   surface: HTMLDivElement | null;
@@ -51,6 +52,7 @@ export function useViewerBox({
   canPlace,
   onGesture,
   page,
+  pageCount,
   zoom,
   viewport,
   surface,
@@ -71,7 +73,7 @@ export function useViewerBox({
   // —inventaría una diferencia que el PDF no tiene—, y fuera del conjunto la
   // página va en blanco: ni un fantasma a trazos, que insinuaría que ahí hay
   // algo. Quien quiera saberlo lo lee en la pastilla, con palabras.
-  const sealed = placement !== null && sealsPage(placement.pages, page);
+  const sealed = placement !== null && sealsPage(placement.pages, page, pageCount);
   const pixels: PixelRect | null =
     viewport && placement && sealed && canPlace ? toPixels(viewport, placement.rect) : null;
 

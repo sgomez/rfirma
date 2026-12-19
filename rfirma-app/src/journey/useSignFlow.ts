@@ -327,7 +327,7 @@ function useSigningInstant(opening: PlacedDocument | null) {
  * porque el widget se replica idéntico en todas.
  */
 async function geometryOf(pdf: PdfDocument, placement: Placement): Promise<PageGeometry> {
-  const first = firstSealedPage(placement) ?? 1;
+  const first = firstSealedPage(placement, pdf.pageCount) ?? 1;
   const page = await pdf.getPage(first);
   return { page: first, view: page.view, rotate: page.rotate };
 }

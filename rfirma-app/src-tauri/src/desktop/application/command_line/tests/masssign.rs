@@ -642,3 +642,4 @@ fn pages_that_are_not_the_page_syntax_fail_before_anything_is_signed() {
 }
 
 mod cut;
+mod folders;

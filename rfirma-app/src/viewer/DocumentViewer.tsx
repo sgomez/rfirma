@@ -193,6 +193,7 @@ export function DocumentViewer({
       canPlace,
       onGesture,
       page,
+      pageCount,
       zoom,
       viewport,
       surface,

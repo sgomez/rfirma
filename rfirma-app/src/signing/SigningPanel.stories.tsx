@@ -207,6 +207,29 @@ export const RangeOutOfDocument: Story = {
   },
 };
 
+export const VisibleSignatureOnTheLastPage: Story = {
+  args: {
+    signature: aVisibleSignatureSection(visible),
+    placementState: placementStateOf({
+      ...singlePage,
+      sets: { single: 3, these: { relative: "-1" } },
+      mode: "these",
+    }),
+  },
+};
+
+export const RangeFromTheEndOutOfDocument: Story = {
+  args: {
+    signature: aVisibleSignatureSection(visible),
+    placementState: placementStateOf({
+      ...singlePage,
+      sets: { single: 3, these: { relative: "-3--1" } },
+      mode: "these",
+      pageCount: 2,
+    }),
+  },
+};
+
 export const CompleteModelWithRubric: Story = {
   args: {
     ...singlePageSeal,

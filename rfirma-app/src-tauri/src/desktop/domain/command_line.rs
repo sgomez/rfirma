@@ -412,26 +412,28 @@ sobrescribe si existe.
 ";
 
 const MASSSIGN_SYNTAX: &str = "\
-Uso: rfirma masssign -i <fichero> [-i <fichero>]...
+Uso: rfirma masssign -i <fichero|carpeta> [-i <fichero|carpeta>]...
                      (--alias <alias> | --filter <filtro> | --certgui | --certtui)
                      [--filter <filtro>] [--store <almacén>] [--json]
                      [--format auto|pades] [--algorithm sha512|sha384|sha256]
-                     [--config <propiedades>] [--password-fd <N>]
+                     [--config <propiedades>] [--password-fd <N>] [-o <carpeta>]
 
-Firma con un solo PIN los PDF de cada -i y deja cada firmado junto a su original,
-sin sobrescribir nada. Lo que no es PDF se salta. Sale con 0 si se firmaron todos
+Firma con un solo PIN los PDF de cada -i, las carpetas con sus subcarpetas, y deja
+cada firmado junto a su original o, con -o, en esa carpeta, que tiene que existir
+y conserva la estructura de las carpetas; sin sobrescribir nada. Lo que no es PDF se salta. Sale con 0 si se firmaron todos
 y con 3 si alguno no se firmó; con 1 si no se llegó a firmar ninguno.
 ";
 
 const MASSSIGN_SYNTAX_WINDOWS: &str = "\
-Uso: rfirma masssign -i <fichero> [-i <fichero>]...
+Uso: rfirma masssign -i <fichero|carpeta> [-i <fichero|carpeta>]...
                      (--alias <alias> | --filter <filtro> | --certgui)
                      [--filter <filtro>] [--store <almacén>] [--json]
                      [--format auto|pades] [--algorithm sha512|sha384|sha256]
-                     [--config <propiedades>]
+                     [--config <propiedades>] [-o <carpeta>]
 
-Firma con un solo PIN los PDF de cada -i y deja cada firmado junto a su original,
-sin sobrescribir nada. Lo que no es PDF se salta. Sale con 0 si se firmaron todos
+Firma con un solo PIN los PDF de cada -i, las carpetas con sus subcarpetas, y deja
+cada firmado junto a su original o, con -o, en esa carpeta, que tiene que existir
+y conserva la estructura de las carpetas; sin sobrescribir nada. Lo que no es PDF se salta. Sale con 0 si se firmaron todos
 y con 3 si alguno no se firmó; con 1 si no se llegó a firmar ninguno.
 ";
 

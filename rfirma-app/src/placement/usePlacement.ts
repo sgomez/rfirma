@@ -19,7 +19,13 @@ import {
   type UserSpaceRect,
   unsealingAt,
 } from "./pageSets";
-import { fieldTroubleOf, pageActionOf, typedPagesOf, typedTextOf } from "./placementField";
+import {
+  fieldTroubleOf,
+  pageActionOf,
+  pagesEchoOf,
+  typedPagesOf,
+  typedTextOf,
+} from "./placementField";
 
 /** La posición estándar del recuadro en una página del documento. */
 export type StandardRectOn = (page: number) => Promise<UserSpaceRect>;
@@ -71,7 +77,7 @@ function frontOf(document: PlacedDocument | null): Front {
   return {
     document,
     placing,
-    viewedPage: firstSealedPage(saved) ?? 1,
+    viewedPage: firstSealedPage(saved, pageCount) ?? 1,
     typed: typedOf(placing.sets.these, pageCount),
   };
 }
@@ -103,7 +109,8 @@ export function usePlacement({
   const pageMode = placing.mode;
   const placement = useMemo(() => placementOf(placing.rect, placing.sets, placing.mode), [placing]);
   const rangeError = fieldTroubleOf(typed.text, pageMode, pageCount);
-  const pageAction = pageActionOf(placement, pageMode, viewedPage, rangeError);
+  const pagesEcho = pagesEchoOf(typed.text, pageMode, pageCount);
+  const pageAction = pageActionOf(placement, pageMode, viewedPage, rangeError, pageCount);
 
   const viewPage = useCallback((page: number) => {
     setFront((was) => ({ ...was, viewedPage: page }));
@@ -217,6 +224,7 @@ export function usePlacement({
     viewedPage,
     pagesText: typed.text,
     rangeError,
+    pagesEcho,
     pageAction,
     viewPage,
     moveBox,

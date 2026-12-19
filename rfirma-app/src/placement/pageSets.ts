@@ -1,5 +1,7 @@
 //! El recuadro en espacio de usuario PDF, el conjunto de páginas, los modos de páginas y las operaciones puras sobre ellos, con la colocación guardada repartida en los modos. Sin React.
 
+import { compressed, countsFromEnd, type PageSpan, pagesIn, spansOf } from "./pageSpans";
+
 /** El recuadro en espacio de usuario PDF, con las esquinas ya ordenadas. */
 export interface UserSpaceRect {
   /** Esquina inferior izquierda, eje X. */
@@ -15,12 +17,12 @@ export interface UserSpaceRect {
 /**
  * En qué páginas se estampa el recuadro.
  *
- * Cruza tal cual lo lee `signing::placement::PageSet`: la palabra `"all"`, o el
+ * Cruza tal cual lo lee `signing::pages::PageSet`: la palabra `"all"`, el
  * registro `{ only: [1, 3] }` con las páginas **1-based, ordenadas y sin
- * repetir**. No hay una tercera forma, y la gramática de lo que se teclea
- * (`1,2-3,10-20`) se traduce a esta antes de cruzar.
+ * repetir**, o `{ relative: "1,-3--1" }`, lo escrito con alguna entrada contada
+ * desde el final, que se resuelve en cada documento.
  */
-export type PageSet = "all" | { only: number[] };
+export type PageSet = "all" | { only: number[] } | { relative: string };
 
 /**
  * El recuadro colocado: **dónde y en qué páginas**.
@@ -43,18 +45,26 @@ export interface Placement {
 export type PageMode = "single" | "these" | "all";
 
 /** ¿Esta página lleva recuadro? */
-export function sealsPage(pages: PageSet, page: number): boolean {
-  return pages === "all" || pages.only.includes(page);
+export function sealsPage(pages: PageSet, page: number, pageCount: number): boolean {
+  return sealedPages(pages, pageCount).includes(page);
 }
 
 /**
  * Las páginas que el conjunto nombra en un documento de `pageCount`.
  *
- * `"all"` y la lista completa dan lo mismo, igual que en `PageSet::resolve`.
+ * `"all"` y la lista completa dan lo mismo, igual que en `PageSet::resolved`.
  */
 export function sealedPages(pages: PageSet, pageCount: number): number[] {
-  if (pages !== "all") return pages.only;
-  return Array.from({ length: Math.max(0, pageCount) }, (_, index) => index + 1);
+  if (pages === "all") {
+    return Array.from({ length: Math.max(0, pageCount) }, (_, index) => index + 1);
+  }
+  if ("only" in pages) return pages.only;
+  return pagesOfSpans(spansOf(pages.relative) ?? [], pageCount);
+}
+
+function pagesOfSpans(spans: readonly PageSpan[], pageCount: number): number[] {
+  const pages = spans.flatMap((span) => pagesIn(span, pageCount) ?? []);
+  return [...new Set(pages)].sort((a, b) => a - b);
 }
 
 /**
@@ -64,35 +74,67 @@ export function sealedPages(pages: PageSet, pageCount: number): number[] {
  * reciba tiene que **borrar el recuadro**, no guardar un conjunto vacío —que el
  * puente leería como «la última página»—.
  */
-export function pageSetOf(pages: Iterable<number>): PageSet | null {
+export function pageSetOf(pages: Iterable<number>): { only: number[] } | null {
   const only = [...new Set(pages)].sort((a, b) => a - b);
   return only.length === 0 ? null : { only };
 }
 
 /** La primera página del conjunto: la que el visor abre y la que mide el panel. */
-export function firstSealedPage(placement: Placement | null): number | null {
+export function firstSealedPage(placement: Placement | null, pageCount: number): number | null {
   if (placement === null) return null;
   if (placement.pages === "all") return 1;
-  return placement.pages.only[0] ?? null;
+  return sealedPages(placement.pages, pageCount)[0] ?? null;
 }
 
-/** Añade una página al conjunto. Con «todas» ya estaba dentro y no cambia nada. */
-export function sealing(placement: Placement, page: number): Placement {
-  if (placement.pages === "all") return placement;
-  const pages = pageSetOf([...placement.pages.only, page]);
-  return pages === null ? placement : { ...placement, pages };
+/** Añade una página al conjunto, conservando las entradas contadas desde el final. Si ya estaba, no cambia nada. */
+export function sealing(placement: Placement, page: number, pageCount: number): Placement {
+  const { pages } = placement;
+  if (sealsPage(pages, page, pageCount)) return placement;
+  if (pages === "all") return placement;
+  if ("only" in pages) {
+    const only = pageSetOf([...pages.only, page]);
+    return only === null ? placement : { ...placement, pages: only };
+  }
+  const spans = spansOf(pages.relative) ?? [];
+  const fromStart = spans.filter((span) => !countsFromEnd(span));
+  const fromEnd = spans.filter(countsFromEnd);
+  return {
+    ...placement,
+    pages: rewritten([...pagesOfSpans(fromStart, pageCount), page], fromEnd) ?? pages,
+  };
+}
+
+/** Las páginas sueltas en forma comprimida y, detrás, las entradas contadas desde el final tal como se escribieron. */
+function rewritten(pages: Iterable<number>, fromEnd: readonly PageSpan[]): PageSet | null {
+  const only = pageSetOf(pages);
+  if (fromEnd.length === 0) return only;
+  const written = fromEnd.map((span) => span.written);
+  const leading = only === null ? [] : [compressed(only.only)];
+  return { relative: [...leading, ...written].join(",") };
 }
 
 /**
  * Quita una página del conjunto, y con la última **quita la colocación entera**.
  *
- * `"all"` se resuelve antes de restar, que es para lo que hace falta
- * `pageCount`: quitar una de «todas» deja a las demás nombradas una a una.
+ * Lo que la cubre se resuelve antes de restar: quitar una de «todas» deja a las
+ * demás nombradas una a una, y una entrada contada desde el final que la cubre
+ * pasa a positivo. Las que no la cubren se quedan como se escribieron.
  */
 export function unsealing(placement: Placement, page: number, pageCount: number): Placement | null {
-  const rest = sealedPages(placement.pages, pageCount).filter((sealed) => sealed !== page);
-  const pages = pageSetOf(rest);
-  return pages === null ? null : { ...placement, pages };
+  const rest = pagesUnsealing(placement.pages, page, pageCount);
+  return rest === null ? null : { ...placement, pages: rest };
+}
+
+function pagesUnsealing(pages: PageSet, page: number, pageCount: number): PageSet | null {
+  const others = (sealed: number) => sealed !== page;
+  if (pages === "all" || "only" in pages) {
+    return pageSetOf(sealedPages(pages, pageCount).filter(others));
+  }
+  const spans = spansOf(pages.relative) ?? [];
+  const covers = (span: PageSpan) => (pagesIn(span, pageCount) ?? []).includes(page);
+  const kept = spans.filter((span) => countsFromEnd(span) && !covers(span));
+  const resolved = spans.filter((span) => !kept.includes(span));
+  return rewritten(pagesOfSpans(resolved, pageCount).filter(others), kept);
 }
 
 /**
@@ -211,6 +253,7 @@ export function placingFrom(placement: Placement | null, pageCount: number): Pla
   if (placement === null) return { rect: null, sets: NO_PAGE_SETS, mode: "single" };
   const { rect, pages } = placement;
   if (pages === "all") return { rect, sets: NO_PAGE_SETS, mode: "all" };
+  if ("relative" in pages) return { rect, sets: { single: null, these: pages }, mode: "these" };
   const only = sealedPages(pages, pageCount);
   if (only.length === 1 && only[0] !== undefined) {
     return { rect, sets: { single: only[0], these: null }, mode: "single" };
@@ -235,14 +278,19 @@ export function sealingAt(
   pageCount: number,
 ): Placing {
   const { sets, mode } = placing;
-  const pages = pagesSealingAt(placementOf(placing.rect, sets, mode), mode, page);
+  const pages = pagesSealingAt(placementOf(placing.rect, sets, mode), mode, page, pageCount);
   return { rect, sets: storing(sets, mode, pages, pageCount), mode };
 }
 
-function pagesSealingAt(current: Placement | null, mode: PageMode, page: number): PageSet {
+function pagesSealingAt(
+  current: Placement | null,
+  mode: PageMode,
+  page: number,
+  pageCount: number,
+): PageSet {
   if (current === null) return mode === "all" ? "all" : { only: [page] };
   if (mode === "single") return { only: [page] };
-  return sealing(current, page).pages;
+  return sealing(current, page, pageCount).pages;
 }
 
 /** Quitar `page` del conjunto del modo activo; el recuadro se queda donde estaba. */
