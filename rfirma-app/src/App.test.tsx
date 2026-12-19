@@ -192,9 +192,7 @@ describe("App", () => {
 
     await screen.findByRole("region", { name: "Panel de firma" });
     expect(screen.getByRole("tab", { name: "factura.pdf", selected: true })).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Arrastra un PDF o pulsa para abrirlo" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Arrastra aquí un PDF o una carpeta")).not.toBeInTheDocument();
   });
 
   it("names the error of a PDF it cannot read instead of leaving an empty viewer", async () => {

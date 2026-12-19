@@ -27,6 +27,9 @@ export interface Drop {
   seeSignatures?: boolean;
 }
 
+/** Qué abriría soltar lo que se arrastra encima: un documento o varios. */
+export type Dragging = "one" | "several";
+
 /**
  * Por dónde entra un arrastre.
  *
@@ -44,6 +47,8 @@ export interface Drop {
 export interface DocumentDrops {
   /** Escucha los arrastres. Devuelve con qué dejar de escuchar. */
   subscribe(listener: (drop: Drop) => void): () => void;
+  /** Escucha el arrastre en curso: qué abriría al soltarlo, y `null` al salir o soltar. */
+  subscribeDragging(listener: (dragging: Dragging | null) => void): () => void;
   /**
    * Lo que ya venía cuando se abrió la ventana: el documento con el que se
    * invocó a la aplicación desde fuera, `rfirma documento.pdf`.
@@ -70,6 +75,8 @@ export interface DocumentDrops {
 export interface FakeDocumentDrops extends DocumentDrops {
   /** Suelta esto en la ventana, como si alguien lo hubiera arrastrado. */
   drop(drop: Drop): void;
+  /** Arrastra esto sobre la ventana, o `null` si sale sin soltar. */
+  drag(dragging: Dragging | null): void;
 }
 
 /**
@@ -81,11 +88,16 @@ export interface FakeDocumentDrops extends DocumentDrops {
  */
 export function inMemoryDocumentDrops(pending: Drop | null = null): FakeDocumentDrops {
   const listeners = new Set<(drop: Drop) => void>();
+  const draggers = new Set<(dragging: Dragging | null) => void>();
   let waiting = pending;
   return {
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    subscribeDragging: (listener) => {
+      draggers.add(listener);
+      return () => draggers.delete(listener);
     },
     pending: async () => {
       const invoked = waiting;
@@ -93,7 +105,11 @@ export function inMemoryDocumentDrops(pending: Drop | null = null): FakeDocument
       return invoked;
     },
     drop: (drop) => {
+      for (const dragger of draggers) dragger(null);
       for (const listener of listeners) listener(drop);
+    },
+    drag: (dragging) => {
+      for (const dragger of draggers) dragger(dragging);
     },
   };
 }

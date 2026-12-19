@@ -1,0 +1,20 @@
+/* El velo del arrastre (docs/design/firma-masiva.md, «Entrada»): sobre la ventana, sin atrapar el puntero. */
+
+.drag-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--rf-scrim);
+  pointer-events: none;
+  color: var(--rf-on-primary);
+}
+
+.drag-veil__text {
+  padding: var(--rf-space-lg);
+  border: 2px dashed currentcolor;
+  border-radius: var(--rf-radius-lg);
+  font-size: var(--rf-subtitle-size);
+}

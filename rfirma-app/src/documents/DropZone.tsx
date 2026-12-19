@@ -1,17 +1,34 @@
-//! La zona de soltar: el recuadro discontinuo que invita a arrastrar un PDF o a pulsarlo para abrir el diálogo; la misma en la bienvenida y en el visor vacío.
+//! La zona de soltar: el recuadro discontinuo que invita a arrastrar un PDF o una carpeta y ofrece abrir uno u otra; la misma en la bienvenida y en el visor vacío.
 
 import { useTranslation } from "react-i18next";
+import { Button } from "../design-system/Button";
 import { Icon } from "../design-system/icons";
 import "./DropZone.css";
 
-export function DropZone({ onOpen }: { onOpen: () => void }) {
+interface DropZoneProps {
+  onOpen: () => void;
+  /** Sin él, la zona solo ofrece abrir un PDF. */
+  onOpenFolder?: () => void;
+}
+
+export function DropZone({ onOpen, onOpenFolder }: DropZoneProps) {
   const { t } = useTranslation();
   return (
-    <button type="button" className="drop-zone" onClick={onOpen}>
+    <div className="drop-zone">
       <span className="drop-zone__icon">
         <Icon name="dropFile" size={32} />
       </span>
       <span className="rf-title drop-zone__title">{t("viewer.dropZone")}</span>
-    </button>
+      <div className="drop-zone__buttons">
+        <Button variant="ghost" onClick={onOpen}>
+          {t("tabs.openPdf")}
+        </Button>
+        {onOpenFolder && (
+          <Button variant="ghost" onClick={onOpenFolder}>
+            {t("tabs.openFolder")}
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }

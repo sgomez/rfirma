@@ -315,6 +315,32 @@ fn several_files_or_any_folder_are_a_mass_signing_but_a_single_pdf_is_not() {
     assert!(is_for_mass_signing(&files, &a_folder));
 }
 
+#[test]
+fn dragging_one_file_would_open_it_and_several_or_a_folder_the_mass_signing() {
+    let files = a_disk();
+    let one = [PathBuf::from("/home/quien/suelto.pdf")];
+    let two = [one[0].clone(), PathBuf::from("/home/quien/Contratos/a.pdf")];
+    let folder = [PathBuf::from("/home/quien/Contratos")];
+
+    assert_eq!(dragged(&files, &one), Some(Dragged::One));
+    assert_eq!(dragged(&files, &two), Some(Dragged::Several));
+    assert_eq!(dragged(&files, &folder), Some(Dragged::Several));
+    assert_eq!(dragged(&files, &[]), None);
+}
+
+#[test]
+fn the_open_dialog_gives_one_pdf_to_its_tab_and_several_to_the_mass_signing() {
+    let pick = |paths: &[&str]| chosen_to_open(&ChoosingDialog::files(paths), &DialogClues::new());
+    let (a, b) = ("/home/quien/a.pdf", "/home/quien/b.pdf");
+
+    assert_eq!(pick(&[a]), Ok(ToOpen::One(PathBuf::from(a))));
+    assert_eq!(
+        pick(&[a, b]),
+        Ok(ToOpen::Several(vec![PathBuf::from(a), PathBuf::from(b)]))
+    );
+    assert_eq!(pick(&[]), Ok(ToOpen::Nothing));
+}
+
 fn a_memory_in(mode: DestinationMode, home: &Path) -> Memory {
     let memory = a_memory(home);
     memory

@@ -11,7 +11,7 @@ const meta = {
     docs: {
       description: {
         component: [
-          "El recuadro discontinuo que invita a arrastrar un PDF a la ventana o a pulsarlo para abrir el diálogo de abrir.",
+          "El recuadro discontinuo que invita a arrastrar un PDF o una carpeta a la ventana, con los botones para abrir uno u otra.",
           "Úsala donde no hay documento: en la bienvenida, bajo «Empezar», y sola y centrada en el visor vacío. Es la misma en los dos sitios.",
           "No le cambies la altura, el icono ni el texto según el sitio: solo el ancho se ajusta, hasta su máximo.",
         ].join("\n\n"),
@@ -26,7 +26,7 @@ const meta = {
       </div>
     ),
   ],
-  args: { onOpen: fn() },
+  args: { onOpen: fn(), onOpenFolder: fn() },
 } satisfies Meta<typeof DropZone>;
 
 export default meta;

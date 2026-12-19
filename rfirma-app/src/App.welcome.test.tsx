@@ -5,7 +5,7 @@ import { type Drop, type FakeDocumentDrops, inMemoryDocumentDrops } from "./docu
 import { inMemoryRecents } from "./documents/recents";
 import { document, pdfsOf, renderApp, row } from "./testing/harness";
 
-const DROP_ZONE = /Arrastra un PDF o pulsa para abrirlo/;
+const DROP_ZONE = "Arrastra aquí un PDF o una carpeta";
 
 const viewer = () => screen.getByRole("region", { name: "Visor del documento" });
 
@@ -26,7 +26,7 @@ describe("App, la bienvenida del arranque", () => {
   it("shows only the drop zone when the preference is off", async () => {
     renderApp({ settings: { showWelcome: false }, recents: inMemoryRecents([row("a.pdf")]) });
 
-    expect(within(viewer()).getByRole("button", { name: DROP_ZONE })).toBeInTheDocument();
+    expect(within(viewer()).getByText(DROP_ZONE)).toBeInTheDocument();
     await screen.findByRole("button", { name: "Más formas de abrir" });
     expect(welcomeShown()).toBe(false);
     expect(
@@ -72,7 +72,7 @@ describe("App, la bienvenida del arranque", () => {
     await screen.findByRole("region", { name: "Panel de firma" });
     await user.click(screen.getByRole("button", { name: "Cerrar factura.pdf" }));
 
-    expect(await within(viewer()).findByRole("button", { name: DROP_ZONE })).toBeInTheDocument();
+    expect(await within(viewer()).findByText(DROP_ZONE)).toBeInTheDocument();
     expect(welcomeShown()).toBe(false);
   });
 
@@ -85,7 +85,7 @@ describe("App, la bienvenida del arranque", () => {
     });
     await welcomeArrives();
 
-    await user.click(within(viewer()).getByRole("button", { name: DROP_ZONE }));
+    await user.click(within(viewer()).getByRole("button", { name: "Abrir PDF…" }));
 
     expect(
       await screen.findByRole("tab", { name: "factura.pdf", selected: true }),
@@ -170,7 +170,7 @@ describe("App, la bienvenida del arranque", () => {
     );
 
     expect(await within(viewer()).findByRole("alert")).toBeInTheDocument();
-    expect(within(viewer()).getByRole("button", { name: DROP_ZONE })).toBeInTheDocument();
+    expect(within(viewer()).getByText(DROP_ZONE)).toBeInTheDocument();
     expect(welcomeShown()).toBe(false);
   });
 });

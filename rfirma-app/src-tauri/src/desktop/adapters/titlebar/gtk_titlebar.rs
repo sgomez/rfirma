@@ -9,14 +9,13 @@ use super::super::views::{TitlebarActionView, TitlebarRecentView};
 use super::{announcement, second_line, tooltip, Pacing, TitlebarStateView, TITLEBAR_ACTION};
 use crate::documents::domain::recents::CAPACITY as RECENTS_CAPACITY;
 
-const ACTIONS: [(&str, TitlebarActionView); 8] = [
+const ACTIONS: [(&str, TitlebarActionView); 7] = [
     ("open", TitlebarActionView::Open),
     ("status", TitlebarActionView::Status),
     ("preferences", TitlebarActionView::Preferences),
     ("feedback", TitlebarActionView::Feedback),
     ("about", TitlebarActionView::About),
     ("clear-recents", TitlebarActionView::ClearRecents),
-    ("mass-signing-files", TitlebarActionView::MassSigningFiles),
     ("mass-signing-folder", TitlebarActionView::MassSigningFolder),
 ];
 
@@ -81,7 +80,6 @@ struct RecentRow {
 
 struct Recents {
     mass_signing: gtk::Label,
-    mass_signing_files: gtk::ModelButton,
     mass_signing_folder: gtk::ModelButton,
     part: gtk::Box,
     heading: gtk::Label,
@@ -200,7 +198,6 @@ fn action_button(action: &str) -> gtk::ModelButton {
 
 fn recents_popover(window: &tauri::WebviewWindow, button: &gtk::MenuButton) -> Recents {
     let mass_signing = section_heading();
-    let mass_signing_files = action_button("hdr.mass-signing-files");
     let mass_signing_folder = action_button("hdr.mass-signing-folder");
     let heading = section_heading();
 
@@ -235,7 +232,6 @@ fn recents_popover(window: &tauri::WebviewWindow, button: &gtk::MenuButton) -> R
     let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
     content.set_size_request(RECENTS_CONTENT_WIDTH, -1);
     content.pack_start(&mass_signing, false, false, 0);
-    content.pack_start(&mass_signing_files, false, false, 0);
     content.pack_start(&mass_signing_folder, false, false, 0);
     content.pack_start(&part, true, true, 0);
     content.show_all();
@@ -251,7 +247,6 @@ fn recents_popover(window: &tauri::WebviewWindow, button: &gtk::MenuButton) -> R
 
     Recents {
         mass_signing,
-        mass_signing_files,
         mass_signing_folder,
         part,
         heading,
@@ -407,9 +402,6 @@ fn render(state: &TitlebarStateView) {
 fn render_recents(recents: &Recents, state: &TitlebarStateView) {
     let labels = &state.labels;
     recents.mass_signing.set_text(&labels.mass_signing);
-    recents
-        .mass_signing_files
-        .set_text(Some(&labels.mass_signing_files));
     recents
         .mass_signing_folder
         .set_text(Some(&labels.mass_signing_folder));

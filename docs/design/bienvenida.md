@@ -34,10 +34,10 @@ Cabecera con el nombre de la aplicación, que no se traduce, y una línea que di
 qué hace. Debajo, dos columnas que se apilan cuando la ventana no da para las
 dos; al pie, la casilla.
 
-- **«Empezar»**: «Abrir PDF…» lanza el mismo diálogo que las pestañas y Ctrl+O;
-  «Estado de rFirma» abre el [panel de estado](panel-de-estado.md). Debajo, la
-  zona de soltar, la misma que la del visor vacío: se pulsa para abrir el mismo
-  diálogo, o se arrastra un PDF a la ventana.
+- **«Empezar»**: «Estado de rFirma» abre el [panel de estado](panel-de-estado.md).
+  Debajo, la zona de soltar, la misma que la del visor vacío: se arrastra un PDF
+  o una carpeta a la ventana, o se pulsa «Abrir PDF…» (el diálogo de las
+  pestañas y Ctrl+O) o «Abrir carpeta…», que lleva a la Firma masiva.
 - **Recientes**: la sección de recientes de siempre
   ([pestañas de documentos](pestanas-de-documentos.md)); seleccionar uno lo abre
   y «Vaciar la lista» la vacía.
@@ -81,8 +81,8 @@ Historia: `NarrowWindow`.
 
 ## Decisiones
 
-- **«Abrir PDF…» se queda aunque la zona de soltar también abre**: el botón es
-  la acción explícita y la zona invita a arrastrar.
+- **«Abrir PDF…» vive en la zona de soltar**: la zona invita a arrastrar y los
+  botones son la acción explícita.
 - **La zona de soltar es una sola**, con el mismo alto, icono y texto en la
   bienvenida y en el visor vacío; solo el ancho se ajusta. Se descartó la
   variante compacta del boceto, que cambiaba el texto por «También puedes

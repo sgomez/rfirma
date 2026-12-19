@@ -313,6 +313,10 @@ msgstr "Espera que acabi la signatura."
 msgid "tabs.openPdf"
 msgstr "Obre PDF…"
 
+#. Entrada del menú de abrir y botón de la zona de soltar que elige una carpeta para la Firma masiva.
+msgid "tabs.openFolder"
+msgstr "Obre carpeta…"
+
 #. Título del segmento principal del botón partido: anuncia el atajo.
 msgid "tabs.openPdfShortcut"
 msgstr "Ctrl+O"
@@ -323,19 +327,18 @@ msgstr "Més maneres d'obrir"
 
 #. Encabezado de la Firma masiva en el menú de abrir: varios PDF de una vez.
 msgid "massSigning.heading"
-msgstr "Signatura massiva"
+msgstr "Signar diversos documents"
 
 #. Entrada que elige varios ficheros para la Firma masiva.
 msgid "massSigning.files"
 msgstr "Fitxers…"
 
-#. Entrada que elige una carpeta, con sus subcarpetas, para la Firma masiva.
-msgid "massSigning.folder"
-msgstr "Carpeta…"
-
-#. Nombre de la pestaña de la Firma masiva; {{total}} es cuántos documentos tiene la lista.
+#. Nombre de la pestaña de la Firma masiva; {{count}} es cuántos documentos tiene la lista.
 msgid "massSigning.tab"
-msgstr "Signatura massiva · {{total}}"
+msgid_plural "massSigning.tab"
+msgstr[0] "{{count}} document"
+msgstr[1] "{{count}} documents"
+msgstr[2] "{{count}} documents"
 
 #. Botón de la franja que añade más documentos a la lista.
 msgid "massSigning.add"
@@ -516,7 +519,15 @@ msgid "recents.yesterday"
 msgstr "ahir"
 
 msgid "viewer.dropZone"
-msgstr "Arrossega un PDF o prem per obrir-lo"
+msgstr "Arrossega aquí un PDF o una carpeta"
+
+#. Velo del arrastre cuando se suelta un solo PDF.
+msgid "drag.one"
+msgstr "Deixa anar per obrir el document"
+
+#. Velo del arrastre cuando se sueltan varios ficheros o una carpeta.
+msgid "drag.several"
+msgstr "Deixa anar per signar diversos documents"
 
 msgid "welcome.subtitle"
 msgstr "Signatura electrònica de documents"
