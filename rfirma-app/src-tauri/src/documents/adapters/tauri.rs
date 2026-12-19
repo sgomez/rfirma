@@ -23,34 +23,45 @@ pub fn open_document(
     app_handle: tauri::AppHandle,
     documents: State<'_, DocumentsRoot>,
 ) -> Result<Option<OpenedDocumentView>, Failure> {
-    let mut clues = crate::documents::ports::DialogClues::new().with_filter("PDF", &["pdf"]);
-    if let Some(folder) = crate::documents::application::documents::starting_folder(
+    let chosen = chosen_to_open(documents.portal.as_ref(), &dialog_clues(&documents))
+        .map_err(|error| Failure::new("documentUnreadable", error))?;
+    Ok(opened_or_held(&app_handle, &documents, chosen))
+}
+
+fn opened_or_held(
+    app_handle: &tauri::AppHandle,
+    documents: &DocumentsRoot,
+    chosen: ToOpen,
+) -> Option<OpenedDocumentView> {
+    match chosen {
+        ToOpen::Nothing => None,
+        ToOpen::One(handle) => Some(
+            crate::documents::application::documents::note_opened(
+                documents.memory.as_ref(),
+                documents.files.as_ref(),
+                &documents.opened,
+                handle,
+            )
+            .into(),
+        ),
+        ToOpen::Several(paths) => {
+            documents.held_for_mass_signing(&paths);
+            let _ = app_handle.emit(MASS_SIGNING_DROPPED, ());
+            None
+        }
+    }
+}
+
+fn dialog_clues(documents: &DocumentsRoot) -> crate::documents::ports::DialogClues {
+    let clues = crate::documents::ports::DialogClues::new().with_filter("PDF", &["pdf"]);
+    match crate::documents::application::documents::starting_folder(
         documents.memory.as_ref(),
         documents.files.as_ref(),
         &documents.chosen_folder(),
     ) {
-        clues = clues.with_starting_folder(folder);
+        Some(folder) => clues.with_starting_folder(folder),
+        None => clues,
     }
-    let handle = match chosen_to_open(documents.portal.as_ref(), &clues)
-        .map_err(|error| Failure::new("documentUnreadable", error))?
-    {
-        ToOpen::Nothing => return Ok(None),
-        ToOpen::One(handle) => handle,
-        ToOpen::Several(paths) => {
-            documents.held_for_mass_signing(&paths);
-            let _ = app_handle.emit(MASS_SIGNING_DROPPED, ());
-            return Ok(None);
-        }
-    };
-    Ok(Some(
-        crate::documents::application::documents::note_opened(
-            documents.memory.as_ref(),
-            documents.files.as_ref(),
-            &documents.opened,
-            handle,
-        )
-        .into(),
-    ))
 }
 
 /// Los bytes del documento abierto.

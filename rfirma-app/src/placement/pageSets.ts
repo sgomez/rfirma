@@ -87,9 +87,9 @@ export function firstSealedPage(placement: Placement | null, pageCount: number):
 }
 
 /** La página que mide el recuadro: la primera del conjunto que tiene el documento, o la 1. */
-export function measuredPage(placement: Placement, pageCount: number): number {
-  if (placement.pages === "all") return 1;
-  return sealedPages(placement.pages, pageCount).find((page) => page <= pageCount) ?? 1;
+export function measuredPage(pages: PageSet, pageCount: number): number {
+  if (pages === "all") return 1;
+  return sealedPages(pages, pageCount).find((page) => page <= pageCount) ?? 1;
 }
 
 const THE_LAST: PageSpan = {

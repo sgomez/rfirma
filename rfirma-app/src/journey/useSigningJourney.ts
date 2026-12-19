@@ -97,7 +97,7 @@ export function useSigningJourney({
 
   // Se lee aquí, y no en la vista previa, porque es asíncrono y el ciclo de la
   // firma se decide con la orden ya armada.
-  const boxPage = placement === null ? null : measuredPage(placement, pdf?.pageCount ?? 0);
+  const boxPage = placement === null ? null : measuredPage(placement.pages, pdf?.pageCount ?? 0);
   const geometry = usePageGeometry(pdf, boxPage);
 
   const outcome = useSigningOutcome(signing, activeId, reopenDocument, signer, opener);

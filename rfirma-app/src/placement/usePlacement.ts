@@ -5,6 +5,7 @@ import {
   activating,
   firstSealedPage,
   insidePage,
+  measuredPage,
   movingTo,
   type PageMode,
   type PageSet,
@@ -147,8 +148,7 @@ export function usePlacement({
     async (next: Placing) => {
       const pages = pagesOf(next.sets, next.mode);
       if (next.rect !== null || pages === null || standardRectOn === null) return apply(next);
-      const first = sealedPages(pages, pageCount).find((page) => page <= pageCount) ?? 1;
-      apply({ ...next, rect: await standardRectOn(first) });
+      apply({ ...next, rect: await standardRectOn(measuredPage(pages, pageCount)) });
     },
     [apply, standardRectOn, pageCount],
   );
