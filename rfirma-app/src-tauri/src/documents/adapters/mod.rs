@@ -1,5 +1,6 @@
 //! Adaptadores de `documents`: todo lo que toca el mundo, incluidas las órdenes y las vistas de Tauri.
 
+pub mod atomic_file;
 pub mod dialogs;
 pub mod dropping;
 pub mod failures;

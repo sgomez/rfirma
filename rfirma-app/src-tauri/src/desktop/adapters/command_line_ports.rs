@@ -9,6 +9,7 @@ use crate::desktop::ports::{
     CertificateFilter, CommandLineFiles, FolderWalk, LocalTimeZone, SignatureReading,
     SignatureVerifier,
 };
+use crate::documents::adapters::atomic_file;
 use crate::documents::domain::mass_signing::WriteRefusal;
 use crate::identity::domain::certificate::TokenCertificate;
 use crate::signing::adapters::ffi::NativeBridge;
@@ -17,8 +18,6 @@ use crate::signing::domain::DocumentSignatures;
 use crate::signing::ports::PreviousSignaturesEngine;
 use crate::site::domain::protocol::SiteFilter;
 use crate::site::ports::FilterEngine;
-
-pub mod new_file;
 
 /// Los ficheros del disco.
 pub struct DiskFiles;
@@ -29,11 +28,11 @@ impl CommandLineFiles for DiskFiles {
     }
 
     fn write(&self, path: &Path, bytes: &[u8]) -> Result<(), String> {
-        std::fs::write(path, bytes).map_err(|error| error.to_string())
+        atomic_file::replaced(path, bytes)
     }
 
     fn write_new(&self, path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
-        new_file::written(path, bytes)
+        atomic_file::written(path, bytes)
     }
 
     fn is_folder(&self, path: &Path) -> bool {

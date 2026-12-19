@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-use crate::desktop::adapters::command_line_ports::new_file;
+use crate::documents::adapters::atomic_file;
 use crate::documents::domain::destination::FolderFact;
 use crate::documents::domain::mass_signing::WriteRefusal;
 use crate::documents::ports::DocumentFiles;
@@ -41,7 +41,7 @@ impl DocumentFiles for RealFiles {
     }
 
     fn write(&self, path: &Path, bytes: &[u8]) -> Result<(), String> {
-        std::fs::write(path, bytes).map_err(|error| error.to_string())
+        atomic_file::replaced(path, bytes)
     }
 
     fn modified_seconds(&self, path: &Path) -> Option<u64> {
@@ -91,7 +91,7 @@ impl DocumentFiles for RealFiles {
     }
 
     fn write_new(&self, path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
-        new_file::written(path, bytes)
+        atomic_file::written(path, bytes)
     }
 }
 

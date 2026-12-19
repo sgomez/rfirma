@@ -1,4 +1,4 @@
-//! Un fichero nuevo que nadie ve a medio escribir: un temporal en su carpeta, `fsync` y un enlace que no pisa nada.
+//! Escribir un fichero sin que nadie lo vea a medio escribir: un temporal en su carpeta, `fsync` y un enlace que no pisa nada o un `rename` que reemplaza.
 
 use std::fs::{File, OpenOptions};
 use std::io::{ErrorKind, Write};
@@ -16,9 +16,54 @@ pub fn written(path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
         std::fs::create_dir_all(folder).map_err(failed)?;
     }
     let temporary = temporary_beside(path);
-    let result = filled(&temporary, bytes).and_then(|()| linked(&temporary, path));
+    let result = filled(&temporary, bytes)
+        .map_err(failed)
+        .and_then(|()| linked(&temporary, path));
     let _ = std::fs::remove_file(&temporary);
     result
+}
+
+/// Deja los bytes en la ruta, reemplazando lo que hubiera sin perder nunca el fichero viejo a medias (ADR-0011).
+pub fn replaced(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let target = followed(path);
+    let temporary = temporary_beside(&target);
+    let result = filled(&temporary, bytes)
+        .map_err(|error| in_folder_of(&target, &error))
+        .and_then(|()| renamed_over(&temporary, &target));
+    let _ = std::fs::remove_file(&temporary);
+    result
+}
+
+fn followed(path: &Path) -> PathBuf {
+    if !path.symlink_metadata().is_ok_and(|kind| kind.is_symlink()) {
+        return path.to_path_buf();
+    }
+    std::fs::canonicalize(path).unwrap_or_else(|_| {
+        let pointed_at = std::fs::read_link(path).unwrap_or_default();
+        path.parent().unwrap_or(Path::new("")).join(pointed_at)
+    })
+}
+
+fn in_folder_of(target: &Path, error: &std::io::Error) -> String {
+    match (error.kind(), target.parent()) {
+        (ErrorKind::PermissionDenied, Some(folder)) => {
+            format!(
+                "no se puede escribir en la carpeta «{}» ({error})",
+                folder.display()
+            )
+        }
+        _ => error.to_string(),
+    }
+}
+
+fn renamed_over(temporary: &Path, target: &Path) -> Result<(), String> {
+    if let Ok(old) = std::fs::metadata(target) {
+        std::fs::set_permissions(temporary, old.permissions())
+            .map_err(|error| error.to_string())?;
+    }
+    std::fs::rename(temporary, target).map_err(|error| error.to_string())?;
+    synced_folder_of(target);
+    Ok(())
 }
 
 fn temporary_beside(path: &Path) -> PathBuf {
@@ -34,15 +79,12 @@ fn temporary_beside(path: &Path) -> PathBuf {
     ))
 }
 
-fn filled(temporary: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
+fn filled(temporary: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
-        .open(temporary)
-        .map_err(failed)?;
-    file.write_all(bytes)
-        .and_then(|()| file.sync_all())
-        .map_err(failed)
+        .open(temporary)?;
+    file.write_all(bytes).and_then(|()| file.sync_all())
 }
 
 fn linked(temporary: &Path, path: &Path) -> Result<(), WriteRefusal> {
