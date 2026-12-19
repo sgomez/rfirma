@@ -228,8 +228,8 @@ fn with_the_five_roots(
         .manage(signing)
         .manage(site)
         .on_window_event(|window, event| {
-            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
-                documents::adapters::dropping::told_to_the_window(window, paths);
+            if let tauri::WindowEvent::DragDrop(drag) = event {
+                documents::adapters::dropping::told_about(window, drag);
             }
         })
         .invoke_handler(tauri::generate_handler![

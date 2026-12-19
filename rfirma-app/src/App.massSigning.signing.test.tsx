@@ -56,8 +56,10 @@ async function startSigning(user: User, held = aHeldSigning(), extra = {}) {
     certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
   });
   await user.click(await screen.findByRole("button", { name: "Más formas de abrir" }));
-  await user.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Ficheros…" }));
-  await screen.findByRole("tab", { name: "Firma masiva · 3" });
+  await user.click(
+    within(screen.getByRole("menu")).getByRole("menuitem", { name: "Abrir carpeta…" }),
+  );
+  await screen.findByRole("tab", { name: "3 documentos" });
   await user.click(await screen.findByRole("button", { name: "Firmar 3 documentos" }));
   return { massSigning, windowClosing, held, drops };
 }
@@ -124,7 +126,7 @@ describe("App, firmando la Firma masiva", () => {
 
     await screen.findByRole("tab", { name: "suelto.pdf" });
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-    const tab = screen.getByRole("tab", { name: "Firma masiva · 3" });
+    const tab = screen.getByRole("tab", { name: "3 documentos" });
     expect(tab).toHaveAttribute("aria-selected", "true");
     expect(tab).not.toBeDisabled();
     expect(screen.getByRole("button", { name: "Detener" })).toBeInTheDocument();
@@ -139,7 +141,7 @@ describe("App, firmando la Firma masiva", () => {
     act(() => massSigning.drop());
 
     expect(await screen.findByText(/Termina la Firma masiva en curso/)).toBeInTheDocument();
-    expect(screen.getAllByRole("tab", { name: /^Firma masiva/ })).toHaveLength(1);
+    expect(screen.getAllByRole("tab", { name: /documentos?$/ })).toHaveLength(1);
   });
 });
 
@@ -328,7 +330,7 @@ describe("App, el resultado de la Firma masiva", () => {
 
     await user.click(await screen.findByRole("button", { name: "Firmar otros documentos" }));
 
-    expect(await screen.findByRole("tab", { name: "Firma masiva · 0" })).toBeInTheDocument();
+    expect(await screen.findByRole("tab", { name: "0 documentos" })).toBeInTheDocument();
     expect(screen.queryByText("Contrato-001.pdf")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Firmar 0 documentos" })).toBeInTheDocument();
     expect(screen.getByText("Ada Lovelace Byron")).toBeInTheDocument();
@@ -341,7 +343,7 @@ describe("App, cerrar con la Firma masiva en marcha", () => {
     const user = userEvent.setup();
     const { massSigning } = await startSigning(user);
 
-    await user.click(await screen.findByRole("button", { name: "Cerrar Firma masiva · 3" }));
+    await user.click(await screen.findByRole("button", { name: "Cerrar 3 documentos" }));
 
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -350,21 +352,21 @@ describe("App, cerrar con la Firma masiva en marcha", () => {
     await user.click(within(dialog).getByRole("button", { name: "Seguir firmando" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(massSigning.stops).toBe(0);
-    expect(screen.getByRole("tab", { name: "Firma masiva · 3" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "3 documentos" })).toBeInTheDocument();
   });
 
   it("stops and closes the tab when the document in hand is done", async () => {
     const user = userEvent.setup();
     const { massSigning, held } = await startSigning(user);
-    await user.click(await screen.findByRole("button", { name: "Cerrar Firma masiva · 3" }));
+    await user.click(await screen.findByRole("button", { name: "Cerrar 3 documentos" }));
 
     await user.click(await screen.findByRole("button", { name: "Detener y cerrar" }));
 
     expect(massSigning.stops).toBe(1);
-    expect(screen.getByRole("tab", { name: "Firma masiva · 3" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "3 documentos" })).toBeInTheDocument();
     await held.finish(reportOf([unsignedOutcome(first.id, "cancelled")], { stopped: true }));
     await waitFor(() =>
-      expect(screen.queryByRole("tab", { name: /Firma masiva/ })).not.toBeInTheDocument(),
+      expect(screen.queryByRole("tab", { name: /documentos?$/ })).not.toBeInTheDocument(),
     );
   });
 
@@ -388,7 +390,7 @@ describe("App, cerrar con la Firma masiva en marcha", () => {
   it("does not veto closing the window when nothing is signing", async () => {
     const windowClosing = inMemoryWindowClosing();
     renderApp({ windowClosing, pdfs: pdfsOf(PAGES) });
-    await screen.findByRole("button", { name: "Abrir PDF…" });
+    await screen.findAllByRole("button", { name: "Abrir PDF…" });
 
     expect(windowClosing.request()).toBe(false);
   });

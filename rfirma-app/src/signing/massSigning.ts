@@ -264,7 +264,10 @@ export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryM
       opened += 1;
     },
     chooseFiles: async () => (entries.files ? adding(entries.files) : null),
-    chooseFolder: async () => (entries.folder ? adding(entries.folder) : null),
+    chooseFolder: async () => {
+      const chosen = entries.folder ?? entries.files;
+      return chosen ? adding(chosen) : null;
+    },
     addDropped: async () => adding(entries.dropped),
     review: async (next) => {
       pages = next;

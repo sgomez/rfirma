@@ -5,7 +5,7 @@ import { type KeyboardEvent, type ReactNode, useCallback, useId, useRef, useStat
 import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
 import { Icon } from "../design-system/icons";
-import { Menu } from "../design-system/Menu";
+import { Menu, MenuItem } from "../design-system/Menu";
 import { ProgressBar } from "../design-system/ProgressBar";
 import { MassSigningMenuItems } from "../documents/DocumentTabs";
 import { errorText } from "../errors/errorMessage";
@@ -176,6 +176,14 @@ function AddMenu({ onAdd }: { onAdd: (gesture: MassSigningGesture) => void }) {
         id={menuId}
         className="open-menu open-menu--right"
       >
+        <MenuItem
+          onClick={() => {
+            close();
+            onAdd("files");
+          }}
+        >
+          {t("massSigning.files")}
+        </MenuItem>
         <MassSigningMenuItems
           onChoose={(gesture) => {
             close();

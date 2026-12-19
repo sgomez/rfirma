@@ -359,7 +359,6 @@ crossing! {
         Feedback,
         About,
         ClearRecents,
-        MassSigningFiles,
         MassSigningFolder,
         Recent { path: String },
     }
@@ -397,7 +396,6 @@ crossing! {
         /// Rótulo de la sección de la Firma masiva.
         pub mass_signing: String,
         /// Entrada que elige ficheros para la Firma masiva.
-        pub mass_signing_files: String,
         /// Entrada que elige una carpeta para la Firma masiva.
         pub mass_signing_folder: String,
     }

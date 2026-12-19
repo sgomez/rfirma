@@ -80,7 +80,7 @@ function Batch({
   const chosenRow = list.documents.find((row) => row.id === chosen) ?? null;
   const pageCount = chosenRow?.pages ?? 4;
   const longest = Math.max(...list.documents.map((row) => row.pages ?? 0));
-  const tab = t("massSigning.tab", { total: list.documents.length });
+  const tab = t("massSigning.tab", { count: list.documents.length });
   const run = aStoryMassSigningRun(moment);
   const sets = last ? ON_THE_LAST : ON_PAGE_TWO;
   const pages = last ? { only: [pageCount] } : { only: [2] };

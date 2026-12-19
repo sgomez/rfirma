@@ -221,5 +221,12 @@ export function renderApp({
 
 /** Abre un PDF por el segmento principal del botón partido. */
 export async function openPdf(user: UserEvent) {
-  await user.click(screen.getByRole("button", { name: "Abrir PDF…" }));
+  await user.click(openPdfButton());
+}
+
+/** El botón partido de abrir, el primero con ese nombre: la zona de soltar del visor vacío lleva otro. */
+function openPdfButton(): HTMLElement {
+  const [button] = screen.getAllByRole("button", { name: "Abrir PDF…" });
+  if (!button) throw new Error("no hay botón «Abrir PDF…»");
+  return button;
 }

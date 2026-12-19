@@ -7,7 +7,6 @@ export type TitlebarActionName =
   | "feedback"
   | "about"
   | "clearRecents"
-  | "massSigningFiles"
   | "massSigningFolder";
 
 /** Lo que devuelve la barra: el control pulsado y, en un reciente, su identificador. */
@@ -28,7 +27,6 @@ interface TitlebarLabels {
   notFound: string;
   openMenu: string;
   massSigning: string;
-  massSigningFiles: string;
   massSigningFolder: string;
 }
 

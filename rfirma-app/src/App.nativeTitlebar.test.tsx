@@ -31,9 +31,8 @@ const SPANISH_LABELS = {
   clearRecents: "Vaciar la lista",
   notFound: "No se encuentra",
   openMenu: "Más formas de abrir",
-  massSigning: "Firma masiva",
-  massSigningFiles: "Ficheros…",
-  massSigningFolder: "Carpeta…",
+  massSigning: "Firmar varios documentos",
+  massSigningFolder: "Abrir carpeta…",
 };
 
 const SITES_UNCONFIGURED: SignalRow[] = [
@@ -87,7 +86,7 @@ describe("App with the native titlebar", () => {
     expect(screen.queryByRole("navigation", { name: "Documentos abiertos" })).toBeNull();
     expect(screen.queryByText("rFirma")).toBeNull();
     expect(screen.queryByRole("button", { name: "Menú" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Abrir PDF…" })).toBeNull();
+    expect(screen.queryByRole("banner")).toBeNull();
   });
 
   it("keeps only the tabs in the strip once a document is open", async () => {

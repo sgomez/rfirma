@@ -3,7 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Badge, DocumentInHand } from "./documents/document";
-import type { DocumentDrops, Drop } from "./documents/drops";
+import type { DocumentDrops, Dragging, Drop } from "./documents/drops";
 import type { DocumentPicker } from "./documents/picker";
 import type { RecentDocument, RecentsStore } from "./documents/recents";
 import type { ErrorSituation } from "./errors/errorMessage";
@@ -42,6 +42,8 @@ export function tauriDocumentPicker(): DocumentPicker {
 
 /** El nombre del evento del arrastre. Es `commands::DOCUMENT_DROPPED`. */
 const DOCUMENT_DROPPED = "document-dropped";
+const DRAG_ENTERED = "document-drag-entered";
+const DRAG_LEFT = "document-drag-left";
 
 /**
  * Lo que llega al soltar, tal cual lo emite Rust. Es
@@ -91,6 +93,26 @@ export function tauriDocumentDrops(): DocumentDrops {
         }),
         listen<InvokedDocumentView>(DOCUMENT_INVOKED, (event) => {
           if (listening) listener(invokedDropOf(event.payload));
+        }),
+      ];
+      for (const stopping of stoppings) {
+        void stopping.then((stop) => {
+          if (!listening) stop();
+        });
+      }
+      return () => {
+        listening = false;
+        for (const stopping of stoppings) void stopping.then((stop) => stop());
+      };
+    },
+    subscribeDragging: (listener) => {
+      let listening = true;
+      const stoppings = [
+        listen<Dragging>(DRAG_ENTERED, (event) => {
+          if (listening) listener(event.payload);
+        }),
+        listen(DRAG_LEFT, () => {
+          if (listening) listener(null);
         }),
       ];
       for (const stopping of stoppings) {
