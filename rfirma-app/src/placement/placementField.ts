@@ -2,8 +2,8 @@
 
 import type { useTranslation } from "react-i18next";
 import { formatPageRange, type PageRangeError, parsePageRange } from "./pageRange";
-import { type PageMode, type PageSet, type Placement, sealedPages, sealsPage } from "./pageSets";
-import { compressed } from "./pageSpans";
+import { type PageMode, type PageSet, type Placement, sealsPage } from "./pageSets";
+import { pagesInWords } from "./pageWords";
 
 type Translate = ReturnType<typeof useTranslation>["t"];
 
@@ -41,22 +41,9 @@ export function fieldTroubleOf(
   return typed.ok ? null : typed.error;
 }
 
-/** El eco del campo: las páginas resueltas a números y cuántas son. */
-export interface PagesEcho {
-  pages: string;
-  count: number;
-  /** Resuelto contra la plantilla de una Firma masiva, donde cada documento las cuenta desde el final. */
-  inTemplate?: boolean;
-}
-
-/** Lo tecleado con páginas contadas desde el final, en números del documento delante; `null` si no cuenta desde el final o no se resuelve. */
-export function pagesEchoOf(text: string, mode: PageMode, pageCount: number): PagesEcho | null {
-  if (mode !== "these") return null;
-  const typed = parsePageRange(text, pageCount);
-  if (!typed.ok || typed.pages === null || typeof typed.pages !== "object") return null;
-  if (!("relative" in typed.pages)) return null;
-  const pages = sealedPages(typed.pages, pageCount);
-  return { pages: compressed(pages), count: pages.length };
+/** El eco del campo: lo tecleado, dicho, el mismo con un documento que con varios. */
+export function pagesEchoOf(text: string, mode: PageMode, pageCount: number): string | null {
+  return mode === "these" ? pagesInWords(text, pageCount) : null;
 }
 
 /** Qué ofrece el botón de la página a la vista, o `null` si no hay botón. */

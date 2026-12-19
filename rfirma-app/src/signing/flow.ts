@@ -107,6 +107,8 @@ export interface SigningSection {
   sign: () => void | Promise<void>;
   /** Cierra el error y vuelve al panel, con el ciclo a medias olvidado en el backend. */
   back: () => void;
+  /** PROTOTIPO: el texto del botón, «Firmar 8 documentos» al firmar varios. */
+  label?: string;
 }
 
 /** Lo que devuelve una etapa: salió, o falló con una situación clasificada. */

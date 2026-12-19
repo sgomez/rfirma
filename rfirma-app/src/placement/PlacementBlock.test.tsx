@@ -6,7 +6,8 @@ import { createI18n } from "../i18n/i18n";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import { inMemoryLanguagePreference } from "../i18n/preference";
 import { PlacementBlock } from "./PlacementBlock";
-import { NO_PAGE_SETS, type Placement, type UserSpaceRect } from "./pageSets";
+import { type Placement, type UserSpaceRect } from "./pageSets";
+import { pagesEchoOf } from "./placementField";
 import { placementStateOf } from "./testing/fixtures";
 import { type PlacementState, type StandardRectOn, usePlacement } from "./usePlacement";
 
@@ -216,20 +217,14 @@ describe("PlacementBlock", () => {
     expect(field()).toHaveValue("-1");
   });
 
-  it("tells, under the field, that -1 is the last page", () => {
-    renderBlock(onThreeAndTen);
-
-    expect(screen.getByText("-1 es la última")).toBeInTheDocument();
-  });
-
-  it("echoes the pages counted from the end as numbers of the document in front", () => {
+  it("says what is typed in words, and in numbers of the document in front when it is rare", () => {
     renderBlock(onThreeAndTen);
 
     fireEvent.change(field(), { target: { value: "1-3,-3--1" } });
-    expect(screen.getByText("Páginas 1-3,25-27")).toBeInTheDocument();
+    expect(screen.getByText("Las páginas 1 a 3 y las 3 últimas")).toBeInTheDocument();
 
-    fireEvent.change(field(), { target: { value: "-1" } });
-    expect(screen.getByText("Página 27")).toBeInTheDocument();
+    fireEvent.change(field(), { target: { value: "-4--2" } });
+    expect(screen.getByText("En este documento, de la página 24 a la 26")).toBeInTheDocument();
   });
 
   it("echoes nothing for pages that are already numbers, nor for what does not resolve", () => {
@@ -264,20 +259,25 @@ describe("PlacementBlock", () => {
   });
 });
 
-describe("PlacementBlock, en la plantilla de una Firma masiva", () => {
-  it("echoes the pages against the template and says each document counts them from the end", () => {
-    const state = placementStateOf({
-      rect: RECT,
-      sets: { ...NO_PAGE_SETS, these: { relative: "-1" } },
-      mode: "these",
-      pageCount: 4,
-    });
-    const echo = state.pagesEcho && { ...state.pagesEcho, inTemplate: true };
+describe("PlacementBlock, el eco de «Varias»", () => {
+  it.each([
+    ["-1", "La última página"],
+    ["1, -1", "Las páginas 1 y la última"],
+    ["-2", "En este documento, la página 26"],
+  ])("says %s as «%s»", (typed, said) => {
+    const state = placementStateOf({ rect: RECT, mode: "these", pageCount: 27 });
+    render(
+      <PlacementBlock
+        state={{
+          ...state,
+          pagesText: typed,
+          rangeError: null,
+          pagesEcho: pagesEchoOf(typed, "these", 27),
+        }}
+      />,
+      { wrapper: WithCatalog },
+    );
 
-    render(<PlacementBlock state={{ ...state, pagesEcho: echo }} />, { wrapper: WithCatalog });
-
-    expect(
-      screen.getByText("Página 4 en la plantilla; en cada documento se cuentan desde el final"),
-    ).toBeInTheDocument();
+    expect(screen.getByText(said)).toBeInTheDocument();
   });
 });

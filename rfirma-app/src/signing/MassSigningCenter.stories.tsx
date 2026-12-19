@@ -44,10 +44,7 @@ interface BatchProps {
 
 function placementFor(last: boolean, pageCount: number): PlacementBlockState {
   if (!last) return placementStateOf({ rect: RECT, sets: ON_PAGE_TWO, viewedPage: 2, pageCount });
-  const state = placementStateOf({ rect: RECT, sets: ON_THE_LAST, mode: "these", pageCount });
-  return state.pagesEcho
-    ? { ...state, pagesEcho: { ...state.pagesEcho, inTemplate: true } }
-    : state;
+  return placementStateOf({ rect: RECT, sets: ON_THE_LAST, mode: "these", pageCount });
 }
 
 function Batch({

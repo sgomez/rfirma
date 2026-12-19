@@ -25,6 +25,8 @@ interface PanelFooterSigningProps extends PanelFooterDestinationProps {
   /** Si la firma local lo rechaza por certificado. */
   closed: boolean;
   certificate: CertificateState;
+  /** PROTOTIPO: el texto del botón de firmar. */
+  signLabel?: string;
   onSign: () => void;
   /** Cierra el error y vuelve al panel, con el ciclo a medias olvidado en el backend. */
   onBack: () => void;
@@ -178,6 +180,7 @@ export function PanelFooter(props: PanelFooterProps) {
               blocked={props.blocked}
               closed={props.closed}
               onSign={props.onSign}
+              label={props.signLabel}
             />
           )}
         </>
@@ -193,9 +196,10 @@ interface SignButtonProps {
   blocked: boolean;
   closed: boolean;
   onSign: () => void;
+  label?: string;
 }
 
-function SignButton({ chosen, signing, blocked, closed, onSign }: SignButtonProps) {
+function SignButton({ chosen, signing, blocked, closed, onSign, label }: SignButtonProps) {
   const { t } = useTranslation();
   const usable = chosen !== null && isUsable(chosen.status);
   return (
@@ -207,7 +211,7 @@ function SignButton({ chosen, signing, blocked, closed, onSign }: SignButtonProp
         disabled={signing || blocked || closed || !usable}
         onClick={onSign}
       >
-        {t(signing ? "panel.footer.signing" : "actions.sign")}
+        {signing ? t("panel.footer.signing") : (label ?? t("actions.sign"))}
       </Button>
     </Row>
   );

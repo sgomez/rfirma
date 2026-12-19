@@ -96,17 +96,9 @@ export function PlacementBlock({ state }: { state: PlacementBlockState }) {
             {button}
           </div>
           {rangeError !== null && <FieldError>{messageFor(rangeError, t)}</FieldError>}
-          {pagesEcho !== null && (
-            <span className="rf-hint">
-              {pagesEcho.inTemplate
-                ? t("panel.placement.resolvedInTemplate", {
-                    pages: pagesEcho.pages,
-                    count: pagesEcho.count,
-                  })
-                : t("panel.placement.resolved", { pages: pagesEcho.pages, count: pagesEcho.count })}
-            </span>
+          {rangeError === null && pagesEcho !== null && (
+            <span className="rf-hint">{pagesEcho}</span>
           )}
-          <span className="rf-hint">{t("panel.placement.lastHint")}</span>
         </Stack>
       )}
     </>

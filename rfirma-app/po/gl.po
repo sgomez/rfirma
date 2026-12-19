@@ -497,16 +497,6 @@ msgstr "Seguir asinando"
 msgid "massSigning.close.confirm"
 msgstr "Deter e pechar"
 
-#. El eco del campo en la plantilla de la Firma masiva; {{pages}} son las páginas resueltas contra la plantilla y {{count}}, cuántas son.
-msgid "panel.placement.resolvedInTemplate"
-msgid_plural "panel.placement.resolvedInTemplate"
-msgstr[0] ""
-"Páxina {{pages}} no modelo; en cada documento cóntanse desde o final"
-msgstr[1] ""
-"Páxinas {{pages}} no modelo; en cada documento cóntanse desde o final"
-msgstr[2] ""
-"Páxinas {{pages}} no modelo; en cada documento cóntanse desde o final"
-
 #. Encabezado de la lista de recientes y nombre accesible de la flecha del botón partido que la despliega.
 msgid "recents.heading"
 msgstr "Abertos recentemente"
@@ -705,17 +695,6 @@ msgstr "Separa as páxinas con comas"
 #. El campo de páginas está vacío: no nombra ninguna, así que no se puede firmar.
 msgid "panel.placement.errors.empty"
 msgstr "Escribe as páxinas"
-
-#. Pista fija bajo el campo de páginas: las negativas se cuentan desde el final.
-msgid "panel.placement.lastHint"
-msgstr "-1 é a última"
-
-#. {{pages}} son las páginas que nombra el campo, ya resueltas a números (1-3,25-27); {{count}}, cuántas son.
-msgid "panel.placement.resolved"
-msgid_plural "panel.placement.resolved"
-msgstr[0] "Páxina {{pages}}"
-msgstr[1] "Páxinas {{pages}}"
-msgstr[2] "Páxinas {{pages}}"
 
 msgid "panel.certificate.title"
 msgstr "Certificado"

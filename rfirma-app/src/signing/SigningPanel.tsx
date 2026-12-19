@@ -177,6 +177,7 @@ export function SigningPanel({
         certificate={certificate}
         onSign={() => void signingSection.sign()}
         onBack={signingSection.back}
+        signLabel={signingSection.label}
       />
     </div>
   );

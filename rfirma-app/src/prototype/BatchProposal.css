@@ -1,0 +1,224 @@
+/* PROTOTIPO: maquetas de la propuesta de usabilidad de la Firma masiva. */
+
+.bp-split {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.bp-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--rf-border-subtle);
+  background: var(--rf-surface);
+}
+
+.bp-list--wide {
+  border-right: none;
+}
+
+.bp-list__head {
+  display: flex;
+  align-items: center;
+  gap: var(--rf-space-sm);
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--rf-border-subtle);
+}
+
+.bp-list__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bp-list__body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 0 12px;
+}
+
+.bp-group__head,
+.bp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+}
+
+.bp-group__head {
+  margin-top: 8px;
+  color: var(--rf-text-muted);
+}
+
+.bp-group__count {
+  margin-left: auto;
+}
+
+.bp-row {
+  padding-left: 32px;
+  cursor: default;
+}
+
+.bp-row--flat {
+  padding-left: 12px;
+}
+
+.bp-row--chosen {
+  background: var(--rf-bg);
+  box-shadow: inset 3px 0 0 var(--rf-primary);
+}
+
+.bp-row__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bp-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  color: var(--rf-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.bp-row__reason,
+.bp-row__state {
+  color: var(--rf-text-muted);
+}
+
+.bp-row__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.bp-row__state--failed {
+  color: var(--rf-text);
+}
+
+.bp-check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--rf-primary);
+}
+
+.bp-skipped {
+  padding: 12px;
+  color: var(--rf-text-muted);
+}
+
+.bp-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--rf-border-subtle);
+}
+
+.bp-progress__line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--rf-space-sm);
+}
+
+.bp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--rf-space-md);
+  height: 100%;
+  padding: var(--rf-space-lg);
+}
+
+.bp-empty__zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--rf-space-md);
+  width: 100%;
+  max-width: 560px;
+  padding: 36px 24px;
+  border: 2px dashed var(--rf-border-strong);
+  border-radius: var(--rf-radius-xl);
+  background: var(--rf-surface);
+}
+
+.bp-empty__icons {
+  display: flex;
+  gap: var(--rf-space-sm);
+  color: var(--rf-text-muted);
+}
+
+.bp-empty__actions {
+  display: flex;
+  gap: var(--rf-space-sm);
+}
+
+.bp-overlay {
+  position: absolute;
+  inset: 8px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--rf-space-sm);
+  border: 2px dashed var(--rf-primary);
+  border-radius: var(--rf-radius-xl);
+  background: color-mix(in srgb, var(--rf-surface) 88%, transparent);
+  color: var(--rf-text);
+  pointer-events: none;
+}
+
+.bp-overlay__icon {
+  color: var(--rf-primary);
+}
+
+.bp-result {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: var(--rf-space-lg);
+}
+
+.bp-result__summary,
+.bp-result__exits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rf-space-sm);
+}
+
+.bp-group {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.bp-row--excluded .bp-row__name,
+.bp-row--out .bp-row__name {
+  color: var(--rf-text-muted);
+}
+
+.bp-row--out {
+  background: var(--rf-bg);
+}
