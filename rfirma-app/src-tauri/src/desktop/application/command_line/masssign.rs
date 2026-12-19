@@ -10,10 +10,12 @@ use crate::documents::domain::mass_signing::{
     signed_one_by_one, DocumentFailure, DocumentOutcome, MassDocument, MassSigning,
     MassSigningReport, MassSigningSteps, StepFailure, WriteRefusal,
 };
-use crate::site::domain::protocol::DocumentType;
+use crate::signing::domain::{AdmissibleDocument, Waivers};
+use crate::site::domain::protocol::{forget_the_box, DocumentType};
 use json_output::MassSigned;
 
 const UNREADABLE: &str = "documentUnreadable";
+const PAGE_NOT_FOUND: &str = "pageNotFound";
 
 pub(super) fn masssign(
     arguments: &[String],
@@ -24,15 +26,19 @@ pub(super) fn masssign(
         Ok(parameters) => parameters,
         Err(reason) => return Outcome::failed(format!("rfirma: --config no se acepta ({reason})")),
     };
-    let destination = parsed.output.as_deref().map(|output| absolute(output));
+    if let Err(reason) = config::pages_of(&parameters) {
+        return Outcome::failed(format!("rfirma: --config no se acepta ({reason})"));
+    }
+    let destination = parsed.output.as_deref().map(absolute);
     if let Some(destination) = &destination {
         if let Some(refusal) = destination_refusal(destination, &parsed.inputs, ports) {
             return refusal;
         }
     }
-    let (signing, first_type) = the_list_of(&parsed.inputs, destination.as_deref(), ports);
-    let Some(first) = signing.documents().first() else {
-        let mut stderr = skipped_lines(signing.skipped());
+    let listed = the_list_of(&parsed.inputs, destination.as_deref(), &parameters, ports);
+    let Some((first, first_type)) = listed.first_admitted else {
+        let mut stderr = skipped_lines(listed.signing.skipped());
+        stderr.extend(listed.rejections);
         stderr.push("rfirma: no hay ningún PDF que firmar entre los ficheros de -i".to_owned());
         return Outcome {
             exit_code: FAILED,
@@ -40,8 +46,14 @@ pub(super) fn masssign(
             stderr,
         };
     };
+    if listed.with_signatures > 0 {
+        ports
+            .terminal
+            .report(&previous_signatures_line(listed.with_signatures));
+    }
+    let signing = listed.signing;
     let document = WindowDocument {
-        path: first.input(),
+        path: &first,
         detected: first_type,
         format: SignatureFormat::Pades,
     };
@@ -53,7 +65,7 @@ pub(super) fn masssign(
     let mut steps = CommandLineSteps {
         ports,
         parsed,
-        parameters: &parameters,
+        prepared: &listed.prepared,
         certificate: &certificate,
         typed_in_the_window: typed_in_the_window.as_ref(),
         secret: None,
@@ -84,6 +96,22 @@ pub(super) fn masssign(
     }
 }
 
+enum Prepared {
+    Rejected(DocumentFailure),
+    Admitted {
+        parameters: BTreeMap<String, String>,
+        warnings: Vec<String>,
+    },
+}
+
+struct Listed {
+    signing: MassSigning,
+    prepared: BTreeMap<PathBuf, Prepared>,
+    first_admitted: Option<(PathBuf, DocumentType)>,
+    with_signatures: usize,
+    rejections: Vec<String>,
+}
+
 fn absolute(path: &str) -> PathBuf {
     std::path::absolute(path).unwrap_or_else(|_| PathBuf::from(path))
 }
@@ -111,73 +139,151 @@ fn destination_refusal(
     None
 }
 
+type Candidate = (PathBuf, Option<(String, PathBuf)>);
+
+fn candidates_of(path: PathBuf, ports: &CommandLinePorts) -> Vec<Candidate> {
+    if !ports.files.is_folder(&path) {
+        return vec![(path, None)];
+    }
+    let entered = ports
+        .files
+        .canonical(&path)
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    ports
+        .files
+        .files_under(&path)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|file| {
+            let relative = file.strip_prefix(&path).unwrap_or(&file).to_path_buf();
+            (file, Some((entered.clone(), relative)))
+        })
+        .collect()
+}
+
 fn the_list_of(
     inputs: &[String],
     destination: Option<&Path>,
+    parameters: &BTreeMap<String, String>,
     ports: &CommandLinePorts,
-) -> (MassSigning, DocumentType) {
+) -> Listed {
     let mut documents = Vec::new();
-    let mut seen = HashSet::new();
     let mut skipped = 0;
-    let mut first_type = DocumentType::Pdf;
-    for input in inputs {
-        let path = absolute(input);
-        let candidates: Vec<(PathBuf, Option<(String, PathBuf)>)> = if ports.files.is_folder(&path)
-        {
-            let entered = folder_name_of(&path, ports);
-            match ports.files.files_under(&path) {
-                Ok(files) => files
-                    .into_iter()
-                    .map(|file| {
-                        let relative = file.strip_prefix(&path).unwrap_or(&file).to_path_buf();
-                        (file, Some((entered.clone(), relative)))
-                    })
-                    .collect(),
-                Err(_) => Vec::new(),
-            }
-        } else {
-            vec![(path, None)]
-        };
-        for (file, inside) in candidates {
-            if !seen.insert(ports.files.canonical(&file)) {
+    let mut listed = Listed {
+        signing: MassSigning::default(),
+        prepared: BTreeMap::new(),
+        first_admitted: None,
+        with_signatures: 0,
+        rejections: Vec::new(),
+    };
+    let mut seen = HashSet::new();
+    let candidates = inputs
+        .iter()
+        .flat_map(|input| candidates_of(absolute(input), ports));
+    for (path, inside) in candidates {
+        if !seen.insert(ports.files.canonical(&path)) {
+            continue;
+        }
+        let prepared = match ports.files.read(&path) {
+            Ok(bytes) if shape_of(&bytes) != DetectedShape::Pdf => {
+                skipped += 1;
                 continue;
             }
-            match ports.files.read(&file) {
-                Ok(bytes) if shape_of(&bytes) != DetectedShape::Pdf => {
-                    skipped += 1;
-                    continue;
+            Ok(bytes) => {
+                let (prepared, had_signatures) = prepared_from(&bytes, parameters, ports);
+                listed.with_signatures += usize::from(had_signatures);
+                if matches!(prepared, Prepared::Admitted { .. }) && listed.first_admitted.is_none()
+                {
+                    listed.first_admitted = Some((path.clone(), type_of(&bytes)));
                 }
-                Ok(bytes) if documents.is_empty() => first_type = type_of(&bytes),
-                _ => {}
+                prepared
             }
-            documents.push(match destination {
-                Some(destination) => MassDocument::in_destination(
-                    file,
-                    destination,
-                    inside
-                        .as_ref()
-                        .map(|(name, relative)| (name.as_str(), relative.as_path())),
-                ),
-                None => MassDocument::beside_its_original(file),
-            });
+            Err(detail) => Prepared::Rejected(DocumentFailure {
+                situation: UNREADABLE.to_owned(),
+                detail,
+            }),
+        };
+        if let Prepared::Rejected(failure) = &prepared {
+            listed
+                .rejections
+                .push(format!("rfirma: {}: {}", path.display(), failure.detail));
         }
+        listed.prepared.insert(path.clone(), prepared);
+        documents.push(match destination {
+            Some(destination) => MassDocument::in_destination(
+                path,
+                destination,
+                inside
+                    .as_ref()
+                    .map(|(name, relative)| (name.as_str(), relative.as_path())),
+            ),
+            None => MassDocument::beside_its_original(path),
+        });
     }
-    (MassSigning::of(documents, skipped), first_type)
+    listed.signing = MassSigning::of(documents, skipped);
+    listed
 }
 
-fn folder_name_of(folder: &Path, ports: &CommandLinePorts) -> String {
-    ports
-        .files
-        .canonical(folder)
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default()
+fn prepared_from(
+    bytes: &[u8],
+    parameters: &BTreeMap<String, String>,
+    ports: &CommandLinePorts,
+) -> (Prepared, bool) {
+    let waivers = Waivers::declared_in(
+        parameters
+            .iter()
+            .map(|(key, value)| (key.as_str(), value.as_str())),
+    );
+    if let Err(refusal) = AdmissibleDocument::check_waiving(bytes, waivers) {
+        return (
+            Prepared::Rejected(DocumentFailure {
+                situation: refusal.situation().to_owned(),
+                detail: refusal.to_string(),
+            }),
+            false,
+        );
+    }
+    let signatures = match ports.reader.signatures_in(bytes) {
+        Ok(signatures) => signatures,
+        Err(detail) => {
+            return (
+                Prepared::Rejected(DocumentFailure {
+                    situation: UNREADABLE.to_owned(),
+                    detail,
+                }),
+                false,
+            )
+        }
+    };
+    let had_signatures = signatures.count() > 0;
+    let resolved = config::with_the_pages_resolved(parameters.clone(), || {
+        signatures
+            .page_count()
+            .ok_or_else(|| "no se sabe cuántas páginas tiene el documento".to_owned())
+    });
+    let prepared = match resolved {
+        Ok(parameters) => Prepared::Admitted {
+            parameters,
+            warnings: Vec::new(),
+        },
+        Err(_) => {
+            let mut without_the_box = parameters.clone();
+            forget_the_box(&mut without_the_box);
+            Prepared::Admitted {
+                parameters: without_the_box,
+                warnings: vec![PAGE_NOT_FOUND.to_owned()],
+            }
+        }
+    };
+    (prepared, had_signatures)
 }
 
 struct CommandLineSteps<'a> {
     ports: &'a CommandLinePorts<'a>,
     parsed: &'a MassSignArguments,
-    parameters: &'a BTreeMap<String, String>,
+    prepared: &'a BTreeMap<PathBuf, Prepared>,
     certificate: &'a TokenCertificate,
     typed_in_the_window: Option<&'a ProtectedSecret>,
     secret: Option<ProtectedSecret>,
@@ -185,6 +291,13 @@ struct CommandLineSteps<'a> {
 
 impl MassSigningSteps for CommandLineSteps<'_> {
     fn signed(&mut self, document: &MassDocument) -> Result<Vec<u8>, StepFailure> {
+        let parameters = match self.prepared.get(document.input()) {
+            Some(Prepared::Admitted { parameters, .. }) => parameters,
+            Some(Prepared::Rejected(failure)) => {
+                return Err(StepFailure::Document(failure.clone()))
+            }
+            None => unreachable!("todo documento de la lista se prepara antes"),
+        };
         let length = self
             .ports
             .files
@@ -203,7 +316,7 @@ impl MassSigningSteps for CommandLineSteps<'_> {
             operation: SignatureOperation::Sign,
             algorithm: self.parsed.algorithm,
             terminal: self.ports.terminal,
-            parameters: self.parameters,
+            parameters,
             document_length: length,
             password_fd: self.parsed.password_fd,
             descriptor: self.ports.descriptor,
@@ -220,6 +333,13 @@ impl MassSigningSteps for CommandLineSteps<'_> {
             })
     }
 
+    fn warnings_of(&mut self, document: &MassDocument) -> Vec<String> {
+        match self.prepared.get(document.input()) {
+            Some(Prepared::Admitted { warnings, .. }) => warnings.clone(),
+            _ => Vec::new(),
+        }
+    }
+
     fn write_new(&mut self, path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
         self.ports.files.write_new(path, bytes)
     }
@@ -234,9 +354,18 @@ impl MassSigningSteps for CommandLineSteps<'_> {
             Ok(output) => output.display().to_string(),
             Err(failure) => format!("sin firmar: {}", failure.detail),
         };
+        let warning = if outcome
+            .warnings
+            .iter()
+            .any(|warning| warning == PAGE_NOT_FOUND)
+        {
+            " (sin firma visible: las páginas no se resuelven en este documento)"
+        } else {
+            ""
+        };
         self.ports
             .terminal
-            .report(&format!("[{position}/{total}] {name} → {landing}"));
+            .report(&format!("[{position}/{total}] {name} → {landing}{warning}"));
     }
 }
 
@@ -249,6 +378,13 @@ fn summary_of(report: &MassSigningReport) -> Vec<String> {
         report.outcomes.len() - signed
     ));
     lines
+}
+
+fn previous_signatures_line(count: usize) -> String {
+    match count {
+        1 => "rfirma: 1 documento ya trae firmas previas y se firma igualmente".to_owned(),
+        many => format!("rfirma: {many} documentos ya traen firmas previas y se firman igualmente"),
+    }
 }
 
 fn skipped_lines(skipped: usize) -> Vec<String> {

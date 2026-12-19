@@ -3,6 +3,7 @@ use serde_json::{json, Value};
 use super::schema::conforming_json;
 use super::*;
 use crate::desktop::ports::BatchSigningFailure;
+use crate::signing::domain::{DocumentSignature, Validity};
 
 const A: &str = "/carpeta/a.pdf";
 const B: &str = "/carpeta/b.pdf";
@@ -10,6 +11,7 @@ const B: &str = "/carpeta/b.pdf";
 #[derive(Default)]
 struct BatchSigner {
     signed: RefCell<Vec<PathBuf>>,
+    parameters: RefCell<Vec<BTreeMap<String, String>>>,
     failing: Vec<&'static str>,
     unopened: bool,
     remembered: RefCell<Vec<String>>,
@@ -41,6 +43,9 @@ impl DocumentSigner for BatchSigner {
             });
         }
         self.signed.borrow_mut().push(request.input.to_path_buf());
+        self.parameters
+            .borrow_mut()
+            .push(request.parameters.clone());
         Ok(SIGNED.to_vec())
     }
 
@@ -92,11 +97,75 @@ fn pdfs(paths: &[&str]) -> FilesInMemory {
     files
 }
 
+struct Reading {
+    page_count: u32,
+    signed: Vec<&'static str>,
+    cannot_read: Vec<&'static str>,
+}
+
+impl Reading {
+    fn of_pages(page_count: u32) -> Self {
+        Self {
+            page_count,
+            signed: Vec::new(),
+            cannot_read: Vec::new(),
+        }
+    }
+}
+
+impl SignatureReading for Reading {
+    fn signatures_in(&self, document: &[u8]) -> Result<DocumentSignatures, String> {
+        let text = String::from_utf8_lossy(document);
+        if self.cannot_read.iter().any(|marker| text.contains(marker)) {
+            return Err("no se puede abrir".to_owned());
+        }
+        let signatures = if self.signed.iter().any(|marker| text.contains(marker)) {
+            vec![a_prior_signature()]
+        } else {
+            Vec::new()
+        };
+        Ok(DocumentSignatures::new(signatures, false).with_page_count(self.page_count))
+    }
+}
+
+fn a_prior_signature() -> DocumentSignature {
+    DocumentSignature {
+        name: "UNA PERSONA".to_owned(),
+        id_number: String::new(),
+        organization_identifier: None,
+        organization_name: None,
+        issuer: "AC".to_owned(),
+        certificate_subject: "CN=UNA PERSONA".to_owned(),
+        certificate_issuer: "CN=AC".to_owned(),
+        certificate_serial_number: "01".to_owned(),
+        certificate_valid_from: None,
+        certificate_valid_until: None,
+        signature_algorithm: None,
+        profile: None,
+        signing_time: None,
+        validity: Validity::Valid,
+        validity_reason: None,
+        signing_date: None,
+        closes_document: false,
+        countersignatures: Vec::new(),
+    }
+}
+
 fn masssigned_with(
     words: &[&str],
     files: &FilesInMemory,
     signer: &BatchSigner,
     terminal: &ReportingTerminal,
+) -> Outcome {
+    masssigned_reading(words, files, signer, terminal, &Reading::of_pages(3))
+}
+
+fn masssigned_reading(
+    words: &[&str],
+    files: &FilesInMemory,
+    signer: &BatchSigner,
+    terminal: &ReportingTerminal,
+    reader: &Reading,
 ) -> Outcome {
     let stores = StoresWith::labels(&["yo"]);
     let ports = CommandLinePorts {
@@ -107,7 +176,7 @@ fn masssigned_with(
         filter: &Untouched,
         files,
         verifier: &Untouched,
-        reader: &Untouched,
+        reader,
         time_zone: &Untouched,
         language: crate::signing::domain::Language::Spanish,
         platform: Platform::Linux,
@@ -377,156 +446,176 @@ fn masssign_gives_its_syntax_with_help() {
     assert!(syntax.contains("rfirma masssign -i"), "{syntax}");
 }
 
-fn in_a_folder(files: &FilesInMemory, paths: &[&str]) {
-    for path in paths {
-        files
-            .files
-            .borrow_mut()
-            .insert(PathBuf::from(path), A_PDF.to_vec());
-    }
-}
+const ENCRYPTED: &[u8] = b"%PDF-1.4 /Encrypt << /Filter /Standard >>";
+const SIGNED_BEFORE: &[u8] = b"%PDF-1.4 con firmas";
+const A_BOX: &str = "signaturePositionOnPageLowerLeftX=10\\nsignaturePositionOnPageLowerLeftY=10\\n\
+                     signaturePositionOnPageUpperRightX=100\\nsignaturePositionOnPageUpperRightY=60";
 
-#[test]
-fn a_folder_enters_whole_and_recursive_and_what_is_not_a_pdf_is_counted() {
-    let files = FilesInMemory::default();
-    in_a_folder(&files, &["/contratos/a.pdf", "/contratos/2024/b.pdf"]);
+fn with_the_content(files: &FilesInMemory, path: &str, bytes: &[u8]) {
     files
         .files
         .borrow_mut()
-        .insert(PathBuf::from("/contratos/2024/notas.xml"), AN_XML.to_vec());
-
-    let outcome = masssigned(
-        &["masssign", "-i", "/contratos", "-alias", "yo", "-json"],
-        &files,
-        &BatchSigner::default(),
-    );
-
-    assert_eq!(outcome.exit_code, SUCCEEDED, "{}", said(&outcome));
-    assert!(files.at("/contratos/a-firmado.pdf").is_some());
-    assert!(files.at("/contratos/2024/b-firmado.pdf").is_some());
-    assert_eq!(the_json_of(&outcome)["skipped"], 1);
+        .insert(PathBuf::from(path), bytes.to_vec());
 }
 
 #[test]
-fn a_document_that_enters_twice_is_signed_once() {
-    let files = pdfs(&[A]);
+fn what_cannot_be_signed_is_a_failure_with_its_reason_and_the_batch_goes_on() {
+    let files = pdfs(&[B]);
+    with_the_content(&files, A, ENCRYPTED);
     let signer = BatchSigner::default();
 
     let outcome = masssigned(
-        &["masssign", "-i", A, "-i", "/carpeta", "-alias", "yo"],
+        &["masssign", "-i", A, "-i", B, "-alias", "yo", "--json"],
         &files,
         &signer,
     );
 
-    assert_eq!(outcome.exit_code, SUCCEEDED, "{}", said(&outcome));
-    assert_eq!(*signer.signed.borrow(), vec![PathBuf::from(A)]);
-}
-
-#[test]
-fn with_an_output_folder_the_structure_of_the_entered_folders_is_kept() {
-    let files = FilesInMemory {
-        folders: vec![PathBuf::from("/destino")],
-        ..FilesInMemory::default()
-    };
-    in_a_folder(&files, &["/contratos/2024/x.pdf", "/suelto.pdf"]);
-
-    let outcome = masssigned(
-        &[
-            "masssign",
-            "-i",
-            "/contratos",
-            "-i",
-            "/suelto.pdf",
-            "-o",
-            "/destino",
-            "-alias",
-            "yo",
-        ],
-        &files,
-        &BatchSigner::default(),
-    );
-
-    assert_eq!(outcome.exit_code, SUCCEEDED, "{}", said(&outcome));
-    assert!(files.at("/destino/contratos/2024/x-firmado.pdf").is_some());
-    assert!(files.at("/destino/suelto-firmado.pdf").is_some());
-    assert_eq!(files.at("/contratos/2024/x-firmado.pdf"), None);
-}
-
-#[test]
-fn namesakes_against_the_disk_and_against_the_batch_are_numbered() {
-    let files = FilesInMemory {
-        folders: vec![PathBuf::from("/destino")],
-        ..FilesInMemory::default()
-    };
-    in_a_folder(&files, &["/uno/x.pdf", "/dos/x.pdf"]);
-    files.files.borrow_mut().insert(
-        PathBuf::from("/destino/x-firmado.pdf"),
-        b"de antes".to_vec(),
-    );
-
-    let outcome = masssigned(
-        &[
-            "masssign",
-            "-i",
-            "/uno/x.pdf",
-            "-i",
-            "/dos/x.pdf",
-            "-o",
-            "/destino",
-            "-alias",
-            "yo",
-        ],
-        &files,
-        &BatchSigner::default(),
-    );
-
-    assert_eq!(outcome.exit_code, SUCCEEDED, "{}", said(&outcome));
+    assert_eq!(outcome.exit_code, PARTIALLY_SIGNED, "{}", said(&outcome));
+    assert_eq!(*signer.signed.borrow(), vec![PathBuf::from(B)]);
     assert_eq!(
-        files.at("/destino/x-firmado.pdf").as_deref(),
-        Some(&b"de antes"[..])
+        the_json_of(&outcome)["documents"],
+        json!([
+            {"input": A, "failure": "documentEncrypted"},
+            {"input": B, "output": "/carpeta/b-firmado.pdf"},
+        ])
     );
-    assert!(files.at("/destino/x-firmado-2.pdf").is_some());
-    assert!(files.at("/destino/x-firmado-3.pdf").is_some());
 }
 
 #[test]
-fn an_output_folder_that_does_not_exist_fails_before_signing() {
-    let files = pdfs(&[A]);
+fn with_nothing_admissible_nothing_is_signed_and_it_fails_without_json() {
+    let files = FilesInMemory::default();
+    with_the_content(&files, A, ENCRYPTED);
     let signer = BatchSigner::default();
 
     let outcome = masssigned(
-        &["masssign", "-i", A, "-o", "/no-existe", "-alias", "yo"],
+        &["masssign", "-i", A, "-alias", "yo", "--json"],
         &files,
         &signer,
     );
 
     assert_eq!(outcome.exit_code, FAILED, "{}", said(&outcome));
+    assert!(outcome.stdout.is_empty());
     assert!(signer.signed.borrow().is_empty());
 }
 
 #[test]
-fn an_output_folder_inside_an_entered_folder_is_refused() {
-    let files = FilesInMemory {
-        folders: vec![PathBuf::from("/contratos/firmados")],
-        ..FilesInMemory::default()
+fn previous_signatures_do_not_stop_anything_and_are_warned_once_for_the_whole_batch() {
+    let files = pdfs(&[B]);
+    with_the_content(&files, A, SIGNED_BEFORE);
+    with_the_content(&files, "/carpeta/c.pdf", SIGNED_BEFORE);
+    let reader = Reading {
+        signed: vec!["con firmas"],
+        ..Reading::of_pages(3)
     };
-    in_a_folder(&files, &["/contratos/a.pdf"]);
-    let signer = BatchSigner::default();
 
-    let outcome = masssigned(
+    let terminal = ReportingTerminal::default();
+
+    let outcome = masssigned_reading(
         &[
             "masssign",
             "-i",
-            "/contratos",
-            "-o",
-            "/contratos/firmados",
+            A,
+            "-i",
+            B,
+            "-i",
+            "/carpeta/c.pdf",
             "-alias",
             "yo",
         ],
         &files,
-        &signer,
+        &BatchSigner::default(),
+        &terminal,
+        &reader,
     );
 
-    assert_eq!(outcome.exit_code, REFUSED, "{}", said(&outcome));
+    assert_eq!(outcome.exit_code, SUCCEEDED, "{}", said(&outcome));
+    let warnings = terminal
+        .reported
+        .borrow()
+        .iter()
+        .filter(|line| line.contains("firmas previas"))
+        .count();
+    assert_eq!(warnings, 1);
+}
+
+#[test]
+fn no_previous_signature_no_warning() {
+    let terminal = ReportingTerminal::default();
+
+    masssigned_with(
+        &["masssign", "-i", A, "-alias", "yo"],
+        &pdfs(&[A]),
+        &BatchSigner::default(),
+        &terminal,
+    );
+
+    assert!(!terminal
+        .reported
+        .borrow()
+        .join("\n")
+        .contains("firmas previas"));
+}
+
+fn signed_with_the_pages(
+    pages: &str,
+    page_count: u32,
+    paths: &[&str],
+) -> (Outcome, BatchSigner, ReportingTerminal) {
+    let signer = BatchSigner::default();
+    let config = format!("signaturePages={pages}\\n{A_BOX}");
+    let mut words = vec!["masssign", "-alias", "yo", "--json", "-config", &config];
+    for path in paths {
+        words.extend(["-i", path]);
+    }
+    let terminal = ReportingTerminal::default();
+    let outcome = masssigned_reading(
+        &words,
+        &pdfs(paths),
+        &signer,
+        &terminal,
+        &Reading::of_pages(page_count),
+    );
+    (outcome, signer, terminal)
+}
+
+#[test]
+fn the_visible_signature_goes_to_every_document_with_its_pages_resolved_in_each() {
+    let (outcome, signer, _) = signed_with_the_pages("-1", 7, &[A, B]);
+
+    assert_eq!(outcome.exit_code, SUCCEEDED, "{}", said(&outcome));
+    for parameters in signer.parameters.borrow().iter() {
+        assert_eq!(
+            parameters.get("signaturePages").map(String::as_str),
+            Some("7")
+        );
+        assert!(parameters.contains_key("signaturePositionOnPageLowerLeftX"));
+    }
+    assert_eq!(signer.parameters.borrow().len(), 2);
+}
+
+#[test]
+fn a_document_where_the_pages_do_not_resolve_is_signed_without_visible_signature_and_says_so() {
+    for (pages, page_count) in [("-3--1", 2), ("2-5", 3)] {
+        let (outcome, signer, terminal) = signed_with_the_pages(pages, page_count, &[A]);
+
+        assert_eq!(outcome.exit_code, SUCCEEDED, "{pages} en {page_count}");
+        let parameters = &signer.parameters.borrow()[0];
+        assert!(parameters.is_empty(), "{parameters:?}");
+        assert_eq!(
+            the_json_of(&outcome)["documents"],
+            json!([{"input": A, "output": "/carpeta/a-firmado.pdf", "warnings": ["pageNotFound"]}])
+        );
+        assert!(terminal.reported.borrow()[0].contains("sin firma visible"));
+    }
+}
+
+#[test]
+fn pages_that_are_not_the_page_syntax_fail_before_anything_is_signed() {
+    let (outcome, signer, _) = signed_with_the_pages("--1", 3, &[A]);
+
+    assert_eq!(outcome.exit_code, FAILED);
+    assert!(said(&outcome).contains("--1"), "{}", said(&outcome));
     assert!(signer.signed.borrow().is_empty());
 }
+
+mod folders;

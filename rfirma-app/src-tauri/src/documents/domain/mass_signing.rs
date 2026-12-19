@@ -106,6 +106,8 @@ pub struct DocumentFailure {
 pub struct DocumentOutcome {
     pub input: PathBuf,
     pub result: Result<PathBuf, DocumentFailure>,
+    /// Los avisos de un documento firmado, como `pageNotFound`.
+    pub warnings: Vec<String>,
 }
 
 /// Lo que salió de la Firma masiva entera.
@@ -154,6 +156,11 @@ pub trait MassSigningSteps {
     /// Deja los bytes en una ruta donde no hay nada, sin que se vea nunca a medio escribir.
     fn write_new(&mut self, path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal>;
 
+    /// Los avisos del documento que se acaba de firmar.
+    fn warnings_of(&mut self, _document: &MassDocument) -> Vec<String> {
+        Vec::new()
+    }
+
     /// Cuenta lo que salió del documento en esa posición, en cuanto sale.
     fn finished(&mut self, position: usize, total: usize, outcome: &DocumentOutcome);
 }
@@ -171,9 +178,15 @@ pub fn signed_one_by_one(
             Err(StepFailure::Document(failure)) => Err(failure),
             Err(StepFailure::Unopened(reason)) => return Err(reason),
         };
+        let warnings = if result.is_ok() {
+            steps.warnings_of(document)
+        } else {
+            Vec::new()
+        };
         let outcome = DocumentOutcome {
             input: document.input.clone(),
             result,
+            warnings,
         };
         steps.finished(index + 1, total, &outcome);
         outcomes.push(outcome);
