@@ -193,6 +193,9 @@ jobs:
       - name: Empaqueta .deb y .rpm
         run: just bundle
 
+      - name: Suelo de glibc del ejecutable
+        run: just check-glibc rfirma-native-bridge/target/lib/rfirma/librfirma_crypto.so rfirma-app/src-tauri/target/release/rfirma
+
       - name: Sube artefactos .deb y .rpm
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
