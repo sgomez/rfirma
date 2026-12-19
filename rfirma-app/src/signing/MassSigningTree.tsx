@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Checkbox } from "../design-system/Checkbox";
 import { Icon } from "../design-system/icons";
 import type { MassSigningRow } from "./massSigning";
-import { admittedUnder, foldersIn, type MassSigningFolder, treeOf } from "./massSigningTree";
+import { admittedUnder, foldersIn, type MassSigningFolder, treeOf } from "./massSigningFolders";
 import "./MassSigningTree.css";
 
 /** Qué ha pasado con un documento de la lista, para su fila. */

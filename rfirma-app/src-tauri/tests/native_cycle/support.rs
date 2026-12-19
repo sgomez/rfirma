@@ -330,15 +330,77 @@ impl Keyring for FixedPinKeyring {
 pub(crate) fn an_installed_certificate(installed: &Path) -> TokenCertificate {
     let p12 = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/fnmt/active-rsa.p12");
     let bytes = std::fs::read(&p12).expect("el .p12 del kit deberia leerse");
+    an_installed_certificate_from(installed, &bytes, KIT_PASSWORD)
+}
+
+/// Un `.p12` autofirmado con una clave RSA de `bits`, sin versionar: no necesita una CA real (ADR-0014).
+pub(crate) fn a_self_signed_p12(directory: &Path, bits: u32, password: &str) -> Vec<u8> {
+    let key = directory.join("rsa-key.pem");
+    let certificate = directory.join("rsa-cert.pem");
+    let bundle = directory.join("rsa.p12");
+    let path = |file: &Path| file.to_str().expect("ruta valida").to_owned();
+
+    run_openssl(&[
+        "req",
+        "-x509",
+        "-newkey",
+        &format!("rsa:{bits}"),
+        "-nodes",
+        "-days",
+        "30",
+        "-subj",
+        &format!("/C=ES/CN=RSA-{bits}-PRUEBAS"),
+        "-addext",
+        "basicConstraints=critical,CA:FALSE",
+        "-addext",
+        "keyUsage=critical,digitalSignature",
+        "-keyout",
+        &path(&key),
+        "-out",
+        &path(&certificate),
+    ]);
+    run_openssl(&[
+        "pkcs12",
+        "-export",
+        "-inkey",
+        &path(&key),
+        "-in",
+        &path(&certificate),
+        "-passout",
+        &format!("pass:{password}"),
+        "-out",
+        &path(&bundle),
+    ]);
+    std::fs::read(&bundle).expect("el .p12 generado deberia leerse")
+}
+
+fn run_openssl(arguments: &[&str]) {
+    let output = Command::new("openssl")
+        .args(arguments)
+        .output()
+        .expect("falta openssl: sudo apt install -y openssl");
+    assert!(
+        output.status.success(),
+        "openssl {arguments:?} ha fallado:\n{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+/// El `.p12` que se le da, instalado en el Almacén de rFirma con la cadena que traía dentro.
+pub(crate) fn an_installed_certificate_from(
+    installed: &Path,
+    p12: &[u8],
+    password: &str,
+) -> TokenCertificate {
     certificates::install_pkcs12(
         &pkcs11::RealToken,
         &RealInstalledFolder,
         &FixedPinKeyring,
         installed,
-        &bytes,
-        KIT_PASSWORD,
+        p12,
+        password,
     )
-    .expect("el .p12 del kit deberia instalarse");
+    .expect("el .p12 deberia instalarse");
 
     let softoken = pkcs11::stores::softoken().expect(
         "falta libsoftokn3.so. El almacen del .p12 lo necesita:\n  \
