@@ -109,6 +109,15 @@ export function useMassSigning(backend: MassSigningBackend) {
     [backend],
   );
 
+  const mark = useCallback(
+    (ids: readonly string[], included: boolean, pages: PageSet | null) =>
+      void backend.mark(ids, included, pages).then(
+        (next) => setList((was) => (was === null ? null : next)),
+        () => {},
+      ),
+    [backend],
+  );
+
   const stop = useCallback(() => {
     setRun((was) => (was.kind === "signing" ? { ...was, stopping: true } : was));
     void backend.stop().catch(() => {});
@@ -161,6 +170,7 @@ export function useMassSigning(backend: MassSigningBackend) {
     templateRow,
     chooseTemplate: setChosenId,
     place,
+    mark,
     revision,
     setList,
     run,

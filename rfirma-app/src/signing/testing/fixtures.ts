@@ -71,6 +71,7 @@ export function aMassSigningRow(
     refusal: null,
     previousSignatures: false,
     pagesUnresolved: false,
+    included: overrides.refusal === undefined || overrides.refusal === null,
     ...overrides,
   };
 }

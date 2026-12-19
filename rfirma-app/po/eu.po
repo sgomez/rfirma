@@ -342,6 +342,36 @@ msgstr "Sinadura masiboa · {{total}}"
 msgid "massSigning.add"
 msgstr "Gehitu…"
 
+#. Nombre accesible de la lista de documentos de la Firma masiva, no un título visible.
+msgid "massSigning.list"
+msgstr "Dokumentuak"
+
+#. Cabecera de la lista de una carpeta; {{folder}} es su nombre y {{marked}} cuántos documentos van marcados.
+msgid "massSigning.folderHead"
+msgstr "{{folder}} · {{marked}}"
+
+#. Cabecera de la lista de ficheros sueltos; {{count}} es cuántos van marcados.
+msgid "massSigning.looseHead"
+msgid_plural "massSigning.looseHead"
+msgstr[0] "{{count}} dokumentu"
+msgstr[1] "{{count}} dokumentu"
+msgstr[2] "{{count}} dokumentu"
+
+#. Nombre accesible de la casilla que incluye un documento o una subcarpeta; {{name}} es su nombre.
+msgid "massSigning.include"
+msgstr "Sartu: {{name}}"
+
+#. Cuántos documentos de una subcarpeta van marcados cuando no son todos; {{on}} los marcados y {{total}} los que admite.
+msgid "massSigning.groupSome"
+msgstr "{{on}}/{{total}}"
+
+#. Botón de firmar de la Firma masiva; {{count}} es cuántos documentos van marcados.
+msgid "massSigning.signCount"
+msgid_plural "massSigning.signCount"
+msgstr[0] "Sinatu {{count}} dokumentu"
+msgstr[1] "Sinatu {{count}} dokumentu"
+msgstr[2] "Sinatu {{count}} dokumentu"
+
 #. Nombre accesible de la tabla de documentos de la Firma masiva, no un título visible.
 msgid "massSigning.table"
 msgstr "Sinadura masiboko dokumentuak"

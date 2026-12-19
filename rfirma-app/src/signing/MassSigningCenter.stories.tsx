@@ -39,6 +39,8 @@ interface BatchProps {
   loose?: boolean;
   moment?: StoryMassSigningMoment;
   closing?: boolean;
+  /** La subcarpeta que arranca desmarcada. */
+  leftOut?: string;
 }
 
 function listFor(last: boolean, loose: boolean): MassSigningList {
@@ -56,9 +58,22 @@ function Batch({
   loose = false,
   moment = "review",
   closing = false,
+  leftOut,
 }: BatchProps) {
   const { t } = useTranslation();
-  const list = listFor(last, loose);
+  const [marks, setMarks] = useState<Readonly<Record<string, boolean>>>({});
+  const base = listFor(last, loose);
+  const list = {
+    ...base,
+    documents: base.documents.map((row) => ({
+      ...row,
+      included:
+        row.id in marks
+          ? (marks[row.id] ?? false)
+          : row.included && !(leftOut !== undefined && row.folder?.endsWith(`/${leftOut}`)),
+    })),
+  };
+  const marked = list.documents.filter((row) => row.included).length;
   const [chosen, setChosen] = useState(
     () => list.documents.find((row) => row.name === example)?.id ?? null,
   );
@@ -101,6 +116,12 @@ function Batch({
             chosen={chosenRow}
             onChoose={setChosen}
             onAdd={fn()}
+            onMark={(ids, included) =>
+              setMarks((was) => ({
+                ...was,
+                ...Object.fromEntries(ids.map((id) => [id, included])),
+              }))
+            }
             run={run}
             onStop={fn()}
             viewer={
@@ -141,7 +162,11 @@ function Batch({
                   signedName: t("massSigning.signedName"),
                 }),
               }}
-              signing={aSigningSection({ running: run.kind === "signing" })}
+              signing={aSigningSection({
+                running: run.kind === "signing",
+                label: t("massSigning.signCount", { count: marked }),
+                disabled: marked === 0,
+              })}
               failure={null}
             />
           )
@@ -201,6 +226,11 @@ export const ReviewOnAnAnnex: Story = {
 export const LastPageOnAnAnnex: Story = {
   name: "Revisar, en la última página",
   args: { example: "Anexo-002.pdf", last: true },
+};
+
+export const SubfolderLeftOut: Story = {
+  name: "Revisar, con una subcarpeta fuera",
+  args: { leftOut: "febrero" },
 };
 
 export const LooseFiles: Story = { name: "Ficheros sueltos", args: { loose: true } };

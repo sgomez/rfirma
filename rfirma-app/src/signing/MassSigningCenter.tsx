@@ -29,6 +29,8 @@ interface MassSigningCenterProps {
   /** Si el campo de páginas tiene un error, con el que ninguna fila dice que le faltan. */
   pagesInError?: boolean;
   onAdd: (gesture: MassSigningGesture) => void;
+  /** Marca o desmarca esos documentos para firmarse. */
+  onMark?: (ids: readonly string[], included: boolean) => void;
   run?: MassSigningRun;
   onStop?: () => void;
   /** El aviso de que no se puede añadir ahora. */
@@ -93,23 +95,27 @@ export function MassSigningCenter({
   viewer,
   pagesInError = false,
   onAdd,
+  onMark = () => {},
   run = IDLE,
   onStop = () => {},
   notice = null,
 }: MassSigningCenterProps) {
   const { t } = useTranslation();
   const [onlyProblems, setOnlyProblems] = useState(false);
-  const admitted = admittedInOrder(list.documents);
-  const states = rowStates(admitted, run, t);
   const reviewing = run.kind === "idle";
   const finished = run.kind === "finished";
-  const shown =
-    onlyProblems && finished
-      ? list.documents.filter((row) => hasProblem(states.get(row.id)))
-      : list.documents;
+  const included = list.documents.filter((row) => row.included);
+  const admitted = admittedInOrder(reviewing ? list.documents : included);
+  const states = rowStates(admitted, run, t);
+  const shown = reviewing
+    ? list.documents
+    : onlyProblems && finished
+      ? included.filter((row) => hasProblem(states.get(row.id)))
+      : included;
   const body = (
-    <div className="mass-signing__list">
+    <section className="mass-signing__list" aria-label={t("massSigning.list")}>
       <div className="mass-signing__head rf-caption">
+        <span className="rf-label mass-signing__title">{headOf(list, included.length, t)}</span>
         <span className="mass-signing__note" role={notice ? "status" : undefined}>
           {notice}
         </span>
@@ -134,10 +140,11 @@ export function MassSigningCenter({
           states={states}
           chosenId={reviewing ? (chosen?.id ?? null) : null}
           onChoose={reviewing ? onChoose : null}
+          onMark={reviewing ? onMark : null}
           pagesInError={pagesInError}
         />
       </div>
-    </div>
+    </section>
   );
   if (!reviewing) return <div className="mass-signing">{body}</div>;
   return (
@@ -146,6 +153,14 @@ export function MassSigningCenter({
       <div className="mass-signing__viewer">{viewer}</div>
     </div>
   );
+}
+
+/** La carpeta que entró y cuántos van marcados, o solo cuántos si entraron ficheros sueltos. */
+function headOf(list: MassSigningList, marked: number, t: TFunction) {
+  const entered = list.documents.find((row) => row.folder !== null)?.folder?.split(/[\\/]/)[0];
+  return entered === undefined
+    ? t("massSigning.looseHead", { count: marked })
+    : t("massSigning.folderHead", { folder: entered, marked });
 }
 
 function AddMenu({ onAdd }: { onAdd: (gesture: MassSigningGesture) => void }) {
@@ -234,12 +249,15 @@ function MassSigningTable({
   states,
   chosenId,
   onChoose,
+  onMark,
   pagesInError,
 }: {
   documents: readonly MassSigningRow[];
   states: ReadonlyMap<string, RowState>;
   chosenId: string | null;
   onChoose: ((id: string) => void) | null;
+  /** Sin él no hay casillas: se está firmando o ya se firmó. */
+  onMark: ((ids: readonly string[], included: boolean) => void) | null;
   pagesInError: boolean;
 }) {
   const { t } = useTranslation();
@@ -268,9 +286,8 @@ function MassSigningTable({
         <tbody key={group.key} aria-label={group.label ?? undefined}>
           {group.label !== null && (
             <tr className="mass-signing__group">
-              <th scope="rowgroup" colSpan={2} className="rf-caption">
-                <Icon name="folder" size={14} />
-                <span>{group.label}</span>
+              <th scope="rowgroup" colSpan={3} className="rf-caption">
+                <GroupHead label={group.label} rows={group.rows} onMark={onMark} />
               </th>
             </tr>
           )}
@@ -280,6 +297,18 @@ function MassSigningTable({
               className={rowClass(row, row.id === chosenId)}
               aria-current={row.id === chosenId ? "true" : undefined}
             >
+              {onMark !== null && (
+                <td className="mass-signing__check-cell">
+                  <input
+                    type="checkbox"
+                    className="mass-signing__check"
+                    aria-label={t("massSigning.include", { name: row.name })}
+                    checked={row.included}
+                    disabled={row.refusal !== null}
+                    onChange={(event) => onMark([row.id], event.target.checked)}
+                  />
+                </td>
+              )}
               <td className="mass-signing__name">
                 {onChoose === null ? (
                   <span>{row.name}</span>
@@ -308,10 +337,55 @@ function MassSigningTable({
   );
 }
 
+/** La cabecera de una subcarpeta: su casilla de tres estados y cuántos van. */
+function GroupHead({
+  label,
+  rows,
+  onMark,
+}: {
+  label: string;
+  rows: readonly MassSigningRow[];
+  onMark: ((ids: readonly string[], included: boolean) => void) | null;
+}) {
+  const { t } = useTranslation();
+  const admitted = rows.filter((row) => row.refusal === null);
+  const on = admitted.filter((row) => row.included).length;
+  const partial = on > 0 && on < admitted.length;
+  return (
+    <>
+      {onMark !== null && admitted.length > 0 && (
+        <input
+          type="checkbox"
+          className="mass-signing__check"
+          aria-label={t("massSigning.include", { name: label })}
+          checked={on === admitted.length}
+          ref={(box) => {
+            if (box) box.indeterminate = partial;
+          }}
+          onChange={() =>
+            onMark(
+              admitted.map((row) => row.id),
+              on < admitted.length,
+            )
+          }
+        />
+      )}
+      <Icon name="folder" size={14} />
+      <span>{label}</span>
+      {admitted.length > 0 && (
+        <span className="mass-signing__count">
+          {on === admitted.length ? on : t("massSigning.groupSome", { on, total: admitted.length })}
+        </span>
+      )}
+    </>
+  );
+}
+
 function rowClass(row: MassSigningRow, chosen: boolean) {
   return [
     "mass-signing__row",
     row.refusal ? "mass-signing__row--out" : "",
+    row.refusal === null && !row.included ? "mass-signing__row--left" : "",
     chosen ? "mass-signing__row--chosen" : "",
   ]
     .filter(Boolean)

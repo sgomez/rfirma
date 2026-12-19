@@ -341,6 +341,36 @@ msgstr "Signatura massiva · {{total}}"
 msgid "massSigning.add"
 msgstr "Afegeix…"
 
+#. Nombre accesible de la lista de documentos de la Firma masiva, no un título visible.
+msgid "massSigning.list"
+msgstr "Documents"
+
+#. Cabecera de la lista de una carpeta; {{folder}} es su nombre y {{marked}} cuántos documentos van marcados.
+msgid "massSigning.folderHead"
+msgstr "{{folder}} · {{marked}}"
+
+#. Cabecera de la lista de ficheros sueltos; {{count}} es cuántos van marcados.
+msgid "massSigning.looseHead"
+msgid_plural "massSigning.looseHead"
+msgstr[0] "{{count}} document"
+msgstr[1] "{{count}} documents"
+msgstr[2] "{{count}} documents"
+
+#. Nombre accesible de la casilla que incluye un documento o una subcarpeta; {{name}} es su nombre.
+msgid "massSigning.include"
+msgstr "Inclou {{name}}"
+
+#. Cuántos documentos de una subcarpeta van marcados cuando no son todos; {{on}} los marcados y {{total}} los que admite.
+msgid "massSigning.groupSome"
+msgstr "{{on}} de {{total}}"
+
+#. Botón de firmar de la Firma masiva; {{count}} es cuántos documentos van marcados.
+msgid "massSigning.signCount"
+msgid_plural "massSigning.signCount"
+msgstr[0] "Signa {{count}} document"
+msgstr[1] "Signa {{count}} documents"
+msgstr[2] "Signa {{count}} documents"
+
 #. Nombre accesible de la tabla de documentos de la Firma masiva, no un título visible.
 msgid "massSigning.table"
 msgstr "Documents de la signatura massiva"

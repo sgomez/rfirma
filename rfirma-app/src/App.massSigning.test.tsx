@@ -277,7 +277,7 @@ describe("App, la lista de la Firma masiva", () => {
       within(january)
         .getAllByRole("row")
         .map((row) => row.textContent),
-    ).toEqual(["enero", "Contrato-001.pdf", "Cifrado.pdfTiene contraseña"]);
+    ).toEqual(["enero1", "Contrato-001.pdf", "Cifrado.pdfTiene contraseña"]);
     expect(screen.getByRole("rowgroup", { name: "febrero" })).toHaveTextContent("Contrato-004.pdf");
     expect(screen.getByRole("rowgroup", { name: "Contratos" })).toHaveTextContent("Índice.pdf");
     expect(within(rowOf("Cifrado")).getByRole("button", { name: "Cifrado.pdf" })).toBeDisabled();
@@ -430,7 +430,7 @@ describe("App, la vista única de la Firma masiva", () => {
     await screen.findByRole("tab", { name: "memoria.pdf", selected: true });
     await user.click(screen.getByRole("tab", { name: "Firma masiva · 1" }));
     await screen.findByRole("tab", { name: "Firma masiva · 1", selected: true });
-    await user.click(await screen.findByRole("button", { name: "Firmar" }));
+    await user.click(await screen.findByRole("button", { name: /^Firmar \d+ documentos?$/ }));
 
     await waitFor(() => expect(massSigning.signed).toHaveLength(1));
     expect(massSigning.signed[0]?.placement?.pages).toBe("all");
@@ -518,3 +518,132 @@ describe("App, las páginas de la firma visible con varios documentos", () => {
     expect(screen.queryByText(/plantilla/)).not.toBeInTheDocument();
   });
 });
+
+describe("App, las casillas de la Firma masiva", () => {
+  const january1 = aMassSigningRow("Contrato-001.pdf", { folder: "Contratos 2026/enero" });
+  const january2 = aMassSigningRow("Contrato-002.pdf", { folder: "Contratos 2026/enero" });
+  const february = aMassSigningRow("Contrato-004.pdf", { folder: "Contratos 2026/febrero" });
+  const PAGES_4 = { "Contrato-001.pdf": 4, "Contrato-002.pdf": 4, "Contrato-004.pdf": 4 };
+
+  async function enterFolder() {
+    const user = userEvent.setup();
+    const massSigning = inMemoryMassSigning({ folder: [january1, january2, february] });
+    renderApp({
+      massSigning,
+      pdfs: pdfsOf(PAGES_4),
+      certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
+    });
+    await enterMassSigning(user, "Carpeta…");
+    await screen.findByRole("table", { name: "Documentos de la Firma masiva" });
+    return { user, massSigning };
+  }
+
+  it("names the folder and how many are marked in the header, with Añadir…", async () => {
+    await enterFolder();
+
+    const head = screen.getByRole("region", { name: "Documentos" });
+    expect(within(head).getByText("Contratos 2026 · 3")).toBeInTheDocument();
+    expect(within(head).getByRole("button", { name: "Añadir…" })).toBeInTheDocument();
+  });
+
+  it("says the count of loose files in the header, with plural", async () => {
+    const user = userEvent.setup();
+    renderApp({
+      massSigning: inMemoryMassSigning({
+        files: [aMassSigningRow("Contrato-001.pdf"), aMassSigningRow("Contrato-002.pdf")],
+      }),
+      pdfs: pdfsOf(PAGES_4),
+    });
+
+    await enterMassSigning(user, "Ficheros…");
+
+    expect(await screen.findByText("2 documentos")).toBeInTheDocument();
+  });
+
+  it("starts with everything marked and a button that says how many are signed", async () => {
+    await enterFolder();
+
+    expect(screen.getByRole("checkbox", { name: "Incluir Contrato-001.pdf" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Firmar 3 documentos" })).toBeEnabled();
+    expect(within(rowGroup("enero")).getByText("2")).toBeInTheDocument();
+  });
+
+  it("leaves a document out with its checkbox and registers it in the backend", async () => {
+    const { user, massSigning } = await enterFolder();
+
+    await user.click(screen.getByRole("checkbox", { name: "Incluir Contrato-001.pdf" }));
+
+    expect(screen.getByRole("checkbox", { name: "Incluir Contrato-001.pdf" })).not.toBeChecked();
+    expect(await screen.findByRole("button", { name: "Firmar 2 documentos" })).toBeInTheDocument();
+    expect(screen.getByText("Contratos 2026 · 2")).toBeInTheDocument();
+    expect(massSigning.marks).toEqual([{ ids: [january1.id], included: false }]);
+  });
+
+  it("marks and unmarks the whole group with the checkbox of its subfolder", async () => {
+    const { user, massSigning } = await enterFolder();
+    const box = screen.getByRole("checkbox", { name: "Incluir enero" });
+
+    await user.click(box);
+
+    expect(massSigning.marks).toEqual([{ ids: [january1.id, january2.id], included: false }]);
+    expect(await screen.findByRole("button", { name: "Firmar 1 documento" })).toBeInTheDocument();
+    expect(within(rowGroup("enero")).getByText("0 de 2")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Incluir enero" })).not.toBeChecked();
+
+    await user.click(screen.getByRole("checkbox", { name: "Incluir enero" }));
+
+    expect(await screen.findByRole("button", { name: "Firmar 3 documentos" })).toBeInTheDocument();
+  });
+
+  it("leaves the checkbox of a subfolder half way when only some of its documents are marked", async () => {
+    const { user } = await enterFolder();
+
+    await user.click(screen.getByRole("checkbox", { name: "Incluir Contrato-002.pdf" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("checkbox", { name: "Incluir enero" })).toBePartiallyChecked(),
+    );
+    expect(within(rowGroup("enero")).getByText("1 de 2")).toBeInTheDocument();
+  });
+
+  it("disables the button with none marked", async () => {
+    const { user } = await enterFolder();
+
+    await user.click(screen.getByRole("checkbox", { name: "Incluir enero" }));
+    await user.click(screen.getByRole("checkbox", { name: "Incluir febrero" }));
+
+    const button = await screen.findByRole("button", { name: "Firmar 0 documentos" });
+    expect(button).toBeDisabled();
+  });
+
+  it("disables the checkbox of a refused document, which is never marked", async () => {
+    const user = userEvent.setup();
+    renderApp({
+      massSigning: inMemoryMassSigning({
+        files: [aMassSigningRow("Cifrado.pdf", { refusal: encrypted, included: false })],
+      }),
+      pdfs: pdfsOf(PAGES_4),
+    });
+
+    await enterMassSigning(user, "Ficheros…");
+
+    const box = await screen.findByRole("checkbox", { name: "Incluir Cifrado.pdf" });
+    expect(box).toBeDisabled();
+    expect(box).not.toBeChecked();
+  });
+
+  it("signs only what is marked and shows no checkboxes while it signs", async () => {
+    const { user, massSigning } = await enterFolder();
+    await user.click(screen.getByRole("checkbox", { name: "Incluir Contrato-001.pdf" }));
+    await user.click(await screen.findByRole("button", { name: "Firmar 2 documentos" }));
+
+    await screen.findByText("2 de 2 firmados");
+
+    expect(massSigning.signedIds).toEqual([january2.id, february.id]);
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+});
+
+function rowGroup(name: string) {
+  return screen.getByRole("rowgroup", { name });
+}

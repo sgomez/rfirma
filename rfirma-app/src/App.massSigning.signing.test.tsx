@@ -58,7 +58,7 @@ async function startSigning(user: User, held = aHeldSigning(), extra = {}) {
   await user.click(await screen.findByRole("button", { name: "Más formas de abrir" }));
   await user.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Ficheros…" }));
   await screen.findByRole("tab", { name: "Firma masiva · 3" });
-  await user.click(await screen.findByRole("button", { name: "Firmar" }));
+  await user.click(await screen.findByRole("button", { name: "Firmar 3 documentos" }));
   return { massSigning, windowClosing, held, drops };
 }
 
@@ -163,7 +163,7 @@ describe("App, la Firma masiva que no llega a empezar", () => {
 
     await user.click(screen.getByRole("button", { name: "Volver" }));
 
-    expect(screen.getByRole("button", { name: "Firmar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Firmar 3 documentos" })).toBeInTheDocument();
     expect(screen.getByText("Contrato-001.pdf")).toBeInTheDocument();
   });
 });
@@ -184,7 +184,7 @@ describe("App, el resultado de la Firma masiva", () => {
     expect(screen.getByText("1 sin firma visible")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Abrir la carpeta" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Firmar otros documentos" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Firmar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Firmar 3 documentos" })).not.toBeInTheDocument();
   });
 
   it("keeps the viewer out of the result", async () => {
@@ -261,7 +261,7 @@ describe("App, el resultado de la Firma masiva", () => {
 
     expect(await screen.findByRole("tab", { name: "Firma masiva · 0" })).toBeInTheDocument();
     expect(screen.queryByText("Contrato-001.pdf")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Firmar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Firmar 0 documentos" })).toBeInTheDocument();
     expect(screen.getByText("Ada Lovelace Byron")).toBeInTheDocument();
     await expect(massSigning.addDropped()).resolves.toMatchObject({ documents: [] });
   });
