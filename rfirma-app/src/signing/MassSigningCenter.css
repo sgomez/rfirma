@@ -96,3 +96,22 @@
   margin: 0;
   padding: 8px;
 }
+
+.mass-signing__progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rf-space-xs);
+  padding: 10px 8px;
+}
+
+.mass-signing__progress-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--rf-space-sm);
+}
+
+.mass-signing__state--failed {
+  color: var(--rf-text);
+  font-weight: var(--rf-title-weight);
+}

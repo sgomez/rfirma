@@ -40,6 +40,7 @@ import {
   tauriStatusPort,
   tauriVersionCheck,
   tauriVisibleSignatureMemory,
+  tauriWindowClosing,
   tauriWindowTheme,
 } from "./tauri";
 
@@ -133,6 +134,7 @@ function RootView() {
           externalDestinations,
           status: statusPort,
           titlebar,
+          windowClosing: tauriWindowClosing(),
         }}
         initialSignature={initialSignature}
         version={appVersion}

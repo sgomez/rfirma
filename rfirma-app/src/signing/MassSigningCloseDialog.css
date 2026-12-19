@@ -1,0 +1,13 @@
+/* docs/design/firma-masiva.md § Firmando: 420 px sobre el velo. */
+
+.mass-close-dialog {
+  width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--rf-space-md);
+}
+
+.mass-close-dialog__actions {
+  justify-content: flex-end;
+  gap: var(--rf-space-sm);
+}

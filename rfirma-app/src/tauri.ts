@@ -20,7 +20,12 @@
  * es `errors/classify.ts`, que no es de Tauri sino de `NamedFailure`.
  */
 
-export { tauriAppVersion, tauriExternalDestinationOpener, tauriVersionCheck } from "./tauriDesktop";
+export {
+  tauriAppVersion,
+  tauriExternalDestinationOpener,
+  tauriVersionCheck,
+  tauriWindowClosing,
+} from "./tauriDesktop";
 export {
   tauriDocumentDrops,
   tauriDocumentPicker,

@@ -16,7 +16,12 @@ import type {
   SingleDestination,
 } from "./signing/destination";
 import type { SignedDocument, SigningBackend } from "./signing/flow";
-import type { MassSigningBackend, MassSigningList } from "./signing/massSigning";
+import type {
+  MassSigningBackend,
+  MassSigningList,
+  MassSigningProgress,
+  MassSigningReport,
+} from "./signing/massSigning";
 import type { PreviousSignaturesReport } from "./signing/previousSignatures";
 import type { Rubric, RubricPicker, RubricSituation } from "./signing/rubric";
 import type { StoreSecret } from "./signing/secret";
@@ -242,6 +247,7 @@ export function tauriSignedDocumentOpener(): SignedDocumentOpener {
 }
 
 const MASS_SIGNING_DROPPED = "mass-signing-dropped";
+const MASS_SIGNING_PROGRESS = "mass-signing-progress";
 
 /** La lista de la Firma masiva en el backend, y el evento con que lo soltado es para ella. */
 export function tauriMassSigning(): MassSigningBackend {
@@ -251,6 +257,19 @@ export function tauriMassSigning(): MassSigningBackend {
     addDropped: () => invoke<MassSigningList>("add_dropped_to_mass_signing"),
     review: (pages) => invoke<MassSigningList>("review_mass_signing", { pages }),
     restart: () => invoke<MassSigningList>("restart_mass_signing"),
+    sign: (order) => invoke<MassSigningReport>("sign_mass_signing", { order }),
+    stop: () => invoke<void>("stop_mass_signing"),
+    openDestination: () => invoke<void>("open_mass_signing_destination"),
+    onProgress: (listener) => {
+      let listening = true;
+      const stopping = listen<MassSigningProgress>(MASS_SIGNING_PROGRESS, (event) => {
+        if (listening) listener(event.payload);
+      });
+      return () => {
+        listening = false;
+        void stopping.then((stop) => stop());
+      };
+    },
     onDropped: (listener) => {
       let listening = true;
       const stopping = listen(MASS_SIGNING_DROPPED, () => {
