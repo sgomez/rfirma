@@ -56,6 +56,8 @@ Busca en este índice, y si aun así necesitas el fichero, entra con
 | 0050 | El tipo de un documento de la sede lo detecta rFirma en sus bytes: de ahí la extensión con que se abre o se guarda, y sin «Abrir con…» si no se reconoce |
 | 0051 | La FacturaE se ve con la hoja de estilos del Gobierno, sin modificar: la transforma Rust con libxslt y se pinta en un marco aislado, con su propia CSP y sus scripts |
 | 0053 | mise declara e instala las herramientas, en local y en el CI: `mise.toml` y su lockfile, sin otro gestor ni `packageManager` |
+| 0054 | El diario del trámite solo guarda campos cerrados: ni mensajes de error, ni datos del titular, ni más que el host de una URL |
+| 0055 | El informe de problema se envía a un GlitchTip propio y solo cuando la persona pulsa «Enviar»: un pánico, con su ubicación y su traza, sin su mensaje |
 
 Los ADR que solo afectan a la suite de conformidad viven en `rfirma-conformance/docs/adr/` y
 comparten la numeración: el siguiente ADR, esté donde esté, toma el número libre más alto.
