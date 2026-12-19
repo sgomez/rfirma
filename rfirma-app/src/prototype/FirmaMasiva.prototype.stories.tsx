@@ -23,7 +23,7 @@ import { DEFAULT_VISIBLE_SIGNATURE } from "../signing/visibleSignature";
 import { DocumentViewer } from "../viewer/DocumentViewer";
 import { storyPdf } from "../viewer/testing/storyPdf";
 
-type Moment = "review" | "signing" | "result";
+type Moment = "review" | "signing" | "result" | "stopped";
 type RowState =
   | "ready"
   | "noPage"
@@ -32,7 +32,8 @@ type RowState =
   | "current"
   | "signed"
   | "unsealed"
-  | "failed";
+  | "failed"
+  | "stopped";
 
 interface Row {
   name: string;
@@ -88,10 +89,11 @@ function rows(moment: Moment, last = false): Row[] {
       if (index < CURRENT) return { ...base, state: UNSEALED.has(index) ? "unsealed" : "signed" };
       return { ...base, state: index === CURRENT ? "current" : "pending" };
     }
+    if (moment === "stopped" && index > CURRENT) return { ...base, state: "stopped" };
     const reason = FAILED.get(index);
     if (reason !== undefined) return { ...base, state: "failed", reason };
     if (UNSEALED.has(index))
-      return { ...base, state: "unsealed", reason: "La página 2 no existe: sin firma visible." };
+      return { ...base, state: "unsealed", reason: `${pagesOnly(pages)}: sin firma visible.` };
     return { ...base, state: "signed" };
   });
 }
@@ -108,38 +110,46 @@ const STATE_ICON: Record<RowState, IconName | null> = {
   signed: "success",
   unsealed: "warning",
   failed: "failure",
+  stopped: null,
 };
 
 const STATE_TEXT: Record<RowState, string> = {
   ready: "Lista",
-  noPage: `Sin página ${VISIBLE_PAGE}`,
+  noPage: "Solo tiene {n} páginas",
   previous: "Ya firmado",
   pending: "En espera",
   current: "Firmando…",
   signed: "Firmado",
   unsealed: "Firmado sin firma visible",
   failed: "No se ha firmado",
+  stopped: "Sin firmar · detenida",
 };
+
+const pagesOnly = (pages: number) =>
+  pages === 1 ? "Solo tiene 1 página" : `Solo tiene ${pages} páginas`;
 
 const muted = { color: "var(--rf-text-muted)" } as const;
 
-function StateCell({ state }: { state: RowState }) {
+function StateCell({ state, pages }: { state: RowState; pages: number }) {
   const icon = STATE_ICON[state];
   return (
     <span className="rf-row rf-gap-xs rf-caption" style={state === "failed" ? {} : muted}>
       {icon && <Icon name={icon} size={14} />}
-      <span style={state === "failed" ? { fontWeight: 700 } : {}}>{STATE_TEXT[state]}</span>
+      <span style={state === "failed" ? { fontWeight: 700 } : {}}>
+        {state === "noPage" ? pagesOnly(pages) : STATE_TEXT[state]}
+      </span>
     </span>
   );
 }
 
-function LeanSummary() {
+function LeanSummary({ stopped = false }: { stopped?: boolean }) {
+  const signed = stopped ? CURRENT + 1 : SIGNED + UNSEALED.size;
   return (
     <div className="rf-stack">
       <span className="rf-title">
-        {SIGNED + UNSEALED.size} de {TOTAL} firmados
+        {signed} de {TOTAL} firmados
       </span>
-      <span className="rf-body">1 sin firmar</span>
+      <span className="rf-body">{TOTAL - signed} sin firmar</span>
       <span className="rf-body">{UNSEALED.size} sin firma visible</span>
     </div>
   );
@@ -188,7 +198,7 @@ function BatchTable({
               </td>
             )}
             <td style={{ padding: "6px 8px" }}>
-              <StateCell state={row.state} />
+              <StateCell state={row.state} pages={row.pages} />
             </td>
           </tr>
         ))}
@@ -348,7 +358,7 @@ function ColumnShell({ children, footer }: { children: ReactNode; footer: ReactN
   );
 }
 
-function ProgressBlock() {
+function ProgressBlock({ onStop }: { onStop?: () => void }) {
   return (
     <div className="rf-stack rf-gap-xs">
       <div className="rf-row" style={{ justifyContent: "space-between" }}>
@@ -360,6 +370,13 @@ function ProgressBlock() {
         </span>
       </div>
       <ProgressBar value={CURRENT} max={TOTAL} aria-label="Firma masiva" />
+      {onStop && (
+        <div>
+          <Button variant="secondary" onClick={onStop}>
+            Detener
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -442,11 +459,13 @@ function VariantB({
   view: initial = "list",
   example: firstExample = NAMES[0][0],
   last = false,
+  closing = false,
 }: {
   moment: Moment;
   view?: BView;
   example?: string;
   last?: boolean;
+  closing?: boolean;
 }) {
   const [view, setView] = useState<BView>(initial);
   const [example, setExample] = useState<string>(firstExample);
@@ -474,7 +493,7 @@ function VariantB({
         </Tabs>
         <span className="rf-caption" style={{ ...ellipsis, ...muted, textAlign: "right" }}>
           {view === "template" && !last && examplePages < VISIBLE_PAGE
-            ? `Sin página ${VISIBLE_PAGE}`
+            ? pagesOnly(examplePages)
             : ""}
         </span>
         {view === "template" && (
@@ -493,7 +512,7 @@ function VariantB({
             Añadir…
           </Button>
         )}
-        {moment === "result" && view === "list" && (
+        {(moment === "result" || moment === "stopped") && view === "list" && (
           <Button variant="ghost" style={nowrap}>
             Solo con problemas
           </Button>
@@ -514,7 +533,7 @@ function VariantB({
         <>
           {moment === "signing" && (
             <div style={{ padding: "10px 16px" }}>
-              <ProgressBlock />
+              <ProgressBlock onStop={fn()} />
             </div>
           )}
           <div style={{ flex: 1, overflow: "auto", padding: "0 8px", minHeight: 0 }}>
@@ -530,14 +549,27 @@ function VariantB({
     </div>
   );
   const panel =
-    moment === "result" ? (
+    moment === "result" || moment === "stopped" ? (
       <ColumnShell footer={resultFooter}>
-        <LeanSummary />
+        <LeanSummary stopped={moment === "stopped"} />
       </ColumnShell>
     ) : (
       batchPanel(`${TOTAL} documentos`, moment === "signing", last)
     );
-  return <Window tabs={tabs} viewer={center} panel={panel} />;
+  return (
+    <>
+      <Window tabs={tabs} viewer={center} panel={panel} />
+      {closing && (
+        <Dialog label="Cerrar" className="rf-stack" style={{ width: 420, padding: 24 }}>
+          <span className="rf-body">Hay una firma masiva en curso. ¿Detenerla y cerrar?</span>
+          <div className="rf-row rf-gap-sm" style={{ justifyContent: "flex-end" }}>
+            <Button variant="ghost">Seguir firmando</Button>
+            <Button variant="primary">Detener y cerrar</Button>
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
 }
 
 const meta = {
@@ -581,3 +613,5 @@ export const B1eVariasUltimaEnUnAnexo: Story = {
 };
 export const B2ListaFirmando: Story = { render: () => <VariantB moment="signing" /> };
 export const B3ListaResultado: Story = { render: () => <VariantB moment="result" /> };
+export const B4ListaDetenida: Story = { render: () => <VariantB moment="stopped" /> };
+export const B5CerrarFirmando: Story = { render: () => <VariantB moment="signing" closing /> };

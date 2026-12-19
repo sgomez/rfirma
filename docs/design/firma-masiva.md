@@ -15,8 +15,13 @@ Las historias y las claves de i18n definitivas se escriben al implementarla.
 
 ## Estructura
 
+- **Entrada**: «Firma masiva» en la flecha del botón partido de abrir, con
+  «Ficheros…» y «Carpeta…», los dos gestos del portal. Soltar varios ficheros
+  o una carpeta en la ventana también la abre; soltar un solo PDF abre su
+  pestaña, como siempre.
 - **Pestaña** «Firma masiva · N» en la tira de pestañas, junto a las de los
-  documentos abiertos.
+  documentos abiertos. Hay una como mucho: entrar otra vez, o soltar, añade a
+  su lista mientras se revisa.
 - **Centro**, con dos pestañas subrayadas (`Tabs`, variante `underline`):
   - **Documentos (N)**: una tabla con documento, carpeta relativa, páginas y
     estado. «Añadir…» a la derecha de la franja.
@@ -37,9 +42,9 @@ Cada fila lleva su estado en una palabra, sin cajas de aviso:
 
 - «Lista».
 - «Ya firmado»: trae firmas previas; se firma igual.
-- «Sin página N»: el recuadro cae en una página que el documento no tiene; se
-  firmará sin firma visible. Con «Plantilla» en ese documento, la misma
-  etiqueta junto al desplegable.
+- «Solo tiene *n* páginas»: las páginas de «Varias» no se resuelven en este
+  documento; se firmará sin firma visible. Con «Plantilla» en ese documento, la
+  misma etiqueta junto al desplegable.
 - Al final de la tabla, tachado y atenuado, lo que queda fuera con su motivo
   («Fuera: con contraseña»), y una línea: «N ficheros saltados: no son PDF».
 
@@ -47,7 +52,12 @@ Cada fila lleva su estado en una palabra, sin cajas de aviso:
 
 La tabla avanza fila a fila («Firmando…», «Firmado», «En espera») bajo una
 barra de progreso con «Firmando K de N» y el nombre del documento en curso. Sin
-diálogo ni velo.
+diálogo ni velo. Bajo la barra, «Detener»: el documento en curso termina y los
+demás quedan sin firmar.
+
+Cerrar la pestaña o la ventana pregunta «Hay una firma masiva en curso.
+¿Detenerla y cerrar?»; al aceptar, se detiene y se cierra cuando acaba el
+documento en curso. Historia: `B5CerrarFirmando`.
 
 ### Resultado
 
@@ -56,6 +66,10 @@ diálogo ni velo.
 - **Tabla**: el estado final de cada fila, con el motivo bajo el nombre del que
   falla (situaciones del ADR-0009) o se queda sin firma visible. «Solo con
   problemas» filtra la tabla.
+- **Detenida**: lo que no llegó a firmarse sale como «Sin firmar · detenida».
+  No se retoma. Historia: `B4ListaDetenida`.
+- «Firmar otros documentos» vacía la lista y vuelve a revisar en la misma
+  pestaña, con la configuración de firma conservada.
 
 ## Componentes y tokens
 
@@ -78,9 +92,10 @@ atenuado con `--rf-text-muted`; bordes con `--rf-border-subtle`; franja sobre
 - **Desplegable de la plantilla en lugar de «el primero»**, como desviación de
   AutoFirma: si el primero es un anexo de una página, no se ve cómo cae el
   recuadro en los demás.
-- **«Sin página N» antes del PIN**, no solo al final como AutoFirma: el número
-  de páginas se conoce antes de firmar.
+- **«Solo tiene *n* páginas» antes del PIN**, no solo al final: el número de
+  páginas se conoce antes de firmar.
+- **«Detener»**, como desviación de AutoFirma, que no deja parar un lote.
 - **Mínimo texto.** El estado va en la fila; nada de cajas de aviso ni frases
   que expliquen la pantalla.
-- **Páginas desde el final** («-1 es la última» en «Varias») está pendiente de
-  [Páginas desde el final en «Varias», como AutoFirma](https://github.com/sgomez/rfirma/issues/2295).
+- **Páginas desde el final** en «Varias» («-1 es la última»): el recuadro cae
+  en la última página de cada documento, sea cual sea su longitud.
