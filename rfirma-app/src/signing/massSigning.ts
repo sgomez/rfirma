@@ -3,6 +3,7 @@
 import type { NamedFailure } from "../errors/classify";
 import type { PageSet } from "../placement/pageSets";
 import type { Destination } from "./destination";
+import type { SigningOrder } from "./flow";
 
 /** Los dos gestos del diálogo con que entra la Firma masiva. */
 export type MassSigningGesture = "files" | "folder";
@@ -46,6 +47,35 @@ export interface MassSigningList {
   destination: MassSigningDestination;
 }
 
+/** Lo que pasó con un documento de la lista al firmar. */
+export interface MassSigningOutcome {
+  id: string;
+  /** El nombre del fichero firmado; `null` si no se firmó. */
+  signedName: string | null;
+  /** La carpeta donde quedó, contada desde el destino. */
+  signedFolder: string | null;
+  /** Por qué no se firmó; `cancelled` es lo que dejó «Detener». */
+  failure: NamedFailure | null;
+  withoutVisibleSignature: boolean;
+}
+
+/** Un documento más que sale de la Firma masiva en marcha, y cuántos van. */
+export interface MassSigningProgress {
+  position: number;
+  total: number;
+  outcome: MassSigningOutcome;
+}
+
+/** El resultado de la Firma masiva, con el recuento que enseña el panel. */
+export interface MassSigningReport {
+  documents: readonly MassSigningOutcome[];
+  signed: number;
+  unsigned: number;
+  withoutVisibleSignature: number;
+  skipped: number;
+  stopped: boolean;
+}
+
 /** Quien lleva la lista de la Firma masiva en el backend. */
 export interface MassSigningBackend {
   /** Añade los PDF elegidos con el diálogo de ficheros; `null` si se cerró. */
@@ -58,6 +88,14 @@ export interface MassSigningBackend {
   review(pages: PageSet | null): Promise<MassSigningList>;
   /** Vacía la lista. */
   restart(): Promise<MassSigningList>;
+  /** Firma la lista con un solo PIN y devuelve el resultado; cada documento avisa antes por `onProgress`. */
+  sign(order: SigningOrder): Promise<MassSigningReport>;
+  /** Escucha cada documento que sale de la firma en marcha; devuelve con qué dejar de escuchar. */
+  onProgress(listener: (progress: MassSigningProgress) => void): () => void;
+  /** Pide detener: el documento en curso termina y los pendientes quedan sin firmar. */
+  stop(): Promise<void>;
+  /** Abre la carpeta de destino. */
+  openDestination(): Promise<void>;
   /** Escucha cuándo lo soltado en la ventana es para la Firma masiva; devuelve con qué dejar de escuchar. */
   onDropped(listener: () => void): () => void;
 }
@@ -71,12 +109,62 @@ interface MassSigningEntries {
   destination?: MassSigningDestination;
   /** Qué filas no resuelven las páginas dadas. */
   unresolved?: (row: MassSigningRow, pages: PageSet | null) => boolean;
+  /** Cómo firma el doble; por omisión firma de uno en uno todo lo admitido. */
+  sign?: (
+    order: SigningOrder,
+    progress: (progress: MassSigningProgress) => void,
+  ) => Promise<MassSigningReport>;
 }
 
 /** El doble con el que además se suelta en la ventana y se ve qué páginas se revisaron. */
 export interface InMemoryMassSigning extends MassSigningBackend {
   drop(): void;
   readonly reviewed: readonly (PageSet | null)[];
+  readonly signed: readonly SigningOrder[];
+  readonly stops: number;
+  readonly opened: number;
+}
+
+/** El resultado de un documento firmado sin más. */
+export function signedOutcome(id: string, name: string): MassSigningOutcome {
+  return {
+    id,
+    signedName: name,
+    signedFolder: null,
+    failure: null,
+    withoutVisibleSignature: false,
+  };
+}
+
+/** El resultado de un documento que sale sin firmar; `cancelled` es lo que deja «Detener». */
+export function unsignedOutcome(
+  id: string,
+  situation: NamedFailure["situation"],
+  detail = situation,
+): MassSigningOutcome {
+  return {
+    id,
+    signedName: null,
+    signedFolder: null,
+    failure: { situation, detail, attemptsLeft: null },
+    withoutVisibleSignature: false,
+  };
+}
+
+/** El recuento de un resultado a partir de lo que pasó con cada documento. */
+export function reportOf(
+  documents: readonly MassSigningOutcome[],
+  extra: { skipped?: number; stopped?: boolean } = {},
+): MassSigningReport {
+  const signed = documents.filter((one) => one.failure === null).length;
+  return {
+    documents,
+    signed,
+    unsigned: documents.length - signed,
+    withoutVisibleSignature: documents.filter((one) => one.withoutVisibleSignature).length,
+    skipped: extra.skipped ?? 0,
+    stopped: extra.stopped ?? false,
+  };
 }
 
 const BESIDE_NOTHING: MassSigningDestination = {
@@ -91,6 +179,10 @@ export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryM
   let pages: PageSet | null = null;
   const reviewed: (PageSet | null)[] = [];
   const listeners = new Set<() => void>();
+  const progressListeners = new Set<(progress: MassSigningProgress) => void>();
+  const signed: SigningOrder[] = [];
+  let stops = 0;
+  let opened = 0;
   const unresolved = entries.unresolved ?? ((row: MassSigningRow) => row.pagesUnresolved);
   const listed = (): MassSigningList => {
     const documents = rows.map((row) => ({ ...row, pagesUnresolved: unresolved(row, pages) }));
@@ -106,8 +198,44 @@ export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryM
     rows = [...rows, ...added.filter((row) => !rows.some((one) => one.id === row.id))];
     return listed();
   };
+  const everyone = async (order: SigningOrder): Promise<MassSigningReport> => {
+    signed.push(order);
+    const admitted = rows.filter((row) => row.refusal === null);
+    const outcomes = admitted.map((row) => signedOutcome(row.id, row.name));
+    outcomes.forEach((outcome, index) => {
+      for (const listener of [...progressListeners]) {
+        listener({ position: index + 1, total: outcomes.length, outcome });
+      }
+    });
+    return reportOf(outcomes, { skipped: entries.skipped });
+  };
   return {
     reviewed,
+    signed,
+    get stops() {
+      return stops;
+    },
+    get opened() {
+      return opened;
+    },
+    sign: (order) => {
+      const own = entries.sign;
+      if (!own) return everyone(order);
+      signed.push(order);
+      return own(order, (progress) => {
+        for (const listener of [...progressListeners]) listener(progress);
+      });
+    },
+    onProgress: (listener) => {
+      progressListeners.add(listener);
+      return () => progressListeners.delete(listener);
+    },
+    stop: async () => {
+      stops += 1;
+    },
+    openDestination: async () => {
+      opened += 1;
+    },
     chooseFiles: async () => (entries.files ? adding(entries.files) : null),
     chooseFolder: async () => (entries.folder ? adding(entries.folder) : null),
     addDropped: async () => adding(entries.dropped),

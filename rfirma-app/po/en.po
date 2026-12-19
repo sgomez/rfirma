@@ -423,6 +423,82 @@ msgstr "Next to each original"
 msgid "massSigning.signedName"
 msgstr "<name>-firmado.pdf"
 
+#. Firmando la fila K de N: {{current}} es el documento en curso y {{total}} cuántos se firman.
+msgid "massSigning.progress"
+msgstr "Signing {{current}} of {{total}}"
+
+#. Nombre accesible de la barra de progreso de la Firma masiva, no un título visible.
+msgid "massSigning.progressLabel"
+msgstr "Mass signing"
+
+#. Botón bajo la barra que detiene la Firma masiva: el documento en curso termina y los demás quedan sin firmar.
+msgid "massSigning.stop"
+msgstr "Stop"
+
+#. Estado de un documento que todavía no le toca, mientras se firma.
+msgid "massSigning.row.waiting"
+msgstr "Waiting"
+
+#. Estado del documento que se está firmando.
+msgid "massSigning.row.current"
+msgstr "Signing…"
+
+#. Estado de un documento firmado.
+msgid "massSigning.row.signed"
+msgstr "Signed"
+
+#. Estado de un documento firmado sin firma visible porque no tiene las páginas elegidas.
+msgid "massSigning.row.unsealed"
+msgstr "Signed without a visible signature"
+
+#. Estado de un documento que no se ha podido firmar; el motivo va debajo de su nombre.
+msgid "massSigning.row.failed"
+msgstr "Not signed"
+
+#. Estado de un documento que quedó sin firmar porque la persona detuvo la Firma masiva.
+msgid "massSigning.row.stopped"
+msgstr "Not signed · stopped"
+
+#. Primera línea del resultado; {{signed}} son los firmados y {{total}} los de la lista.
+msgid "massSigning.result.signed"
+msgstr "{{signed}} of {{total}} signed"
+
+#. Segunda línea del resultado; {{unsigned}} son los que quedaron sin firmar.
+msgid "massSigning.result.unsigned"
+msgstr "{{unsigned}} not signed"
+
+#. Tercera línea del resultado; {{without}} son los firmados sin firma visible.
+msgid "massSigning.result.withoutVisible"
+msgstr "{{without}} without a visible signature"
+
+#. Botón del resultado que abre la carpeta de destino.
+msgid "massSigning.result.openFolder"
+msgstr "Open the folder"
+
+#. Botón del resultado que vacía la lista para firmar otros documentos, con la misma configuración.
+msgid "massSigning.result.another"
+msgstr "Sign other documents"
+
+#. Botón de la franja que deja en la tabla solo los documentos con problemas.
+msgid "massSigning.result.onlyProblems"
+msgstr "Only with problems"
+
+#. Aviso de que no se puede añadir a la Firma masiva mientras firma o enseña su resultado.
+msgid "massSigning.busy"
+msgstr "Finish the current mass signing before adding documents."
+
+#. Pregunta al cerrar la pestaña o la ventana con la Firma masiva en marcha.
+msgid "massSigning.close.question"
+msgstr "A mass signing is in progress. Stop it and close?"
+
+#. Respuesta que deja seguir firmando.
+msgid "massSigning.close.keep"
+msgstr "Keep signing"
+
+#. Respuesta que detiene la Firma masiva y cierra cuando termina el documento en curso.
+msgid "massSigning.close.confirm"
+msgstr "Stop and close"
+
 #. El eco del campo en la plantilla de la Firma masiva; {{pages}} son las páginas resueltas contra la plantilla y {{count}}, cuántas son.
 msgid "panel.placement.resolvedInTemplate"
 msgid_plural "panel.placement.resolvedInTemplate"

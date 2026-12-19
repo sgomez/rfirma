@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { forgetActivity } from "./App.forgetActivity";
 import type { MainWindowPorts } from "./App.ports";
 import { useDropNotices } from "./App.useDropNotices";
+import { useMassSigningClosing } from "./App.useMassSigningClosing";
 import { useNativeTitlebar } from "./App.useNativeTitlebar";
 import { useOpenShortcut } from "./App.useOpenShortcut";
 import { usePreferencesState } from "./App.usePreferencesState";
@@ -24,6 +25,8 @@ import { PreferencesView } from "./preferences/PreferencesView";
 import { MainWindow } from "./shell/MainWindow";
 import { type MenuAnchor, menuAnchorFor } from "./shell/menuAnchor";
 import { MassSigningCenter } from "./signing/MassSigningCenter";
+import { MassSigningCloseDialog } from "./signing/MassSigningCloseDialog";
+import { MassSigningResult } from "./signing/MassSigningResult";
 import { batchDestinationOf } from "./signing/massSigning";
 import { NO_PREVIOUS_SIGNATURES } from "./signing/previousSignatures";
 import { SignaturesPanel } from "./signing/SignaturesPanel";
@@ -103,6 +106,7 @@ export function App({
     status,
     titlebar,
     windowTheme,
+    windowClosing,
   } = ports;
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [view, setView] = useState<ActiveView>(null);
@@ -132,6 +136,8 @@ export function App({
   const activeId = documents.active?.id ?? null;
   const massSigning = useMassSigning(massSigningBackend);
   const massShown = massSigning.active && massSigning.list !== null;
+  const massRunning = massSigning.run.kind === "signing";
+  const massClosing = useMassSigningClosing(massSigning, windowClosing);
   const front = massShown ? massSigning.template : documents.active;
   useHideMassSigningOnAnotherDocument(activeId, massSigning.hide);
   const {
@@ -197,7 +203,11 @@ export function App({
     await changeSettings({ ...current, showWelcome }).catch(() => {});
   };
 
-  const modalOpen = dialog !== null || journey.signals.dialogOpen;
+  const modalOpen = dialog !== null || journey.signals.dialogOpen || massClosing.asking;
+  const signMass = async () => {
+    const order = await journey.batchOrder();
+    if (order !== null) await massSigning.sign(order);
+  };
   const canOpen = !covered && view === null && !modalOpen;
   useOpenShortcut(openDocument, canOpen);
 
@@ -332,7 +342,7 @@ export function App({
               onOpen={openDocument}
               onSelectRecent={documents.select}
               onClearRecents={clearRecents}
-              signingLocked={journey.signals.signing}
+              signingLocked={journey.signals.signing || massRunning}
               withOpenButton={anchor !== "titlebar"}
               onMassSigning={massSigning.enter}
               massSigning={
@@ -340,7 +350,7 @@ export function App({
                   total: massSigning.list.documents.length,
                   active: massShown,
                   onActivate: massSigning.show,
-                  onClose: massSigning.close,
+                  onClose: massClosing.closeTab,
                 }
               }
             />
@@ -367,13 +377,22 @@ export function App({
               onChooseTemplate={massSigning.chooseTemplate}
               template={documentViewer}
               onAdd={massSigning.enter}
+              run={massSigning.run}
+              onStop={massSigning.stop}
+              notice={massSigning.busy ? t("massSigning.busy") : null}
             />
           ) : (
             documentViewer
           )
         }
         panel={
-          massList ? (
+          massList && massSigning.run.kind === "finished" ? (
+            <MassSigningResult
+              report={massSigning.run.report}
+              onOpenFolder={massSigning.openDestination}
+              onSignOthers={massSigning.startAgain}
+            />
+          ) : massList ? (
             <SigningPanel
               document={{
                 id: "mass-signing",
@@ -391,9 +410,9 @@ export function App({
                   signedName: t("massSigning.signedName"),
                 }),
               }}
-              signing={{ running: false, sign: () => {}, back: () => {} }}
+              signing={{ running: massRunning, sign: signMass, back: massSigning.dismissFailure }}
               onOpenHelp={openHelp}
-              failure={null}
+              failure={massSigning.run.kind === "idle" ? massSigning.run.failure : null}
               onEmptyStore={() => void certificateListing.emptyStore()}
             />
           ) : signaturesShown !== null && signaturesMoment !== null ? (
@@ -454,6 +473,12 @@ export function App({
         />
       )}
       <SigningJourneyDialogs journey={journey} />
+      {massClosing.asking && (
+        <MassSigningCloseDialog
+          onStopAndClose={massClosing.stopAndClose}
+          onKeepSigning={massClosing.keepSigning}
+        />
+      )}
     </>
   );
 }

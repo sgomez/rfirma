@@ -7,6 +7,7 @@ import type { RecentsStore } from "./documents/recents";
 import type { PreferencesStore } from "./preferences/preferences";
 import type { WindowTheme } from "./preferences/theme";
 import type { NativeTitlebar } from "./shell/nativeTitlebar";
+import type { WindowClosing } from "./shell/windowClosing";
 import type { CertificateStore } from "./signing/certificate";
 import type { DestinationSource, SignedDocumentOpener } from "./signing/destination";
 import type { SigningBackend } from "./signing/flow";
@@ -49,4 +50,6 @@ export interface MainWindowPorts {
   titlebar: NativeTitlebar;
   /** Quien fija el tema de la ventana nativa. */
   windowTheme: WindowTheme;
+  /** Quien puede vetar el cierre de la ventana. */
+  windowClosing: WindowClosing;
 }

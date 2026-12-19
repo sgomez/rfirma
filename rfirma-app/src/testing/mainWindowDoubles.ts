@@ -9,6 +9,7 @@ import { inMemoryPreferences } from "../preferences/preferences";
 import { defaults } from "../preferences/testing/fixtures";
 import { absentWindowTheme } from "../preferences/theme";
 import { absentNativeTitlebar } from "../shell/nativeTitlebar";
+import { type InMemoryWindowClosing, inMemoryWindowClosing } from "../shell/windowClosing";
 import { type CertificateStore, emptyCertificateStore } from "../signing/certificate";
 import { inMemoryDestination, unavailableOpener } from "../signing/destination";
 import { unavailableSigningBackend } from "../signing/flow";
@@ -25,6 +26,7 @@ type Recents = ReturnType<typeof inMemoryRecents>;
 export interface MainWindowDoubles extends MainWindowPorts {
   recents: Recents;
   drops: FakeDocumentDrops;
+  windowClosing: InMemoryWindowClosing;
 }
 
 export type MainWindowDoubleOverrides = Partial<Omit<MainWindowDoubles, "certificates">> & {
@@ -53,5 +55,6 @@ export function aMainWindowDoubles(overrides: MainWindowDoubleOverrides = {}): M
     status: overrides.status ?? memoryStatus(),
     titlebar: overrides.titlebar ?? absentNativeTitlebar(),
     windowTheme: overrides.windowTheme ?? absentWindowTheme(),
+    windowClosing: overrides.windowClosing ?? inMemoryWindowClosing(),
   };
 }

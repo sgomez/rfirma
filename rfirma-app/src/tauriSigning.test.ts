@@ -8,6 +8,7 @@ vi.mock("@tauri-apps/api/event", () => ({ listen }));
 const {
   tauriCertificateStore,
   tauriDestinations,
+  tauriMassSigning,
   tauriRubricPicker,
   tauriSigningBackend,
   tauriStampComposer,
@@ -478,5 +479,45 @@ describe("el puerto del destino sobre Tauri", () => {
     invoke.mockResolvedValue(null);
 
     await expect(tauriDestinations().chooseSingle("1e8b83b9")).resolves.toBeNull();
+  });
+});
+
+describe("la Firma masiva sobre Tauri", () => {
+  beforeEach(() => {
+    invoke.mockReset();
+    listen.mockReset();
+  });
+
+  it("signs with the order and stops and opens the destination by their own commands", async () => {
+    invoke.mockResolvedValue(undefined);
+    const massSigning = tauriMassSigning();
+
+    await massSigning.sign(anOrder);
+    await massSigning.stop();
+    await massSigning.openDestination();
+
+    expect(invoke.mock.calls).toEqual([
+      ["sign_mass_signing", { order: anOrder }],
+      ["stop_mass_signing"],
+      ["open_mass_signing_destination"],
+    ]);
+  });
+
+  it("hands each document that comes out of the batch to the listener, until it stops listening", async () => {
+    const stop = vi.fn();
+    let deliver: (event: { payload: unknown }) => void = () => {};
+    listen.mockImplementation(async (_name, handler) => {
+      deliver = handler;
+      return stop;
+    });
+    const heard = vi.fn();
+
+    const unlisten = tauriMassSigning().onProgress(heard);
+    deliver({ payload: { position: 1, total: 2 } });
+    unlisten();
+    deliver({ payload: { position: 2, total: 2 } });
+
+    expect(listen).toHaveBeenCalledWith("mass-signing-progress", expect.any(Function));
+    expect(heard).toHaveBeenCalledExactlyOnceWith({ position: 1, total: 2 });
   });
 });

@@ -1,4 +1,4 @@
-//! Las historias de la Firma masiva antes del PIN, en la ventana entera: la lista, la plantilla, la plantilla en un anexo y las dos con «-1» en «Varias».
+//! Las historias de la Firma masiva en la ventana entera: revisar, la plantilla, firmando, el resultado, la lista detenida y cerrar firmando.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
@@ -13,6 +13,8 @@ import { MainWindow } from "../shell/MainWindow";
 import { DocumentViewer } from "../viewer/DocumentViewer";
 import { storyPdf } from "../viewer/testing/storyPdf";
 import { MassSigningCenter, type MassSigningView } from "./MassSigningCenter";
+import { MassSigningCloseDialog } from "./MassSigningCloseDialog";
+import { MassSigningResult } from "./MassSigningResult";
 import { batchDestinationOf } from "./massSigning";
 import { NO_PREVIOUS_SIGNATURES } from "./previousSignatures";
 import { SigningPanel } from "./SigningPanel";
@@ -21,7 +23,9 @@ import {
   aRubricSection,
   aSigningSection,
   aStoryMassSigningList,
+  aStoryMassSigningRun,
   aVisibleSignatureSection,
+  type StoryMassSigningMoment,
 } from "./testing/fixtures";
 import { PERSONAL_CERTIFICATE } from "./testing/storyReports";
 import { DEFAULT_VISIBLE_SIGNATURE } from "./visibleSignature";
@@ -34,6 +38,8 @@ interface BatchProps {
   view: MassSigningView;
   example?: string;
   last?: boolean;
+  moment?: StoryMassSigningMoment;
+  closing?: boolean;
 }
 
 function placementFor(last: boolean, pageCount: number): PlacementBlockState {
@@ -44,7 +50,13 @@ function placementFor(last: boolean, pageCount: number): PlacementBlockState {
     : state;
 }
 
-function Batch({ view: initial, example = "Contrato-001.pdf", last = false }: BatchProps) {
+function Batch({
+  view: initial,
+  example = "Contrato-001.pdf",
+  last = false,
+  moment = "review",
+  closing = false,
+}: BatchProps) {
   const { t } = useTranslation();
   const [view, setView] = useState(initial);
   const list = aStoryMassSigningList(last);
@@ -54,74 +66,84 @@ function Batch({ view: initial, example = "Contrato-001.pdf", last = false }: Ba
   const templateRow = list.documents.find((row) => row.id === chosen) ?? null;
   const pageCount = templateRow?.pages ?? 4;
   const tab = t("massSigning.tab", { total: list.documents.length });
+  const run = aStoryMassSigningRun(moment);
   return (
-    <MainWindow
-      menuAnchor="header"
-      onOpenPreferences={fn()}
-      onOpenAbout={fn()}
-      onOpenStatus={fn()}
-      onOpenHelp={fn()}
-      tabs={
-        <DocumentTabs
-          tabs={[]}
-          activeId={null}
-          recents={storyRecents}
-          onActivate={fn()}
-          onClose={fn()}
-          onOpen={fn()}
-          onSelectRecent={fn()}
-          onClearRecents={fn()}
-          massSigning={{
-            total: list.documents.length,
-            active: true,
-            onActivate: fn(),
-            onClose: fn(),
-          }}
-        />
-      }
-      viewer={
-        <MassSigningCenter
-          list={list}
-          view={view}
-          onViewChange={setView}
-          templateRow={templateRow}
-          onChooseTemplate={setChosen}
-          onAdd={fn()}
-          template={
-            <DocumentViewer
-              key={chosen}
-              pdf={storyPdf(pageCount)}
-              placement={{ rect: RECT, pages: last ? { only: [pageCount] } : { only: [2] } }}
-              onMove={fn()}
-              onTrace={fn()}
-              onOpen={fn()}
+    <>
+      <MainWindow
+        menuAnchor="header"
+        onOpenPreferences={fn()}
+        onOpenAbout={fn()}
+        onOpenStatus={fn()}
+        onOpenHelp={fn()}
+        tabs={
+          <DocumentTabs
+            tabs={[]}
+            activeId={null}
+            recents={storyRecents}
+            onActivate={fn()}
+            onClose={fn()}
+            onOpen={fn()}
+            onSelectRecent={fn()}
+            onClearRecents={fn()}
+            massSigning={{
+              total: list.documents.length,
+              active: true,
+              onActivate: fn(),
+              onClose: fn(),
+            }}
+          />
+        }
+        viewer={
+          <MassSigningCenter
+            list={list}
+            view={view}
+            onViewChange={setView}
+            templateRow={templateRow}
+            onChooseTemplate={setChosen}
+            onAdd={fn()}
+            run={run}
+            onStop={fn()}
+            template={
+              <DocumentViewer
+                key={chosen}
+                pdf={storyPdf(pageCount)}
+                placement={{ rect: RECT, pages: last ? { only: [pageCount] } : { only: [2] } }}
+                onMove={fn()}
+                onTrace={fn()}
+                onOpen={fn()}
+              />
+            }
+          />
+        }
+        panel={
+          run.kind === "finished" ? (
+            <MassSigningResult report={run.report} onOpenFolder={fn()} onSignOthers={fn()} />
+          ) : (
+            <SigningPanel
+              document={{ id: "mass-signing", name: tab, sizeBytes: null }}
+              previousSignatures={NO_PREVIOUS_SIGNATURES}
+              certificate={aCertificateSection({
+                kind: "chosen",
+                certificate: PERSONAL_CERTIFICATE,
+                certificates: [PERSONAL_CERTIFICATE],
+              })}
+              signature={aVisibleSignatureSection({ ...DEFAULT_VISIBLE_SIGNATURE, enabled: true })}
+              placementState={placementFor(last, pageCount)}
+              rubric={aRubricSection()}
+              destination={{
+                value: batchDestinationOf(list, {
+                  besideEach: t("massSigning.besideEach"),
+                  signedName: t("massSigning.signedName"),
+                }),
+              }}
+              signing={aSigningSection({ running: run.kind === "signing" })}
+              failure={null}
             />
-          }
-        />
-      }
-      panel={
-        <SigningPanel
-          document={{ id: "mass-signing", name: tab, sizeBytes: null }}
-          previousSignatures={NO_PREVIOUS_SIGNATURES}
-          certificate={aCertificateSection({
-            kind: "chosen",
-            certificate: PERSONAL_CERTIFICATE,
-            certificates: [PERSONAL_CERTIFICATE],
-          })}
-          signature={aVisibleSignatureSection({ ...DEFAULT_VISIBLE_SIGNATURE, enabled: true })}
-          placementState={placementFor(last, pageCount)}
-          rubric={aRubricSection()}
-          destination={{
-            value: batchDestinationOf(list, {
-              besideEach: t("massSigning.besideEach"),
-              signedName: t("massSigning.signedName"),
-            }),
-          }}
-          signing={aSigningSection()}
-          failure={null}
-        />
-      }
-    />
+          )
+        }
+      />
+      {closing && <MassSigningCloseDialog onStopAndClose={fn()} onKeepSigning={fn()} />}
+    </>
   );
 }
 
@@ -176,3 +198,11 @@ export const LastPageList: Story = { args: { last: true } };
 export const LastPageTemplateOnAnAnnex: Story = {
   args: { view: "template", example: "Anexo-002.pdf", last: true },
 };
+
+export const Signing: Story = { args: { moment: "signing" } };
+
+export const Result: Story = { args: { moment: "result" } };
+
+export const Stopped: Story = { args: { moment: "stopped" } };
+
+export const CloseWhileSigning: Story = { args: { moment: "signing", closing: true } };

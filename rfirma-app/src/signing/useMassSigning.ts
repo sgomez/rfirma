@@ -2,14 +2,31 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DocumentInHand } from "../documents/document";
+import { classify, type NamedFailure } from "../errors/classify";
 import type { PageSet, Placement } from "../placement/pageSets";
+import type { SigningOrder } from "./flow";
 import type { MassSigningView } from "./MassSigningCenter";
 import type {
   MassSigningBackend,
   MassSigningGesture,
   MassSigningList,
+  MassSigningOutcome,
+  MassSigningReport,
   MassSigningRow,
 } from "./massSigning";
+
+/** En qué punto está la firma de la lista: sin empezar (con el fallo que la devolvió a revisar), en marcha o terminada. */
+export type MassSigningRun =
+  | { kind: "idle"; failure: NamedFailure | null }
+  | {
+      kind: "signing";
+      /** Lo que ya salió, por documento. */
+      outcomes: Readonly<Record<string, MassSigningOutcome>>;
+      stopping: boolean;
+    }
+  | { kind: "finished"; report: MassSigningReport };
+
+const REVIEWING: MassSigningRun = { kind: "idle", failure: null };
 
 function templateOf(row: MassSigningRow, placement: Placement | null): DocumentInHand {
   return {
@@ -29,7 +46,10 @@ export function useMassSigning(backend: MassSigningBackend) {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [view, setView] = useState<MassSigningView>("documents");
+  const [run, setRun] = useState<MassSigningRun>(REVIEWING);
+  const [busy, setBusy] = useState(false);
   const placement = useRef<Placement | null>(null);
+  const idle = run.kind === "idle";
 
   const listed = useCallback((next: MassSigningList | null) => {
     if (next === null) return;
@@ -40,18 +60,78 @@ export function useMassSigning(backend: MassSigningBackend) {
 
   const enter = useCallback(
     (gesture: MassSigningGesture) => {
+      if (!idle) {
+        setBusy(true);
+        return;
+      }
+      setBusy(false);
       const chosen = gesture === "files" ? backend.chooseFiles() : backend.chooseFolder();
       void chosen.then(listed, () => {});
     },
-    [backend, listed],
+    [backend, listed, idle],
   );
 
   useEffect(
-    () => backend.onDropped(() => void backend.addDropped().then(listed, () => {})),
-    [backend, listed],
+    () =>
+      backend.onDropped(() => {
+        if (!idle) {
+          setBusy(true);
+          return;
+        }
+        setBusy(false);
+        void backend.addDropped().then(listed, () => {});
+      }),
+    [backend, listed, idle],
   );
 
+  useEffect(
+    () =>
+      backend.onProgress(({ outcome }) =>
+        setRun((was) =>
+          was.kind === "signing"
+            ? { ...was, outcomes: { ...was.outcomes, [outcome.id]: outcome } }
+            : was,
+        ),
+      ),
+    [backend],
+  );
+
+  const sign = useCallback(
+    async (order: SigningOrder) => {
+      setBusy(false);
+      setRun({ kind: "signing", outcomes: {}, stopping: false });
+      try {
+        setRun({ kind: "finished", report: await backend.sign(order) });
+      } catch (thrown) {
+        const failure = classify(thrown);
+        setRun({ kind: "idle", failure: failure.situation === "userCancelled" ? null : failure });
+      }
+    },
+    [backend],
+  );
+
+  const stop = useCallback(() => {
+    setRun((was) => (was.kind === "signing" ? { ...was, stopping: true } : was));
+    void backend.stop().catch(() => {});
+  }, [backend]);
+
+  const dismissFailure = useCallback(() => setRun(REVIEWING), []);
+
+  const openDestination = useCallback(
+    () => void backend.openDestination().catch(() => {}),
+    [backend],
+  );
+
+  const startAgain = useCallback(() => {
+    setRun(REVIEWING);
+    setChosenId(null);
+    setView("documents");
+    void backend.restart().then(listed, () => {});
+  }, [backend, listed]);
+
   const close = useCallback(() => {
+    setRun(REVIEWING);
+    setBusy(false);
     setList(null);
     setActive(false);
     setChosenId(null);
@@ -91,6 +171,14 @@ export function useMassSigning(backend: MassSigningBackend) {
     place,
     revision,
     setList,
+    run,
+    sign,
+    stop,
+    dismissFailure,
+    openDestination,
+    startAgain,
+    /** Se intentó entrar con la firma en marcha o su resultado delante. */
+    busy,
   };
 }
 

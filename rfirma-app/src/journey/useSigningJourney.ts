@@ -152,6 +152,7 @@ export function useSigningJourney({
       onGesture: stamp.onGesture,
     },
     signing: { running, sign: signFlow.sign, back: signing.cancel },
+    batchOrder: signFlow.batchOrder,
     failure: outcome.failedHere?.failure ?? null,
     acknowledgement:
       signedHere === null

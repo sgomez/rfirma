@@ -424,6 +424,82 @@ msgstr "Jatorrizko bakoitzaren ondoan"
 msgid "massSigning.signedName"
 msgstr "<izena>-firmado.pdf"
 
+#. Firmando la fila K de N: {{current}} es el documento en curso y {{total}} cuántos se firman.
+msgid "massSigning.progress"
+msgstr "{{current}}/{{total}} sinatzen"
+
+#. Nombre accesible de la barra de progreso de la Firma masiva, no un título visible.
+msgid "massSigning.progressLabel"
+msgstr "Sinadura masiboa"
+
+#. Botón bajo la barra que detiene la Firma masiva: el documento en curso termina y los demás quedan sin firmar.
+msgid "massSigning.stop"
+msgstr "Gelditu"
+
+#. Estado de un documento que todavía no le toca, mientras se firma.
+msgid "massSigning.row.waiting"
+msgstr "Zain"
+
+#. Estado del documento que se está firmando.
+msgid "massSigning.row.current"
+msgstr "Sinatzen…"
+
+#. Estado de un documento firmado.
+msgid "massSigning.row.signed"
+msgstr "Sinatuta"
+
+#. Estado de un documento firmado sin firma visible porque no tiene las páginas elegidas.
+msgid "massSigning.row.unsealed"
+msgstr "Sinatuta, sinadura ikusgairik gabe"
+
+#. Estado de un documento que no se ha podido firmar; el motivo va debajo de su nombre.
+msgid "massSigning.row.failed"
+msgstr "Ez da sinatu"
+
+#. Estado de un documento que quedó sin firmar porque la persona detuvo la Firma masiva.
+msgid "massSigning.row.stopped"
+msgstr "Sinatu gabe · geldituta"
+
+#. Primera línea del resultado; {{signed}} son los firmados y {{total}} los de la lista.
+msgid "massSigning.result.signed"
+msgstr "{{signed}}/{{total}} sinatuta"
+
+#. Segunda línea del resultado; {{unsigned}} son los que quedaron sin firmar.
+msgid "massSigning.result.unsigned"
+msgstr "{{unsigned}} sinatu gabe"
+
+#. Tercera línea del resultado; {{without}} son los firmados sin firma visible.
+msgid "massSigning.result.withoutVisible"
+msgstr "{{without}} sinadura ikusgairik gabe"
+
+#. Botón del resultado que abre la carpeta de destino.
+msgid "massSigning.result.openFolder"
+msgstr "Ireki karpeta"
+
+#. Botón del resultado que vacía la lista para firmar otros documentos, con la misma configuración.
+msgid "massSigning.result.another"
+msgstr "Sinatu beste dokumentu batzuk"
+
+#. Botón de la franja que deja en la tabla solo los documentos con problemas.
+msgid "massSigning.result.onlyProblems"
+msgstr "Arazoak dituztenak soilik"
+
+#. Aviso de que no se puede añadir a la Firma masiva mientras firma o enseña su resultado.
+msgid "massSigning.busy"
+msgstr "Amaitu abian den sinadura masiboa dokumentuak gehitu aurretik."
+
+#. Pregunta al cerrar la pestaña o la ventana con la Firma masiva en marcha.
+msgid "massSigning.close.question"
+msgstr "Sinadura masibo bat abian da. Gelditu eta itxi nahi duzu?"
+
+#. Respuesta que deja seguir firmando.
+msgid "massSigning.close.keep"
+msgstr "Jarraitu sinatzen"
+
+#. Respuesta que detiene la Firma masiva y cierra cuando termina el documento en curso.
+msgid "massSigning.close.confirm"
+msgstr "Gelditu eta itxi"
+
 #. El eco del campo en la plantilla de la Firma masiva; {{pages}} son las páginas resueltas contra la plantilla y {{count}}, cuántas son.
 msgid "panel.placement.resolvedInTemplate"
 msgid_plural "panel.placement.resolvedInTemplate"
