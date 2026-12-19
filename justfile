@@ -14,7 +14,7 @@ prod_features := "--features custom-protocol,console"
 # Las herramientas son las de mise.toml (ADR-0053): sus shims van delante también en una shell sin `mise activate`.
 mise_shims := env("MISE_DATA_DIR", env("XDG_DATA_HOME", home_directory() / ".local/share") / "mise") / "shims"
 export PATH := if windows == "true" { env("PATH", "") } else { mise_shims + ":" + home_directory() / ".cargo/bin" + ":" + home_directory() / ".local/bin" + ":" + env("PATH", "/usr/local/bin:/usr/bin:/bin") }
-graalvm := `mise where java 2>/dev/null || true`
+graalvm := `PATH="$HOME/.local/bin:$PATH" mise where java 2>/dev/null || true`
 export JAVA_HOME := graalvm
 
 # La raiz con barras normales: bash se come las barras invertidas de Windows.
