@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::language::Language;
 use super::layer2_text::VisibleContent;
-use super::placement::PageSet;
+use super::pages::ResolvedPages;
 
 /// Subfiltro de la firma.
 pub const SUB_FILTER: &str = "ETSI.CAdES.detached";
@@ -93,8 +93,8 @@ pub struct PadesRect {
 pub struct Placement {
     /// El rectángulo, el mismo en todas las páginas del conjunto.
     pub rect: PadesRect,
-    /// Las páginas en las que se estampa.
-    pub pages: PageSet,
+    /// Las páginas en las que se estampa, ya resueltas contra el documento.
+    pub pages: ResolvedPages,
 }
 
 impl Placement {

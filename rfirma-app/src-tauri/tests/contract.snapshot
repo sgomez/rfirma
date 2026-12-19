@@ -521,9 +521,10 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       NextToTheOriginal
       InTheDestinationFolder
 
-  pub enum PageSet   [signing/domain/placement.rs]
+  pub enum PageSet   [signing/domain/pages.rs]
       All
       Only(BTreeSet<u32>)
+      Relative(String)
 
   pub enum Signal   [desktop/domain/status.rs]
       Version

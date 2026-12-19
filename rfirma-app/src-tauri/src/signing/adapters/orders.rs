@@ -90,8 +90,8 @@ crossing! {
 impl PlacementOrder {
     /// La colocación en puntos PAdES, o la negativa si el destino no existe o el recuadro se sale de la única página.
     pub fn placement(&self) -> Result<Placement, PlacementError> {
-        self.pages.validate(self.page_count)?;
-        PageSet::only_page(self.page).validate(self.page_count)?;
+        let pages = self.pages.resolved(self.page_count)?;
+        PageSet::only_page(self.page).resolved(self.page_count)?;
 
         let [x0, y0, x1, y1] = self.media_box;
         let rotation = Rotation::from_degrees(self.rotation)
@@ -103,15 +103,12 @@ impl PlacementOrder {
         };
         let [left, bottom, right, top] = self.rect;
         let user_space = UserSpaceRect::rounded(left, bottom, right, top);
-        let rect = if self.pages.resolve(self.page_count).len() > 1 {
+        let rect = if pages.count_in(self.page_count) > 1 {
             page.pades_rect_unchecked(&user_space)
         } else {
             page.pades_rect(&user_space)?
         };
-        Ok(Placement {
-            rect,
-            pages: self.pages.clone(),
-        })
+        Ok(Placement { rect, pages })
     }
 }
 

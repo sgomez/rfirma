@@ -63,7 +63,7 @@ pub struct CommandLinePorts<'a> {
     pub files: &'a dyn CommandLineFiles,
     /// El validador del original.
     pub verifier: &'a dyn SignatureVerifier,
-    /// La lectura de las firmas que enseña `verify -v`.
+    /// La lectura de las firmas que enseña `verify -v` y de las páginas en las que `sign` coloca el recuadro.
     pub reader: &'a dyn SignatureReading,
     /// La zona horaria en la que se enseña la fecha declarada.
     pub time_zone: &'a dyn LocalTimeZone,

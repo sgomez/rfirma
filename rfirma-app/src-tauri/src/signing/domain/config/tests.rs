@@ -1,4 +1,6 @@
-use super::{PadesRect, PageSet, Placement, Setting, SignatureConfig, SUB_FILTER};
+use std::collections::BTreeSet;
+
+use super::{PadesRect, Placement, ResolvedPages, Setting, SignatureConfig, SUB_FILTER};
 use std::collections::HashSet;
 
 fn a_rect() -> PadesRect {
@@ -10,7 +12,7 @@ fn a_rect() -> PadesRect {
     }
 }
 
-fn placed_on(pages: PageSet) -> Option<Placement> {
+fn placed_on(pages: ResolvedPages) -> Option<Placement> {
     Some(Placement {
         rect: a_rect(),
         pages,
@@ -19,7 +21,7 @@ fn placed_on(pages: PageSet) -> Option<Placement> {
 
 fn minimal() -> SignatureConfig {
     SignatureConfig {
-        placement: placed_on(PageSet::only_page(3)),
+        placement: placed_on(ResolvedPages::only_page(3)),
         layer2_text: Some("Firmado por: Ada Lovelace Byron".to_owned()),
         rubric_image: None,
         allow_unregistered_signatures: false,
@@ -198,9 +200,9 @@ fn says_nothing_to_the_bridge_about_unregistered_signatures_until_someone_consen
 #[test]
 fn writes_the_page_set_as_the_bridge_reads_it() {
     for (pages, literal) in [
-        (PageSet::only_page(3), "3"),
-        (PageSet::only([7, 3, 3]).expect("no esta vacio"), "3,7"),
-        (PageSet::All, "all"),
+        (ResolvedPages::only_page(3), "3"),
+        (ResolvedPages::Only(BTreeSet::from([7, 3, 3])), "3,7"),
+        (ResolvedPages::All, "all"),
     ] {
         let config = SignatureConfig {
             placement: placed_on(pages),
@@ -234,11 +236,11 @@ fn emits_no_geometry_at_all_when_the_box_is_not_placed_by_rfirma() {
 #[test]
 fn changes_nothing_but_the_page_set_between_all_and_the_full_list() {
     let all = SignatureConfig {
-        placement: placed_on(PageSet::All),
+        placement: placed_on(ResolvedPages::All),
         ..complete()
     };
     let listed = SignatureConfig {
-        placement: placed_on(PageSet::only([1, 2, 3]).expect("no esta vacio")),
+        placement: placed_on(ResolvedPages::Only(BTreeSet::from([1, 2, 3]))),
         ..complete()
     };
 

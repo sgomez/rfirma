@@ -93,6 +93,13 @@ fn signed(
     refuse_cosigning_an_invoice(operation, shape)?;
     refuse_facturae_on_what_is_not_an_invoice(parsed.format, shape)?;
     let format = signature_format_of(parsed.format, shape);
+    let parameters = if format == SignatureFormat::Pades {
+        config::with_the_pages_resolved(parameters, || page_count_of(&bytes, ports)).map_err(
+            |reason| Outcome::failed(format!("rfirma: --config no se acepta ({reason})")),
+        )?
+    } else {
+        parameters
+    };
     let document = WindowDocument {
         path: input,
         detected: type_of(&bytes),
@@ -187,6 +194,14 @@ fn refuse_facturae_on_what_is_not_an_invoice(
         ));
     }
     Ok(())
+}
+
+fn page_count_of(document: &[u8], ports: &CommandLinePorts) -> Result<u32, String> {
+    ports
+        .reader
+        .signatures_in(document)?
+        .page_count()
+        .ok_or_else(|| "no se sabe cuántas páginas tiene el documento".to_owned())
 }
 
 fn signature_format_of(asked: Format, shape: DetectedShape) -> SignatureFormat {

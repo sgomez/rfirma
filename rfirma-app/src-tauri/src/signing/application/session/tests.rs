@@ -18,7 +18,9 @@ use crate::signing::adapters::orders::{PlacementOrder, SigningOrder};
 use crate::signing::application::tests::{
     an_order, ABridgeThatSigns, AnEngineThatReports, AnIsolateWith, DocumentsInMemory, NoIsolate,
 };
-use crate::signing::domain::{Format, PageSet, SignatureConfig, SigningChoice, Waivers};
+use crate::signing::domain::{
+    Format, PageSet, ResolvedPages, SignatureConfig, SigningChoice, Waivers,
+};
 use base64::Engine;
 use serde_json::json;
 
@@ -107,7 +109,7 @@ fn the_geometry_of_the_order_becomes_pades_points() {
     let config = config_for(&chosen(&an_order()), &certificate).expect("el recuadro cabe");
 
     let placement = config.placement.expect("la ventana coloco el recuadro");
-    assert_eq!(placement.pages, PageSet::only_page(1));
+    assert_eq!(placement.pages, ResolvedPages::only_page(1));
     assert_eq!(placement.rect.lower_left_x, 72);
     assert_eq!(placement.rect.upper_right_y, 600);
 }
@@ -154,13 +156,19 @@ fn an_order_outside_the_page_over(pages: PageSet) -> SigningOrder {
 
 #[test]
 fn a_box_outside_the_first_page_is_accepted_when_the_set_has_several_pages() {
-    for pages in [PageSet::All, PageSet::only([1, 2]).expect("hay paginas")] {
-        let order = an_order_outside_the_page_over(pages.clone());
+    for (pages, resolved) in [
+        (PageSet::All, ResolvedPages::All),
+        (
+            PageSet::only([1, 2]).expect("hay paginas"),
+            ResolvedPages::Only([1, 2].into()),
+        ),
+    ] {
+        let order = an_order_outside_the_page_over(pages);
 
         let choice = order.choice().expect("el puente descarta las paginas");
 
         let placement = choice.placement.expect("hay colocacion");
-        assert_eq!(placement.pages, pages);
+        assert_eq!(placement.pages, resolved);
         assert_eq!(placement.rect.upper_right_x, 900);
     }
 }

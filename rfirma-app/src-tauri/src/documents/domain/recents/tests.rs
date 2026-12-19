@@ -227,3 +227,32 @@ fn remembers_the_page_set_of_each_document() {
         PageSet::only([3, 7, 9])
     );
 }
+
+#[test]
+fn remembers_the_pages_as_they_were_written_from_the_end() {
+    let mut recents = Recents::<Spot>::default();
+    let noted = seen(&a_document("anexo.pdf"));
+    let path = noted.path().to_path_buf();
+    recents.record(noted);
+    let written = PageSet::written("1,-3--1").expect("es la sintaxis de paginas");
+    recents.place(
+        &path,
+        Some(Spot {
+            lower_left_x: 48.0,
+            lower_left_y: 179.0,
+            pages: written.clone(),
+        }),
+    );
+
+    let json = serde_json::to_value(&recents).expect("deberia serializarse");
+    let read: Recents<Spot> = serde_json::from_value(json.clone()).expect("deberia leerse");
+
+    assert_eq!(
+        json[0]["placement"]["pages"],
+        serde_json::json!({ "relative": "1,-3--1" })
+    );
+    assert_eq!(
+        read.entries()[0].placement().map(|spot| spot.pages.clone()),
+        Some(written)
+    );
+}
