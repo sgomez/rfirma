@@ -73,7 +73,7 @@ el CI usa la de `mise.toml`. El instalador es por usuario y no pide administrado
 programa lo tiene.
 
 En macOS (Apple Silicon) hacen falta las Command Line Tools de Xcode
-(`xcode-select --install`), las herramientas de `mise install` y Maven; gettext solo
+(`xcode-select --install`), las herramientas de `mise install`; gettext solo
 para `just po`:
 
 ```bash
