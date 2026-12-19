@@ -37,7 +37,9 @@ use crate::signing::{DeclaredByTheSite, SigningRoot};
 use crate::site::domain::protocol::pairs_of;
 use crate::site::ports::PolicyEngine;
 use crate::Roots;
+use batch_secret::of_the_document;
 
+mod batch_secret;
 mod descriptor;
 mod interruption;
 mod tty;
@@ -356,14 +358,7 @@ impl DocumentSigner for RootsSigner<'_> {
             ));
         }
         let signer = self.identity.signer();
-        let kind = self.begun(request, &signer).map_err(of_the_document)?;
-        if kind == StoreSecret::TypedOnScreen {
-            self.signed_with_the_batch_secret(&signer, request, secret)?;
-        } else {
-            self.signing
-                .sign_on_token(&signer, &ProtectedSecret::new(b""))
-                .map_err(|failure| of_the_document(Failure::from(failure)))?;
-        }
+        self.signed_on_the_token_in_a_batch(&signer, request, secret)?;
         let signed = self
             .signing
             .finish()
@@ -378,87 +373,6 @@ impl DocumentSigner for RootsSigner<'_> {
 
     fn remembered(&self) -> Option<CertificateRef> {
         self.identity.remembered_certificate()
-    }
-}
-
-impl RootsSigner<'_> {
-    fn signed_with_the_batch_secret(
-        &self,
-        signer: &dyn Signer,
-        request: &CommandLineSigning<'_>,
-        secret: &mut Option<ProtectedSecret>,
-    ) -> Result<(), BatchSigningFailure> {
-        let first_use = secret.is_none();
-        let typed = match secret {
-            Some(typed) => typed,
-            None => secret.insert(
-                self.secret_asked_once(signer, request)
-                    .map_err(BatchSigningFailure::Unopened)?,
-            ),
-        };
-        if first_use && request.terminal.interrupted() {
-            *secret = None;
-            return Err(BatchSigningFailure::Unopened(
-                "se ha cortado con Ctrl-C la petición del PIN".to_owned(),
-            ));
-        }
-        let Err(failure) = self.signing.sign_on_token(signer, typed) else {
-            return Ok(());
-        };
-        let failure = Failure::from(failure);
-        if first_use && failure.situation == situation_name(Situation::IncorrectPin) {
-            *secret = None;
-            return Err(BatchSigningFailure::Unopened(failure.detail));
-        }
-        Err(of_the_document(failure))
-    }
-
-    fn secret_asked_once(
-        &self,
-        signer: &dyn Signer,
-        request: &CommandLineSigning<'_>,
-    ) -> Result<ProtectedSecret, String> {
-        if let Some(typed) = request.typed_in_the_window {
-            return Ok(ProtectedSecret::new(typed.as_bytes()));
-        }
-        if let Some(descriptor) = request.password_fd {
-            return request.descriptor.read(descriptor);
-        }
-        let reference = request.certificate.reference();
-        let warning = signer
-            .pin_warning(reference)
-            .and_then(PinWarning::unless_locked)
-            .map_err(|error| Failure::from(error).detail)?;
-        if request.terminal.is_interactive() {
-            return request.terminal.secret(&AskedSecret {
-                name: SecretName::of(reference.store().class()),
-                alias: reference.label(),
-                incorrect: false,
-                warning,
-            });
-        }
-        self.identity
-            .prompter
-            .prompt_secret(&SecretPromptRequest {
-                secret: SecretName::of(reference.store().class()),
-                holder: prompted_holder_of(request.certificate.der()),
-                language: Language::Spanish,
-                incorrect_secret: false,
-                pin_warning: warning,
-                origin_window: None,
-            })
-            .map_err(|prompt| {
-                format!(
-                    "no hay terminal ni --password-fd con el que pedir el PIN, y el diálogo de escritorio falla ({prompt})"
-                )
-            })
-    }
-}
-
-fn of_the_document(failure: Failure) -> BatchSigningFailure {
-    BatchSigningFailure::Document {
-        situation: failure.situation,
-        detail: failure.detail,
     }
 }
 

@@ -126,8 +126,8 @@ fn the_folder_dialog_walks_its_subfolders_and_remembers_the_folder_that_entered(
     );
     assert_eq!(listed.skipped, 1);
     assert_eq!(
-        listed.entries[0].shown_folder().as_deref(),
-        Some("Contratos/2024")
+        listed.entries[0].shown_folder(),
+        Some(Path::new("Contratos").join("2024").display().to_string())
     );
 }
 

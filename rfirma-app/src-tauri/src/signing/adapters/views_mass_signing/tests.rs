@@ -25,7 +25,12 @@ fn a_document_signed_into_the_destination_shows_its_folder_from_the_destination_
     let input = "/run/user/1000/doc/1e8b83b9/Contratos/2024/x.pdf";
     let outcome = DocumentOutcome {
         input: PathBuf::from(input),
-        result: Ok(PathBuf::from(A_PORTAL_DESTINATION).join("Contratos/2024/x-firmado.pdf")),
+        result: Ok(PathBuf::from_iter([
+            A_PORTAL_DESTINATION,
+            "Contratos",
+            "2024",
+            "x-firmado.pdf",
+        ])),
         warnings: Vec::new(),
     };
 
@@ -38,8 +43,12 @@ fn a_document_signed_into_the_destination_shows_its_folder_from_the_destination_
     assert_eq!(view.id, "asa");
     assert_eq!(view.signed_name.as_deref(), Some("x-firmado.pdf"));
     assert_eq!(
-        view.signed_folder.as_deref(),
-        Some("Firmados/Contratos/2024")
+        view.signed_folder,
+        Some(
+            PathBuf::from_iter(["Firmados", "Contratos", "2024"])
+                .display()
+                .to_string()
+        )
     );
 }
 
@@ -59,7 +68,10 @@ fn a_row_tells_the_pages_that_do_not_resolve_in_its_document() {
     );
 
     assert!(view.documents[0].pages_unresolved);
-    assert_eq!(view.documents[0].folder.as_deref(), Some("Contratos/2024"));
+    assert_eq!(
+        view.documents[0].folder,
+        Some(Path::new("Contratos").join("2024").display().to_string())
+    );
     assert_eq!(view.with_previous_signatures, 1);
 }
 

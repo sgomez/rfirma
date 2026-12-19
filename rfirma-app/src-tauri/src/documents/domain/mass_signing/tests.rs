@@ -85,6 +85,9 @@ fn the_folder_shown_is_the_one_that_entered_and_its_path_inside_never_the_portal
     );
     let loose = entry("/run/user/1000/doc/1e8b83b9/x.pdf", None);
 
-    assert_eq!(nested.shown_folder().as_deref(), Some("Contratos/2024"));
+    assert_eq!(
+        nested.shown_folder(),
+        Some(Path::new("Contratos").join("2024").display().to_string())
+    );
     assert_eq!(loose.shown_folder(), None);
 }

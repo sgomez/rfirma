@@ -121,7 +121,11 @@ struct Listed {
 }
 
 fn absolute(path: &str) -> PathBuf {
-    std::path::absolute(path).unwrap_or_else(|_| PathBuf::from(path))
+    let given = Path::new(path);
+    if given.has_root() && !given.is_absolute() {
+        return given.to_path_buf();
+    }
+    std::path::absolute(given).unwrap_or_else(|_| given.to_path_buf())
 }
 
 fn destination_refusal(

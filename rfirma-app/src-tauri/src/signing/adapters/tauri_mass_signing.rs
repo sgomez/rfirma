@@ -1,5 +1,6 @@
 //! Las órdenes de la Firma masiva del escritorio: elegir ficheros o una carpeta, recoger lo soltado, revisar, firmar con avance, detener, volver a empezar y abrir el destino.
 
+use std::path::Path;
 use std::sync::atomic::Ordering;
 
 use tauri::{Emitter as _, Manager as _, State};
@@ -11,9 +12,10 @@ use super::views_mass_signing::{
 };
 use crate::crossing::Failure;
 use crate::documents::domain::mass_signing::{
-    signed_one_by_one, DocumentFailure, MassSigningReport,
+    signed_one_by_one, DocumentFailure, MassSigning, MassSigningReport,
 };
 use crate::documents::{DocumentsRoot, Listed};
+use crate::identity::domain::certificate::TokenCertificate;
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::identity::ports::OriginWindow;
 use crate::identity::IdentityRoot;
@@ -74,71 +76,100 @@ pub fn sign_mass_signing(
     app_handle: tauri::AppHandle,
 ) -> Result<MassSigningReportView, Failure> {
     let documents = app_handle.state::<DocumentsRoot>();
-    let identity = app_handle.state::<IdentityRoot>();
-    let signing = app_handle.state::<SigningRoot>();
     let batch = batch_choice_of(&order)?;
-    let certificate = identity.chosen(&order.certificate)?;
+    let certificate = app_handle
+        .state::<IdentityRoot>()
+        .chosen(&order.certificate)?;
     let (listed, plan, destination) = documents.mass_signing_begun()?;
-    signing.stop_the_mass_signing.store(false, Ordering::SeqCst);
-    let signer = identity.signer();
-    let reported = in_one_login(&signer, certificate.reference(), || {
-        let secret = super::prompted_secret::secret_for_the_batch_over(
-            &signer,
-            &certificate,
-            signing.prompter.as_ref(),
-            signing.configuration().language,
-            &ProtectedSecret::new(b""),
-            OriginWindow::Main,
-        )?;
-        let mut write_new =
-            |path: &std::path::Path, bytes: &[u8]| documents.files.write_new(path, bytes);
-        let mut progress = |position, total, outcome: &_| {
-            let _ = app_handle.emit(
-                MASS_SIGNING_PROGRESS,
-                MassSigningProgressView {
-                    position,
-                    total,
-                    outcome: MassSigningOutcomeView::of(outcome, &listed, destination.path()),
-                },
-            );
-        };
-        let mut steps = DesktopBatch {
-            files: signing.files.as_ref(),
-            signer: &signer,
-            isolate: &signing.isolate,
-            certificate: &certificate,
-            batch: &batch,
-            secret: &secret,
-            entries: &listed.entries,
-            write_new: &mut write_new,
-            progress: &mut progress,
-            stop: &signing.stop_the_mass_signing,
-            told_as: &|failure| {
-                let failure = Failure::from(failure);
-                DocumentFailure {
-                    situation: failure.situation,
-                    detail: failure.detail,
-                }
-            },
-        };
-        signed_one_by_one(&plan, &mut steps).map_err(|reason| Failure::new("unknown", reason))
-    });
-    let report: MassSigningReport = match reported {
-        Ok(report) => report,
-        Err(failure) => {
-            documents.mass_signing_reopened();
-            return Err(failure);
-        }
+    let run = MassRun {
+        app_handle: &app_handle,
+        certificate: &certificate,
+        listed: &listed,
+        destination: destination.path(),
     };
-    documents.mass_signing_finished();
-    if report.signed() > 0 {
-        identity.remember_the_certificate(certificate.reference());
+    let reported = run.in_one_login(&batch, &plan);
+    run.settled(reported)
+}
+
+struct MassRun<'a> {
+    app_handle: &'a tauri::AppHandle,
+    certificate: &'a TokenCertificate,
+    listed: &'a Listed,
+    destination: &'a Path,
+}
+
+impl MassRun<'_> {
+    fn in_one_login(
+        &self,
+        batch: &BatchChoice,
+        plan: &MassSigning,
+    ) -> Result<MassSigningReport, Failure> {
+        let documents = self.app_handle.state::<DocumentsRoot>();
+        let identity = self.app_handle.state::<IdentityRoot>();
+        let signing = self.app_handle.state::<SigningRoot>();
+        signing.stop_the_mass_signing.store(false, Ordering::SeqCst);
+        let signer = identity.signer();
+        in_one_login(&signer, self.certificate.reference(), || {
+            let secret = super::prompted_secret::secret_for_the_batch_over(
+                &signer,
+                self.certificate,
+                signing.prompter.as_ref(),
+                signing.configuration().language,
+                &ProtectedSecret::new(b""),
+                OriginWindow::Main,
+            )?;
+            let mut write_new = |path: &Path, bytes: &[u8]| documents.files.write_new(path, bytes);
+            let mut progress = |position, total, outcome: &_| {
+                let _ = self.app_handle.emit(
+                    MASS_SIGNING_PROGRESS,
+                    MassSigningProgressView {
+                        position,
+                        total,
+                        outcome: MassSigningOutcomeView::of(outcome, self.listed, self.destination),
+                    },
+                );
+            };
+            let mut steps = DesktopBatch {
+                files: signing.files.as_ref(),
+                signer: &signer,
+                isolate: &signing.isolate,
+                certificate: self.certificate,
+                batch,
+                secret: &secret,
+                entries: &self.listed.entries,
+                write_new: &mut write_new,
+                progress: &mut progress,
+                stop: &signing.stop_the_mass_signing,
+                told_as: &|failure| {
+                    let failure = Failure::from(failure);
+                    DocumentFailure {
+                        situation: failure.situation,
+                        detail: failure.detail,
+                    }
+                },
+            };
+            signed_one_by_one(plan, &mut steps).map_err(|reason| Failure::new("unknown", reason))
+        })
     }
-    Ok(MassSigningReportView::of(
-        &report,
-        &listed,
-        destination.path(),
-    ))
+
+    fn settled(
+        &self,
+        reported: Result<MassSigningReport, Failure>,
+    ) -> Result<MassSigningReportView, Failure> {
+        let documents = self.app_handle.state::<DocumentsRoot>();
+        let report = reported.inspect_err(|_| documents.mass_signing_reopened())?;
+        documents.mass_signing_finished();
+        if report.signed() > 0 {
+            self.app_handle
+                .state::<IdentityRoot>()
+                .remember_the_certificate(self.certificate.reference());
+        }
+        Ok(MassSigningReportView::of(
+            &report,
+            self.listed,
+            self.destination,
+        ))
+    }
 }
 
 /// Pide detener la Firma masiva: el documento en curso termina y los pendientes quedan sin firmar.

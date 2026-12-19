@@ -148,7 +148,7 @@ fn row_of(entry: &MassEntry, pages: Option<&PageSet>) -> MassSigningRowView {
 
 fn failure_of(failure: &DocumentFailure) -> Failure {
     let detail = Path::new(&failure.detail);
-    if detail.is_absolute() {
+    if detail.has_root() {
         return Failure::new(&failure.situation, name_of(detail));
     }
     Failure::new(&failure.situation, failure.detail.clone())
