@@ -1,14 +1,12 @@
-//! El centro de la pestaña de la Firma masiva mientras se revisa: «Documentos (N)», la tabla con el estado de cada fila, y «Plantilla», el visor de un documento del lote elegido en un desplegable.
+//! El centro de la pestaña de la Firma masiva: la lista agrupada por subcarpeta con el estado de cada fila y, mientras se revisa, el visor del documento de la fila elegida a su derecha.
 
 import type { TFunction } from "i18next";
-import { type ReactNode, useCallback, useId, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useCallback, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
 import { Icon } from "../design-system/icons";
 import { Menu } from "../design-system/Menu";
 import { ProgressBar } from "../design-system/ProgressBar";
-import { Select } from "../design-system/Select";
-import { Tab, Tabs } from "../design-system/Tabs";
 import { MassSigningMenuItems } from "../documents/DocumentTabs";
 import { errorText } from "../errors/errorMessage";
 import type {
@@ -17,21 +15,19 @@ import type {
   MassSigningOutcome,
   MassSigningRow,
 } from "./massSigning";
+import { admittedInOrder, groupsOf } from "./massSigningGroups";
 import type { MassSigningRun } from "./useMassSigning";
 import "./MassSigningCenter.css";
 
-/** Qué enseña el centro: la lista o la plantilla. */
-export type MassSigningView = "documents" | "template";
-
 interface MassSigningCenterProps {
   list: MassSigningList;
-  view: MassSigningView;
-  onViewChange: (view: MassSigningView) => void;
-  /** El documento del lote que se ve en la plantilla. */
-  templateRow: MassSigningRow | null;
-  onChooseTemplate: (id: string) => void;
-  /** El visor de la plantilla. */
-  template: ReactNode;
+  /** La fila elegida, cuyo documento se ve en el visor. */
+  chosen: MassSigningRow | null;
+  onChoose: (id: string) => void;
+  /** El visor del documento de la fila elegida, solo mientras se revisa. */
+  viewer: ReactNode;
+  /** Si el campo de páginas tiene un error, con el que ninguna fila dice que le faltan. */
+  pagesInError?: boolean;
   onAdd: (gesture: MassSigningGesture) => void;
   run?: MassSigningRun;
   onStop?: () => void;
@@ -61,7 +57,7 @@ function outcomeState(outcome: MassSigningOutcome, t: TFunction): RowState {
 }
 
 function rowStates(
-  list: MassSigningList,
+  admitted: readonly MassSigningRow[],
   run: MassSigningRun,
   t: TFunction,
 ): ReadonlyMap<string, RowState> {
@@ -69,7 +65,7 @@ function rowStates(
   if (run.kind === "idle") return states;
   const done = run.kind === "finished" ? finishedOutcomes(run) : run.outcomes;
   let current = true;
-  for (const row of list.documents.filter((one) => one.refusal === null)) {
+  for (const row of admitted) {
     const outcome = done[row.id];
     if (outcome) {
       states.set(row.id, outcomeState(outcome, t));
@@ -89,14 +85,13 @@ function hasProblem(state: RowState | undefined) {
   return state !== undefined && state.kind !== "signed" && state.kind !== "before";
 }
 
-/** Las dos pestañas del centro de la Firma masiva y lo que enseña la elegida. */
+/** La lista a la izquierda y, mientras se revisa, el visor de la fila elegida a la derecha. */
 export function MassSigningCenter({
   list,
-  view,
-  onViewChange,
-  templateRow,
-  onChooseTemplate,
-  template,
+  chosen,
+  onChoose,
+  viewer,
+  pagesInError = false,
   onAdd,
   run = IDLE,
   onStop = () => {},
@@ -104,47 +99,22 @@ export function MassSigningCenter({
 }: MassSigningCenterProps) {
   const { t } = useTranslation();
   const [onlyProblems, setOnlyProblems] = useState(false);
-  const admitted = list.documents.filter((row) => row.refusal === null);
-  const states = rowStates(list, run, t);
+  const admitted = admittedInOrder(list.documents);
+  const states = rowStates(admitted, run, t);
+  const reviewing = run.kind === "idle";
   const finished = run.kind === "finished";
   const shown =
     onlyProblems && finished
       ? list.documents.filter((row) => hasProblem(states.get(row.id)))
       : list.documents;
-  return (
-    <div className="mass-signing">
-      <div className="mass-signing__strip rf-caption">
-        <Tabs
-          aria-label={t("massSigning.views")}
-          variant="underline"
-          className="mass-signing__views"
-        >
-          <Tab selected={view === "documents"} onClick={() => onViewChange("documents")}>
-            {t("massSigning.documents", { total: list.documents.length })}
-          </Tab>
-          <Tab selected={view === "template"} onClick={() => onViewChange("template")}>
-            {t("massSigning.template")}
-          </Tab>
-        </Tabs>
+  const body = (
+    <div className="mass-signing__list">
+      <div className="mass-signing__head rf-caption">
         <span className="mass-signing__note" role={notice ? "status" : undefined}>
-          {notice ??
-            (view === "template" && templateRow?.pagesUnresolved
-              ? onlyPages(templateRow, t)
-              : null)}
+          {notice}
         </span>
-        {view === "template" && templateRow !== null && (
-          <div className="mass-signing__choice">
-            <Select
-              label={t("massSigning.templateChoice")}
-              hideLabel
-              value={templateRow.id}
-              options={admitted.map((row) => ({ value: row.id, label: row.name }))}
-              onChange={onChooseTemplate}
-            />
-          </div>
-        )}
-        {view === "documents" && run.kind === "idle" && <AddMenu onAdd={onAdd} />}
-        {view === "documents" && finished && (
+        {reviewing && <AddMenu onAdd={onAdd} />}
+        {finished && (
           <Button
             variant="ghost"
             className="mass-signing__problems"
@@ -155,21 +125,25 @@ export function MassSigningCenter({
           </Button>
         )}
       </div>
-      {view === "template" ? (
-        <div className="mass-signing__template">{template}</div>
-      ) : (
-        <div className="mass-signing__list">
-          {run.kind === "signing" && (
-            <Progress admitted={admitted} states={states} stopping={run.stopping} onStop={onStop} />
-          )}
-          <MassSigningTable documents={shown} states={states} />
-          {list.skipped > 0 && (
-            <p className="rf-caption mass-signing__skipped">
-              {t("massSigning.skipped", { count: list.skipped })}
-            </p>
-          )}
-        </div>
+      {run.kind === "signing" && (
+        <Progress admitted={admitted} states={states} stopping={run.stopping} onStop={onStop} />
       )}
+      <div className="mass-signing__rows">
+        <MassSigningTable
+          documents={shown}
+          states={states}
+          chosenId={reviewing ? (chosen?.id ?? null) : null}
+          onChoose={reviewing ? onChoose : null}
+          pagesInError={pagesInError}
+        />
+      </div>
+    </div>
+  );
+  if (!reviewing) return <div className="mass-signing">{body}</div>;
+  return (
+    <div className="mass-signing mass-signing--split">
+      {body}
+      <div className="mass-signing__viewer">{viewer}</div>
     </div>
   );
 }
@@ -254,46 +228,94 @@ function Progress({
   );
 }
 
-/** La tabla de la lista: los admitidos con su estado y, al final, tachados, los que quedan fuera. */
+/** La tabla de la lista: un grupo por subcarpeta, con los admitidos y, al final, atenuados, los que quedan fuera. */
 function MassSigningTable({
   documents,
   states,
+  chosenId,
+  onChoose,
+  pagesInError,
 }: {
   documents: readonly MassSigningRow[];
   states: ReadonlyMap<string, RowState>;
+  chosenId: string | null;
+  onChoose: ((id: string) => void) | null;
+  pagesInError: boolean;
 }) {
   const { t } = useTranslation();
-  const ordered = [
-    ...documents.filter((row) => row.refusal === null),
-    ...documents.filter((row) => row.refusal !== null),
-  ];
+  const table = useRef<HTMLTableElement>(null);
+  const groups = groupsOf(documents);
+  const order = admittedInOrder(documents);
+  const step = (event: KeyboardEvent<HTMLTableElement>) => {
+    const by = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    if (by === 0 || onChoose === null) return;
+    event.preventDefault();
+    const at = order.findIndex((row) => row.id === chosenId);
+    const next = order[Math.min(Math.max(at + by, 0), order.length - 1)];
+    if (next === undefined) return;
+    onChoose(next.id);
+    const buttons = table.current?.querySelectorAll<HTMLButtonElement>("button[data-row]") ?? [];
+    [...buttons].find((button) => button.dataset.row === next.id)?.focus();
+  };
   return (
-    <table className="rf-body mass-signing__table" aria-label={t("massSigning.table")}>
-      <thead>
-        <tr className="rf-label">
-          <th scope="col">{t("massSigning.columns.document")}</th>
-          <th scope="col">{t("massSigning.columns.folder")}</th>
-          <th scope="col">{t("massSigning.columns.pages")}</th>
-          <th scope="col">{t("massSigning.columns.state")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {ordered.map((row) => (
-          <tr key={row.id} className={row.refusal ? "mass-signing__row--out" : undefined}>
-            <td>
-              <span className={row.refusal ? "mass-signing__out" : undefined}>{row.name}</span>
-              <Reason row={row} state={states.get(row.id)} />
-            </td>
-            <td className="rf-caption mass-signing__muted">{row.folder}</td>
-            <td className="rf-caption mass-signing__muted">{row.refusal ? null : row.pages}</td>
-            <td>
-              <StateCell row={row} state={states.get(row.id)} />
-            </td>
-          </tr>
-        ))}
-      </tbody>
+    <table
+      ref={table}
+      className="rf-body mass-signing__table"
+      aria-label={t("massSigning.table")}
+      onKeyDown={step}
+    >
+      {groups.map((group) => (
+        <tbody key={group.key} aria-label={group.label ?? undefined}>
+          {group.label !== null && (
+            <tr className="mass-signing__group">
+              <th scope="rowgroup" colSpan={2} className="rf-caption">
+                <Icon name="folder" size={14} />
+                <span>{group.label}</span>
+              </th>
+            </tr>
+          )}
+          {group.rows.map((row) => (
+            <tr
+              key={row.id}
+              className={rowClass(row, row.id === chosenId)}
+              aria-current={row.id === chosenId ? "true" : undefined}
+            >
+              <td className="mass-signing__name">
+                {onChoose === null ? (
+                  <span>{row.name}</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="mass-signing__choose"
+                    data-row={row.id}
+                    disabled={row.refusal !== null}
+                    tabIndex={row.id === chosenId || chosenId === null ? 0 : -1}
+                    onClick={() => onChoose(row.id)}
+                  >
+                    {row.name}
+                  </button>
+                )}
+                <Reason row={row} state={states.get(row.id)} />
+              </td>
+              <td className="mass-signing__state-cell">
+                <StateCell row={row} state={states.get(row.id)} pagesInError={pagesInError} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      ))}
     </table>
   );
+}
+
+function rowClass(row: MassSigningRow, chosen: boolean) {
+  return [
+    "mass-signing__row",
+    row.refusal ? "mass-signing__row--out" : "",
+    chosen ? "mass-signing__row--chosen" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function Reason({ row, state }: { row: MassSigningRow; state: RowState | undefined }) {
@@ -324,7 +346,15 @@ function progressState(kind: Exclude<RowState["kind"], "before">, t: TFunction) 
   }
 }
 
-function StateCell({ row, state }: { row: MassSigningRow; state: RowState | undefined }) {
+function StateCell({
+  row,
+  state,
+  pagesInError,
+}: {
+  row: MassSigningRow;
+  state: RowState | undefined;
+  pagesInError: boolean;
+}) {
   const { t } = useTranslation();
   if (row.refusal !== null) {
     return <span className="rf-caption">{outReason(row.refusal.situation, t)}</span>;
@@ -340,11 +370,11 @@ function StateCell({ row, state }: { row: MassSigningRow; state: RowState | unde
       </span>
     );
   }
-  const [icon, text] = row.pagesUnresolved
+  const shortOfPages = row.pagesUnresolved && !pagesInError;
+  if (!shortOfPages && !row.previousSignatures) return null;
+  const [icon, text] = shortOfPages
     ? (["warning", onlyPages(row, t)] as const)
-    : row.previousSignatures
-      ? (["signed", t("massSigning.row.previous")] as const)
-      : (["documentPdf", t("massSigning.row.ready")] as const);
+    : (["signed", t("massSigning.row.previous")] as const);
   return (
     <span className="rf-caption mass-signing__state">
       <Icon name={icon} size={14} />
