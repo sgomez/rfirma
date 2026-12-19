@@ -32,14 +32,8 @@ selection=(
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/platform.sh"
 
-has_token() {
-    local slots
-    slots="$(softhsm2-util --show-slots)"
-    grep -q "Label:[[:space:]]*$1[[:space:]]*$" <<<"$slots"
-}
-
 delete_token() {
-    if has_token "$1"; then
+    if softhsm2-util --show-slots | grep -q "Label:[[:space:]]*$1[[:space:]]*$"; then
         softhsm2-util --delete-token --token "$1" >/dev/null
         echo "token $1 borrado"
     fi
@@ -47,8 +41,8 @@ delete_token() {
 
 uninstall() {
     local label
-    for label in "$token_label" rfirma-test rfirma-test-ecc \
-        rfirma-test-rsa-large rfirma-test-representative rfirma-test-representative-2; do
+    for label in "$token_label" rfirma-test rfirma-test-ecc rfirma-test-rsa-large \
+        rfirma-test-representative rfirma-test-representative-2; do
         delete_token "$label"
     done
 }
@@ -76,7 +70,7 @@ has_object() {
 }
 
 kit_is_complete() {
-    has_token "$token_label" || return 1
+    softhsm2-util --show-slots | grep -q "Label:[[:space:]]*$token_label[[:space:]]*$" || return 1
     local entry label id index=0
     for entry in "${selection[@]}"; do
         IFS='|' read -r label _ _ <<<"$entry"

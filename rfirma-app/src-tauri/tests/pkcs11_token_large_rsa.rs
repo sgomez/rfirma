@@ -1,24 +1,22 @@
-//! Las claves RSA de 3072 y 4096 bits del token firman con cada resumen y OpenSSL las verifica (ADR-0014).
+//! Firma por PKCS#11 con las claves RSA de 3072 y 4096 bits del token `rfirma-test-rsa-large` (ADR-0014).
 
-#[allow(dead_code)]
 #[path = "pkcs11_token/support.rs"]
+#[allow(dead_code, unused_imports)]
 mod support;
 
 use openssl::hash::MessageDigest;
-use openssl::rsa::Padding;
 use rfirma_lib::identity::adapters::pkcs11;
 use rfirma_lib::identity::domain::algorithm::SignatureAlgorithm;
 use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
 
 use support::{openssl_verifies_for, reference, PIN, PRESIGN};
 
-/// Cada clave RSA grande del token con el largo en bytes de su firma.
-const LARGE_RSA: [(&str, usize); 2] =
-    [("RSA-3072-AUTOFIRMADO", 384), ("RSA-4096-AUTOFIRMADO", 512)];
+const RSA_3072: &str = "RSA-3072-PRUEBAS";
+const RSA_4096: &str = "RSA-4096-PRUEBAS";
 
 #[test]
-fn each_digest_signs_with_the_large_rsa_keys_and_openssl_verifies_it_with_the_one_it_names() {
-    for (label, signature_length) in LARGE_RSA {
+fn each_digest_signs_with_each_large_key_and_openssl_verifies_it_with_the_one_it_names() {
+    for (label, bits) in [(RSA_3072, 3072), (RSA_4096, 4096)] {
         for (algorithm, digest) in [
             (SignatureAlgorithm::Sha1Rsa, MessageDigest::sha1()),
             (SignatureAlgorithm::Sha256Rsa, MessageDigest::sha256()),
@@ -32,15 +30,38 @@ fn each_digest_signs_with_the_large_rsa_keys_and_openssl_verifies_it_with_the_on
                 PRESIGN,
             )
             .unwrap_or_else(|error| {
-                panic!("{label} con {} deberia firmar: {error}", algorithm.name())
+                panic!("{} con {label} deberia firmar: {error}", algorithm.name())
             });
 
-            assert_eq!(signature.len(), signature_length, "{label}");
+            assert_eq!(
+                signature.len(),
+                bits / 8,
+                "{} con {label}",
+                algorithm.name()
+            );
             assert!(
-                openssl_verifies_for(label, digest, Some(Padding::PKCS1), &signature),
-                "{label} con {} no verifica con su propio resumen",
+                openssl_verifies_for(label, digest, None, &signature),
+                "{} con {label} no verifica con su propio resumen",
                 algorithm.name()
             );
         }
     }
+}
+
+#[test]
+fn a_large_key_signature_does_not_verify_under_a_digest_that_is_not_its_own() {
+    let signature = pkcs11::sign_with_secret(
+        &reference(RSA_4096),
+        &ProtectedSecret::from_str(PIN),
+        SignatureAlgorithm::Sha384Rsa,
+        PRESIGN,
+    )
+    .expect("SHA384withRSA deberia firmar");
+
+    assert!(!openssl_verifies_for(
+        RSA_4096,
+        MessageDigest::sha512(),
+        None,
+        &signature
+    ));
 }

@@ -18,7 +18,6 @@ no interviene en ningún punto del proyecto.**
 | Etiqueta del token | `rfirma-test` |
 | Token de desarrollo | `rfirma-kit`: los dos casos del kit que no traen los tokens de las pruebas, un seudónimo y un representante con CN largo, para verlos en la ventana. Lo instala `just certs install` si el kit está en el equipo, y solo si falta el token o alguno de sus objetos (clave y certificado por entrada): con el kit completo no escribe y la ranura no cambia. `just certs reinstall` lo borra y lo vuelve a crear; `just certs uninstall` lo quita, junto con los de las pruebas. Ninguna prueba depende de él, pero su certificado de representante es el mismo que el de `rfirma-test-representative`, así que las pruebas no pueden suponer qué etiqueta tendrá la fila de ese certificado |
 | Tokens de representante | `rfirma-test-representative` (los tres perfiles del kit, cada uno con su revocado) y `rfirma-test-representative-2` (el mismo activo de persona jurídica, en un segundo almacén). Los monta `provision-token.sh` desde `testdata/fnmt/`, así que sí los usan las pruebas de grada B (#1090) |
-| Token de RSA grande | `rfirma-test-rsa-large`, con claves RSA de 3072 y 4096 bits y certificados autofirmados que `provision-token.sh` genera al provisionar, sin versionarlos (ADR-0014) |
 | PIN de usuario | `1234` |
 | PIN de SO | `3737` |
 | `CKA_LABEL` de clave y certificado | `FNMT-ACTIVO-99999999R` (ambos con `CKA_ID = 01`) |

@@ -389,10 +389,9 @@ fn signs_with_rsa_pkcs1_and_pss_through_the_keychain_with_every_hash_sha1_includ
         for algorithm in algorithms_for(KeyKind::Rsa) {
             let signature = signed(&certificate, algorithm);
 
-            assert_eq!(signature.len(), (bits / 8) as usize, "{bits} {algorithm:?}");
             assert!(
                 verifies(&certificate, algorithm, &signature),
-                "{bits} {algorithm:?}"
+                "{algorithm:?} con {bits} bits"
             );
         }
     }

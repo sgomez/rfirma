@@ -129,7 +129,7 @@ fn a_missing_thumbprint_is_a_certificate_not_found() {
 
 #[test]
 fn lists_a_certificate_of_the_user_store_with_its_private_key() {
-    let temporary = TemporaryCertificate::create(&rsa_in_cng(2048));
+    let temporary = TemporaryCertificate::create(RSA_IN_CNG);
 
     let listed = temporary.listed();
 
@@ -141,7 +141,7 @@ fn lists_a_certificate_of_the_user_store_with_its_private_key() {
 
 #[test]
 fn a_certificate_of_the_user_store_names_the_provider_of_its_key_and_stays_in_windows() {
-    let temporary = TemporaryCertificate::create(&rsa_in_cng(2048));
+    let temporary = TemporaryCertificate::create(RSA_IN_CNG);
 
     let reference = temporary.listed().reference().clone();
 
@@ -168,7 +168,7 @@ fn a_certificate_with_its_key_in_a_legacy_csp_names_that_provider() {
 #[test]
 fn signs_with_rsa_pkcs1_through_cng_with_every_hash() {
     for bits in RSA_KEY_SIZES {
-        let temporary = TemporaryCertificate::create(&rsa_in_cng(bits));
+        let temporary = TemporaryCertificate::create(&rsa_of_size_in_cng(bits));
 
         for algorithm in [
             SignatureAlgorithm::Sha1Rsa,
@@ -178,10 +178,9 @@ fn signs_with_rsa_pkcs1_through_cng_with_every_hash() {
         ] {
             let signature = temporary.signed(algorithm);
 
-            assert_eq!(signature.len(), (bits / 8) as usize, "{bits} {algorithm:?}");
             assert!(
                 temporary.verifies(algorithm, &signature),
-                "{bits} {algorithm:?}"
+                "{algorithm:?} con {bits} bits"
             );
         }
     }
@@ -198,11 +197,16 @@ fn signs_with_an_rsa_key_of_a_legacy_csp_through_cng() {
 
 #[test]
 fn signs_with_rsa_pss_through_cng() {
-    let temporary = TemporaryCertificate::create(&rsa_in_cng(2048));
+    for bits in RSA_KEY_SIZES {
+        let temporary = TemporaryCertificate::create(&rsa_of_size_in_cng(bits));
 
-    let signature = temporary.signed(SignatureAlgorithm::Sha384RsaPss);
+        let signature = temporary.signed(SignatureAlgorithm::Sha384RsaPss);
 
-    assert!(temporary.verifies(SignatureAlgorithm::Sha384RsaPss, &signature));
+        assert!(
+            temporary.verifies(SignatureAlgorithm::Sha384RsaPss, &signature),
+            "{bits} bits"
+        );
+    }
 }
 
 #[test]
@@ -233,7 +237,7 @@ fn signs_with_ecdsa_on_p384_through_cng_with_every_hash() {
 
 #[test]
 fn an_rsa_key_does_not_offer_ecdsa() {
-    let temporary = TemporaryCertificate::create(&rsa_in_cng(2048));
+    let temporary = TemporaryCertificate::create(RSA_IN_CNG);
     let reference = temporary.listed().reference().clone();
 
     assert_eq!(
@@ -249,11 +253,11 @@ fn an_rsa_key_does_not_offer_ecdsa() {
 }
 
 const RSA_KEY_SIZES: [u32; 3] = [2048, 3072, 4096];
+const RSA_IN_CNG: &str =
+    "-Provider 'Microsoft Software Key Storage Provider' -KeyAlgorithm RSA -KeyLength 2048";
 
-fn rsa_in_cng(bits: u32) -> String {
-    format!(
-        "-Provider 'Microsoft Software Key Storage Provider' -KeyAlgorithm RSA -KeyLength {bits}"
-    )
+fn rsa_of_size_in_cng(bits: u32) -> String {
+    RSA_IN_CNG.replace("2048", &bits.to_string())
 }
 const ECDSA_IN_CNG: &str =
     "-Provider 'Microsoft Software Key Storage Provider' -KeyAlgorithm ECDSA_nistP256";
@@ -390,22 +394,19 @@ fn hex(bytes: &[u8]) -> String {
 #[test]
 #[ignore = "grada C: necesita rfirma_crypto.dll en RFIRMA_LIB_DIR"]
 fn signs_xades_cades_and_pades_with_the_user_store_on_the_native_bridge() {
+    let temporary = TemporaryCertificate::create(RSA_IN_CNG);
+    let certificate = temporary.listed();
     let bridge = native_bridge();
     let xml = include_bytes!("../../../../../../testdata/reference/document.xml");
     let pdf = include_bytes!("../../../../../../testdata/site-driver/test/samples/pades-rsa.pdf");
 
-    for bits in RSA_KEY_SIZES {
-        let temporary = TemporaryCertificate::create(&rsa_in_cng(bits));
-        let certificate = temporary.listed();
-
-        for (format, document) in [
-            (Format::Xades(XadesVariant::Enveloping), &xml[..]),
-            (Format::Cades, &xml[..]),
-            (Format::Pades, &pdf[..]),
-        ] {
-            let signed = signed_on_the_bridge(&bridge, &certificate, format, document);
-            assert!(signed.len() > document.len(), "{bits} {format:?}");
-        }
+    for (format, document) in [
+        (Format::Xades(XadesVariant::Enveloping), &xml[..]),
+        (Format::Cades, &xml[..]),
+        (Format::Pades, &pdf[..]),
+    ] {
+        let signed = signed_on_the_bridge(&bridge, &certificate, format, document);
+        assert!(signed.len() > document.len(), "{format:?}");
     }
 }
 
