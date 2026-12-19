@@ -60,7 +60,7 @@ async function startSigning(user: User, held = aHeldSigning(), extra = {}) {
     within(screen.getByRole("menu")).getByRole("menuitem", { name: "Abrir carpeta…" }),
   );
   await screen.findByRole("tab", { name: "3 documentos" });
-  await user.click(await screen.findByRole("button", { name: "Firmar" }));
+  await user.click(await screen.findByRole("button", { name: "Firmar 3 documentos" }));
   return { massSigning, windowClosing, held, drops };
 }
 
@@ -86,6 +86,18 @@ describe("App, firmando la Firma masiva", () => {
     expect(screen.getByText("Firmando 2 de 3")).toBeInTheDocument();
     expect(within(row("Contrato-001")).getByText("Firmado")).toBeInTheDocument();
     expect(within(row("Contrato-002")).getByText("Firmando…")).toBeInTheDocument();
+  });
+
+  it("gives the whole center to the list, without the viewer", async () => {
+    const user = userEvent.setup();
+    await startSigning(user);
+
+    await screen.findByText("Firmando 1 de 3");
+
+    expect(
+      screen.getByRole("table", { name: "Documentos de la Firma masiva" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("document", { name: "Hoja del documento" })).not.toBeInTheDocument();
   });
 
   it("asks Detener of the backend once, and only once", async () => {
@@ -153,7 +165,7 @@ describe("App, la Firma masiva que no llega a empezar", () => {
 
     await user.click(screen.getByRole("button", { name: "Volver" }));
 
-    expect(screen.getByRole("button", { name: "Firmar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Firmar 3 documentos" })).toBeInTheDocument();
     expect(screen.getByText("Contrato-001.pdf")).toBeInTheDocument();
   });
 });
@@ -174,7 +186,19 @@ describe("App, el resultado de la Firma masiva", () => {
     expect(screen.getByText("1 sin firma visible")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Abrir la carpeta" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Firmar otros documentos" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Firmar" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Firmar 3 documentos" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the viewer out of the result", async () => {
+    const user = userEvent.setup();
+    await finished(user);
+
+    await screen.findByText("2 de 3 firmados");
+
+    expect(
+      screen.getByRole("table", { name: "Documentos de la Firma masiva" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("document", { name: "Hoja del documento" })).not.toBeInTheDocument();
   });
 
   it("opens the destination folder", async () => {
@@ -239,7 +263,7 @@ describe("App, el resultado de la Firma masiva", () => {
 
     expect(await screen.findByRole("tab", { name: "0 documentos" })).toBeInTheDocument();
     expect(screen.queryByText("Contrato-001.pdf")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Firmar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Firmar 0 documentos" })).toBeInTheDocument();
     expect(screen.getByText("Ada Lovelace Byron")).toBeInTheDocument();
     await expect(massSigning.addDropped()).resolves.toMatchObject({ documents: [] });
   });

@@ -5,7 +5,6 @@ import type { DocumentInHand } from "../documents/document";
 import { classify, type NamedFailure } from "../errors/classify";
 import type { PageSet, Placement } from "../placement/pageSets";
 import type { SigningOrder } from "./flow";
-import type { MassSigningView } from "./MassSigningCenter";
 import type {
   MassSigningBackend,
   MassSigningGesture,
@@ -14,6 +13,7 @@ import type {
   MassSigningReport,
   MassSigningRow,
 } from "./massSigning";
+import { admittedInOrder } from "./massSigningGroups";
 
 /** En qué punto está la firma de la lista: sin empezar (con el fallo que la devolvió a revisar), en marcha o terminada. */
 export type MassSigningRun =
@@ -45,7 +45,6 @@ export function useMassSigning(backend: MassSigningBackend) {
   const [active, setActive] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
-  const [view, setView] = useState<MassSigningView>("documents");
   const [run, setRun] = useState<MassSigningRun>(REVIEWING);
   const [busy, setBusy] = useState(false);
   const placement = useRef<Placement | null>(null);
@@ -110,6 +109,15 @@ export function useMassSigning(backend: MassSigningBackend) {
     [backend],
   );
 
+  const mark = useCallback(
+    (ids: readonly string[], included: boolean, pages: PageSet | null) =>
+      void backend.mark(ids, included, pages).then(
+        (next) => setList((was) => (was === null ? null : next)),
+        () => {},
+      ),
+    [backend],
+  );
+
   const stop = useCallback(() => {
     setRun((was) => (was.kind === "signing" ? { ...was, stopping: true } : was));
     void backend.stop().catch(() => {});
@@ -125,7 +133,6 @@ export function useMassSigning(backend: MassSigningBackend) {
   const startAgain = useCallback(() => {
     setRun(REVIEWING);
     setChosenId(null);
-    setView("documents");
     void backend.restart().then(listed, () => {});
   }, [backend, listed]);
 
@@ -135,15 +142,11 @@ export function useMassSigning(backend: MassSigningBackend) {
     setList(null);
     setActive(false);
     setChosenId(null);
-    setView("documents");
     placement.current = null;
     void backend.restart();
   }, [backend]);
 
-  const admitted = useMemo(
-    () => list?.documents.filter((row) => row.refusal === null) ?? [],
-    [list],
-  );
+  const admitted = useMemo(() => admittedInOrder(list?.documents ?? []), [list]);
   const templateRow = admitted.find((row) => row.id === chosenId) ?? admitted[0] ?? null;
   const templateId = templateRow?.id ?? null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: otra plantilla, o la pestaña que vuelve delante, reabre el documento con la colocación vigente; la fila revisada de nuevo no.
@@ -163,12 +166,11 @@ export function useMassSigning(backend: MassSigningBackend) {
     hide: useCallback(() => setActive(false), []),
     enter,
     close,
-    view,
-    setView,
     template,
     templateRow,
     chooseTemplate: setChosenId,
     place,
+    mark,
     revision,
     setList,
     run,

@@ -340,49 +340,43 @@ msgstr[0] "{{count}} document"
 msgstr[1] "{{count}} documents"
 msgstr[2] "{{count}} documents"
 
-#. Nombre accesible de las dos pestañas del centro de la Firma masiva, no un título visible.
-msgid "massSigning.views"
-msgstr "Vista de la signatura massiva"
-
-#. Pestaña con la lista de la Firma masiva; {{total}} es cuántos documentos tiene.
-msgid "massSigning.documents"
-msgstr "Documents ({{total}})"
-
-#. Pestaña con el visor de un documento del lote, donde se coloca el recuadro para todos.
-msgid "massSigning.template"
-msgstr "Plantilla"
-
-#. Nombre accesible del desplegable que elige qué documento del lote se ve en la plantilla.
-msgid "massSigning.templateChoice"
-msgstr "Document de la plantilla"
-
 #. Botón de la franja que añade más documentos a la lista.
 msgid "massSigning.add"
 msgstr "Afegeix…"
 
+#. Nombre accesible de la lista de documentos de la Firma masiva, no un título visible.
+msgid "massSigning.list"
+msgstr "Documents"
+
+#. Cabecera de la lista de una carpeta; {{folder}} es su nombre y {{marked}} cuántos documentos van marcados.
+msgid "massSigning.folderHead"
+msgstr "{{folder}} · {{marked}}"
+
+#. Cabecera de la lista de ficheros sueltos; {{count}} es cuántos van marcados.
+msgid "massSigning.looseHead"
+msgid_plural "massSigning.looseHead"
+msgstr[0] "{{count}} document"
+msgstr[1] "{{count}} documents"
+msgstr[2] "{{count}} documents"
+
+#. Nombre accesible de la casilla que incluye un documento o una subcarpeta; {{name}} es su nombre.
+msgid "massSigning.include"
+msgstr "Inclou {{name}}"
+
+#. Cuántos documentos de una subcarpeta van marcados cuando no son todos; {{on}} los marcados y {{total}} los que admite.
+msgid "massSigning.groupSome"
+msgstr "{{on}} de {{total}}"
+
+#. Botón de firmar de la Firma masiva; {{count}} es cuántos documentos van marcados.
+msgid "massSigning.signCount"
+msgid_plural "massSigning.signCount"
+msgstr[0] "Signa {{count}} document"
+msgstr[1] "Signa {{count}} documents"
+msgstr[2] "Signa {{count}} documents"
+
 #. Nombre accesible de la tabla de documentos de la Firma masiva, no un título visible.
 msgid "massSigning.table"
 msgstr "Documents de la signatura massiva"
-
-#. Cabecera de la columna con el nombre del fichero.
-msgid "massSigning.columns.document"
-msgstr "Document"
-
-#. Cabecera de la columna con la carpeta del documento, contada desde la que se eligió.
-msgid "massSigning.columns.folder"
-msgstr "Carpeta"
-
-#. Cabecera abreviada de la columna con el número de páginas.
-msgid "massSigning.columns.pages"
-msgstr "Pàg."
-
-#. Cabecera de la columna con el estado de cada documento.
-msgid "massSigning.columns.state"
-msgstr "Estat"
-
-#. Estado de un documento que se puede firmar.
-msgid "massSigning.row.ready"
-msgstr "Llest"
 
 #. Estado de un documento que ya trae firmas; se firma igual.
 msgid "massSigning.row.previous"
@@ -397,26 +391,19 @@ msgstr[2] "Només té {{count}} pàgines"
 
 #. Motivo por el que un documento queda fuera de la lista: está protegido con contraseña.
 msgid "massSigning.row.out.documentEncrypted"
-msgstr "Fora: amb contrasenya"
+msgstr "Té contrasenya"
 
 #. Motivo por el que un documento queda fuera de la lista: su autor lo certificó y firmarlo invalidaría la certificación.
 msgid "massSigning.row.out.documentCertified"
-msgstr "Fora: certificat pel seu autor"
+msgstr "Certificat pel seu autor"
 
 #. Motivo por el que un documento queda fuera de la lista: no se ha podido leer.
 msgid "massSigning.row.out.unreadable"
-msgstr "Fora: no es pot llegir"
+msgstr "No es pot llegir"
 
 #. Motivo por el que un documento queda fuera de la lista, cuando no es ninguno de los anteriores.
 msgid "massSigning.row.out.other"
-msgstr "Fora: no es pot signar"
-
-#. Línea al final de la lista; {{count}} es cuántos ficheros se saltaron por no ser PDF.
-msgid "massSigning.skipped"
-msgid_plural "massSigning.skipped"
-msgstr[0] "{{count}} fitxer omès: no és PDF"
-msgstr[1] "{{count}} fitxers omesos: no són PDF"
-msgstr[2] "{{count}} fitxers omesos: no són PDF"
+msgstr "No es pot signar"
 
 #. «Guardar en» de la Firma masiva cuando cada firma cae junto a su original.
 msgid "massSigning.besideEach"

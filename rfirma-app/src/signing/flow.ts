@@ -104,6 +104,10 @@ export interface SigningOrder {
 export interface SigningSection {
   /** Mientras la firma corre, el botón no acepta un segundo empujón. */
   running: boolean;
+  /** El texto del botón de firmar, si no es el de siempre. */
+  label?: string;
+  /** Si el botón no deja firmar aunque todo lo demás esté listo. */
+  disabled?: boolean;
   sign: () => void | Promise<void>;
   /** Cierra el error y vuelve al panel, con el ciclo a medias olvidado en el backend. */
   back: () => void;

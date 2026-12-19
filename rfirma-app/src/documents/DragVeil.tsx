@@ -7,7 +7,7 @@ import "./DragVeil.css";
 export function DragVeil({ dragging }: { dragging: Dragging }) {
   const { t } = useTranslation();
   return (
-    <div className="rf-scrim drag-veil" role="status">
+    <div className="drag-veil" role="status">
       <span className="rf-title drag-veil__text">
         {dragging === "several" ? t("drag.several") : t("drag.one")}
       </span>
