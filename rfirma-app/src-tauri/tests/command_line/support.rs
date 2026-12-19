@@ -12,7 +12,7 @@ pub use rfirma_lib::desktop::adapters::command_line_ports::{
 pub use rfirma_lib::desktop::adapters::paths::Paths;
 pub use rfirma_lib::desktop::adapters::terminal::{ProcessDescriptors, RootsSigner, SeenStores};
 pub use rfirma_lib::desktop::application::command_line::{
-    attend, CommandLinePorts, Outcome, FAILED, REFUSED, SUCCEEDED,
+    attend, CommandLinePorts, Outcome, FAILED, PARTIALLY_SIGNED, REFUSED, SUCCEEDED,
 };
 pub use rfirma_lib::desktop::ports::{
     AskedSecret, DesktopHandover, GraphicalPicker, OfferedCertificate, Terminal, WindowChoice,
@@ -46,6 +46,7 @@ pub struct ScriptedTerminal {
     interactive: bool,
     answers: RefCell<VecDeque<&'static str>>,
     asked: RefCell<Vec<bool>>,
+    reported: RefCell<Vec<String>>,
     choice: Option<usize>,
     shown: RefCell<Vec<(Vec<OfferedCertificate>, usize)>>,
 }
@@ -64,6 +65,7 @@ impl ScriptedTerminal {
             interactive,
             answers: RefCell::new(answers.iter().copied().collect()),
             asked: RefCell::new(Vec::new()),
+            reported: RefCell::new(Vec::new()),
             choice: None,
             shown: RefCell::new(Vec::new()),
         }
@@ -81,6 +83,10 @@ impl ScriptedTerminal {
 
     pub fn retries_asked(&self) -> Vec<bool> {
         self.asked.borrow().clone()
+    }
+
+    pub fn lines_reported(&self) -> Vec<String> {
+        self.reported.borrow().clone()
     }
 }
 
@@ -105,6 +111,10 @@ impl Terminal for ScriptedTerminal {
             .borrow_mut()
             .push((offered.to_vec(), preselected));
         Ok(self.choice.unwrap_or(preselected))
+    }
+
+    fn report(&self, line: &str) {
+        self.reported.borrow_mut().push(line.to_owned());
     }
 }
 

@@ -8,6 +8,7 @@ use chrono::{DateTime, FixedOffset, Local, Offset, Utc};
 use crate::desktop::ports::{
     CertificateFilter, CommandLineFiles, LocalTimeZone, SignatureReading, SignatureVerifier,
 };
+use crate::documents::domain::mass_signing::WriteRefusal;
 use crate::identity::domain::certificate::TokenCertificate;
 use crate::signing::adapters::ffi::NativeBridge;
 use crate::signing::domain::bridge::{BridgeError, Format};
@@ -15,6 +16,8 @@ use crate::signing::domain::DocumentSignatures;
 use crate::signing::ports::PreviousSignaturesEngine;
 use crate::site::domain::protocol::SiteFilter;
 use crate::site::ports::FilterEngine;
+
+mod new_file;
 
 /// Los ficheros del disco.
 pub struct DiskFiles;
@@ -26,6 +29,10 @@ impl CommandLineFiles for DiskFiles {
 
     fn write(&self, path: &Path, bytes: &[u8]) -> Result<(), String> {
         std::fs::write(path, bytes).map_err(|error| error.to_string())
+    }
+
+    fn write_new(&self, path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
+        new_file::written(path, bytes)
     }
 }
 

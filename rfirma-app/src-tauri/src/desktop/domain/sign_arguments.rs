@@ -1,4 +1,4 @@
-//! Los argumentos de `sign` y `cosign` ya analizados y lo que se rechaza de ellos, sin firmar ni abrir ningún almacén (ADR-0041).
+//! Los argumentos de `sign`, `cosign` y `masssign` ya analizados y lo que se rechaza de ellos, sin firmar ni abrir ningún almacén (ADR-0041).
 
 use std::fmt;
 
@@ -18,7 +18,7 @@ const WITH_VALUE: [&str; 9] = [
 
 const SWITCHES: [&str; 5] = ["-certtui", "-certgui", "-xml", "-json", "-gui"];
 
-/// Si es un parámetro de `sign` o `cosign`, en la forma `-opción`.
+/// Si es un parámetro de `sign`, `cosign` o `masssign`, en la forma `-opción`.
 pub fn is_an_option(argument: &str) -> bool {
     WITH_VALUE.contains(&argument) || SWITCHES.contains(&argument)
 }
@@ -68,6 +68,17 @@ pub struct SignArguments {
     pub hand_to_window: bool,
 }
 
+/// Los argumentos de `masssign` que pasan todas las comprobaciones.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MassSignArguments {
+    pub inputs: Vec<String>,
+    pub output: Option<String>,
+    pub algorithm: Algorithm,
+    pub selection: Selection,
+    pub config: Option<String>,
+    pub password_fd: Option<u32>,
+}
+
 /// Por qué los argumentos de una orden de firma no se aceptan.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ArgumentsRefusal {
@@ -82,6 +93,7 @@ pub enum ArgumentsRefusal {
     InvalidDescriptor(String),
     NoCertificateSelection,
     ConflictingSelection,
+    FormatOutsideMassSigning(String),
 }
 
 impl fmt::Display for ArgumentsRefusal {
@@ -117,6 +129,11 @@ impl fmt::Display for ArgumentsRefusal {
             Self::NoCertificateSelection => write!(
                 formatter,
                 "falta elegir el certificado: usa uno de --alias, --certgui o --certtui, o --filter"
+            ),
+            Self::FormatOutsideMassSigning(format) => write!(
+                formatter,
+                "masssign solo firma PDF: {} admite auto o pades, no «{format}»",
+                documented("-format")
             ),
             Self::ConflictingSelection => write!(
                 formatter,
@@ -257,6 +274,41 @@ pub fn parse_sign_arguments(
         password_fd,
         xml: collected.has("-xml"),
         hand_to_window,
+    })
+}
+
+/// Analiza los argumentos que siguen a `masssign` y rechaza lo que solo vale para un documento.
+pub fn parse_masssign_arguments(
+    arguments: &[String],
+    sha1_allowed: bool,
+) -> Result<MassSignArguments, ArgumentsRefusal> {
+    let collected = collect(arguments)?;
+    if let Some(switch) = ["-gui", "-xml"]
+        .into_iter()
+        .find(|switch| collected.has(switch))
+    {
+        return Err(ArgumentsRefusal::UnknownArgument(switch.to_owned()));
+    }
+    let inputs: Vec<String> = collected
+        .values
+        .iter()
+        .filter(|(name, _)| *name == "-i")
+        .map(|(_, value)| value.clone())
+        .collect();
+    if inputs.is_empty() {
+        return Err(ArgumentsRefusal::MissingInput);
+    }
+    if !matches!(format_of(&collected)?, Format::Auto | Format::Pades) {
+        let asked = collected.value("-format").unwrap_or_default();
+        return Err(ArgumentsRefusal::FormatOutsideMassSigning(asked.to_owned()));
+    }
+    Ok(MassSignArguments {
+        inputs,
+        output: collected.value("-o").map(str::to_owned),
+        algorithm: algorithm_of(&collected, sha1_allowed)?,
+        selection: selection_of(&collected)?,
+        config: collected.value("-config").map(str::to_owned),
+        password_fd: descriptor_of(&collected)?,
     })
 }
 
