@@ -284,9 +284,6 @@ export function App({
     />
   );
   const massList = massShown ? massSigning.list : null;
-  const massPlacementState = placementState.pagesEcho
-    ? { ...placementState, pagesEcho: { ...placementState.pagesEcho, inTemplate: true } }
-    : placementState;
 
   return (
     <>
@@ -399,7 +396,7 @@ export function App({
               previousSignatures={NO_PREVIOUS_SIGNATURES}
               certificate={journey.certificate}
               signature={journey.signature}
-              placementState={massPlacementState}
+              placementState={placementState}
               rubric={rubricSection}
               destination={{
                 value: batchDestinationOf(massList, {

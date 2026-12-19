@@ -10,6 +10,7 @@ import {
   placementOf,
   sealedPages,
   sealing,
+  sealingAt,
   sealsPage,
   storing,
   unsealing,
@@ -94,6 +95,15 @@ describe("las páginas contadas desde el final", () => {
     const last = { rect, pages: { relative: "-1" } };
 
     expect(sealing(last, 7, 7)).toBe(last);
+  });
+
+  it("writes the last page as -1 when it is sealed under «several»", () => {
+    expect(sealing({ rect, pages: { only: [2] } }, 7, 7)).toEqual({
+      rect,
+      pages: { relative: "2,-1" },
+    });
+    const nothing = { rect: null, sets: NO_PAGE_SETS, mode: "these" as const };
+    expect(sealingAt(nothing, 7, rect, 7).sets.these).toEqual({ relative: "-1" });
   });
 
   it("turns the entry from the end that covers the page taken off into pages", () => {
