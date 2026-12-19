@@ -132,6 +132,19 @@ pub fn is_representative(
     organization_identifier.is_some() && (!given_name.is_empty() || !surname.is_empty())
 }
 
+/// Si el certificado es un sello de entidad: trae identificador de organización y número de serie, y ningún titular persona física.
+pub fn is_entity_seal(
+    organization_identifier: Option<&str>,
+    given_name: &str,
+    surname: &str,
+    id_number: &str,
+) -> bool {
+    organization_identifier.is_some()
+        && given_name.is_empty()
+        && surname.is_empty()
+        && !id_number.is_empty()
+}
+
 /// El identificador sin su prefijo semántico de ETSI EN 319 412-1 (`IDCES-`, `VATES-`).
 pub fn without_semantics_prefix(identifier: &str) -> &str {
     let prefix = identifier.as_bytes().get(..6);

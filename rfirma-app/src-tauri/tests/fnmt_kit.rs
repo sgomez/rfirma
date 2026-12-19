@@ -11,12 +11,11 @@ const STCERES: &str =
     "https://www.sede.fnmt.gob.es/documents/10445900/10649507/Certificados_pruebas_todas_CAs.rar";
 
 /// `notAfter` de cada certificado del camino feliz, en segundos desde la época UNIX.
-const EXPIRIES: [(&str, u64, &str); 8] = [
+const EXPIRIES: [(&str, u64, &str); 7] = [
     ("active-rsa.p12", 1_856_513_219, "2028-10-30"),
     ("active-ecc.p12", 1_883_203_134, "2029-09-04"),
     ("nie-rsa.p12", 1_861_916_399, "2028-12-31"),
     ("nie-ecc.p12", 1_923_216_851, "2030-12-11"),
-    ("seal-ecc.p12", 1_822_202_839, "2027-09-29"),
     (
         "representative-legal-entity-rsa.p12",
         1_841_826_929,

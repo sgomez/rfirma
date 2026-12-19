@@ -121,9 +121,10 @@ openssl pkcs12 -in active-rsa.p12 -passin pass:1234 -clcerts -nokeys -legacy -no
 
 ## La bomba de relojería
 
-`active-rsa.p12` **caduca el 2028-10-30**, `active-ecc.p12` el 2029-09-04 y
-`seal-ecc.p12`, el primero en hacerlo, el 2027-09-29. La
-guardia va partida a propósito (ADR-0014):
+`active-rsa.p12` **caduca el 2028-10-30** y `active-ecc.p12` el 2029-09-04.
+`seal-ecc.p12` caduca antes, el 2027-09-29, pero queda fuera de la guardia:
+ninguna prueba firma con él, solo lo listan. La guardia va partida a propósito
+(ADR-0014):
 
 - la **prueba dura** vive en `rfirma-app/src-tauri/tests/fnmt_kit.rs`, es de
   **grada A** y corre en el **carril rápido**: el día que el certificado caduque

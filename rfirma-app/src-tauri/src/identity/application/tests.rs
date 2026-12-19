@@ -238,6 +238,25 @@ pub(crate) fn a_representative_certificate(
     certificate_with_subject(label, name.build())
 }
 
+/// Construye un sello de entidad: `serialNumber`, `organizationName` y `organizationIdentifier`, sin `GN` ni `SN`.
+pub(crate) fn an_entity_seal_certificate(
+    label: &str,
+    common_name: &str,
+    id_number: &str,
+    organization_identifier: &str,
+) -> TokenCertificate {
+    let mut name = X509Name::builder().expect("deberia poder construirse un nombre");
+    name.append_entry_by_nid(Nid::COMMONNAME, common_name)
+        .expect("el nombre comun deberia entrar");
+    name.append_entry_by_nid(Nid::SERIALNUMBER, id_number)
+        .expect("el numero de serie deberia entrar");
+    name.append_entry_by_nid(Nid::ORGANIZATIONNAME, common_name)
+        .expect("el nombre de la entidad deberia entrar");
+    name.append_entry_by_text("organizationIdentifier", organization_identifier)
+        .expect("el organizationIdentifier deberia entrar");
+    certificate_with_subject(label, name.build())
+}
+
 /// Construye un certificado de representante con `organizationName` (2.5.4.10), `organizationIdentifier` (2.5.4.97), `GN` y `SN` en el subject.
 pub(crate) fn a_representative_certificate_of_a_natural_person(
     label: &str,
