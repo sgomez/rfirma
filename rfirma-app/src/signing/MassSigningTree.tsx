@@ -2,8 +2,9 @@
 
 import type { TFunction } from "i18next";
 import { type KeyboardEvent, useState } from "react";
-import { Button, Checkbox, type Key, Tree, TreeItem, TreeItemContent } from "react-aria-components";
+import { Button, type Key, Tree, TreeItem, TreeItemContent } from "react-aria-components";
 import { useTranslation } from "react-i18next";
+import { Checkbox } from "../design-system/Checkbox";
 import { Icon } from "../design-system/icons";
 import type { MassSigningRow } from "./massSigning";
 import { admittedUnder, foldersIn, type MassSigningFolder, treeOf } from "./massSigningTree";
@@ -43,16 +44,22 @@ export function MassSigningTree({
   const { t } = useTranslation();
   const root = treeOf(documents);
   const folders = foldersIn(root);
-  const [expanded, setExpanded] = useState<Set<Key>>(() => new Set(folders.map(({ id }) => id)));
+  const [collapsed, setCollapsed] = useState<ReadonlySet<Key>>(new Set());
+  const expanded = new Set(folders.map(({ id }) => id).filter((id) => !collapsed.has(id)));
+  const marks = new Map<string, Marks>();
+  const marksIn = (folder: MassSigningFolder) => {
+    const known = marks.get(folder.id) ?? marksOf(folder);
+    marks.set(folder.id, known);
+    return known;
+  };
   const isRow = (key: Key) => documents.some((row) => row.id === key);
-  const marked = (folder: MassSigningFolder) => admittedUnder(folder).filter((row) => row.included);
-  const fullyMarked = (folder: MassSigningFolder) =>
-    admittedUnder(folder).length > 0 && marked(folder).length === admittedUnder(folder).length;
-  const markFolder = (folder: MassSigningFolder) =>
+  const markFolder = (folder: MassSigningFolder) => {
+    const { admitted, on } = marksIn(folder);
     onMark?.(
-      admittedUnder(folder).map((row) => row.id),
-      !fullyMarked(folder),
+      admitted.map((row) => row.id),
+      on < admitted.length,
     );
+  };
   const markRow = (row: MassSigningRow) => onMark?.([row.id], !row.included);
   const markWithSpace = (event: KeyboardEvent<HTMLDivElement>) => {
     const key = (event.target as HTMLElement).closest("[role=row]")?.getAttribute("data-key");
@@ -67,7 +74,7 @@ export function MassSigningTree({
     event.stopPropagation();
   };
   const toggle = (key: Key) =>
-    setExpanded((was) => {
+    setCollapsed((was) => {
       const next = new Set(was);
       next.has(key) ? next.delete(key) : next.add(key);
       return next;
@@ -76,33 +83,36 @@ export function MassSigningTree({
   const rowsOf = (folder: MassSigningFolder) =>
     failedFirst ? failedOnTop(folder.rows, states) : folder.rows;
 
-  const renderFolder = (folder: MassSigningFolder) => (
-    <TreeItem key={folder.id} id={folder.id} textValue={folder.name} className="mass-tree__item">
-      <TreeItemContent>
-        {({ isExpanded }) => (
-          <div className="mass-tree__line">
-            {onMark !== null && (
-              <Selector
-                label={t("massSigning.include", { name: folder.name })}
-                on={fullyMarked(folder)}
-                partly={marked(folder).length > 0 && !fullyMarked(folder)}
-                hidden={admittedUnder(folder).length === 0}
-                onChange={() => markFolder(folder)}
-              />
-            )}
-            <Button slot="chevron" className="mass-tree__chevron">
-              <Icon name={isExpanded ? "expanded" : "collapsed"} size={12} />
-            </Button>
-            <Icon name="folder" size={14} />
-            <span className="mass-tree__name">{folder.name}</span>
-            <FolderCount folder={folder} />
-          </div>
-        )}
-      </TreeItemContent>
-      {folder.folders.map(renderFolder)}
-      {rowsOf(folder).map(renderRow)}
-    </TreeItem>
-  );
+  const renderFolder = (folder: MassSigningFolder) => {
+    const { admitted, on } = marksIn(folder);
+    return (
+      <TreeItem key={folder.id} id={folder.id} textValue={folder.name} className="mass-tree__item">
+        <TreeItemContent>
+          {({ isExpanded }) => (
+            <div className="mass-tree__line">
+              {onMark !== null && (
+                <Selector
+                  label={t("massSigning.include", { name: folder.name })}
+                  on={admitted.length > 0 && on === admitted.length}
+                  partly={on > 0 && on < admitted.length}
+                  hidden={admitted.length === 0}
+                  onChange={() => markFolder(folder)}
+                />
+              )}
+              <Button slot="chevron" className="mass-tree__chevron">
+                <Icon name={isExpanded ? "expanded" : "collapsed"} size={12} />
+              </Button>
+              <Icon name="folder" size={14} />
+              <span className="mass-tree__name">{folder.name}</span>
+              <FolderCount admitted={admitted.length} on={on} />
+            </div>
+          )}
+        </TreeItemContent>
+        {folder.folders.map(renderFolder)}
+        {rowsOf(folder).map(renderRow)}
+      </TreeItem>
+    );
+  };
 
   const renderRow = (row: MassSigningRow) => (
     <TreeItem
@@ -159,7 +169,9 @@ export function MassSigningTree({
         ]}
         disabledBehavior="selection"
         expandedKeys={expanded}
-        onExpandedChange={setExpanded}
+        onExpandedChange={(keys) =>
+          setCollapsed(new Set(folders.map(({ id }) => id).filter((id) => !keys.has(id))))
+        }
         onAction={(key) => {
           if (!isRow(key)) toggle(key);
         }}
@@ -189,30 +201,33 @@ function Selector({
   if (hidden) return <span className="mass-tree__check" />;
   return (
     <Checkbox
-      aria-label={label}
-      isSelected={on}
-      isIndeterminate={partly}
-      isDisabled={disabled}
+      label={label}
+      labelHidden
+      checked={on}
+      indeterminate={partly}
+      disabled={disabled}
       onChange={onChange}
       className="mass-tree__check"
-    >
-      {({ isSelected, isIndeterminate }) => (
-        <span className="mass-tree__box">
-          {isSelected && !isIndeterminate && <Icon name="done" size={12} strokeWidth={3} />}
-        </span>
-      )}
-    </Checkbox>
+    />
   );
 }
 
-function FolderCount({ folder }: { folder: MassSigningFolder }) {
-  const { t } = useTranslation();
+interface Marks {
+  admitted: MassSigningRow[];
+  on: number;
+}
+
+function marksOf(folder: MassSigningFolder): Marks {
   const admitted = admittedUnder(folder);
-  if (admitted.length === 0) return null;
-  const on = admitted.filter((row) => row.included).length;
+  return { admitted, on: admitted.filter((row) => row.included).length };
+}
+
+function FolderCount({ admitted, on }: { admitted: number; on: number }) {
+  const { t } = useTranslation();
+  if (admitted === 0) return null;
   return (
     <span className="rf-caption mass-tree__count">
-      {on === admitted.length ? on : t("massSigning.groupSome", { on, total: admitted.length })}
+      {on === admitted ? on : t("massSigning.groupSome", { on, total: admitted })}
     </span>
   );
 }

@@ -35,7 +35,7 @@ const meta = {
     docs: {
       description: {
         component: [
-          "La casilla nativa dentro de su etiqueta: pulsar el texto también la marca, y la casilla mide 1 em del rol de texto que elijas.",
+          "La casilla dentro de su etiqueta: pulsar el texto también la marca, y la casilla mide 1 em del rol de texto que elijas. Con `labelHidden`, la etiqueta queda solo como nombre accesible, para la casilla de una fila que ya se nombra.",
           "Úsala para una opción ligada a lo que hay en pantalla, como «Mostrar la bienvenida al abrir» al pie de la bienvenida, o para una opción de un formulario que no actúa hasta confirmarlo. Para un ajuste de Preferencias o de un panel que se aplica en el acto, `Switch`.",
           "No decide su estado: `checked`, `indeterminate` y `disabled` llegan de fuera.",
         ].join("\n\n"),

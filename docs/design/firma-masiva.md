@@ -36,7 +36,8 @@ i18n, en `rfirma-app/src/`.
   - **Cabecera de la lista**: la carpeta y cuántos van marcados («Contratos
     2026 · 10») y «Añadir…» al lado.
   - **Lista**: un árbol de las subcarpetas de la carpeta que entró, plegables,
-    con las subcarpetas antes que los documentos. Cada carpeta lleva una
+    con las subcarpetas antes que los documentos; si entró más de una carpeta,
+    cada una es el primer nivel. Cada carpeta lleva una
     casilla de tres estados, que vale para todo lo que tiene dentro, y cuántos
     van («4», «0 de 2»); cada fila, la suya, y la barra espaciadora la marca.
     Con ficheros sueltos, la lista es plana.

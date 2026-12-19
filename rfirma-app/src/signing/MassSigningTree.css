@@ -42,42 +42,9 @@
   flex: none;
   align-items: center;
   align-self: stretch;
+  min-height: 0;
   margin: -2px -5px -2px -8px;
   padding: 0 5px 0 8px;
-}
-
-.mass-tree__box {
-  display: grid;
-  color: var(--rf-on-primary);
-  box-sizing: border-box;
-  place-items: center;
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--rf-border-strong);
-  border-radius: 3px;
-  background: var(--rf-surface);
-}
-
-.mass-tree__check[data-selected] .mass-tree__box,
-.mass-tree__check[data-indeterminate] .mass-tree__box {
-  border-color: var(--rf-primary);
-  background: var(--rf-primary);
-}
-
-.mass-tree__check[data-indeterminate] .mass-tree__box::after {
-  width: 8px;
-  height: 2px;
-  background: var(--rf-on-primary);
-  content: "";
-}
-
-.mass-tree__check[data-disabled] .mass-tree__box {
-  opacity: 0.4;
-}
-
-.mass-tree__check[data-focus-visible] .mass-tree__box {
-  outline: 2px solid var(--rf-primary);
-  outline-offset: 1px;
 }
 
 .mass-tree__chevron {

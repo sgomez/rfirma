@@ -1,4 +1,4 @@
-//! La lista de la Firma masiva como árbol de las subcarpetas de lo que entró: en cada carpeta, primero sus subcarpetas y luego sus documentos, con los rechazados al final. Sin React.
+//! La lista de la Firma masiva como árbol de las subcarpetas de lo que entró, con cada carpeta de entrada como nivel si entró más de una: en cada carpeta, primero sus subcarpetas y luego sus documentos, con los rechazados al final. Sin React.
 
 import type { MassSigningRow } from "./massSigning";
 
@@ -10,9 +10,12 @@ export interface MassSigningFolder {
   rows: MassSigningRow[];
 }
 
-function insidePath(folder: string | null): string[] {
-  const [, ...inside] = (folder ?? "").split(/[\\/]/).filter(Boolean);
-  return inside;
+function segments(folder: string | null): string[] {
+  return (folder ?? "").split(/[\\/]/).filter(Boolean);
+}
+
+function enteredFolders(documents: readonly MassSigningRow[]): Set<string> {
+  return new Set(documents.flatMap((row) => segments(row.folder).slice(0, 1)));
 }
 
 function childOf(parent: MassSigningFolder, name: string): MassSigningFolder {
@@ -38,8 +41,9 @@ function refusedLast(folder: MassSigningFolder): MassSigningFolder {
 /** El árbol de los documentos, con las carpetas en el orden en que aparecen. */
 export function treeOf(documents: readonly MassSigningRow[]): MassSigningFolder {
   const root: MassSigningFolder = { id: "folder:", name: "", folders: [], rows: [] };
+  const skipped = enteredFolders(documents).size > 1 ? 0 : 1;
   for (const row of documents) {
-    insidePath(row.folder).reduce(childOf, root).rows.push(row);
+    segments(row.folder).slice(skipped).reduce(childOf, root).rows.push(row);
   }
   return refusedLast(root);
 }
