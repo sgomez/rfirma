@@ -212,6 +212,12 @@ msgstr "There are too many documents with that name"
 msgid "errors.messages.noFreeName.body"
 msgstr "Move or rename the earlier ones and sign again."
 
+msgid "errors.messages.cancelled.title"
+msgstr "The mass signing stopped before reaching this document"
+
+msgid "errors.messages.cancelled.body"
+msgstr "Choose it again to sign it."
+
 msgid "errors.messages.noKeyring.title"
 msgstr "The desktop keyring isn't responding"
 

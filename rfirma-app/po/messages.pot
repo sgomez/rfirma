@@ -204,6 +204,12 @@ msgstr ""
 msgid "errors.messages.noFreeName.body"
 msgstr ""
 
+msgid "errors.messages.cancelled.title"
+msgstr ""
+
+msgid "errors.messages.cancelled.body"
+msgstr ""
+
 msgid "errors.messages.noKeyring.title"
 msgstr ""
 

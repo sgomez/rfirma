@@ -36,7 +36,10 @@ fn asked_on_tty(prompt: &str) -> Result<std::fs::File, String> {
     Ok(tty)
 }
 
-/// La línea leída hasta el salto, sin el salto ni el retorno de carro que lo preceda.
+#[cfg(any(unix, test))]
+const CTRL_C: u8 = 0x03;
+
+/// La línea leída hasta el salto o un Ctrl-C, sin el salto ni el retorno de carro que lo preceda.
 #[cfg(any(unix, test))]
 fn typed_line(input: &mut impl std::io::Read) -> Result<ProtectedSecret, String> {
     use zeroize::Zeroize;
@@ -47,6 +50,9 @@ fn typed_line(input: &mut impl std::io::Read) -> Result<ProtectedSecret, String>
         match input.read(&mut byte) {
             Ok(0) => break Err("no se ha tecleado nada".to_owned()),
             Ok(_) if byte[0] == b'\n' => break Ok(()),
+            Ok(_) if byte[0] == CTRL_C => {
+                break Err("se ha cortado con Ctrl-C la petición del PIN".to_owned())
+            }
             Ok(_) => typed.push(byte[0]),
             Err(error) => break Err(format!("no se puede leer de la terminal ({error})")),
         }
@@ -143,7 +149,7 @@ impl WithoutEcho {
         // SAFETY: tcgetattr ha devuelto 0, así que ha rellenado la estructura.
         let before = unsafe { before.assume_init() };
         let mut silent = before;
-        silent.c_lflag &= !libc::ECHO;
+        silent.c_lflag &= !(libc::ECHO | libc::ISIG);
         // SAFETY: `silent` es una copia válida de la configuración que acaba de leerse.
         if unsafe { libc::tcsetattr(fd, libc::TCSAFLUSH, &silent) } != 0 {
             return Err("no se puede apagar el eco de la terminal".to_owned());

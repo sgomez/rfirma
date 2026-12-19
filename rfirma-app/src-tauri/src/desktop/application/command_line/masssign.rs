@@ -67,6 +67,7 @@ pub(super) fn masssign(
         typed_in_the_window: typed_in_the_window.as_ref(),
         secret: None,
     };
+    ports.terminal.watch_for_interruptions();
     let report = match signed_one_by_one(&signing, &mut steps) {
         Ok(report) => report,
         Err(reason) => {
@@ -83,7 +84,9 @@ pub(super) fn masssign(
         _ => Vec::new(),
     };
     Outcome {
-        exit_code: if report.all_signed() {
+        exit_code: if report.stopped {
+            INTERRUPTED
+        } else if report.all_signed() {
             SUCCEEDED
         } else {
             PARTIALLY_SIGNED
@@ -258,7 +261,7 @@ impl MassSigningSteps for CommandLineSteps<'_> {
             .map_err(|failure| match failure {
                 BatchSigningFailure::Unopened(reason) => StepFailure::Unopened(reason),
                 BatchSigningFailure::Document { situation, detail } => {
-                    StepFailure::Document(DocumentFailure { situation, detail })
+                    StepFailure::of_the_document(DocumentFailure { situation, detail })
                 }
             })
     }
@@ -296,6 +299,10 @@ impl MassSigningSteps for CommandLineSteps<'_> {
         self.ports
             .terminal
             .report(&format!("[{position}/{total}] {name} → {landing}{warning}"));
+    }
+
+    fn stop_requested(&mut self) -> bool {
+        self.ports.terminal.interrupted()
     }
 }
 

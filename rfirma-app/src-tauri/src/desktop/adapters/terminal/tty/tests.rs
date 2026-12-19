@@ -50,3 +50,14 @@ fn a_terminal_that_fails_to_read_names_the_system_error() {
 
     assert!(error.contains("EIO"), "{error}");
 }
+
+#[test]
+fn a_ctrl_c_while_typing_cancels_the_secret_without_waiting_for_the_newline() {
+    let mut input: &[u8] = b"12\x0334\n";
+
+    assert_eq!(
+        typed_line(&mut input).unwrap_err(),
+        "se ha cortado con Ctrl-C la petición del PIN"
+    );
+    assert_eq!(input, b"34\n");
+}

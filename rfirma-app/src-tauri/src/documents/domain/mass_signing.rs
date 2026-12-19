@@ -10,6 +10,11 @@ pub const UNWRITABLE: &str = "folderUnwritable";
 /// La situación de un firmado sin nombre libre entre los homónimos (ADR-0011).
 pub const NO_FREE_NAME: &str = "noFreeName";
 
+/// La situación de un documento que quedó sin firmar porque se detuvo la Firma masiva.
+pub const CANCELLED: &str = "cancelled";
+
+const SESSION_SITUATIONS: [&str; 2] = ["tokenAbsent", "expiredSession"];
+
 /// Un documento de la lista, que se lee al firmarlo y no antes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MassDocument {
@@ -91,6 +96,8 @@ pub struct DocumentOutcome {
 pub struct MassSigningReport {
     pub outcomes: Vec<DocumentOutcome>,
     pub skipped: usize,
+    /// Si se detuvo a petición, antes de llegar al final de la lista.
+    pub stopped: bool,
 }
 
 impl MassSigningReport {
@@ -112,7 +119,20 @@ impl MassSigningReport {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StepFailure {
     Document(DocumentFailure),
+    /// La sesión con el token se ha perdido, y con ella no se firma ningún documento más.
+    Session(DocumentFailure),
     Unopened(String),
+}
+
+impl StepFailure {
+    /// El fallo de un documento, que es de la sesión si la tarjeta se ha retirado o la sesión ha caducado.
+    pub fn of_the_document(failure: DocumentFailure) -> Self {
+        if SESSION_SITUATIONS.contains(&failure.situation.as_str()) {
+            Self::Session(failure)
+        } else {
+            Self::Document(failure)
+        }
+    }
 }
 
 /// Por qué no se ha escrito un fichero nuevo.
@@ -139,20 +159,41 @@ pub trait MassSigningSteps {
 
     /// Cuenta lo que salió del documento en esa posición, en cuanto sale.
     fn finished(&mut self, position: usize, total: usize, outcome: &DocumentOutcome);
+
+    /// Si se ha pedido detener la Firma masiva; se mira antes de empezar cada documento.
+    fn stop_requested(&mut self) -> bool {
+        false
+    }
 }
 
-/// Firma los documentos de uno en uno, en el orden de la lista; un fallo de documento no para el lote, y una sesión que no se abre lo para sin firmar nada.
+/// Firma los documentos de uno en uno, en el orden de la lista; un fallo de documento no para el lote, una sesión que no se abre lo para sin firmar nada, y una sesión perdida o un «detener», en ese punto.
 pub fn signed_one_by_one(
     signing: &MassSigning,
     steps: &mut dyn MassSigningSteps,
 ) -> Result<MassSigningReport, String> {
     let total = signing.documents.len();
     let mut outcomes = Vec::with_capacity(total);
+    let mut left_unsigned: Option<DocumentFailure> = None;
+    let mut stopped = false;
     for (index, document) in signing.documents.iter().enumerate() {
-        let result = match steps.signed(document) {
-            Ok(bytes) => landed(document, &bytes, steps),
-            Err(StepFailure::Document(failure)) => Err(failure),
-            Err(StepFailure::Unopened(reason)) => return Err(reason),
+        if left_unsigned.is_none() && steps.stop_requested() {
+            stopped = true;
+            left_unsigned = Some(DocumentFailure {
+                situation: CANCELLED.to_owned(),
+                detail: "la Firma masiva se ha detenido".to_owned(),
+            });
+        }
+        let result = match &left_unsigned {
+            Some(failure) => Err(failure.clone()),
+            None => match steps.signed(document) {
+                Ok(bytes) => landed(document, &bytes, steps),
+                Err(StepFailure::Document(failure)) => Err(failure),
+                Err(StepFailure::Session(failure)) => {
+                    left_unsigned = Some(failure.clone());
+                    Err(failure)
+                }
+                Err(StepFailure::Unopened(reason)) => return Err(reason),
+            },
         };
         let warnings = if result.is_ok() {
             steps.warnings_of(document)
@@ -170,6 +211,7 @@ pub fn signed_one_by_one(
     Ok(MassSigningReport {
         outcomes,
         skipped: signing.skipped,
+        stopped,
     })
 }
 

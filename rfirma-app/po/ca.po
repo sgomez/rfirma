@@ -210,6 +210,12 @@ msgstr "Hi ha massa documents amb aquest nom"
 msgid "errors.messages.noFreeName.body"
 msgstr "Mou o reanomena els anteriors i torna a signar."
 
+msgid "errors.messages.cancelled.title"
+msgstr "La signatura massiva s'ha aturat abans d'arribar a aquest document"
+
+msgid "errors.messages.cancelled.body"
+msgstr "Torna a triar-lo per signar-lo."
+
 msgid "errors.messages.noKeyring.title"
 msgstr "El clauer de l'escriptori no respon"
 
