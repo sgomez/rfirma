@@ -167,8 +167,7 @@ encontraría antes el `bash.exe` de WSL. Las recetas con shebang necesitan adem�
 que `just` se lanza desde Git Bash, no desde PowerShell ni desde cmd.
 
 La raíz del repositorio se toma con barras normales (`root`), porque `bash` se come las
-invertidas de `justfile_directory()`. GraalVM se busca en `GRAALVM_HOME` y, en Windows, en
-`JAVA_HOME`, que es donde lo deja su instalador; en Linux sigue la ruta de SDKMAN. `just tools`
+invertidas de `justfile_directory()`. GraalVM es en todos los sistemas la que da `mise where java` (ADR-0053). `just tools`
 comprueba en cada sistema lo suyo, con una tabla por plataforma: en Windows, `cl.exe` por `vswhere`, el runtime de WebView2 y
 un Perl nativo para OpenSSL, y no pide ni las bibliotecas del WebView de Linux, ni softhsm, ni
 NSS; gettext pasa a aviso porque solo lo usan `just po` y el carril del CI.
@@ -272,17 +271,15 @@ que así pasan de 30. Es el caso de `--allow` del ADR-0014, cobertura que se mid
 `cargo crap --path` sobre el lcov de Windows. Otro fichero solo de Windows que cruce el umbral
 en Linux entra en la misma variable.
 
-GraalVM CE se fija a **una versión exacta, escrita en un solo sitio**: `GRAALVM_VERSION` en
-`versions.env` (ADR-0014), hoy la **25.3.4.1** (JDK 25.0.4.1). La lee el `justfile`, que deriva de
-ella la ruta de SDKMAN, y la acción local `.github/actions/setup-runner`, por la que pasan todos los jobs de `ci.yml` y
-`build.yml` que instalan GraalVM: pide a `graalvm/setup-graalvm` la etiqueta `graal-<versión>` exacta de `graalvm-ce-builds`,
-no la última publicada. Así la librería que se entrega, que lleva el runtime dentro, se construye
-con la misma GraalVM con la que se prueba en local. GraalVM CE ya solo publica versiones
-*Innovation*, así que la versión se sube a propósito, en una PR propia, cuando sale una que
-compila la imagen y pasa la grada C en Linux y en Windows. `scripts/check-versions.sh` falla si
-un workflow o el `justfile` escriben la versión, `check-workflows.sh` si instalan GraalVM sin esa
-acción, y la clave de
-caché de la librería nativa lleva la versión, así que subirla la reconstruye. En local, con una
+GraalVM CE se fija a **una versión exacta, escrita en un solo sitio**: `mise.toml`
+(ADR-0053), hoy la **25.3.4.1** (JDK 25.0.4.1). La instalan `mise install` en local y
+`setup-runner` en todos los jobs que construyen la librería, con la URL de la etiqueta
+`graal-<versión>` exacta de `graalvm-ce-builds` que guarda `mise.lock`, no la última publicada.
+Así la librería que se entrega, que lleva el runtime dentro, se construye con la misma GraalVM
+con la que se prueba en local. GraalVM CE ya solo publica versiones *Innovation*, así que la
+versión se sube a propósito, en una PR propia, cuando sale una que compila la imagen y pasa la
+grada C en Linux y en Windows. La clave de caché de la librería nativa lleva la versión, así que
+subirla la reconstruye. En local, con una
 25.4, `native-image` se esquiva con
 `NATIVE_IMAGE_OPTIONS=--initialize-at-build-time=es.gob.afirma.signers.tsp.pkcs7.TsaParams`.
 

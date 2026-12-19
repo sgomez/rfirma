@@ -55,6 +55,7 @@ Busca en este índice, y si aun así necesitas el fichero, entra con
 | 0049 | El flatpak trae su OpenSC y usa el `pcscd` del anfitrión por `--socket=pcsc`: solo OpenSC, sin módulos de fabricante ni `opensc.conf` del anfitrión |
 | 0050 | El tipo de un documento de la sede lo detecta rFirma en sus bytes: de ahí la extensión con que se abre o se guarda, y sin «Abrir con…» si no se reconoce |
 | 0051 | La FacturaE se ve con la hoja de estilos del Gobierno, sin modificar: la transforma Rust con libxslt y se pinta en un marco aislado, con su propia CSP y sus scripts |
+| 0053 | mise declara e instala las herramientas, en local y en el CI: `mise.toml` y su lockfile, sin otro gestor ni `packageManager` |
 
 Los ADR que solo afectan a la suite de conformidad viven en `rfirma-conformance/docs/adr/` y
 comparten la numeración: el siguiente ADR, esté donde esté, toma el número libre más alto.

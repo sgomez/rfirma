@@ -7,7 +7,7 @@ on:
     branches: [main]
     paths:
       - rfirma-app/src-tauri/Cargo.lock
-      - versions.env
+      - mise.lock
   workflow_dispatch:
   schedule:
     - cron: '43 5 * * *'

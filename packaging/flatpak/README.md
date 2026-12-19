@@ -74,7 +74,6 @@ El frontend y la librería nativa se construyen en el anfitrión y entran ya
 construidos, así que van primero:
 
 ```bash
-export GRAALVM_HOME=~/.sdkman/candidates/java/25.3.4+1.r25-graalce
 just certs install       # el paso 3 firma con el token de la grada B
 just flatpak-smoke
 ```

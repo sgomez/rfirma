@@ -174,7 +174,7 @@ llegaba a arreglarse en alguna distribución: no se arregla.
 ## No determinado
 
 - **En qué versión concreta entre 21.0.2 y 25.3.4.1 cambió el comportamiento.** No se ha
-  bisecado: SDKMAN no ofrece CE para JDK 22, 23 ni 24.
+  bisecado: el gestor de JDK con el que se midió no ofrecía CE para JDK 22, 23 ni 24.
 - **Oracle GraalVM 25**: no probado (innecesario).
 - **Mandrel**: no probado. En el #6244 fallaba de otra forma (`no awt in java.library.path`).
 - **Solo se ha medido la prefirma.** La postfirma, que según el #7 regenera el PDF entero y por

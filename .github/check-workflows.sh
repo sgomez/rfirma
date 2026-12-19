@@ -346,16 +346,17 @@ if [ -n "$codigo_de_la_ejecucion" ]; then
 fi
 echo "OK  $COMMENT solo hace checkout de la rama por defecto"
 
-# ---------------------------------------------------------------- GraalVM --
+# ------------------------------------------------------------- herramientas --
 SETUP_ACTION=.github/actions/setup-runner/action.yml
-instalaciones="$(grep -rn 'graalvm/setup-graalvm@' .github/workflows .github/actions justfile \
-    | grep -v "^$SETUP_ACTION:" || true)"
-if [ -n "$instalaciones" ]; then
-    printf '%s\n' "$instalaciones" >&2
-    echo "GraalVM se instala solo con $SETUP_ACTION (ADR-0035)." >&2
+instaladores="$(grep -rnE 'uses:[[:space:]]*(graalvm/setup-graalvm|actions/setup-(node|java|python)|pnpm/(action-)?setup|dtolnay/rust-toolchain|actions-rust-lang/setup-rust-toolchain|cargo-bins/cargo-binstall|taiki-e/install-action|extractions/setup-just)@' \
+    .github/workflows .github/actions | sin_comentarios || true)"
+fuera="$(grep -rn 'jdx/mise-action@' .github/workflows .github/actions | grep -v "^$SETUP_ACTION:" | sin_comentarios || true)"
+if [ -n "$instaladores$fuera" ]; then
+    printf '%s\n' "$instaladores" "$fuera" | sed '/^$/d' >&2
+    echo "las herramientas las instala mise, y solo desde $SETUP_ACTION (ADR-0053)." >&2
     exit 1
 fi
-echo "OK  GraalVM: una sola instalacion, la de $SETUP_ACTION"
+echo "OK  herramientas: una sola instalacion, la de mise en $SETUP_ACTION"
 
 # ------------------------------------------------------------ cache de Rust --
 caches_sueltas="$(grep -rn 'Swatinem/rust-cache@' .github/workflows .github/actions \

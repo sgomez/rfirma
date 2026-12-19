@@ -161,7 +161,7 @@ todos. Las guardas de `rfirma-app/src-tauri/tests` leen `rfirma-app/src`,
 no enciende el carril: la guarda corre en local, en el commit y en el push. Windows y macOS van al revés: corren solo si algún
 fichero les concierne —los `.rs` con un `cfg` que nombra esa plataforma y los
 módulos que ese `cfg` declara, que `scripts/platform-files.sh` calcula en cada
-ejecución, más `Cargo.toml`, `build.rs`, su `packaging/`, `versions.env`,
+ejecución, más `Cargo.toml`, `build.rs`, su `packaging/`, `mise.toml` y su lockfile,
 `platforms.yml` y `setup-runner`—, y en un push nunca:
 los cubre la nocturna (ADR-0014). Las etiquetas `ci-full`, `ci-windows` y
 `ci-macos` fuerzan sus carriles en el siguiente push; el resumen de `Alcance`
@@ -194,7 +194,7 @@ gap between a cold run and that warm number.
 
 **Only `main` writes Rust caches** (`save-if`, only inside `setup-runner`, which
 `check-workflows.sh` guards): a PR restores `main`'s and saves none, and `Limpieza de caches` deletes what a
-closed PR left, and the `Caches de Rust superadas` run (`stale-rust-caches.yml`) — after the CI of every push to `main` that changes `Cargo.lock` or `versions.env`, and once a day after the nightly, which is what saves the Windows and macOS caches — deletes every Rust cache of `main` but the newest of its profile, so the 10 GB quota does not evict `main`'s Windows cache.
+closed PR left, and the `Caches de Rust superadas` run (`stale-rust-caches.yml`) — after the CI of every push to `main` that changes `Cargo.lock` or `mise.lock`, and once a day after the nightly, which is what saves the Windows and macOS caches — deletes every Rust cache of `main` but the newest of its profile, so the 10 GB quota does not evict `main`'s Windows cache.
 
 The `native` lane runs `just test-native` (tier C and the FFI CRAP gate in one instrumented pass)
 on **every PR and every push to `main` its files can affect**. The native library `librfirma_crypto.so` is

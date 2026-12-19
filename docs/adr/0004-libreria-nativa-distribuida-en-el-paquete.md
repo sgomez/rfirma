@@ -127,7 +127,7 @@ construida en un anfitrión `aarch64`, y arreglar la ruta multiarch clavada a
 - **Los `.afm` de iText siguen haciendo falta** y ahora también para la rúbrica de
   imagen, porque el `layer2Text` que la acompaña usa Courier. Son 524.288 B dentro de la
   imagen, y se quedan.
-- La librería se construye con **GraalVM CE 25** **en el anfitrión**, no dentro de
+- La librería se construye con **GraalVM CE 25** (la de `mise.toml`, ADR-0053) **en el anfitrión**, no dentro de
   `org.gnome.Sdk` ni de un contenedor de construcción: el suelo de glibc de la `.so`
   construida en un anfitrión de glibc 2.43 ya es **2.34**, medido en
   [`glibc-libreria-nativa.md`](../research/glibc-libreria-nativa.md)

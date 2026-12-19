@@ -367,7 +367,7 @@ Y un prototipo de Rust en `testbench/rubrica-rs/` (sección 5).
 ## Cómo reproducir
 
 ```bash
-export GRAALVM_HOME=$HOME/.sdkman/candidates/java/25.3.4+1.r25-graalce
+export GRAALVM_HOME="$(mise where java)"
 
 # fixtures (incluye el JPEG del crate de Rust si hay cargo)
 bash rfirma-native-bridge/testbench/make-fixtures.sh
