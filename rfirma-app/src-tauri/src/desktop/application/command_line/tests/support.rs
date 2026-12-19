@@ -11,6 +11,7 @@ use crate::documents::domain::mass_signing::WriteRefusal;
 pub(super) struct FilesInMemory {
     pub(super) files: RefCell<BTreeMap<PathBuf, Vec<u8>>>,
     pub(super) unwritable: Vec<PathBuf>,
+    pub(super) folders: Vec<PathBuf>,
 }
 
 impl FilesInMemory {
@@ -54,5 +55,28 @@ impl CommandLineFiles for FilesInMemory {
         }
         files.insert(path.to_path_buf(), bytes.to_vec());
         Ok(())
+    }
+
+    fn is_folder(&self, path: &Path) -> bool {
+        self.folders.iter().any(|folder| folder == path)
+            || self
+                .files
+                .borrow()
+                .keys()
+                .any(|file| file.starts_with(path) && file != path)
+    }
+
+    fn files_under(&self, folder: &Path) -> Result<Vec<PathBuf>, String> {
+        Ok(self
+            .files
+            .borrow()
+            .keys()
+            .filter(|file| file.starts_with(folder))
+            .cloned()
+            .collect())
+    }
+
+    fn canonical(&self, path: &Path) -> PathBuf {
+        path.to_path_buf()
     }
 }

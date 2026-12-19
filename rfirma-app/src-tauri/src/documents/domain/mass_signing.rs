@@ -14,6 +14,7 @@ pub const NO_FREE_NAME: &str = "noFreeName";
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MassDocument {
     input: PathBuf,
+    landing_folder: Option<PathBuf>,
 }
 
 impl MassDocument {
@@ -21,6 +22,25 @@ impl MassDocument {
     pub fn beside_its_original(input: impl Into<PathBuf>) -> Self {
         Self {
             input: input.into(),
+            landing_folder: None,
+        }
+    }
+
+    /// Un documento cuyo firmado cae en el destino, con la carpeta que entró y su camino relativo si entró dentro de una (ADR-0011).
+    pub fn in_destination(
+        input: impl Into<PathBuf>,
+        destination: &Path,
+        inside: Option<(&str, &Path)>,
+    ) -> Self {
+        let landing_folder = match inside {
+            Some((entered, relative)) => destination
+                .join(entered)
+                .join(relative.parent().unwrap_or(Path::new(""))),
+            None => destination.to_path_buf(),
+        };
+        Self {
+            input: input.into(),
+            landing_folder: Some(landing_folder),
         }
     }
 
@@ -38,7 +58,11 @@ impl MassDocument {
     }
 
     fn landing_candidates(&self) -> impl Iterator<Item = PathBuf> + '_ {
-        let folder = self.input.parent().unwrap_or(Path::new(""));
+        let folder = self
+            .landing_folder
+            .as_deref()
+            .or(self.input.parent())
+            .unwrap_or(Path::new(""));
         let name = signed_name(&self.name());
         std::iter::once(folder.join(&name)).chain(
             (FIRST_NUMBER..=MAX_NAMESAKES).map(move |number| folder.join(numbered(&name, number))),

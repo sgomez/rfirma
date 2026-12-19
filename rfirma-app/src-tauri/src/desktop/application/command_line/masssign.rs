@@ -1,6 +1,6 @@
 //! La orden `masssign`: la Firma masiva por la línea de órdenes, varios PDF con un solo PIN y un resultado por documento (ADR-0041).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 
 use super::*;
@@ -20,14 +20,17 @@ pub(super) fn masssign(
     parsed: &MassSignArguments,
     ports: &CommandLinePorts,
 ) -> Outcome {
-    if parsed.output.is_some() {
-        return Outcome::not_yet_available("-o en masssign");
-    }
     let parameters = match config::parameters_of(parsed.config.as_deref()) {
         Ok(parameters) => parameters,
         Err(reason) => return Outcome::failed(format!("rfirma: --config no se acepta ({reason})")),
     };
-    let (signing, first_type) = the_list_of(&parsed.inputs, ports);
+    let destination = parsed.output.as_deref().map(|output| absolute(output));
+    if let Some(destination) = &destination {
+        if let Some(refusal) = destination_refusal(destination, &parsed.inputs, ports) {
+            return refusal;
+        }
+    }
+    let (signing, first_type) = the_list_of(&parsed.inputs, destination.as_deref(), ports);
     let Some(first) = signing.documents().first() else {
         let mut stderr = skipped_lines(signing.skipped());
         stderr.push("rfirma: no hay ningún PDF que firmar entre los ficheros de -i".to_owned());
@@ -81,23 +84,94 @@ pub(super) fn masssign(
     }
 }
 
-fn the_list_of(inputs: &[String], ports: &CommandLinePorts) -> (MassSigning, DocumentType) {
+fn absolute(path: &str) -> PathBuf {
+    std::path::absolute(path).unwrap_or_else(|_| PathBuf::from(path))
+}
+
+fn destination_refusal(
+    destination: &Path,
+    inputs: &[String],
+    ports: &CommandLinePorts,
+) -> Option<Outcome> {
+    let canonical = ports.files.canonical(destination);
+    let inside = inputs.iter().map(|input| absolute(input)).any(|input| {
+        ports.files.is_folder(&input) && canonical.starts_with(ports.files.canonical(&input))
+    });
+    if inside {
+        return Some(Outcome::refused_with(
+            "-o no puede estar dentro de una carpeta de -i",
+        ));
+    }
+    if !ports.files.is_folder(destination) {
+        return Some(Outcome::failed(format!(
+            "rfirma: la carpeta de -o no existe: {}",
+            destination.display()
+        )));
+    }
+    None
+}
+
+fn the_list_of(
+    inputs: &[String],
+    destination: Option<&Path>,
+    ports: &CommandLinePorts,
+) -> (MassSigning, DocumentType) {
     let mut documents = Vec::new();
+    let mut seen = HashSet::new();
     let mut skipped = 0;
     let mut first_type = DocumentType::Pdf;
     for input in inputs {
-        let path = std::path::absolute(input).unwrap_or_else(|_| PathBuf::from(input));
-        match ports.files.read(&path) {
-            Ok(bytes) if shape_of(&bytes) != DetectedShape::Pdf => {
-                skipped += 1;
+        let path = absolute(input);
+        let candidates: Vec<(PathBuf, Option<(String, PathBuf)>)> = if ports.files.is_folder(&path)
+        {
+            let entered = folder_name_of(&path, ports);
+            match ports.files.files_under(&path) {
+                Ok(files) => files
+                    .into_iter()
+                    .map(|file| {
+                        let relative = file.strip_prefix(&path).unwrap_or(&file).to_path_buf();
+                        (file, Some((entered.clone(), relative)))
+                    })
+                    .collect(),
+                Err(_) => Vec::new(),
+            }
+        } else {
+            vec![(path, None)]
+        };
+        for (file, inside) in candidates {
+            if !seen.insert(ports.files.canonical(&file)) {
                 continue;
             }
-            Ok(bytes) if documents.is_empty() => first_type = type_of(&bytes),
-            _ => {}
+            match ports.files.read(&file) {
+                Ok(bytes) if shape_of(&bytes) != DetectedShape::Pdf => {
+                    skipped += 1;
+                    continue;
+                }
+                Ok(bytes) if documents.is_empty() => first_type = type_of(&bytes),
+                _ => {}
+            }
+            documents.push(match destination {
+                Some(destination) => MassDocument::in_destination(
+                    file,
+                    destination,
+                    inside
+                        .as_ref()
+                        .map(|(name, relative)| (name.as_str(), relative.as_path())),
+                ),
+                None => MassDocument::beside_its_original(file),
+            });
         }
-        documents.push(MassDocument::beside_its_original(path));
     }
     (MassSigning::of(documents, skipped), first_type)
+}
+
+fn folder_name_of(folder: &Path, ports: &CommandLinePorts) -> String {
+    ports
+        .files
+        .canonical(folder)
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default()
 }
 
 struct CommandLineSteps<'a> {
