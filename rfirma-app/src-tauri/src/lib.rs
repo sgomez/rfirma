@@ -244,6 +244,8 @@ fn with_the_five_roots(
             signing::adapters::tauri_mass_signing::choose_mass_signing_folder,
             signing::adapters::tauri_mass_signing::add_dropped_to_mass_signing,
             signing::adapters::tauri_mass_signing::review_mass_signing,
+            signing::adapters::tauri_mass_signing::mark_mass_signing,
+            signing::adapters::tauri_mass_signing::retry_mass_signing,
             signing::adapters::tauri_mass_signing::sign_mass_signing,
             signing::adapters::tauri_mass_signing::stop_mass_signing,
             signing::adapters::tauri_mass_signing::restart_mass_signing,

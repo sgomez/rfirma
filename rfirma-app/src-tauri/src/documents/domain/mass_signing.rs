@@ -275,6 +275,13 @@ pub enum Inspection {
     Rejected(DocumentFailure),
 }
 
+impl Inspection {
+    /// Si se puede firmar.
+    pub fn is_admitted(&self) -> bool {
+        matches!(self, Self::Admitted { .. })
+    }
+}
+
 /// Un PDF de la lista del escritorio: su asa, por dónde se lee, la carpeta que entró con su camino dentro y lo que se supo de él.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MassEntry {
@@ -282,6 +289,8 @@ pub struct MassEntry {
     pub input: PathBuf,
     pub inside: Option<(String, PathBuf)>,
     pub inspection: Inspection,
+    /// Si va marcado para firmarse; uno rechazado nunca lo va.
+    pub included: bool,
 }
 
 impl MassEntry {

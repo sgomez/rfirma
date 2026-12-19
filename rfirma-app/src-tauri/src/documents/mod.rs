@@ -16,7 +16,7 @@ use application::single_destination::{self as single, SingleDestinations};
 use domain::destination::{CheckedFolder, DestinationFolder};
 use domain::document::Document;
 use domain::error::DocumentError;
-use domain::mass_signing::{Inspection, MassSigning};
+use domain::mass_signing::{Inspection, MassSigning, MassSigningReport};
 use domain::told::{ChosenDestination, Destination, DroppedDocument, SignedDocument};
 use ports::{DocumentFiles, DocumentsMemory};
 
@@ -210,6 +210,20 @@ impl DocumentsRoot {
         )
     }
 
+    /// Marca o desmarca esos documentos de la Firma masiva y devuelve la lista revisada.
+    pub fn mass_signing_marked(
+        &self,
+        ids: &[String],
+        included: bool,
+    ) -> Result<Listed, MassListError> {
+        mass::marked(&self.mass, ids, included)
+    }
+
+    /// Vuelve a revisar la lista de la Firma masiva con solo lo que quedó sin firmar marcado.
+    pub fn mass_signing_retried(&self) -> Result<Listed, MassListError> {
+        mass::retried(&self.mass)
+    }
+
     /// La lista de la Firma masiva tal como está.
     pub fn mass_signing_listed(&self) -> Listed {
         mass::listed_now(&self.mass)
@@ -258,8 +272,8 @@ impl DocumentsRoot {
     }
 
     /// La Firma masiva ha terminado y enseña su resultado.
-    pub fn mass_signing_finished(&self) {
-        mass::finished(&self.mass);
+    pub fn mass_signing_finished(&self, report: &MassSigningReport) {
+        mass::finished(&self.mass, report);
     }
 
     /// Vacía la lista de la Firma masiva para firmar otros documentos.

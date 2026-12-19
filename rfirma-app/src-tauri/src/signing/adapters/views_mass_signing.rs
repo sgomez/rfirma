@@ -56,6 +56,8 @@ crossing! {
         pub previous_signatures: bool,
         /// Si las páginas de la firma visible no se resuelven en él, y se firmaría sin ella.
         pub pages_unresolved: bool,
+        /// Si va marcado para firmarse.
+        pub included: bool,
     }
 }
 
@@ -143,6 +145,7 @@ fn row_of(entry: &MassEntry, pages: Option<&PageSet>) -> MassSigningRowView {
         refusal,
         previous_signatures,
         pages_unresolved: pages_unresolved(pages, &entry.inspection),
+        included: entry.included,
     }
 }
 
