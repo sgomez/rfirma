@@ -123,8 +123,14 @@ fn pkcs12_of(certificate: &X509, key: Option<&PKey<Private>>, password: &str) ->
         .expect("deberia construirse el .p12 de pruebas")
 }
 
+const RSA_KEY_SIZES: [u32; 3] = [2048, 3072, 4096];
+
 fn an_rsa_key() -> PKey<Private> {
-    PKey::from_rsa(Rsa::generate(2048).expect("deberia generarse la clave RSA"))
+    an_rsa_key_of(2048)
+}
+
+fn an_rsa_key_of(bits: u32) -> PKey<Private> {
+    PKey::from_rsa(Rsa::generate(bits).expect("deberia generarse la clave RSA"))
         .expect("deberia envolverse la clave RSA")
 }
 
@@ -377,15 +383,17 @@ fn algorithms_for(kind: KeyKind) -> Vec<SignatureAlgorithm> {
 
 #[test]
 fn signs_with_rsa_pkcs1_and_pss_through_the_keychain_with_every_hash_sha1_included() {
-    let (_keychain, certificate) = TemporaryKeychain::holding(&an_rsa_key());
+    for bits in RSA_KEY_SIZES {
+        let (_keychain, certificate) = TemporaryKeychain::holding(&an_rsa_key_of(bits));
 
-    for algorithm in algorithms_for(KeyKind::Rsa) {
-        let signature = signed(&certificate, algorithm);
+        for algorithm in algorithms_for(KeyKind::Rsa) {
+            let signature = signed(&certificate, algorithm);
 
-        assert!(
-            verifies(&certificate, algorithm, &signature),
-            "{algorithm:?}"
-        );
+            assert!(
+                verifies(&certificate, algorithm, &signature),
+                "{algorithm:?} con {bits} bits"
+            );
+        }
     }
 }
 

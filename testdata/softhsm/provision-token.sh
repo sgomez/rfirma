@@ -23,6 +23,13 @@
 #
 #   id 01  FNMT-ACTIVO-ECC-99949991H clave + certificado  (camino feliz EC)
 #
+# En `rfirma-test-rsa-large`, dos claves RSA que la FNMT no emite de prueba y que
+# cualquier CA con RSA emitira desde 2027, cada una con un certificado
+# autofirmado que se genera aqui y no se versiona:
+#
+#   id 01  RSA-3072-PRUEBAS         clave + certificado
+#   id 02  RSA-4096-PRUEBAS         clave + certificado
+#
 # En `rfirma-test-representative`, los tres perfiles de representacion del
 # kit, cada uno con su revocado:
 #
@@ -191,6 +198,28 @@ use_token "rfirma-test-ecc"
 
 import_private_key "$kit/active-ecc.p12"  "1234"         "01" "FNMT-ACTIVO-ECC-99949991H"
 import_certificate "$kit/active-ecc.p12"  "1234"         "01" "FNMT-ACTIVO-ECC-99949991H"
+
+echo "token $token_label listo en $module"
+
+# import_self_signed_rsa <bits> <id> <etiqueta>
+import_self_signed_rsa() {
+    local bits="$1" id="$2" label="$3"
+    has_id "$certificates" "$id" && has_id "$private_keys" "$id" && return 0
+    openssl req -x509 -newkey "rsa:$bits" -nodes -days 3650 -sha256 \
+        -subj "/C=ES/CN=$label" -addext "basicConstraints=critical,CA:FALSE" -addext "keyUsage=critical,digitalSignature" \
+        -keyout "$workdir/large-key.pem" -outform DER -out "$workdir/large-cert.der" 2>/dev/null
+    openssl pkcs8 -topk8 -nocrypt -in "$workdir/large-key.pem" -outform DER -out "$workdir/large-key.der"
+    pkcs11-tool --module "$module" --token-label "$token_label" --login --pin "$pin" \
+        --write-object "$workdir/large-key.der" --type privkey --id "$id" --label "$label" >/dev/null
+    pkcs11-tool --module "$module" --token-label "$token_label" --login --pin "$pin" \
+        --write-object "$workdir/large-cert.der" --type cert --id "$id" --label "$label" >/dev/null
+    echo "generado $label (id $id, RSA $bits)"
+}
+
+use_token "rfirma-test-rsa-large"
+
+import_self_signed_rsa 3072 "01" "RSA-3072-PRUEBAS"
+import_self_signed_rsa 4096 "02" "RSA-4096-PRUEBAS"
 
 echo "token $token_label listo en $module"
 
