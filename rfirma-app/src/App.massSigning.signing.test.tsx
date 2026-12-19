@@ -86,6 +86,18 @@ describe("App, firmando la Firma masiva", () => {
     expect(within(row("Contrato-002")).getByText("Firmando…")).toBeInTheDocument();
   });
 
+  it("gives the whole center to the list, without the viewer", async () => {
+    const user = userEvent.setup();
+    await startSigning(user);
+
+    await screen.findByText("Firmando 1 de 3");
+
+    expect(
+      screen.getByRole("table", { name: "Documentos de la Firma masiva" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("document", { name: "Hoja del documento" })).not.toBeInTheDocument();
+  });
+
   it("asks Detener of the backend once, and only once", async () => {
     const user = userEvent.setup();
     const { massSigning } = await startSigning(user);
@@ -173,6 +185,18 @@ describe("App, el resultado de la Firma masiva", () => {
     expect(screen.getByRole("button", { name: "Abrir la carpeta" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Firmar otros documentos" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Firmar" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the viewer out of the result", async () => {
+    const user = userEvent.setup();
+    await finished(user);
+
+    await screen.findByText("2 de 3 firmados");
+
+    expect(
+      screen.getByRole("table", { name: "Documentos de la Firma masiva" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("document", { name: "Hoja del documento" })).not.toBeInTheDocument();
   });
 
   it("opens the destination folder", async () => {

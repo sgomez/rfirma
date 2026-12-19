@@ -27,7 +27,7 @@ import { type MenuAnchor, menuAnchorFor } from "./shell/menuAnchor";
 import { MassSigningCenter } from "./signing/MassSigningCenter";
 import { MassSigningCloseDialog } from "./signing/MassSigningCloseDialog";
 import { MassSigningResult } from "./signing/MassSigningResult";
-import { batchDestinationOf } from "./signing/massSigning";
+import { batchDestinationOf, type MassSigningList } from "./signing/massSigning";
 import { NO_PREVIOUS_SIGNATURES } from "./signing/previousSignatures";
 import { SignaturesPanel } from "./signing/SignaturesPanel";
 import { SigningPanel } from "./signing/SigningPanel";
@@ -158,6 +158,7 @@ export function App({
     standardRectOn,
     pageBoundsOn,
     onChange: massShown ? massSigning.place : documents.place,
+    fieldPageCount: massShown ? longestOf(massSigning.list) : null,
   });
   const { placement, viewPage, moveBox, sealPage } = placementState;
 
@@ -268,7 +269,7 @@ export function App({
       stamped={stamp.pdf}
       stampFrozen={stamp.frozen}
       onGesture={stamp.onGesture}
-      placement={placement}
+      placement={massShown && massSigning.templateRow?.pagesUnresolved ? null : placement}
       canPlace={journey.signature.value.enabled}
       onMove={moveBox}
       onTrace={sealPage}
@@ -368,11 +369,10 @@ export function App({
           ) : startupScreen === "waiting" ? null : massList ? (
             <MassSigningCenter
               list={massList}
-              view={massSigning.view}
-              onViewChange={massSigning.setView}
-              templateRow={massSigning.templateRow}
-              onChooseTemplate={massSigning.chooseTemplate}
-              template={documentViewer}
+              chosen={massSigning.templateRow}
+              onChoose={massSigning.chooseTemplate}
+              viewer={documentViewer}
+              pagesInError={placementState.rangeError !== null}
               onAdd={massSigning.enter}
               run={massSigning.run}
               onStop={massSigning.stop}
@@ -478,6 +478,13 @@ export function App({
       )}
     </>
   );
+}
+
+function longestOf(list: MassSigningList | null): number | null {
+  const pages = (list?.documents ?? []).flatMap((row) =>
+    row.refusal === null && row.pages !== null ? [row.pages] : [],
+  );
+  return pages.length === 0 ? null : Math.max(...pages);
 }
 
 /** Un documento traído delante, abierto, soltado o elegido, quita de delante la Firma masiva, salvo mientras firma. */
