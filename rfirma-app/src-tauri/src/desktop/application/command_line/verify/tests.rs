@@ -7,10 +7,12 @@ use super::super::{attend, CommandLinePorts, Outcome, FAILED, REFUSED, SUCCEEDED
 use super::*;
 use crate::desktop::adapters::command_line_ports::EngineReading;
 use crate::desktop::ports::{
-    AskedSecret, CertificateFilter, CertificateStores, CommandLineFiles, CommandLineSigning,
-    DesktopHandover, DocumentSigner, GraphicalPicker, LocalTimeZone, OfferedCertificate,
-    SecretDescriptor, SignatureVerifier, Terminal, WindowChoice, WindowDocument, WindowOffer,
+    AskedSecret, BatchSigningFailure, CertificateFilter, CertificateStores, CommandLineFiles,
+    CommandLineSigning, DesktopHandover, DocumentSigner, GraphicalPicker, LocalTimeZone,
+    OfferedCertificate, SecretDescriptor, SignatureVerifier, Terminal, WindowChoice,
+    WindowDocument, WindowOffer,
 };
+use crate::documents::domain::mass_signing::WriteRefusal;
 use crate::identity::domain::certificate::{CertificateRef, TokenCertificate};
 use crate::identity::domain::error::TokenError;
 use crate::identity::domain::protected_secret::ProtectedSecret;
@@ -43,6 +45,10 @@ impl CommandLineFiles for OneFile {
     fn write(&self, path: &Path, _bytes: &[u8]) -> Result<(), String> {
         panic!("verify no escribe {}", path.display())
     }
+
+    fn write_new(&self, path: &Path, _bytes: &[u8]) -> Result<(), WriteRefusal> {
+        panic!("verify no escribe {}", path.display())
+    }
 }
 
 struct NoFile;
@@ -53,6 +59,10 @@ impl CommandLineFiles for NoFile {
     }
 
     fn write(&self, path: &Path, _bytes: &[u8]) -> Result<(), String> {
+        panic!("verify no escribe {}", path.display())
+    }
+
+    fn write_new(&self, path: &Path, _bytes: &[u8]) -> Result<(), WriteRefusal> {
         panic!("verify no escribe {}", path.display())
     }
 }
@@ -151,6 +161,10 @@ impl Terminal for Untouched {
     fn chosen(&self, offered: &[OfferedCertificate], _preselected: usize) -> Result<usize, String> {
         panic!("verify no elige entre {} certificados", offered.len())
     }
+
+    fn report(&self, line: &str) {
+        panic!("verify no cuenta nada en el acto: {line}")
+    }
 }
 
 impl SecretDescriptor for Untouched {
@@ -203,6 +217,14 @@ impl LocalTimeZone for Untouched {
 
 impl DocumentSigner for Untouched {
     fn sign(&self, request: &CommandLineSigning<'_>) -> Result<Vec<u8>, String> {
+        panic!("verify no firma {}", request.input.display())
+    }
+
+    fn sign_in_a_batch(
+        &self,
+        request: &CommandLineSigning<'_>,
+        _secret: &mut Option<ProtectedSecret>,
+    ) -> Result<Vec<u8>, BatchSigningFailure> {
         panic!("verify no firma {}", request.input.display())
     }
 

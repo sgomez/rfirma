@@ -107,6 +107,7 @@ argumento. Se atienden en la terminal, sin unirse a la ventana de rFirma que
 esté abierta, y el proceso termina con ellas:
   sign                Firma un fichero.
   cosign              Añade una firma a un fichero ya firmado.
+  masssign            Firma varios PDF con un solo PIN; no es de AutoFirma.
   listaliases         Lista los certificados de los almacenes.
   verify              Valida las firmas de un fichero.
 

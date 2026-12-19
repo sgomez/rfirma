@@ -308,6 +308,13 @@ fn the_help_names_every_autofirma_command_and_parameter() {
 }
 
 #[test]
+fn the_help_names_masssign_on_every_platform() {
+    for platform in [Platform::Linux, Platform::Windows, Platform::MacOs] {
+        assert!(help(platform).contains("  masssign "), "{platform:?}");
+    }
+}
+
+#[test]
 fn the_help_names_the_three_ways_of_asking_for_it() {
     for flag in HELP_FLAGS {
         assert!(help(Platform::Linux).contains(flag), "falta {flag}");
