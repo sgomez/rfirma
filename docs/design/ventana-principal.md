@@ -76,10 +76,11 @@ diálogos se pintan en flujo, detrás de la ventana.
 - Visor flexible sobre `--rf-bg`. Panel de 380 px fijos, borde izquierdo de 1 px
   en `--rf-border-subtle`. Las historias enmarcan la ventana a su tamaño mínimo.
 - Solo el papel del documento fuerza `data-theme="light"`.
-- **La ventana abre a 1280×720 y no baja de 1100×560.** El mínimo de ancho
-  protege al visor, que es la región principal; el de alto deja caber la ventana
-  en un portátil de 1366×768. No hay lógica de monitores: el gestor de ventanas
-  coloca. El tamaño se recuerda entre sesiones
+- **La ventana abre a 1280×720 y no baja de 800×560.** El mínimo de ancho deja
+  caber la ventana en media pantalla de 1920 con el panel de firma entero; el
+  visor, flexible, absorbe la reducción. El de alto la deja caber en un portátil
+  de 1366×768. No hay lógica de monitores: el gestor de ventanas coloca. El
+  tamaño no se recuerda entre sesiones
   ([ADR-0010](../adr/0010-memoria-entre-sesiones.md)).
 
 ## La franja de notificación
