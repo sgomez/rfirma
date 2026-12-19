@@ -95,7 +95,7 @@ describe("App, firmando la Firma masiva", () => {
     await screen.findByText("Firmando 1 de 3");
 
     expect(
-      screen.getByRole("table", { name: "Documentos de la Firma masiva" }),
+      screen.getByRole("treegrid", { name: "Documentos de la Firma masiva" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("document", { name: "Hoja del documento" })).not.toBeInTheDocument();
   });
@@ -211,7 +211,7 @@ describe("App, el resultado de la Firma masiva", () => {
     await screen.findByText("2 de 3 firmados");
 
     expect(
-      screen.getByRole("table", { name: "Documentos de la Firma masiva" }),
+      screen.getByRole("treegrid", { name: "Documentos de la Firma masiva" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("document", { name: "Hoja del documento" })).not.toBeInTheDocument();
   });

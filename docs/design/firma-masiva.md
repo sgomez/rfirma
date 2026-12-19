@@ -35,10 +35,11 @@ i18n, en `rfirma-app/src/`.
 - **Centro**, sin pestañas internas: la lista, de ancho fijo, y el visor.
   - **Cabecera de la lista**: la carpeta y cuántos van marcados («Contratos
     2026 · 10») y «Añadir…» al lado.
-  - **Lista**: agrupada por la subcarpeta relativa a la carpeta que entró, una
-    cabecera por ruta y sin árbol. Cada cabecera lleva una casilla de tres
-    estados y cuántos van («4», «0 de 2»); cada fila, la suya. Con ficheros
-    sueltos, la lista es plana.
+  - **Lista**: un árbol de las subcarpetas de la carpeta que entró, plegables,
+    con las subcarpetas antes que los documentos. Cada carpeta lleva una
+    casilla de tres estados, que vale para todo lo que tiene dentro, y cuántos
+    van («4», «0 de 2»); cada fila, la suya, y la barra espaciadora la marca.
+    Con ficheros sueltos, la lista es plana.
   - **Visor**: el documento de la fila elegida, que es la plantilla. Al entrar
     se elige la primera admitida; ↑ y ↓ recorren las filas. Mover el recuadro
     lo mueve para todos, porque la colocación es una sola. Si en ese documento
@@ -60,7 +61,9 @@ i18n, en `rfirma-app/src/`.
 
 ### Revisar, antes del PIN
 
-Cada fila lleva su estado en una palabra, sin cajas de aviso:
+Cada fila lleva su estado en un icono, con la palabra por nombre y en el
+tooltip, sin cajas de aviso; la columna es estrecha y el nombre se queda el
+ancho:
 
 - Sin marca: lista para firmar.
 - «Ya firmado»: trae firmas previas; se cofirma.
@@ -134,9 +137,11 @@ icono), `Checkbox` e `Icon`. Texto con `.rf-body` y `.rf-caption`; atenuado con
 - **La fila elegida es la plantilla**, sin desplegable que repita la lista.
   Sigue la desviación de AutoFirma: si el primero es un anexo de una página, se
   ve cómo cae el recuadro en los demás.
-- **Subcarpetas como grupos que se desmarcan**, sin interruptor de recursión:
+- **Subcarpetas como ramas que se desmarcan**, sin interruptor de recursión:
   soltar una carpeta es pedirla entera, y lo que no se quiere se desmarca. Se
-  descartó un árbol: una cabecera por ruta basta.
+  descartó una cabecera por ruta: con subcarpetas anidadas, la hija salía como
+  grupo suelto, separada de su madre. El árbol es el `Tree` de react-aria, no
+  uno propio.
 - **Se quitaron las columnas «Carpeta» y «Págs.»**: la primera repite la ruta
   en cada fila y la segunda solo servía para «Solo tiene *n* páginas», que va
   en la fila.
