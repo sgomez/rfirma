@@ -1,6 +1,6 @@
 //! Los adaptadores de los puertos de la línea de órdenes que leen el disco, la zona horaria y el puente nativo —validador, filtros y motor de firmas—, no la terminal.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use base64::Engine;
 use chrono::{DateTime, FixedOffset, Local, Offset, Utc};
@@ -33,6 +33,32 @@ impl CommandLineFiles for DiskFiles {
 
     fn write_new(&self, path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
         new_file::written(path, bytes)
+    }
+
+    fn is_folder(&self, path: &Path) -> bool {
+        path.is_dir()
+    }
+
+    fn files_under(&self, folder: &Path) -> Result<Vec<PathBuf>, String> {
+        let mut files = Vec::new();
+        let mut pending = vec![folder.to_path_buf()];
+        while let Some(current) = pending.pop() {
+            let entries = std::fs::read_dir(&current).map_err(|error| error.to_string())?;
+            for entry in entries {
+                let path = entry.map_err(|error| error.to_string())?.path();
+                if path.is_dir() {
+                    pending.push(path);
+                } else {
+                    files.push(path);
+                }
+            }
+        }
+        files.sort();
+        Ok(files)
+    }
+
+    fn canonical(&self, path: &Path) -> PathBuf {
+        std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
     }
 }
 

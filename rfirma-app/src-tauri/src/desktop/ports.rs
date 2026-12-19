@@ -137,6 +137,15 @@ pub trait CommandLineFiles {
 
     /// Deja los bytes en una ruta donde no hay nada, por un temporal de su carpeta que nunca se queda.
     fn write_new(&self, path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal>;
+
+    /// Si la ruta es una carpeta.
+    fn is_folder(&self, path: &Path) -> bool;
+
+    /// Los ficheros de la carpeta y de sus subcarpetas, o por qué no se ha podido recorrer.
+    fn files_under(&self, folder: &Path) -> Result<Vec<PathBuf>, String>;
+
+    /// La ruta canónica, o la misma ruta si no existe.
+    fn canonical(&self, path: &Path) -> PathBuf;
 }
 
 /// El validador del original, como lo usa su orden `verify`.

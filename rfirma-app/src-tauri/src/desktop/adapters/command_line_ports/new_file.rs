@@ -12,6 +12,9 @@ pub(super) fn written(path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
     if path.symlink_metadata().is_ok() {
         return Err(WriteRefusal::Taken);
     }
+    if let Some(folder) = path.parent() {
+        std::fs::create_dir_all(folder).map_err(failed)?;
+    }
     let temporary = temporary_beside(path);
     let result = filled(&temporary, bytes).and_then(|()| linked(&temporary, path));
     let _ = std::fs::remove_file(&temporary);
@@ -68,3 +71,6 @@ fn synced_folder_of(path: &Path) {
 fn failed(error: std::io::Error) -> WriteRefusal {
     WriteRefusal::Failed(error.to_string())
 }
+
+#[cfg(test)]
+mod tests;

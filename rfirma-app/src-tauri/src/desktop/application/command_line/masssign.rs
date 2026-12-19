@@ -1,6 +1,6 @@
 //! La orden `masssign`: la Firma masiva por la línea de órdenes, varios PDF con un solo PIN y un resultado por documento (ADR-0041).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;
 
 use super::*;
@@ -22,9 +22,6 @@ pub(super) fn masssign(
     parsed: &MassSignArguments,
     ports: &CommandLinePorts,
 ) -> Outcome {
-    if parsed.output.is_some() {
-        return Outcome::not_yet_available("-o en masssign");
-    }
     let parameters = match config::parameters_of(parsed.config.as_deref()) {
         Ok(parameters) => parameters,
         Err(reason) => return Outcome::failed(format!("rfirma: --config no se acepta ({reason})")),
@@ -32,7 +29,13 @@ pub(super) fn masssign(
     if let Err(reason) = config::pages_of(&parameters) {
         return Outcome::failed(format!("rfirma: --config no se acepta ({reason})"));
     }
-    let listed = the_list_of(&parsed.inputs, &parameters, ports);
+    let destination = parsed.output.as_deref().map(absolute);
+    if let Some(destination) = &destination {
+        if let Some(refusal) = destination_refusal(destination, &parsed.inputs, ports) {
+            return refusal;
+        }
+    }
+    let listed = the_list_of(&parsed.inputs, destination.as_deref(), &parameters, ports);
     let Some((first, first_type)) = listed.first_admitted else {
         let mut stderr = skipped_lines(listed.signing.skipped());
         stderr.extend(listed.rejections);
@@ -109,8 +112,60 @@ struct Listed {
     rejections: Vec<String>,
 }
 
+fn absolute(path: &str) -> PathBuf {
+    std::path::absolute(path).unwrap_or_else(|_| PathBuf::from(path))
+}
+
+fn destination_refusal(
+    destination: &Path,
+    inputs: &[String],
+    ports: &CommandLinePorts,
+) -> Option<Outcome> {
+    let canonical = ports.files.canonical(destination);
+    let inside = inputs.iter().map(|input| absolute(input)).any(|input| {
+        ports.files.is_folder(&input) && canonical.starts_with(ports.files.canonical(&input))
+    });
+    if inside {
+        return Some(Outcome::refused_with(
+            "-o no puede estar dentro de una carpeta de -i",
+        ));
+    }
+    if !ports.files.is_folder(destination) {
+        return Some(Outcome::failed(format!(
+            "rfirma: la carpeta de -o no existe: {}",
+            destination.display()
+        )));
+    }
+    None
+}
+
+type Candidate = (PathBuf, Option<(String, PathBuf)>);
+
+fn candidates_of(path: PathBuf, ports: &CommandLinePorts) -> Vec<Candidate> {
+    if !ports.files.is_folder(&path) {
+        return vec![(path, None)];
+    }
+    let entered = ports
+        .files
+        .canonical(&path)
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    ports
+        .files
+        .files_under(&path)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|file| {
+            let relative = file.strip_prefix(&path).unwrap_or(&file).to_path_buf();
+            (file, Some((entered.clone(), relative)))
+        })
+        .collect()
+}
+
 fn the_list_of(
     inputs: &[String],
+    destination: Option<&Path>,
     parameters: &BTreeMap<String, String>,
     ports: &CommandLinePorts,
 ) -> Listed {
@@ -123,8 +178,14 @@ fn the_list_of(
         with_signatures: 0,
         rejections: Vec::new(),
     };
-    for input in inputs {
-        let path = std::path::absolute(input).unwrap_or_else(|_| PathBuf::from(input));
+    let mut seen = HashSet::new();
+    let candidates = inputs
+        .iter()
+        .flat_map(|input| candidates_of(absolute(input), ports));
+    for (path, inside) in candidates {
+        if !seen.insert(ports.files.canonical(&path)) {
+            continue;
+        }
         let prepared = match ports.files.read(&path) {
             Ok(bytes) if shape_of(&bytes) != DetectedShape::Pdf => {
                 skipped += 1;
@@ -150,7 +211,16 @@ fn the_list_of(
                 .push(format!("rfirma: {}: {}", path.display(), failure.detail));
         }
         listed.prepared.insert(path.clone(), prepared);
-        documents.push(MassDocument::beside_its_original(path));
+        documents.push(match destination {
+            Some(destination) => MassDocument::in_destination(
+                path,
+                destination,
+                inside
+                    .as_ref()
+                    .map(|(name, relative)| (name.as_str(), relative.as_path())),
+            ),
+            None => MassDocument::beside_its_original(path),
+        });
     }
     listed.signing = MassSigning::of(documents, skipped);
     listed

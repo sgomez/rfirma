@@ -49,6 +49,18 @@ impl CommandLineFiles for OneFile {
     fn write_new(&self, path: &Path, _bytes: &[u8]) -> Result<(), WriteRefusal> {
         panic!("verify no escribe {}", path.display())
     }
+
+    fn is_folder(&self, _path: &Path) -> bool {
+        false
+    }
+
+    fn files_under(&self, folder: &Path) -> Result<Vec<PathBuf>, String> {
+        panic!("verify no recorre {}", folder.display())
+    }
+
+    fn canonical(&self, path: &Path) -> PathBuf {
+        path.to_path_buf()
+    }
 }
 
 struct NoFile;
@@ -64,6 +76,18 @@ impl CommandLineFiles for NoFile {
 
     fn write_new(&self, path: &Path, _bytes: &[u8]) -> Result<(), WriteRefusal> {
         panic!("verify no escribe {}", path.display())
+    }
+
+    fn is_folder(&self, _path: &Path) -> bool {
+        false
+    }
+
+    fn files_under(&self, folder: &Path) -> Result<Vec<PathBuf>, String> {
+        panic!("verify no recorre {}", folder.display())
+    }
+
+    fn canonical(&self, path: &Path) -> PathBuf {
+        path.to_path_buf()
     }
 }
 

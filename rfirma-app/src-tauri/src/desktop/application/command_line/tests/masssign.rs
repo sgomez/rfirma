@@ -617,3 +617,5 @@ fn pages_that_are_not_the_page_syntax_fail_before_anything_is_signed() {
     assert!(said(&outcome).contains("--1"), "{}", said(&outcome));
     assert!(signer.signed.borrow().is_empty());
 }
+
+mod folders;
