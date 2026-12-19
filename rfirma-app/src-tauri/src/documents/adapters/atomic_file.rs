@@ -12,9 +12,7 @@ pub fn written(path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
     if path.symlink_metadata().is_ok() {
         return Err(WriteRefusal::Taken);
     }
-    if let Some(folder) = path.parent() {
-        std::fs::create_dir_all(folder).map_err(failed)?;
-    }
+    std::fs::create_dir_all(folder_of(path)).map_err(failed)?;
     let temporary = temporary_beside(path);
     let result = filled(&temporary, bytes)
         .map_err(failed)
@@ -45,13 +43,11 @@ fn followed(path: &Path) -> PathBuf {
 }
 
 fn in_folder_of(target: &Path, error: &std::io::Error) -> String {
-    match (error.kind(), target.parent()) {
-        (ErrorKind::PermissionDenied, Some(folder)) => {
-            format!(
-                "no se puede escribir en la carpeta «{}» ({error})",
-                folder.display()
-            )
-        }
+    match error.kind() {
+        ErrorKind::PermissionDenied => format!(
+            "no se puede escribir en la carpeta «{}» ({error})",
+            folder_of(target).display()
+        ),
         _ => error.to_string(),
     }
 }
@@ -104,10 +100,15 @@ fn linked(temporary: &Path, path: &Path) -> Result<(), WriteRefusal> {
     }
 }
 
-fn synced_folder_of(path: &Path) {
-    if let Some(folder) = path.parent() {
-        let _ = File::open(folder).and_then(|folder| folder.sync_all());
+fn folder_of(path: &Path) -> &Path {
+    match path.parent() {
+        Some(folder) if !folder.as_os_str().is_empty() => folder,
+        _ => Path::new("."),
     }
+}
+
+fn synced_folder_of(path: &Path) {
+    let _ = File::open(folder_of(path)).and_then(|folder| folder.sync_all());
 }
 
 fn failed(error: std::io::Error) -> WriteRefusal {

@@ -64,3 +64,9 @@ fn a_failed_replace_keeps_what_was_there_and_leaves_no_temporary() {
     );
     assert!(leftovers_in(root.path()).is_empty());
 }
+
+#[test]
+fn a_bare_file_name_lives_in_the_current_folder() {
+    assert_eq!(folder_of(Path::new("firmado.pdf")), Path::new("."));
+    assert_eq!(folder_of(Path::new("a/firmado.pdf")), Path::new("a"));
+}
