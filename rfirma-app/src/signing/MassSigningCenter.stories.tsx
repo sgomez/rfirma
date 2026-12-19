@@ -190,7 +190,7 @@ const meta = {
     docs: {
       description: {
         component: [
-          "La pestaña de la Firma masiva en una sola vista: la lista agrupada por subcarpeta, con el estado de cada fila en una palabra, y a su derecha el documento de la fila elegida, donde se coloca el recuadro para todos. Firmando y en el resultado, la lista ocupa todo el centro.",
+          "La pestaña de la Firma masiva en una sola vista: el árbol de subcarpetas, con el estado de cada fila en un icono, y a su derecha el documento de la fila elegida, donde se coloca el recuadro para todos. Firmando y en el resultado, la lista ocupa todo el centro.",
           "Úsala en la región del visor de `MainWindow` cuando la pestaña de la Firma masiva está delante; el panel es el de firma de siempre.",
           "No pongas cajas de aviso en la lista: el estado va en la fila.",
         ].join("\n\n"),

@@ -72,82 +72,8 @@
   overflow: auto;
 }
 
-.mass-signing__table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-
-.mass-signing__group th {
-  padding: 12px 12px 4px;
+.mass-signing__muted {
   color: var(--rf-text-muted);
-  font-weight: inherit;
-  text-align: left;
-}
-
-.mass-signing__group th > * {
-  vertical-align: middle;
-}
-
-.mass-signing__group th > svg {
-  margin-right: var(--rf-space-xs);
-}
-
-.mass-signing__row td {
-  padding: 4px 12px;
-  vertical-align: middle;
-}
-
-.mass-signing__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mass-signing__state-cell {
-  width: 45%;
-  text-align: right;
-}
-
-.mass-signing__choose {
-  max-width: 100%;
-  overflow: hidden;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--rf-text);
-  font: inherit;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.mass-signing__choose:disabled {
-  cursor: default;
-}
-
-.mass-signing__row--chosen {
-  background: var(--rf-bg);
-  box-shadow: inset 3px 0 0 var(--rf-primary);
-}
-
-.mass-signing__row--out {
-  background: var(--rf-bg);
-}
-
-.mass-signing__muted,
-.mass-signing__state,
-.mass-signing__row--out,
-.mass-signing__row--out .mass-signing__choose {
-  color: var(--rf-text-muted);
-}
-
-.mass-signing__state {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--rf-space-xs);
-  white-space: nowrap;
 }
 
 .mass-signing__progress {
@@ -163,32 +89,4 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--rf-space-sm);
-}
-
-.mass-signing__state--failed {
-  color: var(--rf-text);
-  font-weight: var(--rf-title-weight);
-}
-
-.mass-signing__check-cell {
-  width: 28px;
-  padding-right: 0 !important;
-}
-
-.mass-signing__check {
-  margin: 0;
-  accent-color: var(--rf-primary);
-  vertical-align: middle;
-}
-
-.mass-signing__count {
-  margin-left: var(--rf-space-xs);
-}
-
-.mass-signing__row--left .mass-signing__choose {
-  color: var(--rf-text-muted);
-}
-
-.mass-signing__group .mass-signing__check {
-  margin-right: var(--rf-space-xs);
 }

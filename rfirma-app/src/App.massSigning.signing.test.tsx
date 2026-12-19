@@ -88,6 +88,27 @@ describe("App, firmando la Firma masiva", () => {
     expect(within(row("Contrato-002")).getByText("Firmando…")).toBeInTheDocument();
   });
 
+  it("signs in the order of the backend, not in the order of the tree", async () => {
+    const user = userEvent.setup();
+    const loose = aMassSigningRow("Índice.pdf", { folder: "Contratos", pages: 1 });
+    const nested = aMassSigningRow("Recibo.pdf", { folder: "Contratos/enero", pages: 1 });
+    renderApp({
+      massSigning: inMemoryMassSigning({ folder: [loose, nested], sign: aHeldSigning().sign }),
+      pdfs: pdfsOf({ "Índice.pdf": 1, "Recibo.pdf": 1 }),
+      certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
+    });
+    await user.click(await screen.findByRole("button", { name: "Más formas de abrir" }));
+    await user.click(
+      within(screen.getByRole("menu")).getByRole("menuitem", { name: "Abrir carpeta…" }),
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Firmar 2 documentos" }));
+
+    expect(await screen.findByText("Firmando 1 de 2")).toBeInTheDocument();
+    expect(within(row("Índice")).getByText("Firmando…")).toBeInTheDocument();
+    expect(within(row("Recibo")).getByText("En espera")).toBeInTheDocument();
+  });
+
   it("gives the whole center to the list, without the viewer", async () => {
     const user = userEvent.setup();
     await startSigning(user);
@@ -95,7 +116,7 @@ describe("App, firmando la Firma masiva", () => {
     await screen.findByText("Firmando 1 de 3");
 
     expect(
-      screen.getByRole("table", { name: "Documentos de la Firma masiva" }),
+      screen.getByRole("treegrid", { name: "Documentos de la Firma masiva" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("document", { name: "Hoja del documento" })).not.toBeInTheDocument();
   });
@@ -211,7 +232,7 @@ describe("App, el resultado de la Firma masiva", () => {
     await screen.findByText("2 de 3 firmados");
 
     expect(
-      screen.getByRole("table", { name: "Documentos de la Firma masiva" }),
+      screen.getByRole("treegrid", { name: "Documentos de la Firma masiva" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("document", { name: "Hoja del documento" })).not.toBeInTheDocument();
   });

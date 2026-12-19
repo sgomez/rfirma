@@ -1,13 +1,16 @@
-//! La casilla del sistema de diseño: un `<input type="checkbox">` nativo dentro de su etiqueta, con la casilla a la medida del rol de texto.
+//! La casilla del sistema de diseño sobre `Checkbox` de react-aria: una caja pintada a la medida del rol de texto, con su etiqueta al lado o solo como nombre accesible.
 
-import { useEffect, useRef } from "react";
+import { Checkbox as AriaCheckbox } from "react-aria-components";
 import { classNames } from "./classNames";
+import { Icon } from "./icons";
 import "./Checkbox.css";
 
 export type CheckboxTextRole = "caption" | "body" | "ui";
 
 interface CheckboxProps {
   label: string;
+  /** La etiqueta no se ve y queda solo como nombre accesible: la casilla de una fila que ya se nombra. */
+  labelHidden?: boolean;
   checked: boolean;
   /** Ni marcada ni desmarcada: una parte de lo que agrupa está marcada. */
   indeterminate?: boolean;
@@ -26,6 +29,7 @@ const ROLE_CLASS: Record<CheckboxTextRole, string> = {
 
 export function Checkbox({
   label,
+  labelHidden = false,
   checked,
   indeterminate = false,
   textRole = "body",
@@ -33,30 +37,23 @@ export function Checkbox({
   className,
   onChange,
 }: CheckboxProps) {
-  const box = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (box.current) box.current.indeterminate = indeterminate;
-  }, [indeterminate]);
-
   return (
-    <label
-      className={classNames(
-        "checkbox",
-        ROLE_CLASS[textRole],
-        disabled && "checkbox--disabled",
-        className,
-      )}
+    <AriaCheckbox
+      aria-label={labelHidden ? label : undefined}
+      isSelected={checked}
+      isIndeterminate={indeterminate}
+      isDisabled={disabled}
+      onChange={onChange}
+      className={classNames("checkbox", ROLE_CLASS[textRole], className)}
     >
-      <input
-        ref={box}
-        type="checkbox"
-        className="checkbox__box"
-        checked={checked}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-      {label}
-    </label>
+      {({ isSelected, isIndeterminate }) => (
+        <>
+          <span className="checkbox__box">
+            {isSelected && !isIndeterminate && <Icon name="done" size="0.85em" strokeWidth={3} />}
+          </span>
+          {!labelHidden && label}
+        </>
+      )}
+    </AriaCheckbox>
   );
 }

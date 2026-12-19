@@ -17,6 +17,7 @@
     "i18next": "27.2.11",
     "pdfjs-dist": "6.5.438",
     "react": "catalog:",
+    "react-aria-components": "1.23.0",
     "react-dom": "catalog:",
     "react-i18next": "18.0.3"
   },

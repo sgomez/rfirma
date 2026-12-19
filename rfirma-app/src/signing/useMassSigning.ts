@@ -13,7 +13,7 @@ import type {
   MassSigningReport,
   MassSigningRow,
 } from "./massSigning";
-import { admittedInOrder } from "./massSigningGroups";
+import { admittedInOrder } from "./massSigningTree";
 
 /** En qué punto está la firma de la lista: sin empezar (con el fallo que la devolvió a revisar), en marcha o terminada. */
 export type MassSigningRun =

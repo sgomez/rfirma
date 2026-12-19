@@ -1,21 +1,21 @@
-//! El centro de la pestaña de la Firma masiva: la lista agrupada por subcarpeta con el estado de cada fila y, mientras se revisa, el visor del documento de la fila elegida a su derecha.
+//! El centro de la pestaña de la Firma masiva: el árbol de carpetas con el estado de cada fila y, mientras se revisa, el visor del documento de la fila elegida a su derecha.
 
 import type { TFunction } from "i18next";
-import { type KeyboardEvent, type ReactNode, useCallback, useId, useRef, useState } from "react";
+import { type ReactNode, useCallback, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
-import { Icon } from "../design-system/icons";
 import { Menu, MenuItem } from "../design-system/Menu";
 import { ProgressBar } from "../design-system/ProgressBar";
 import { MassSigningMenuItems } from "../documents/DocumentTabs";
 import { errorText } from "../errors/errorMessage";
+import { MassSigningTree, type RowState } from "./MassSigningTree";
 import type {
   MassSigningGesture,
   MassSigningList,
   MassSigningOutcome,
   MassSigningRow,
 } from "./massSigning";
-import { admittedInOrder, groupsOf } from "./massSigningGroups";
+import { admittedInOrder } from "./massSigningTree";
 import type { MassSigningRun } from "./useMassSigning";
 import "./MassSigningCenter.css";
 
@@ -38,16 +38,6 @@ interface MassSigningCenterProps {
 }
 
 const IDLE: MassSigningRun = { kind: "idle", failure: null };
-
-/** Qué ha pasado con un documento de la lista, para su fila. */
-type RowState =
-  | { kind: "before" }
-  | { kind: "waiting" }
-  | { kind: "current" }
-  | { kind: "signed" }
-  | { kind: "withoutSeal" }
-  | { kind: "failed"; reason: string }
-  | { kind: "stopped" };
 
 function outcomeState(outcome: MassSigningOutcome, t: TFunction): RowState {
   if (outcome.failure === null) {
@@ -83,10 +73,6 @@ function finishedOutcomes(run: Extract<MassSigningRun, { kind: "finished" }>) {
   return Object.fromEntries(run.report.documents.map((outcome) => [outcome.id, outcome]));
 }
 
-function failedOrStopped(state: RowState | undefined) {
-  return state?.kind === "failed" || state?.kind === "stopped";
-}
-
 /** La lista a la izquierda y, mientras se revisa, el visor de la fila elegida a la derecha. */
 export function MassSigningCenter({
   list,
@@ -105,7 +91,11 @@ export function MassSigningCenter({
   const finished = run.kind === "finished";
   const included = list.documents.filter((row) => row.included);
   const admitted = admittedInOrder(reviewing ? list.documents : included);
-  const states = rowStates(admitted, run, t);
+  const states = rowStates(
+    included.filter((row) => row.refusal === null),
+    run,
+    t,
+  );
   const shown = reviewing ? list.documents : included;
   const body = (
     <section className="mass-signing__list" aria-label={t("massSigning.list")}>
@@ -120,7 +110,7 @@ export function MassSigningCenter({
         <Progress admitted={admitted} states={states} stopping={run.stopping} onStop={onStop} />
       )}
       <div className="mass-signing__rows">
-        <MassSigningTable
+        <MassSigningTree
           documents={shown}
           states={states}
           failedFirst={finished}
@@ -235,245 +225,4 @@ function Progress({
       </div>
     </div>
   );
-}
-
-/** La tabla de la lista: un grupo por subcarpeta, con los admitidos y, al final, atenuados, los que quedan fuera. */
-function MassSigningTable({
-  documents,
-  states,
-  failedFirst: failedOnTop,
-  chosenId,
-  onChoose,
-  onMark,
-  pagesInError,
-}: {
-  documents: readonly MassSigningRow[];
-  states: ReadonlyMap<string, RowState>;
-  /** Si los que fallan van primeros en su grupo, como en el resultado. */
-  failedFirst: boolean;
-  chosenId: string | null;
-  onChoose: ((id: string) => void) | null;
-  /** Sin él no hay casillas: se está firmando o ya se firmó. */
-  onMark: ((ids: readonly string[], included: boolean) => void) | null;
-  pagesInError: boolean;
-}) {
-  const { t } = useTranslation();
-  const table = useRef<HTMLTableElement>(null);
-  const groups = groupsOf(documents);
-  const order = admittedInOrder(documents);
-  const step = (event: KeyboardEvent<HTMLTableElement>) => {
-    const by = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-    if (by === 0 || onChoose === null) return;
-    event.preventDefault();
-    const at = order.findIndex((row) => row.id === chosenId);
-    const next = order[Math.min(Math.max(at + by, 0), order.length - 1)];
-    if (next === undefined) return;
-    onChoose(next.id);
-    const buttons = table.current?.querySelectorAll<HTMLButtonElement>("button[data-row]") ?? [];
-    [...buttons].find((button) => button.dataset.row === next.id)?.focus();
-  };
-  return (
-    <table
-      ref={table}
-      className="rf-body mass-signing__table"
-      aria-label={t("massSigning.table")}
-      onKeyDown={step}
-    >
-      {groups.map((group) => (
-        <tbody key={group.key} aria-label={group.label ?? undefined}>
-          {group.label !== null && (
-            <tr className="mass-signing__group">
-              <th scope="rowgroup" colSpan={3} className="rf-caption">
-                <GroupHead label={group.label} rows={group.rows} onMark={onMark} />
-              </th>
-            </tr>
-          )}
-          {(failedOnTop ? failedFirst(group.rows, states) : group.rows).map((row) => (
-            <tr
-              key={row.id}
-              className={rowClass(row, row.id === chosenId)}
-              aria-current={row.id === chosenId ? "true" : undefined}
-            >
-              {onMark !== null && (
-                <td className="mass-signing__check-cell">
-                  <input
-                    type="checkbox"
-                    className="mass-signing__check"
-                    aria-label={t("massSigning.include", { name: row.name })}
-                    checked={row.included}
-                    disabled={row.refusal !== null}
-                    onChange={(event) => onMark([row.id], event.target.checked)}
-                  />
-                </td>
-              )}
-              <td className="mass-signing__name">
-                {onChoose === null ? (
-                  <span>{row.name}</span>
-                ) : (
-                  <button
-                    type="button"
-                    className="mass-signing__choose"
-                    data-row={row.id}
-                    disabled={row.refusal !== null}
-                    tabIndex={row.id === chosenId || chosenId === null ? 0 : -1}
-                    onClick={() => onChoose(row.id)}
-                  >
-                    {row.name}
-                  </button>
-                )}
-                <Reason row={row} state={states.get(row.id)} />
-              </td>
-              <td className="mass-signing__state-cell">
-                <StateCell row={row} state={states.get(row.id)} pagesInError={pagesInError} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      ))}
-    </table>
-  );
-}
-
-function failedFirst(rows: readonly MassSigningRow[], states: ReadonlyMap<string, RowState>) {
-  return [
-    ...rows.filter((row) => failedOrStopped(states.get(row.id))),
-    ...rows.filter((row) => !failedOrStopped(states.get(row.id))),
-  ];
-}
-
-/** La cabecera de una subcarpeta: su casilla de tres estados y cuántos van. */
-function GroupHead({
-  label,
-  rows,
-  onMark,
-}: {
-  label: string;
-  rows: readonly MassSigningRow[];
-  onMark: ((ids: readonly string[], included: boolean) => void) | null;
-}) {
-  const { t } = useTranslation();
-  const admitted = rows.filter((row) => row.refusal === null);
-  const on = admitted.filter((row) => row.included).length;
-  const partial = on > 0 && on < admitted.length;
-  return (
-    <>
-      {onMark !== null && admitted.length > 0 && (
-        <input
-          type="checkbox"
-          className="mass-signing__check"
-          aria-label={t("massSigning.include", { name: label })}
-          checked={on === admitted.length}
-          ref={(box) => {
-            if (box) box.indeterminate = partial;
-          }}
-          onChange={() =>
-            onMark(
-              admitted.map((row) => row.id),
-              on < admitted.length,
-            )
-          }
-        />
-      )}
-      <Icon name="folder" size={14} />
-      <span>{label}</span>
-      {admitted.length > 0 && (
-        <span className="mass-signing__count">
-          {on === admitted.length ? on : t("massSigning.groupSome", { on, total: admitted.length })}
-        </span>
-      )}
-    </>
-  );
-}
-
-function rowClass(row: MassSigningRow, chosen: boolean) {
-  return [
-    "mass-signing__row",
-    row.refusal ? "mass-signing__row--out" : "",
-    row.refusal === null && !row.included ? "mass-signing__row--left" : "",
-    chosen ? "mass-signing__row--chosen" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-}
-
-function Reason({ row, state }: { row: MassSigningRow; state: RowState | undefined }) {
-  const { t } = useTranslation();
-  if (state?.kind === "failed") {
-    return <div className="rf-caption mass-signing__muted">{state.reason}</div>;
-  }
-  if (state?.kind === "withoutSeal") {
-    return <div className="rf-caption mass-signing__muted">{onlyPages(row, t)}</div>;
-  }
-  return null;
-}
-
-function progressState(kind: Exclude<RowState["kind"], "before">, t: TFunction) {
-  switch (kind) {
-    case "waiting":
-      return [null, t("massSigning.row.waiting")] as const;
-    case "current":
-      return ["loading", t("massSigning.row.current")] as const;
-    case "signed":
-      return ["success", t("massSigning.row.signed")] as const;
-    case "withoutSeal":
-      return ["warning", t("massSigning.row.unsealed")] as const;
-    case "failed":
-      return ["failure", t("massSigning.row.failed")] as const;
-    case "stopped":
-      return [null, t("massSigning.row.stopped")] as const;
-  }
-}
-
-function StateCell({
-  row,
-  state,
-  pagesInError,
-}: {
-  row: MassSigningRow;
-  state: RowState | undefined;
-  pagesInError: boolean;
-}) {
-  const { t } = useTranslation();
-  if (row.refusal !== null) {
-    return <span className="rf-caption">{outReason(row.refusal.situation, t)}</span>;
-  }
-  if (state !== undefined && state.kind !== "before") {
-    const [icon, text] = progressState(state.kind, t);
-    return (
-      <span
-        className={`rf-caption mass-signing__state${state.kind === "failed" ? " mass-signing__state--failed" : ""}`}
-      >
-        {icon && <Icon name={icon} size={14} />}
-        <span>{text}</span>
-      </span>
-    );
-  }
-  const shortOfPages = row.pagesUnresolved && !pagesInError;
-  if (!shortOfPages && !row.previousSignatures) return null;
-  const [icon, text] = shortOfPages
-    ? (["warning", onlyPages(row, t)] as const)
-    : (["signed", t("massSigning.row.previous")] as const);
-  return (
-    <span className="rf-caption mass-signing__state">
-      <Icon name={icon} size={14} />
-      <span>{text}</span>
-    </span>
-  );
-}
-
-function onlyPages(row: MassSigningRow, t: TFunction) {
-  return t("massSigning.row.onlyPages", { count: row.pages ?? 0 });
-}
-
-function outReason(situation: string, t: TFunction) {
-  switch (situation) {
-    case "documentEncrypted":
-      return t("massSigning.row.out.documentEncrypted");
-    case "documentCertified":
-      return t("massSigning.row.out.documentCertified");
-    case "documentUnreadable":
-      return t("massSigning.row.out.unreadable");
-    default:
-      return t("massSigning.row.out.other");
-  }
 }
