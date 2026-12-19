@@ -168,6 +168,22 @@ export function useSignFlow({
     await signPastPreviousSignatures(pdf, activeDocument, stampedPlacement(), chosen, false);
   };
 
+  /** La orden de la Firma masiva: la de la plantilla que hay delante, sin avisos ni firma. */
+  const batchOrder = async (): Promise<SigningOrder | null> => {
+    if (pdf === null || activeDocument === null || chosen === null) return null;
+    const stamped = stampedPlacement();
+    return signingOrderFor({
+      documentId: activeDocument.id,
+      certificate: chosen,
+      box: stamped && { placement: stamped, geometry: await geometryOf(pdf, stamped) },
+      pageCount: pdf.pageCount,
+      signature,
+      rubric,
+      signedAt,
+      language,
+    });
+  };
+
   const showsUnknownSignatureType = (problem: SigningProblem) =>
     problem.kind === "signature" &&
     problem.signature.validityReason?.kind === "unknownSignatureType";
@@ -290,6 +306,7 @@ export function useSignFlow({
     },
     signingInstant,
     sign,
+    batchOrder,
     sealLossPrompt,
     setSealLossPrompt,
     signAnyway,
@@ -327,7 +344,7 @@ function useSigningInstant(opening: PlacedDocument | null) {
  * porque el widget se replica idéntico en todas.
  */
 async function geometryOf(pdf: PdfDocument, placement: Placement): Promise<PageGeometry> {
-  const first = firstSealedPage(placement) ?? 1;
+  const first = firstSealedPage(placement, pdf.pageCount) ?? 1;
   const page = await pdf.getPage(first);
   return { page: first, view: page.view, rotate: page.rotate };
 }

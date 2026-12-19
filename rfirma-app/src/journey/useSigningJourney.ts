@@ -97,7 +97,8 @@ export function useSigningJourney({
 
   // Se lee aquí, y no en la vista previa, porque es asíncrono y el ciclo de la
   // firma se decide con la orden ya armada.
-  const boxPage = placement === null ? null : (firstSealedPage(placement) ?? 1);
+  const boxPage =
+    placement === null ? null : (firstSealedPage(placement, pdf?.pageCount ?? 0) ?? 1);
   const geometry = usePageGeometry(pdf, boxPage);
 
   const outcome = useSigningOutcome(signing, activeId, reopenDocument, signer, opener);
@@ -151,6 +152,7 @@ export function useSigningJourney({
       onGesture: stamp.onGesture,
     },
     signing: { running, sign: signFlow.sign, back: signing.cancel },
+    batchOrder: signFlow.batchOrder,
     failure: outcome.failedHere?.failure ?? null,
     acknowledgement:
       signedHere === null

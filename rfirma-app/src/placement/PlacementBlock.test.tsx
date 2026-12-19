@@ -6,7 +6,8 @@ import { createI18n } from "../i18n/i18n";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import { inMemoryLanguagePreference } from "../i18n/preference";
 import { PlacementBlock } from "./PlacementBlock";
-import type { Placement, UserSpaceRect } from "./pageSets";
+import { NO_PAGE_SETS, type Placement, type UserSpaceRect } from "./pageSets";
+import { placementStateOf } from "./testing/fixtures";
 import { type PlacementState, type StandardRectOn, usePlacement } from "./usePlacement";
 
 const PAGE_COUNT = 27;
@@ -164,6 +165,9 @@ describe("PlacementBlock", () => {
     ["0", "No hay página 0"],
     ["99", "Solo hay 27 páginas"],
     ["1;2", "Separa las páginas con comas"],
+    ["-30", "Solo hay 27 páginas"],
+    ["-30--1", "Solo hay 27 páginas"],
+    ["-1--3", "«-1--3» va al revés"],
   ])("says why, short, and applies nothing of %s", (typed, said) => {
     const { onChange, latest } = renderBlock(onThreeAndTen);
 
@@ -200,5 +204,80 @@ describe("PlacementBlock", () => {
     act(() => latest().unsealPage(12));
 
     await waitFor(() => expect(field()).toHaveValue("3,10-11,13-20"));
+  });
+
+  it("places the last page, as written, when the field says -1", () => {
+    const { latest } = renderBlock(onThreeAndTen);
+
+    fireEvent.change(field(), { target: { value: "-1" } });
+
+    expect(latest().placement?.pages).toEqual({ relative: "-1" });
+    expect(latest().rangeError).toBeNull();
+    expect(field()).toHaveValue("-1");
+  });
+
+  it("tells, under the field, that -1 is the last page", () => {
+    renderBlock(onThreeAndTen);
+
+    expect(screen.getByText("-1 es la última")).toBeInTheDocument();
+  });
+
+  it("echoes the pages counted from the end as numbers of the document in front", () => {
+    renderBlock(onThreeAndTen);
+
+    fireEvent.change(field(), { target: { value: "1-3,-3--1" } });
+    expect(screen.getByText("Páginas 1-3,25-27")).toBeInTheDocument();
+
+    fireEvent.change(field(), { target: { value: "-1" } });
+    expect(screen.getByText("Página 27")).toBeInTheDocument();
+  });
+
+  it("echoes nothing for pages that are already numbers, nor for what does not resolve", () => {
+    renderBlock(onThreeAndTen);
+    expect(screen.queryByText(/^Páginas? /)).not.toBeInTheDocument();
+
+    fireEvent.change(field(), { target: { value: "-30" } });
+    expect(screen.queryByText(/^Páginas? /)).not.toBeInTheDocument();
+  });
+
+  it("brings back the pages from the end of a remembered placement as they were written", () => {
+    renderBlock({ rect: RECT, pages: { relative: "1,-3--1" } });
+
+    expect(radio("Varias")).toBeChecked();
+    expect(field()).toHaveValue("1,-3--1");
+  });
+
+  it("keeps -1 in the field when a page is sealed from the viewer", async () => {
+    const { latest } = renderBlock({ rect: RECT, pages: { relative: "-1" } });
+
+    act(() => latest().sealPage(RECT, 2));
+
+    await waitFor(() => expect(field()).toHaveValue("2,-1"));
+  });
+
+  it("turns the range from the end into numbers when its page is taken off from the viewer", async () => {
+    const { latest } = renderBlock({ rect: RECT, pages: { relative: "-3--1" } });
+
+    act(() => latest().unsealPage(27));
+
+    await waitFor(() => expect(field()).toHaveValue("25-26"));
+  });
+});
+
+describe("PlacementBlock, en la plantilla de una Firma masiva", () => {
+  it("echoes the pages against the template and says each document counts them from the end", () => {
+    const state = placementStateOf({
+      rect: RECT,
+      sets: { ...NO_PAGE_SETS, these: { relative: "-1" } },
+      mode: "these",
+      pageCount: 4,
+    });
+    const echo = state.pagesEcho && { ...state.pagesEcho, inTemplate: true };
+
+    render(<PlacementBlock state={{ ...state, pagesEcho: echo }} />, { wrapper: WithCatalog });
+
+    expect(
+      screen.getByText("Página 4 en la plantilla; en cada documento se cuentan desde el final"),
+    ).toBeInTheDocument();
   });
 });

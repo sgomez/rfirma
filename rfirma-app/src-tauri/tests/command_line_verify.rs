@@ -20,11 +20,12 @@ use rfirma_lib::desktop::application::command_line::{
     attend, CommandLinePorts, Outcome, SUCCEEDED, UNKNOWN_FORMAT,
 };
 use rfirma_lib::desktop::ports::{
-    CommandLineSigning, DocumentSigner, GraphicalPicker, LocalTimeZone, WindowChoice,
-    WindowDocument, WindowOffer,
+    BatchSigningFailure, CommandLineSigning, DocumentSigner, GraphicalPicker, LocalTimeZone,
+    WindowChoice, WindowDocument, WindowOffer,
 };
 use rfirma_lib::identity::domain::algorithm::SignatureAlgorithm;
 use rfirma_lib::identity::domain::certificate::{CertificateRef, TokenCertificate};
+use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
 use rfirma_lib::signing::domain::bridge::{Format, SignatureOperation, XadesVariant};
 
 use support::{
@@ -56,6 +57,14 @@ impl GraphicalPicker for NeverSigns {
 
 impl DocumentSigner for NeverSigns {
     fn sign(&self, request: &CommandLineSigning<'_>) -> Result<Vec<u8>, String> {
+        panic!("verify no firma {}", request.input.display())
+    }
+
+    fn sign_in_a_batch(
+        &self,
+        request: &CommandLineSigning<'_>,
+        _secret: &mut Option<ProtectedSecret>,
+    ) -> Result<Vec<u8>, BatchSigningFailure> {
         panic!("verify no firma {}", request.input.display())
     }
 

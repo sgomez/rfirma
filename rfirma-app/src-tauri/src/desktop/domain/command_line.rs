@@ -54,15 +54,17 @@ pub enum Command {
     Verify,
     CounterSign,
     BatchSign,
+    MassSign,
 }
 
-const COMMANDS: [Command; 6] = [
+const COMMANDS: [Command; 7] = [
     Command::Sign,
     Command::Cosign,
     Command::ListAliases,
     Command::Verify,
     Command::CounterSign,
     Command::BatchSign,
+    Command::MassSign,
 ];
 
 impl Command {
@@ -82,6 +84,7 @@ impl Command {
             Self::Verify => "verify",
             Self::CounterSign => "countersign",
             Self::BatchSign => "batchsign",
+            Self::MassSign => "masssign",
         }
     }
 
@@ -91,6 +94,8 @@ impl Command {
         match self {
             Self::Sign if windows => Some(SIGN_SYNTAX_WINDOWS),
             Self::Cosign if windows => Some(COSIGN_SYNTAX_WINDOWS),
+            Self::MassSign if windows => Some(MASSSIGN_SYNTAX_WINDOWS),
+            Self::MassSign => Some(MASSSIGN_SYNTAX),
             Self::Sign => Some(SIGN_SYNTAX),
             Self::Cosign => Some(COSIGN_SYNTAX),
             Self::ListAliases => Some(LIST_ALIASES_SYNTAX),
@@ -404,6 +409,32 @@ Uso: rfirma cosign -i <fichero> (-o <fichero> | --xml | --json)
 
 Añade una firma al fichero ya firmado de -i y escribe el resultado en -o, que se
 sobrescribe si existe.
+";
+
+const MASSSIGN_SYNTAX: &str = "\
+Uso: rfirma masssign -i <fichero|carpeta> [-i <fichero|carpeta>]...
+                     (--alias <alias> | --filter <filtro> | --certgui | --certtui)
+                     [--filter <filtro>] [--store <almacén>] [--json]
+                     [--format auto|pades] [--algorithm sha512|sha384|sha256]
+                     [--config <propiedades>] [--password-fd <N>] [-o <carpeta>]
+
+Firma con un solo PIN los PDF de cada -i, las carpetas con sus subcarpetas, y deja
+cada firmado junto a su original o, con -o, en esa carpeta, que tiene que existir
+y conserva la estructura de las carpetas; sin sobrescribir nada. Lo que no es PDF se salta. Sale con 0 si se firmaron todos
+y con 3 si alguno no se firmó; con 1 si no se llegó a firmar ninguno.
+";
+
+const MASSSIGN_SYNTAX_WINDOWS: &str = "\
+Uso: rfirma masssign -i <fichero|carpeta> [-i <fichero|carpeta>]...
+                     (--alias <alias> | --filter <filtro> | --certgui)
+                     [--filter <filtro>] [--store <almacén>] [--json]
+                     [--format auto|pades] [--algorithm sha512|sha384|sha256]
+                     [--config <propiedades>] [-o <carpeta>]
+
+Firma con un solo PIN los PDF de cada -i, las carpetas con sus subcarpetas, y deja
+cada firmado junto a su original o, con -o, en esa carpeta, que tiene que existir
+y conserva la estructura de las carpetas; sin sobrescribir nada. Lo que no es PDF se salta. Sale con 0 si se firmaron todos
+y con 3 si alguno no se firmó; con 1 si no se llegó a firmar ninguno.
 ";
 
 const LIST_ALIASES_SYNTAX: &str = "\

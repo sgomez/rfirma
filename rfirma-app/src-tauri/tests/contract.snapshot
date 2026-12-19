@@ -48,6 +48,14 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async forget_activity() -> Result<(), Failure>
   async previous_signatures(document: String) -> Result<PreviousSignaturesReportView, Failure>
   async signed_document_signatures() -> Result<PreviousSignaturesReportView, Failure>
+  async choose_mass_signing_files() -> Result<Option<MassSigningListView>, Failure>
+  async choose_mass_signing_folder() -> Result<Option<MassSigningListView>, Failure>
+  async add_dropped_to_mass_signing() -> Result<MassSigningListView, Failure>
+  async review_mass_signing(pages: Option<PageSet>) -> MassSigningListView
+  async sign_mass_signing(order: SigningOrder) -> Result<MassSigningReportView, Failure>
+  async stop_mass_signing()
+  async restart_mass_signing() -> MassSigningListView
+  async open_mass_signing_destination() -> Result<(), Failure>
   async close_site_window()
   async site_identify(certificate: String) -> Result<(), Failure>
   async site_decline()
@@ -139,6 +147,8 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       Feedback
       About
       ClearRecents
+      MassSigningFiles
+      MassSigningFolder
       Recent { path: String }
 
   pub struct TitlebarLabelsView
@@ -153,6 +163,10 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       recents: String
       clearRecents: String
       notFound: String
+      openMenu: String
+      massSigning: String
+      massSigningFiles: String
+      massSigningFolder: String
 
   pub struct TitlebarRecentView
       path: String
@@ -414,6 +428,52 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       findings: Vec<DocumentFindingView>
       closed: bool
 
+  pub enum MassSigningPhaseView
+      Reviewing
+      Signing
+      Finished
+
+  pub struct MassSigningRowView
+      id: String
+      name: String
+      folder: Option<String>
+      pages: Option<u32>
+      refusal: Option<Failure>
+      previousSignatures: bool
+      pagesUnresolved: bool
+
+  pub struct MassSigningDestinationView
+      folder: String
+      refusal: Option<Failure>
+      besideTheOriginals: usize
+
+  pub struct MassSigningListView
+      phase: MassSigningPhaseView
+      documents: Vec<MassSigningRowView>
+      skipped: usize
+      withPreviousSignatures: usize
+      destination: MassSigningDestinationView
+
+  pub struct MassSigningOutcomeView
+      id: String
+      signedName: Option<String>
+      signedFolder: Option<String>
+      failure: Option<Failure>
+      withoutVisibleSignature: bool
+
+  pub struct MassSigningProgressView
+      position: usize
+      total: usize
+      outcome: MassSigningOutcomeView
+
+  pub struct MassSigningReportView
+      documents: Vec<MassSigningOutcomeView>
+      signed: usize
+      unsigned: usize
+      withoutVisibleSignature: usize
+      skipped: usize
+      stopped: bool
+
   pub struct SiteErrandView
       origin: Option<String>
       stage: SiteStageView
@@ -521,9 +581,10 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       NextToTheOriginal
       InTheDestinationFolder
 
-  pub enum PageSet   [signing/domain/placement.rs]
+  pub enum PageSet   [signing/domain/pages.rs]
       All
       Only(BTreeSet<u32>)
+      Relative(String)
 
   pub enum Signal   [desktop/domain/status.rs]
       Version

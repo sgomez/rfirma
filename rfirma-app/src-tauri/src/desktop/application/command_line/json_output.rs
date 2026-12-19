@@ -12,7 +12,9 @@ use crate::identity::domain::certificate::TokenCertificate;
 use crate::identity::domain::store::StoreClass;
 use crate::signing::domain::bridge::Format;
 
+mod masssign;
 mod verify;
+pub(super) use masssign::MassSigned;
 pub(super) use verify::VerifiedDocument;
 
 /// Lo que saca `listaliases --json`.

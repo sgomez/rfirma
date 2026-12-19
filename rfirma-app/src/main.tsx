@@ -28,6 +28,7 @@ import {
   tauriDocumentPicker,
   tauriExternalDestinationOpener,
   tauriLanguagePreference,
+  tauriMassSigning,
   tauriNativeTitlebar,
   tauriPdfSource,
   tauriPreferences,
@@ -39,6 +40,7 @@ import {
   tauriStatusPort,
   tauriVersionCheck,
   tauriVisibleSignatureMemory,
+  tauriWindowClosing,
   tauriWindowTheme,
 } from "./tauri";
 
@@ -127,10 +129,12 @@ function RootView() {
           stamps: tauriStampComposer(),
           signer: tauriSigningBackend(),
           opener: tauriSignedDocumentOpener(),
+          massSigning: tauriMassSigning(),
           versions: tauriVersionCheck(),
           externalDestinations,
           status: statusPort,
           titlebar,
+          windowClosing: tauriWindowClosing(),
         }}
         initialSignature={initialSignature}
         version={appVersion}

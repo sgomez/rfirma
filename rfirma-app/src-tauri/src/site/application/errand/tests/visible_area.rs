@@ -5,7 +5,7 @@ use super::support_requests::*;
 use crate::documents::application::documents::OpenedDocuments;
 use crate::identity::application::tests::{a_usable_certificate, listed_from};
 use crate::signing::application::tests::a_memory;
-use crate::signing::domain::{PadesRect, PageSet, Placement};
+use crate::signing::domain::{PadesRect, Placement, ResolvedPages};
 use crate::site::application::errand::*;
 use crate::site::domain::channel::ArrivalMode;
 use crate::site::domain::protocol::NegotiatedCredential;
@@ -25,7 +25,7 @@ fn the_person_marks() -> Placement {
             upper_right_x: 200,
             upper_right_y: 110,
         },
-        pages: PageSet::only_page(2),
+        pages: ResolvedPages::only_page(2),
     }
 }
 

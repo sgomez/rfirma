@@ -19,9 +19,9 @@ describe("el conjunto de páginas", () => {
   const rect = { x0: 50, y0: 60, x1: 250, y1: 140 };
 
   it("seals every page of the set and no other", () => {
-    expect(sealsPage({ only: [1, 3] }, 1)).toBe(true);
-    expect(sealsPage({ only: [1, 3] }, 2)).toBe(false);
-    expect(sealsPage("all", 27)).toBe(true);
+    expect(sealsPage({ only: [1, 3] }, 1, 27)).toBe(true);
+    expect(sealsPage({ only: [1, 3] }, 2, 27)).toBe(false);
+    expect(sealsPage("all", 27, 27)).toBe(true);
   });
 
   /** El ID-91 del backend, en el lado de la ventana: «todas» y la lista completa son lo mismo. */
@@ -40,19 +40,22 @@ describe("el conjunto de páginas", () => {
   });
 
   it("opens on the first page of the set", () => {
-    expect(firstSealedPage(null)).toBeNull();
-    expect(firstSealedPage({ rect, pages: { only: [3, 7] } })).toBe(3);
-    expect(firstSealedPage({ rect, pages: "all" })).toBe(1);
+    expect(firstSealedPage(null, 10)).toBeNull();
+    expect(firstSealedPage({ rect, pages: { only: [3, 7] } }, 10)).toBe(3);
+    expect(firstSealedPage({ rect, pages: "all" }, 10)).toBe(1);
   });
 
   it("adds a page without touching the rectangle", () => {
-    expect(sealing({ rect, pages: { only: [3] } }, 7)).toEqual({ rect, pages: { only: [3, 7] } });
+    expect(sealing({ rect, pages: { only: [3] } }, 7, 10)).toEqual({
+      rect,
+      pages: { only: [3, 7] },
+    });
   });
 
   it("changes nothing when every page is already sealed", () => {
     const all = { rect, pages: "all" } as const;
 
-    expect(sealing(all, 7)).toBe(all);
+    expect(sealing(all, 7, 10)).toBe(all);
   });
 
   it("spells out the rest of the pages when one is taken off all of them", () => {
@@ -62,6 +65,57 @@ describe("el conjunto de páginas", () => {
   /** ID-92: quitar la última página devuelve al estado del PDF recién abierto. */
   it("takes the whole placement away with the last page of the set", () => {
     expect(unsealing({ rect, pages: { only: [3] } }, 3, 10)).toBeNull();
+  });
+});
+
+describe("las páginas contadas desde el final", () => {
+  const rect = { x0: 50, y0: 60, x1: 250, y1: 140 };
+
+  it("resolves against the document in front, without trimming", () => {
+    expect(sealedPages({ relative: "1-3,-3--1" }, 7)).toEqual([1, 2, 3, 5, 6, 7]);
+    expect(sealedPages({ relative: "2--1" }, 4)).toEqual([2, 3, 4]);
+    expect(sealsPage({ relative: "-1" }, 7, 7)).toBe(true);
+    expect(sealsPage({ relative: "-1" }, 6, 7)).toBe(false);
+    expect(firstSealedPage({ rect, pages: { relative: "-3--1" } }, 7)).toBe(5);
+  });
+
+  it("keeps the entry from the end that sealing a page does not touch", () => {
+    expect(sealing({ rect, pages: { relative: "-1" } }, 2, 7)).toEqual({
+      rect,
+      pages: { relative: "2,-1" },
+    });
+    expect(sealing({ rect, pages: { relative: "1-3,-3--1" } }, 4, 10)).toEqual({
+      rect,
+      pages: { relative: "1-4,-3--1" },
+    });
+  });
+
+  it("changes nothing when the page sealed is already covered from the end", () => {
+    const last = { rect, pages: { relative: "-1" } };
+
+    expect(sealing(last, 7, 7)).toBe(last);
+  });
+
+  it("turns the entry from the end that covers the page taken off into pages", () => {
+    expect(unsealing({ rect, pages: { relative: "-3--1" } }, 7, 7)).toEqual({
+      rect,
+      pages: { only: [5, 6] },
+    });
+  });
+
+  it("keeps the entries from the end that do not cover the page taken off", () => {
+    expect(unsealing({ rect, pages: { relative: "2,4,-1" } }, 2, 7)).toEqual({
+      rect,
+      pages: { relative: "4,-1" },
+    });
+    expect(unsealing({ rect, pages: { relative: "-1,-5--4" } }, 7, 7)).toEqual({
+      rect,
+      pages: { relative: "-5--4" },
+    });
+  });
+
+  it("takes the whole placement away when the only page from the end is taken off", () => {
+    expect(unsealing({ rect, pages: { relative: "-1" } }, 7, 7)).toBeNull();
   });
 });
 

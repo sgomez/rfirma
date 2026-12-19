@@ -118,6 +118,7 @@ pub struct DocumentSignatures {
     format: SignatureStandard,
     findings: Vec<DocumentFinding>,
     closed: bool,
+    page_count: Option<u32>,
 }
 
 impl DocumentSignatures {
@@ -129,7 +130,21 @@ impl DocumentSignatures {
             format: SignatureStandard::Pades,
             findings: Vec::new(),
             closed: false,
+            page_count: None,
         }
+    }
+
+    /// El mismo informe, de un PDF de `page_count` páginas.
+    pub fn with_page_count(self, page_count: u32) -> Self {
+        Self {
+            page_count: Some(page_count),
+            ..self
+        }
+    }
+
+    /// Cuántas páginas tiene, si es un PDF que el puente ha podido abrir.
+    pub fn page_count(&self) -> Option<u32> {
+        self.page_count
     }
 
     /// El mismo informe, con los hallazgos del documento.

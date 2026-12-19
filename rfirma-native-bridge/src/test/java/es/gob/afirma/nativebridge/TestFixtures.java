@@ -75,6 +75,22 @@ final class TestFixtures {
         return out.toByteArray();
     }
 
+    /** Un PDF de {@code pages} paginas, una linea en cada una. */
+    static byte[] pdfOfPages(final int pages) throws Exception {
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        final Document document = new Document();
+        PdfWriter.getInstance(document, out);
+        document.open();
+        for (int page = 1; page <= pages; page++) {
+            if (page > 1) {
+                document.newPage();
+            }
+            document.add(new Paragraph("Pagina " + page));
+        }
+        document.close();
+        return out.toByteArray();
+    }
+
     /** El mismo PDF firmado con la version de su cabecera cambiada, que cae dentro del {@code ByteRange}. */
     static byte[] withOneByteChangedInsideTheSignedRange(final byte[] pdf) {
         final int header = new String(pdf, StandardCharsets.ISO_8859_1).indexOf("%PDF-1.");

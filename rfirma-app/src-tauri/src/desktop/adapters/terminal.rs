@@ -14,8 +14,8 @@ use crate::desktop::adapters::site_window_picker::SiteWindowPicker;
 use crate::desktop::application::command_line::{attend, CommandLinePorts, FAILED};
 use crate::desktop::domain::sign_arguments::Algorithm;
 use crate::desktop::ports::{
-    AskedSecret, CertificateStores, CommandLineSigning, DocumentSigner, OfferedCertificate,
-    SecretDescriptor, Terminal,
+    AskedSecret, BatchSigningFailure, CertificateStores, CommandLineSigning, DocumentSigner,
+    OfferedCertificate, SecretDescriptor, Terminal,
 };
 use crate::documents::domain::document::Document;
 use crate::identity::adapters::failures::situation_name;
@@ -37,8 +37,11 @@ use crate::signing::{DeclaredByTheSite, SigningRoot};
 use crate::site::domain::protocol::pairs_of;
 use crate::site::ports::PolicyEngine;
 use crate::Roots;
+use batch_secret::of_the_document;
 
+mod batch_secret;
 mod descriptor;
+mod interruption;
 mod tty;
 
 /// Los almacenes que se recorren con el token de esta plataforma.
@@ -93,8 +96,20 @@ impl Terminal for ProcessTerminal {
         tty::typed_without_echo(&prompt_for(asked))
     }
 
+    fn report(&self, line: &str) {
+        eprintln!("{line}");
+    }
+
     fn chosen(&self, offered: &[OfferedCertificate], preselected: usize) -> Result<usize, String> {
         tty::chosen_on_tty(offered, preselected)
+    }
+
+    fn watch_for_interruptions(&self) {
+        interruption::watch();
+    }
+
+    fn interrupted(&self) -> bool {
+        interruption::arrived()
     }
 }
 
@@ -274,11 +289,15 @@ impl RootsSigner<'_> {
         &self,
         request: &CommandLineSigning<'_>,
         signer: &dyn Signer,
-    ) -> Result<StoreSecret, String> {
-        let algorithm =
-            SignatureAlgorithm::composed(digest(request.algorithm), request.certificate.key_kind())
-                .map_err(|error| error.detail().to_owned())?;
-        let parameters = self.expanded(request).map_err(|error| error.to_string())?;
+    ) -> Result<StoreSecret, Failure> {
+        let algorithm = SignatureAlgorithm::composed(
+            digest(request.algorithm),
+            request.certificate.key_kind(),
+        )?;
+        let parameters = self.expanded(request).map_err(|error| Failure {
+            detail: error.to_string(),
+            ..Failure::from(&error)
+        })?;
         self.signing
             .begin_for_the_site(
                 &request.input.display().to_string(),
@@ -293,7 +312,7 @@ impl RootsSigner<'_> {
                 },
                 signer,
             )
-            .map_err(|failure| Failure::from(failure).detail)
+            .map_err(Failure::from)
     }
 
     fn signed_on_the_token(
@@ -317,12 +336,33 @@ impl DocumentSigner for RootsSigner<'_> {
             return Err("el certificado no está vigente".to_owned());
         }
         let signer = self.identity.signer();
-        let secret = self.begun(request, &signer)?;
+        let secret = self
+            .begun(request, &signer)
+            .map_err(|failure| failure.detail)?;
         self.signed_on_the_token(secret, &signer, request)?;
         let signed = self
             .signing
             .finish()
             .map_err(|failure| Failure::from(failure).detail)?;
+        Ok(signed.completed.into_signed_document())
+    }
+
+    fn sign_in_a_batch(
+        &self,
+        request: &CommandLineSigning<'_>,
+        secret: &mut Option<ProtectedSecret>,
+    ) -> Result<Vec<u8>, BatchSigningFailure> {
+        if !request.certificate.status().is_usable() {
+            return Err(BatchSigningFailure::Unopened(
+                "el certificado no está vigente".to_owned(),
+            ));
+        }
+        let signer = self.identity.signer();
+        self.signed_on_the_token_in_a_batch(&signer, request, secret)?;
+        let signed = self
+            .signing
+            .finish()
+            .map_err(|failure| of_the_document(Failure::from(failure)))?;
         Ok(signed.completed.into_signed_document())
     }
 
@@ -336,11 +376,21 @@ impl DocumentSigner for RootsSigner<'_> {
     }
 }
 
+const HOMELESS: &str = "no se sabe cuál es la carpeta personal";
+
 struct Homeless;
 
 impl DocumentSigner for Homeless {
     fn sign(&self, _request: &CommandLineSigning<'_>) -> Result<Vec<u8>, String> {
-        Err("no se sabe cuál es la carpeta personal".to_owned())
+        Err(HOMELESS.to_owned())
+    }
+
+    fn sign_in_a_batch(
+        &self,
+        _request: &CommandLineSigning<'_>,
+        _secret: &mut Option<ProtectedSecret>,
+    ) -> Result<Vec<u8>, BatchSigningFailure> {
+        Err(BatchSigningFailure::Unopened(HOMELESS.to_owned()))
     }
 
     fn remember(&self, _certificate: &TokenCertificate) {}

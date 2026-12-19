@@ -46,6 +46,12 @@ class PreviousSignaturesBridgeTest {
     }
 
     @Test
+    void a_pdf_report_counts_the_pages_of_the_document() throws Exception {
+        assertEquals(1, PreviousSignaturesBridge.read(TestFixtures.samplePdf()).pageCount());
+        assertEquals(3, PreviousSignaturesBridge.read(TestFixtures.pdfOfPages(3)).pageCount());
+    }
+
+    @Test
     void a_signed_pdf_reports_the_signer_and_the_signing_time() throws Exception {
         final X509Certificate signer = TestFixtures.activeCertificate();
         final byte[] pdf = signed(TestFixtures.samplePdf(),

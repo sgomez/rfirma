@@ -2,7 +2,9 @@
 
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { ExternalDestinationOpener } from "./desktop/externalDestination";
+import type { WindowClosing } from "./shell/windowClosing";
 import type { Installation, NewVersion, VersionCheck } from "./updates/newVersion";
 
 export function tauriExternalDestinationOpener(): ExternalDestinationOpener {
@@ -29,4 +31,20 @@ export function tauriVersionCheck(): VersionCheck {
 /** La versión del binario en ejecución, la de `Cargo.toml`. */
 export async function tauriAppVersion(): Promise<string> {
   return await getVersion();
+}
+
+/** El cierre de la ventana principal: se puede vetar la petición, y cerrar de verdad la destruye. */
+export function tauriWindowClosing(): WindowClosing {
+  const window = getCurrentWindow();
+  return {
+    onRequested: (veto) => {
+      const listening = window.onCloseRequested((event) => {
+        if (veto()) event.preventDefault();
+      });
+      return () => void listening.then((stop) => stop());
+    },
+    close: () => {
+      window.destroy().catch((failure) => console.error("no se pudo cerrar la ventana", failure));
+    },
+  };
 }

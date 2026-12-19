@@ -109,7 +109,7 @@ fn types_named_by(signature: &str) -> Vec<&str> {
 }
 
 /// Tipos de salida que no contienen información procedente de un documento.
-const OUTPUTS_WITH_NO_DOCUMENT_BEHIND: [&str; 43] = [
+const OUTPUTS_WITH_NO_DOCUMENT_BEHIND: [&str; 44] = [
     "StatusView",
     "CertificateView",
     "StoreMarkView",
@@ -153,6 +153,7 @@ const OUTPUTS_WITH_NO_DOCUMENT_BEHIND: [&str; 43] = [
     "TitlebarActionView",
     "TerminalStageView",
     "TerminalNoCertificateView",
+    "MassSigningPhaseView",
 ];
 
 /// Ruta de prueba simulando un enlace concedido por el portal.
@@ -398,6 +399,7 @@ fn crossings_from_a_portal_document() -> Vec<Serialised> {
             &RecentDocumentView::from(row),
         ));
     }
+    crossings.extend(mass_signing::crossings_from_a_folder_of_the_portal());
 
     crossings
 }
@@ -442,6 +444,8 @@ fn commands_of(source: &str) -> Vec<(&str, String, &str)> {
     }
     found
 }
+
+mod mass_signing;
 
 #[cfg(test)]
 mod tests;

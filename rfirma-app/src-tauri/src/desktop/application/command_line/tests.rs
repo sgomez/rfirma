@@ -9,8 +9,8 @@ use crate::desktop::domain::command_line::WindowIntent;
 use crate::desktop::domain::platform::Platform;
 use crate::desktop::domain::sign_arguments::Algorithm;
 use crate::desktop::ports::{
-    AskedSecret, LocalTimeZone, OfferedCertificate, SecretDescriptor, SignatureReading,
-    WindowChoice, WindowDocument, WindowOffer,
+    AskedSecret, BatchSigningFailure, LocalTimeZone, OfferedCertificate, SecretDescriptor,
+    SignatureReading, WindowChoice, WindowDocument, WindowOffer,
 };
 use crate::identity::domain::certificate::CertificateRef;
 use crate::identity::domain::error::{Situation, TokenError};
@@ -89,6 +89,10 @@ impl Terminal for ScriptedTerminal {
             offered.len()
         )
     }
+
+    fn report(&self, line: &str) {
+        panic!("estas pruebas no cuentan nada en el acto: {line}")
+    }
 }
 
 struct ScriptedDescriptor;
@@ -155,43 +159,6 @@ fn attended_on(
 }
 
 #[derive(Default)]
-struct FilesInMemory {
-    files: RefCell<BTreeMap<PathBuf, Vec<u8>>>,
-}
-
-impl FilesInMemory {
-    fn with(path: &str, bytes: &[u8]) -> Self {
-        let files = Self::default();
-        files
-            .files
-            .borrow_mut()
-            .insert(PathBuf::from(path), bytes.to_vec());
-        files
-    }
-
-    fn at(&self, path: &str) -> Option<Vec<u8>> {
-        self.files.borrow().get(Path::new(path)).cloned()
-    }
-}
-
-impl CommandLineFiles for FilesInMemory {
-    fn read(&self, path: &Path) -> Result<Vec<u8>, String> {
-        self.files
-            .borrow()
-            .get(path)
-            .cloned()
-            .ok_or_else(|| "no existe".to_owned())
-    }
-
-    fn write(&self, path: &Path, bytes: &[u8]) -> Result<(), String> {
-        self.files
-            .borrow_mut()
-            .insert(path.to_path_buf(), bytes.to_vec());
-        Ok(())
-    }
-}
-
-#[derive(Default)]
 struct RecordingSigner {
     asked: RefCell<Vec<(PathBuf, String, SignatureFormat, Algorithm)>>,
     remembered: RefCell<Vec<String>>,
@@ -225,6 +192,14 @@ impl DocumentSigner for RecordingSigner {
             return Err("el token no firma".to_owned());
         }
         Ok(SIGNED.to_vec())
+    }
+
+    fn sign_in_a_batch(
+        &self,
+        request: &CommandLineSigning<'_>,
+        _secret: &mut Option<ProtectedSecret>,
+    ) -> Result<Vec<u8>, BatchSigningFailure> {
+        panic!("estas pruebas no firman en lote: {:?}", request.input)
     }
 
     fn remember(&self, certificate: &TokenCertificate) {
@@ -322,6 +297,7 @@ mod invoice;
 mod json;
 mod listaliases;
 mod listaliases_json;
+mod masssign;
 mod platform;
 #[path = "../../../../tests/command_line/schema.rs"]
 pub(super) mod schema;
@@ -329,6 +305,8 @@ mod sha1;
 mod sign_config;
 mod sign_formats;
 mod sign_json;
+mod support;
+use support::FilesInMemory;
 
 fn attended(words: &[&str]) -> Outcome {
     attended_with(words, &StoresWith::labels(&[]))

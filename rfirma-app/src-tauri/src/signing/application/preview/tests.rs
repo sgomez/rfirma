@@ -8,7 +8,7 @@ use crate::signing::application::session::CycleFailure;
 use crate::signing::application::tests::{
     an_order, ABridgeThatSigns, AnIsolateWith, DocumentsInMemory,
 };
-use crate::signing::domain::{PadesRect, PageSet, Placement, SignatureConfig};
+use crate::signing::domain::{PadesRect, Placement, ResolvedPages, SignatureConfig};
 
 fn production_half() -> &'static str {
     include_str!("../preview.rs")
@@ -16,7 +16,7 @@ fn production_half() -> &'static str {
 
 #[test]
 fn a_page_set_of_twenty_travels_as_a_single_presign_request() {
-    let pages = PageSet::only(1..=20).expect("veinte paginas no es vacio");
+    let pages = ResolvedPages::Only((1..=20).collect());
     let config = SignatureConfig {
         placement: Some(Placement {
             rect: PadesRect {

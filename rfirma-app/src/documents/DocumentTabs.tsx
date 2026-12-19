@@ -1,4 +1,4 @@
-//! La tira de pestañas, con el menú «+N» de las ocultas y el botón partido de abrir salvo en Linux.
+//! La tira de pestañas, con la de la Firma masiva, el menú «+N» de las ocultas y el botón partido de abrir salvo en Linux.
 
 import { type RefObject, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,6 +7,7 @@ import { Icon } from "../design-system/icons";
 import { Menu, MenuItem } from "../design-system/Menu";
 import { SplitButton } from "../design-system/SplitButton";
 import { Tab, Tabs } from "../design-system/Tabs";
+import type { MassSigningGesture } from "../signing/massSigning";
 import type { DocumentInHand } from "./document";
 import "./DocumentTabs.css";
 import { RecentRows } from "./RecentRows";
@@ -31,6 +32,15 @@ interface DocumentTabsProps {
   signingLocked?: boolean;
   /** En Linux el botón partido va en la barra de título GTK, no aquí. */
   withOpenButton?: boolean;
+  /** Entra en la Firma masiva eligiendo ficheros o una carpeta. */
+  onMassSigning?: (gesture: MassSigningGesture) => void;
+  /** La pestaña de la Firma masiva, si está abierta. */
+  massSigning?: {
+    total: number;
+    active: boolean;
+    onActivate: () => void;
+    onClose: () => void;
+  } | null;
 }
 
 /** Las pestañas de los documentos abiertos, con el botón partido de abrir salvo en Linux. */
@@ -45,6 +55,8 @@ export function DocumentTabs({
   onClearRecents,
   signingLocked = false,
   withOpenButton = true,
+  onMassSigning = () => {},
+  massSigning = null,
 }: DocumentTabsProps) {
   const { t } = useTranslation();
   const strip = useRef<HTMLElement>(null);
@@ -61,6 +73,7 @@ export function DocumentTabs({
           onOpen={onOpen}
           onSelectRecent={onSelectRecent}
           onClearRecents={onClearRecents}
+          onMassSigning={onMassSigning}
         />
       )}
       <Tabs className="document-tabs__list">
@@ -102,9 +115,65 @@ export function DocumentTabs({
             </div>
           );
         })}
+        {massSigning && <MassSigningTabItem tab={massSigning} locked={signingLocked} />}
       </Tabs>
       {hidden.length > 0 && <HiddenTabsMenu hidden={hidden} onActivate={onActivate} />}
     </nav>
+  );
+}
+
+function MassSigningTabItem({
+  tab,
+  locked,
+}: {
+  tab: NonNullable<DocumentTabsProps["massSigning"]>;
+  locked: boolean;
+}) {
+  const { t } = useTranslation();
+  const name = t("massSigning.tab", { total: tab.total });
+  const disabled = locked && !tab.active;
+  return (
+    <div
+      role="presentation"
+      className={tab.active ? "document-tab document-tab--active" : "document-tab"}
+      title={disabled ? t("tabs.lockedWhileSigning") : name}
+    >
+      <Tab
+        selected={tab.active}
+        aria-disabled={disabled}
+        className="document-tab__select"
+        disabled={disabled}
+        onClick={tab.onActivate}
+      >
+        <span className="document-tab__icon">
+          <Icon name="folder" size={14} />
+        </span>
+        <span className="document-tab__name">{name}</span>
+      </Tab>
+      <button
+        type="button"
+        className="document-tab__close"
+        aria-label={t("tabs.close", { name })}
+        onClick={tab.onClose}
+      >
+        <Icon name="close" />
+      </button>
+    </div>
+  );
+}
+
+/** «Ficheros…» y «Carpeta…», los dos gestos con que entra la Firma masiva. */
+export function MassSigningMenuItems({
+  onChoose,
+}: {
+  onChoose: (gesture: MassSigningGesture) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <MenuItem onClick={() => onChoose("files")}>{t("massSigning.files")}</MenuItem>
+      <MenuItem onClick={() => onChoose("folder")}>{t("massSigning.folder")}</MenuItem>
+    </>
   );
 }
 
@@ -175,15 +244,17 @@ interface OpenMenuProps {
   onOpen: () => void;
   onSelectRecent: (row: RecentDocument) => void;
   onClearRecents: () => void;
+  onMassSigning: (gesture: MassSigningGesture) => void;
 }
 
-/** El botón partido de abrir: «Abrir PDF…» y la flecha de «Abiertos recientemente». */
+/** El botón partido de abrir: «Abrir PDF…» y la flecha con la Firma masiva y «Abiertos recientemente». */
 function SplitOpenButton({
   recents,
   openIds,
   onOpen,
   onSelectRecent,
   onClearRecents,
+  onMassSigning,
 }: OpenMenuProps) {
   const { t } = useTranslation();
   const [alignRight, setAlignRight] = useState(false);
@@ -200,17 +271,23 @@ function SplitOpenButton({
     return () => window.removeEventListener("resize", measure);
   }, []);
 
-  const items =
-    recents.length > 0 ? (
-      <>
-        <span className="rf-label open-menu__heading">{t("recents.heading")}</span>
-        <RecentRows recents={recents} openIds={openIds} inMenu onSelect={onSelectRecent} />
-        <hr className="rf-divider" />
-        <MenuItem className="open-menu__clear" onClick={onClearRecents}>
-          {t("recents.clear")}
-        </MenuItem>
-      </>
-    ) : undefined;
+  const items = (
+    <>
+      <span className="rf-label open-menu__heading">{t("massSigning.heading")}</span>
+      <MassSigningMenuItems onChoose={onMassSigning} />
+      {recents.length > 0 && (
+        <>
+          <hr className="rf-divider" />
+          <span className="rf-label open-menu__heading">{t("recents.heading")}</span>
+          <RecentRows recents={recents} openIds={openIds} inMenu onSelect={onSelectRecent} />
+          <hr className="rf-divider" />
+          <MenuItem className="open-menu__clear" onClick={onClearRecents}>
+            {t("recents.clear")}
+          </MenuItem>
+        </>
+      )}
+    </>
+  );
 
   return (
     <div className="document-tabs__split-anchor" ref={anchor}>
@@ -220,7 +297,7 @@ function SplitOpenButton({
         menuClassName={alignRight ? "open-menu open-menu--right" : "open-menu"}
         title={t("tabs.openPdfShortcut")}
         onAction={onOpen}
-        menuLabel={t("recents.heading")}
+        menuLabel={t("tabs.openMenu")}
         items={items}
       >
         <Icon name="folder" size={15} />

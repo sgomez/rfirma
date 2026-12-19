@@ -11,6 +11,7 @@ use crate::desktop::domain::handlers::UrlHandler;
 use crate::desktop::domain::installation::InstallFailure;
 use crate::desktop::domain::sign_arguments::Algorithm;
 use crate::desktop::domain::version_check::VersionCheck;
+use crate::documents::domain::mass_signing::WriteRefusal;
 use crate::identity::domain::certificate::{CertificateRef, TokenCertificate};
 use crate::identity::domain::error::TokenError;
 use crate::identity::domain::protected_secret::ProtectedSecret;
@@ -102,6 +103,17 @@ pub trait Terminal {
 
     /// La posición del certificado elegido en la lista, que empieza en `preselected`, o por qué no se ha elegido.
     fn chosen(&self, offered: &[OfferedCertificate], preselected: usize) -> Result<usize, String>;
+
+    /// Deja la línea en stderr en el acto, sin esperar a que termine la orden.
+    fn report(&self, line: &str);
+
+    /// Desde aquí, el primer Ctrl-C se apunta en vez de matar el proceso, y el segundo lo mata en el acto.
+    fn watch_for_interruptions(&self) {}
+
+    /// Si ha llegado un Ctrl-C desde `watch_for_interruptions`.
+    fn interrupted(&self) -> bool {
+        false
+    }
 }
 
 /// Un certificado como lo enseña la lista de `-certtui`: una fila aunque esté en varios almacenes.
@@ -130,6 +142,25 @@ pub trait CommandLineFiles {
 
     /// Deja los bytes en esa ruta, sobrescribiendo lo que hubiera.
     fn write(&self, path: &Path, bytes: &[u8]) -> Result<(), String>;
+
+    /// Deja los bytes en una ruta donde no hay nada, por un temporal de su carpeta que nunca se queda.
+    fn write_new(&self, path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal>;
+
+    /// Si la ruta es una carpeta.
+    fn is_folder(&self, path: &Path) -> bool;
+
+    /// Los ficheros de la carpeta y de sus subcarpetas, sin entrar en enlaces a carpetas.
+    fn files_under(&self, folder: &Path) -> FolderWalk;
+
+    /// La ruta canónica, o la misma ruta si no existe.
+    fn canonical(&self, path: &Path) -> PathBuf;
+}
+
+/// Lo que deja recorrer una carpeta: sus ficheros y las carpetas que no se han podido leer, con el porqué.
+#[derive(Debug, Default, PartialEq)]
+pub struct FolderWalk {
+    pub files: Vec<PathBuf>,
+    pub unreadable: Vec<(PathBuf, String)>,
 }
 
 /// El validador del original, como lo usa su orden `verify`.
@@ -170,11 +201,27 @@ pub trait DocumentSigner {
     /// El documento firmado, o por qué no ha salido.
     fn sign(&self, request: &CommandLineSigning<'_>) -> Result<Vec<u8>, String>;
 
+    /// Un documento de una Firma masiva, con el secreto de `secret`: se pide la primera vez que el token lo exige, una sola vez y sin reintento.
+    fn sign_in_a_batch(
+        &self,
+        request: &CommandLineSigning<'_>,
+        secret: &mut Option<ProtectedSecret>,
+    ) -> Result<Vec<u8>, BatchSigningFailure>;
+
     /// Apunta el certificado con el que se acaba de firmar, si la memoria lo permite.
     fn remember(&self, certificate: &TokenCertificate);
 
     /// El certificado recordado, si la memoria guarda alguno.
     fn remembered(&self) -> Option<CertificateRef>;
+}
+
+/// Por qué no salió un documento de una Firma masiva.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BatchSigningFailure {
+    /// El certificado no abre sesión —el PIN no vale o no se ha podido pedir—, y con él no se ha firmado nada.
+    Unopened(String),
+    /// Ese documento, con su situación del ADR-0009 en camelCase.
+    Document { situation: String, detail: String },
 }
 
 /// Por qué la ventana de `-certgui` no tiene ningún certificado que ofrecer.

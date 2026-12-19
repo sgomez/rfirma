@@ -1,4 +1,4 @@
-//! Las historias del bloque «Colocación»: una por modo de páginas y una con el error del campo.
+//! Las historias del bloque «Colocación»: una por modo de páginas, una con páginas desde el final y una con el error del campo.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { PlacementBlock } from "./PlacementBlock";
@@ -51,6 +51,18 @@ export const SeveralPages: Story = {
       rect: RECT,
       sets: { single: null, these: { only: [1, 3, 4, 5] } },
       mode: "these",
+      pageCount: 27,
+    }),
+  },
+};
+
+export const SeveralPagesFromTheEnd: Story = {
+  args: {
+    state: placementStateOf({
+      rect: RECT,
+      sets: { single: null, these: { relative: "1,-3--1" } },
+      mode: "these",
+      viewedPage: 2,
       pageCount: 27,
     }),
   },

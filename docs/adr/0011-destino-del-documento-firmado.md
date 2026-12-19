@@ -205,3 +205,14 @@ decide el sistema de diseño en el sitio donde se puede escribir con el ejemplo 
   ramificar sobre él en veinte sitios. Es el único sitio que mira `/.flatpak-info`, y
   solo decide si se ofrecen los radios; dónde cae cada firmado lo sigue decidiendo el
   documento.
+
+## Enmienda: la Firma masiva
+
+- **Bajo el flatpak no se ofrece «junto al original»** en la [Firma
+  masiva](../design/firma-masiva.md): todo va a la carpeta de destino, aunque
+  dentro de una carpeta del portal sí habría carpeta del original. La regla
+  sigue siendo por dato: un fichero que entró dentro de una carpeta del portal
+  cuenta como del portal a cualquier profundidad, y en un `.deb` pasa lo mismo.
+- **Las subcarpetas son la excepción a «no se crea nunca»:** la carpeta de
+  destino tiene que existir, y se comprueba antes del PIN; las subcarpetas que
+  conserva la estructura de lo elegido, sí se crean.

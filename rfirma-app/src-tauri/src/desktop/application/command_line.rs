@@ -9,7 +9,7 @@ use crate::desktop::domain::command_line::{
 };
 use crate::desktop::domain::platform::Platform;
 use crate::desktop::domain::sign_arguments::{
-    parse_sign_arguments, Format, Selection, SignArguments,
+    parse_masssign_arguments, parse_sign_arguments, Format, Selection, SignArguments,
 };
 use crate::desktop::domain::store_scope::scope_named_by;
 use crate::desktop::ports::{
@@ -30,6 +30,7 @@ mod certgui;
 mod certtui;
 mod config;
 mod json_output;
+mod masssign;
 mod response;
 mod signing;
 mod verify;
@@ -47,6 +48,12 @@ pub const FAILED: i32 = 1;
 /// El código de salida de una línea de órdenes que no se atiende tal como llega.
 pub const REFUSED: i32 = 2;
 
+/// El código de salida de una Firma masiva que empezó y dejó algún documento sin firmar.
+pub const PARTIALLY_SIGNED: i32 = 3;
+
+/// El código de salida de una Firma masiva que un Ctrl-C detuvo entre documentos.
+pub const INTERRUPTED: i32 = 130;
+
 /// Lo que la línea de órdenes alcanza del mundo.
 pub struct CommandLinePorts<'a> {
     /// Los almacenes de certificados.
@@ -63,7 +70,7 @@ pub struct CommandLinePorts<'a> {
     pub files: &'a dyn CommandLineFiles,
     /// El validador del original.
     pub verifier: &'a dyn SignatureVerifier,
-    /// La lectura de las firmas que enseña `verify -v`.
+    /// La lectura de las firmas que enseña `verify -v` y de las páginas en las que `sign` coloca el recuadro.
     pub reader: &'a dyn SignatureReading,
     /// La zona horaria en la que se enseña la fecha declarada.
     pub time_zone: &'a dyn LocalTimeZone,
@@ -184,6 +191,12 @@ pub fn attend(arguments: &[String], ports: &CommandLinePorts) -> Outcome {
         && arguments.iter().any(|argument| argument == JSON)
     {
         return Outcome::refused(&Refusal::JsonWithXml);
+    }
+    if command == Command::MassSign {
+        return match parse_masssign_arguments(&arguments[1..], ports.sha1_allowed) {
+            Ok(parsed) => masssign::masssign(arguments, &parsed, ports),
+            Err(refusal) => Outcome::refused(&Refusal::InvalidArguments(refusal)),
+        };
     }
     let signing = if matches!(command, Command::Sign | Command::Cosign) {
         match parse_sign_arguments(&arguments[1..], ports.sha1_allowed) {

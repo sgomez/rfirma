@@ -13,6 +13,8 @@ mod cosign;
 mod facturae;
 #[path = "command_line/formats.rs"]
 mod formats;
+#[path = "command_line/masssign.rs"]
+mod masssign;
 #[path = "command_line/schema.rs"]
 mod schema;
 

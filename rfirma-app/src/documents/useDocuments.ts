@@ -13,6 +13,8 @@ export interface Documents {
   tabs: DocumentInHand[];
   /** El documento de la pestaña activa, o `null` si no hay ninguno abierto. */
   active: DocumentInHand | null;
+  /** Cuenta cada vez que se trae un documento delante, también el que ya lo estaba. */
+  broughtToFront: number;
   /** Abre un documento por el portal en una pestaña nueva, y la activa. */
   open: () => Promise<void>;
   /** Abre en una pestaña, y la activa, un documento que ya viene abierto. */
@@ -46,6 +48,7 @@ export function useDocuments(
   const [active, setActive] = useState<DocumentInHand | null>(null);
   const tabsNow = useRef<DocumentInHand[]>([]);
   const activeNow = useRef<DocumentInHand | null>(null);
+  const [broughtToFront, setBroughtToFront] = useState(0);
 
   const commitTabs = useCallback((next: DocumentInHand[]) => {
     tabsNow.current = next;
@@ -85,7 +88,9 @@ export function useDocuments(
     (document: DocumentInHand, front: boolean) => {
       const existing = tabsNow.current.find((tab) => tab.id === document.id);
       if (existing === undefined) commitTabs([...tabsNow.current, document]);
-      if (front && activeNow.current?.id !== document.id) commitActive(existing ?? document);
+      if (!front) return;
+      setBroughtToFront((times) => times + 1);
+      if (activeNow.current?.id !== document.id) commitActive(existing ?? document);
     },
     [commitTabs, commitActive],
   );
@@ -176,6 +181,7 @@ export function useDocuments(
     recents,
     tabs,
     active,
+    broughtToFront,
     open,
     accept,
     enter,

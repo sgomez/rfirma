@@ -27,7 +27,7 @@ describe("App, la bienvenida del arranque", () => {
     renderApp({ settings: { showWelcome: false }, recents: inMemoryRecents([row("a.pdf")]) });
 
     expect(within(viewer()).getByRole("button", { name: DROP_ZONE })).toBeInTheDocument();
-    await screen.findByRole("button", { name: "Abiertos recientemente" });
+    await screen.findByRole("button", { name: "Más formas de abrir" });
     expect(welcomeShown()).toBe(false);
     expect(
       within(viewer()).queryByRole("region", { name: "Abiertos recientemente" }),

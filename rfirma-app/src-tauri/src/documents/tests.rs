@@ -45,6 +45,8 @@ fn a_desk(mode: DestinationMode, files: InMemoryFiles, dialog: SavingDialog) -> 
         memory: memory.clone(),
         files: files.clone(),
         portal: Arc::new(dialog),
+        mass: Default::default(),
+        dropped_for_mass_signing: Default::default(),
     };
     Desk {
         root,

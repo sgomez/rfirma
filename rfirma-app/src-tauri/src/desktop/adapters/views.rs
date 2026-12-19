@@ -359,6 +359,8 @@ crossing! {
         Feedback,
         About,
         ClearRecents,
+        MassSigningFiles,
+        MassSigningFolder,
         Recent { path: String },
     }
 }
@@ -390,6 +392,14 @@ crossing! {
         pub clear_recents: String,
         /// Sufijo de un reciente que ya no está en disco.
         pub not_found: String,
+        /// Tooltip y nombre accesible de la flecha del botón de abrir.
+        pub open_menu: String,
+        /// Rótulo de la sección de la Firma masiva.
+        pub mass_signing: String,
+        /// Entrada que elige ficheros para la Firma masiva.
+        pub mass_signing_files: String,
+        /// Entrada que elige una carpeta para la Firma masiva.
+        pub mass_signing_folder: String,
     }
 }
 

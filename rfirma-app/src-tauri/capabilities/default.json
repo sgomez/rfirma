@@ -6,6 +6,7 @@
   "permissions": [
     "core:default",
     "core:window:allow-set-theme",
+    "core:window:allow-destroy",
     "opener:deny-open-path",
     "opener:deny-open-url",
     "opener:deny-reveal-item-in-dir"

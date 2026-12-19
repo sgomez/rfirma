@@ -1,11 +1,11 @@
 ---
 title: Línea de órdenes
-description: Referencia de la línea de órdenes de rFirma (sign, cosign, listaliases y verify), con sus parámetros, sus rechazos y ejemplos para Linux, el flatpak y Windows.
+description: Referencia de la línea de órdenes de rFirma (sign, cosign, masssign, listaliases y verify), con sus parámetros, sus rechazos y ejemplos para Linux, el flatpak y Windows.
 ---
 
 `rfirma` atiende en la terminal las órdenes de la línea de órdenes de AutoFirma:
-`sign`, `cosign`, `listaliases` y `verify`. Sirve para firmar desde un script, desde
-otro programa o sin abrir la ventana.
+`sign`, `cosign`, `listaliases` y `verify`, y una propia, `masssign`. Sirve para
+firmar desde un script, desde otro programa o sin abrir la ventana.
 
 ## Cómo se escribe una orden
 
@@ -33,6 +33,7 @@ rfirma --version
 | `0`              | La orden termina bien.                                                     |
 | `1`              | La orden se atiende y falla: no hay certificado, el fichero no se lee, etc. |
 | `2`              | La línea de órdenes se rechaza tal como llega: falta un parámetro, sobra otro o pide algo que rFirma no hace. |
+| `3`              | Solo `masssign`: la firma empezó y algún documento no se firmó.            |
 
 Por la **salida estándar** solo salen los datos que se consumen: la lista de `listaliases`, la
 sintaxis de `--help` y el documento de `--xml` o `--json`. Los mensajes y los
@@ -73,6 +74,32 @@ se sobrescribe si existe. Admite los mismos parámetros que `sign`, salvo `--gui
 
 ```bash
 rfirma cosign -i contrato-firmado.pdf -o contrato-cofirmado.pdf --alias mi-certificado
+```
+
+## `masssign`: firmar varios PDF
+
+```text
+rfirma masssign -i <fichero> [-i <fichero>]...
+                (--alias <alias> | --filter <filtro> | --certgui | --certtui)
+                [--filter <filtro>] [--store <almacén>] [--json]
+                [--format auto|pades] [--algorithm sha512|sha384|sha256]
+                [--config <propiedades>] [--password-fd <N>]
+```
+
+Firma con **un solo PIN** los PDF de cada `-i`, de uno en uno, y deja cada firmado
+junto a su original con el nombre de siempre (`contrato-firmado.pdf`); si ya existe,
+numera (`contrato-firmado-2.pdf`) y **nunca sobrescribe**. Lo que no es PDF se salta
+y solo se cuenta. Un documento que falla no para los demás. AutoFirma no tiene esta
+orden: su `batchsign` es el lote de las sedes.
+
+Por la salida de errores sale una línea por documento en cuanto termina
+(`[2/5] factura.pdf → /ruta/factura-firmado.pdf`). Sale con `0` si se firmaron
+todos, con `3` si alguno no se firmó y con `1` si no llegó a firmarse ninguno, por
+ejemplo con un PIN incorrecto, que no se vuelve a pedir. Con `--json`, al terminar
+y también con `3`, saca una línea con el resultado de cada documento.
+
+```bash
+rfirma masssign -i acta-enero.pdf -i acta-febrero.pdf --alias mi-certificado
 ```
 
 ## `listaliases`: listar los certificados

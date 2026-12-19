@@ -8,7 +8,7 @@ import {
   placementOf,
   type UserSpaceRect,
 } from "../pageSets";
-import { fieldTroubleOf, pageActionOf, typedTextOf } from "../placementField";
+import { fieldTroubleOf, pageActionOf, pagesEchoOf, typedTextOf } from "../placementField";
 
 interface Situation {
   rect?: UserSpaceRect | null;
@@ -34,8 +34,15 @@ export function placementStateOf({
     placing: { rect, sets, mode },
     pageMode: mode,
     pagesText,
+    pagesEcho: pagesEchoOf(pagesText, mode, pageCount),
     rangeError,
-    pageAction: pageActionOf(placementOf(rect, sets, mode), mode, viewedPage, rangeError),
+    pageAction: pageActionOf(
+      placementOf(rect, sets, mode),
+      mode,
+      viewedPage,
+      rangeError,
+      pageCount,
+    ),
     changePageMode: noop,
     typePages: noop,
     sealViewedPage: noop,

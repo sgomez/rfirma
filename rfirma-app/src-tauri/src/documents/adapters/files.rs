@@ -3,7 +3,9 @@
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
+use crate::desktop::adapters::command_line_ports::new_file;
 use crate::documents::domain::destination::FolderFact;
+use crate::documents::domain::mass_signing::WriteRefusal;
 use crate::documents::ports::DocumentFiles;
 
 /// El sistema de ficheros de esta máquina.
@@ -67,4 +69,31 @@ impl DocumentFiles for RealFiles {
         found.sort();
         found
     }
+
+    fn files_under(&self, folder: &Path) -> Vec<PathBuf> {
+        let mut found = Vec::new();
+        let mut pending = vec![folder.to_path_buf()];
+        while let Some(current) = pending.pop() {
+            let Ok(entries) = std::fs::read_dir(&current) else {
+                continue;
+            };
+            for entry in entries.filter_map(Result::ok) {
+                let path = entry.path();
+                if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                    pending.push(path);
+                } else if path.is_file() {
+                    found.push(path);
+                }
+            }
+        }
+        found.sort();
+        found
+    }
+
+    fn write_new(&self, path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
+        new_file::written(path, bytes)
+    }
 }
+
+#[cfg(test)]
+mod tests;

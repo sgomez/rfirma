@@ -53,6 +53,15 @@ fn a_path_outside_the_portal_has_no_identifier_and_is_still_readable() {
 }
 
 #[test]
+fn a_file_inside_a_folder_of_the_portal_comes_from_the_portal_at_any_depth() {
+    let document = Document::opened("/run/user/1000/doc/1e8b83b9/Contratos/2024/x.pdf");
+
+    assert_eq!(document.portal_id(), Some("1e8b83b9"));
+    assert!(is_a_portal_grant(document.reading_path()));
+    assert_eq!(containing_folder(document.reading_path()), None);
+}
+
+#[test]
 fn a_folder_named_doc_elsewhere_is_not_the_portal() {
     let document = Document::opened("/home/quien/doc/1e8b83b9/original.pdf");
 

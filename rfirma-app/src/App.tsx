@@ -1,9 +1,11 @@
 //! El componente `App` de la ventana principal: compone los `App.use*`, reparte su estado por el árbol y entrega el `AppHandle` que abre sus vistas desde fuera.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { forgetActivity } from "./App.forgetActivity";
 import type { MainWindowPorts } from "./App.ports";
 import { useDropNotices } from "./App.useDropNotices";
+import { useMassSigningClosing } from "./App.useMassSigningClosing";
 import { useNativeTitlebar } from "./App.useNativeTitlebar";
 import { useOpenShortcut } from "./App.useOpenShortcut";
 import { usePreferencesState } from "./App.usePreferencesState";
@@ -13,7 +15,7 @@ import { AboutDialog } from "./about/AboutDialog";
 import { DocumentTabs } from "./documents/DocumentTabs";
 import { isAPdf } from "./documents/document";
 import type { RecentDocument } from "./documents/recents";
-import { useDocuments } from "./documents/useDocuments";
+import { type Documents, useDocuments } from "./documents/useDocuments";
 import { useOpenPdf } from "./documents/useOpenPdf";
 import { Welcome } from "./documents/Welcome";
 import { SigningJourneyDialogs } from "./journey/SigningJourneyDialogs";
@@ -22,9 +24,15 @@ import { usePlacement } from "./placement/usePlacement";
 import { PreferencesView } from "./preferences/PreferencesView";
 import { MainWindow } from "./shell/MainWindow";
 import { type MenuAnchor, menuAnchorFor } from "./shell/menuAnchor";
+import { MassSigningCenter } from "./signing/MassSigningCenter";
+import { MassSigningCloseDialog } from "./signing/MassSigningCloseDialog";
+import { MassSigningResult } from "./signing/MassSigningResult";
+import { batchDestinationOf } from "./signing/massSigning";
+import { NO_PREVIOUS_SIGNATURES } from "./signing/previousSignatures";
 import { SignaturesPanel } from "./signing/SignaturesPanel";
 import { SigningPanel } from "./signing/SigningPanel";
 import { useCertificateListing } from "./signing/useCertificateListing";
+import { useMassSigning, useMassSigningReview } from "./signing/useMassSigning";
 import { useSignatureReading } from "./signing/useSignatureReading";
 import type { VisibleSignature } from "./signing/visibleSignature";
 import { StatusWindow } from "./status/StatusWindow";
@@ -92,14 +100,17 @@ export function App({
     stamps,
     signer,
     opener,
+    massSigning: massSigningBackend,
     versions,
     externalDestinations,
     status,
     titlebar,
     windowTheme,
+    windowClosing,
   } = ports;
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [view, setView] = useState<ActiveView>(null);
+  const { t } = useTranslation();
 
   useEffect(() => {
     onReady?.({
@@ -123,6 +134,12 @@ export function App({
   const rememberActivity = settings?.rememberActivity ?? true;
   const documents = useDocuments(recents, picker, rememberActivity);
   const activeId = documents.active?.id ?? null;
+  const massSigning = useMassSigning(massSigningBackend);
+  const massShown = massSigning.active && massSigning.list !== null;
+  const massRunning = massSigning.run.kind === "signing";
+  const massClosing = useMassSigningClosing(massSigning, windowClosing);
+  const front = massShown ? massSigning.template : documents.active;
+  useHideMassSigningOnAnotherDocument(documents, massShown && !massRunning, massSigning.hide);
   const {
     pdf,
     failure: pdfFailure,
@@ -130,7 +147,7 @@ export function App({
     opening,
     open: openDocument,
     clearRecents,
-  } = useOpenPdf(documents, pdfs);
+  } = useOpenPdf({ ...documents, active: front }, pdfs);
   // Con la actividad apagada no se enseñan los recientes que ya hubiera guardados.
   const visibleRecents = rememberActivity ? documents.recents : NO_RECENTS;
 
@@ -140,13 +157,13 @@ export function App({
     document: opening,
     standardRectOn,
     pageBoundsOn,
-    onChange: documents.place,
+    onChange: massShown ? massSigning.place : documents.place,
   });
   const { placement, viewPage, moveBox, sealPage } = placementState;
 
   const journey = useSigningJourney({
     ports: { signer, stamps, destinations, opener },
-    document: { active: documents.active, pdf, sizeBytes, opening },
+    document: { active: front, pdf, sizeBytes, opening },
     placement: placementState,
     certificates: certificateListing,
     rubric,
@@ -155,11 +172,13 @@ export function App({
     reopenDocument: documents.reopen,
   });
   const { stamp, acknowledgement } = journey;
+  const signedPages = journey.signature.value.enabled ? (placement?.pages ?? null) : null;
+  useMassSigningReview(massSigningBackend, massSigning, signedPages);
 
   const signatureReading = useSignatureReading(
     signer,
     opener,
-    documents.active,
+    massShown ? null : documents.active,
     visibleRecents.find((row) => row.id === activeId),
   );
   const { dropNotice, invocation } = useDropNotices(
@@ -177,14 +196,18 @@ export function App({
   const startupScreen = useStartupWelcome(
     welcomeAtStartup,
     invocation,
-    documents.tabs.length > 0 || viewerFailure !== null,
+    documents.tabs.length > 0 || viewerFailure !== null || massSigning.list !== null,
   );
   const changeShowWelcome = async (showWelcome: boolean) => {
     const current = settings ?? (await preferences.read());
     await changeSettings({ ...current, showWelcome }).catch(() => {});
   };
 
-  const modalOpen = dialog !== null || journey.signals.dialogOpen;
+  const modalOpen = dialog !== null || journey.signals.dialogOpen || massClosing.asking;
+  const signMass = async () => {
+    const order = await journey.batchOrder();
+    if (order !== null) await massSigning.sign(order);
+  };
   const canOpen = !covered && view === null && !modalOpen;
   useOpenShortcut(openDocument, canOpen);
 
@@ -222,6 +245,8 @@ export function App({
       feedback: unlessModal(openHelp),
       about: unlessModal(() => setDialog("about")),
       clearRecents: unlessModal(clearRecents),
+      massSigningFiles: unlessModal(() => massSigning.enter("files")),
+      massSigningFolder: unlessModal(() => massSigning.enter("folder")),
       recent: (id) => {
         const row = visibleRecents.find((one) => one.id === id);
         if (!modalOpen && row?.available) documents.select(row);
@@ -236,6 +261,31 @@ export function App({
     );
 
   const notifyNewVersion = settings?.notifyNewVersion ?? true;
+
+  const documentViewer = (
+    <DocumentViewer
+      pdf={pdf}
+      stamped={stamp.pdf}
+      stampFrozen={stamp.frozen}
+      onGesture={stamp.onGesture}
+      placement={placement}
+      canPlace={journey.signature.value.enabled}
+      onMove={moveBox}
+      onTrace={sealPage}
+      onPageChange={viewPage}
+      onOpen={openDocument}
+      failure={viewerFailure}
+      withoutPreview={front && !isAPdf(front) ? front.name : null}
+      stamp={stamp.state}
+      rubricGap={stamp.rubricGap}
+      onComposeStamp={stamp.compose}
+      onOpenHelp={openHelp}
+    />
+  );
+  const massList = massShown ? massSigning.list : null;
+  const massPlacementState = placementState.pagesEcho
+    ? { ...placementState, pagesEcho: { ...placementState.pagesEcho, inTemplate: true } }
+    : placementState;
 
   return (
     <>
@@ -277,18 +327,29 @@ export function App({
           />
         }
         tabs={
-          anchor === "titlebar" && documents.tabs.length === 0 ? null : (
+          anchor === "titlebar" &&
+          documents.tabs.length === 0 &&
+          massSigning.list === null ? null : (
             <DocumentTabs
               tabs={documents.tabs}
-              activeId={activeId}
+              activeId={massShown ? null : activeId}
               recents={visibleRecents}
               onActivate={documents.activate}
               onClose={documents.close}
               onOpen={openDocument}
               onSelectRecent={documents.select}
               onClearRecents={clearRecents}
-              signingLocked={journey.signals.signing}
+              signingLocked={journey.signals.signing || massRunning}
               withOpenButton={anchor !== "titlebar"}
+              onMassSigning={massSigning.enter}
+              massSigning={
+                massSigning.list && {
+                  total: massSigning.list.documents.length,
+                  active: massShown,
+                  onActivate: massSigning.show,
+                  onClose: massClosing.closeTab,
+                }
+              }
             />
           )
         }
@@ -304,31 +365,54 @@ export function App({
               onSelectRecent={documents.select}
               onClearRecents={clearRecents}
             />
-          ) : startupScreen === "waiting" ? null : (
-            <DocumentViewer
-              pdf={pdf}
-              stamped={stamp.pdf}
-              stampFrozen={stamp.frozen}
-              onGesture={stamp.onGesture}
-              placement={placement}
-              canPlace={journey.signature.value.enabled}
-              onMove={moveBox}
-              onTrace={sealPage}
-              onPageChange={viewPage}
-              onOpen={openDocument}
-              failure={viewerFailure}
-              withoutPreview={
-                documents.active && !isAPdf(documents.active) ? documents.active.name : null
-              }
-              stamp={stamp.state}
-              rubricGap={stamp.rubricGap}
-              onComposeStamp={stamp.compose}
-              onOpenHelp={openHelp}
+          ) : startupScreen === "waiting" ? null : massList ? (
+            <MassSigningCenter
+              list={massList}
+              view={massSigning.view}
+              onViewChange={massSigning.setView}
+              templateRow={massSigning.templateRow}
+              onChooseTemplate={massSigning.chooseTemplate}
+              template={documentViewer}
+              onAdd={massSigning.enter}
+              run={massSigning.run}
+              onStop={massSigning.stop}
+              notice={massSigning.busy ? t("massSigning.busy") : null}
             />
+          ) : (
+            documentViewer
           )
         }
         panel={
-          signaturesShown !== null && signaturesMoment !== null ? (
+          massList && massSigning.run.kind === "finished" ? (
+            <MassSigningResult
+              report={massSigning.run.report}
+              onOpenFolder={massSigning.openDestination}
+              onSignOthers={massSigning.startAgain}
+            />
+          ) : massList ? (
+            <SigningPanel
+              document={{
+                id: "mass-signing",
+                name: t("massSigning.tab", { total: massList.documents.length }),
+                sizeBytes: null,
+              }}
+              previousSignatures={NO_PREVIOUS_SIGNATURES}
+              certificate={journey.certificate}
+              signature={journey.signature}
+              placementState={massPlacementState}
+              rubric={rubricSection}
+              destination={{
+                value: batchDestinationOf(massList, {
+                  besideEach: t("massSigning.besideEach"),
+                  signedName: t("massSigning.signedName"),
+                }),
+              }}
+              signing={{ running: massRunning, sign: signMass, back: massSigning.dismissFailure }}
+              onOpenHelp={openHelp}
+              failure={massSigning.run.kind === "idle" ? massSigning.run.failure : null}
+              onEmptyStore={() => void certificateListing.emptyStore()}
+            />
+          ) : signaturesShown !== null && signaturesMoment !== null ? (
             // Firmado: la columna derecha cambia de contenido, no de sitio. Es
             // el único acuse de recibo que recibe quien firma, así que se monta
             // en cuanto la postfirma devuelve el documento.
@@ -386,6 +470,30 @@ export function App({
         />
       )}
       <SigningJourneyDialogs journey={journey} />
+      {massClosing.asking && (
+        <MassSigningCloseDialog
+          onStopAndClose={massClosing.stopAndClose}
+          onKeepSigning={massClosing.keepSigning}
+        />
+      )}
     </>
   );
+}
+
+/** Un documento traído delante, abierto, soltado o elegido, quita de delante la Firma masiva, salvo mientras firma. */
+function useHideMassSigningOnAnotherDocument(
+  documents: Documents,
+  hideable: boolean,
+  hide: () => void,
+) {
+  const { broughtToFront, active, reopen } = documents;
+  const seen = useRef({ times: broughtToFront, id: active?.id ?? null });
+  useEffect(() => {
+    const before = seen.current;
+    const id = active?.id ?? null;
+    seen.current = { times: broughtToFront, id };
+    if (!hideable || id === null || before.times === broughtToFront) return;
+    hide();
+    if (before.id === id) reopen();
+  }, [broughtToFront, active, hideable, hide, reopen]);
 }

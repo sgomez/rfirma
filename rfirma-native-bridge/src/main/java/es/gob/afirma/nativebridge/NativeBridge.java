@@ -541,7 +541,11 @@ public final class NativeBridge {
             }
             json.append('"').append(report.findings().get(i).wireName()).append('"');
         }
-        return json.append("]}").toString();
+        json.append(']');
+        if (report.pageCount() > 0) {
+            json.append(",\"pageCount\":").append(report.pageCount());
+        }
+        return json.append('}').toString();
     }
 
     private static void signaturesJson(final StringBuilder json,

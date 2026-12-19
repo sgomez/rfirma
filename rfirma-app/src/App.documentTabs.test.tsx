@@ -13,7 +13,7 @@ function panelShows(name: string) {
 }
 
 async function openRecentlyOpenedMenu(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Abiertos recientemente" }));
+  await user.click(await screen.findByRole("button", { name: "Más formas de abrir" }));
   return screen.getByRole("menu");
 }
 
@@ -142,16 +142,20 @@ describe("App, la flecha de «Abiertos recientemente»", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
-  it("has no arrow when there are no recents", async () => {
+  it("offers only the Firma masiva in the arrow when there are no recents", async () => {
+    const user = userEvent.setup();
     renderApp();
 
-    await screen.findByRole("button", { name: "Abrir PDF…" });
-    expect(
-      screen.queryByRole("button", { name: "Abiertos recientemente" }),
-    ).not.toBeInTheDocument();
+    const menu = await openRecentlyOpenedMenu(user);
+
+    expect(within(menu).getByText("Firma masiva")).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Ficheros…" })).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Carpeta…" })).toBeInTheDocument();
+    expect(within(menu).queryByText("Abiertos recientemente")).not.toBeInTheDocument();
   });
 
-  it("has no arrow with Recordar mi actividad apagado, even with recents already saved", async () => {
+  it("lists no recents with Recordar mi actividad apagado, even with recents already saved", async () => {
+    const user = userEvent.setup();
     renderApp({
       recents: inMemoryRecents([row("a.pdf")]),
       documents: [],
@@ -159,10 +163,10 @@ describe("App, la flecha de «Abiertos recientemente»", () => {
       settings: { rememberActivity: false },
     });
 
-    await screen.findByRole("button", { name: "Abrir PDF…" });
-    expect(
-      screen.queryByRole("button", { name: "Abiertos recientemente" }),
-    ).not.toBeInTheDocument();
+    const menu = await openRecentlyOpenedMenu(user);
+
+    expect(within(menu).queryByText("Abiertos recientemente")).not.toBeInTheDocument();
+    expect(within(menu).queryByText("a.pdf")).not.toBeInTheDocument();
   });
 
   it("lists the recents with their date and their check", async () => {
@@ -268,7 +272,7 @@ describe("App, la flecha de «Abiertos recientemente»", () => {
     expect(missing).not.toHaveTextContent("Documentos");
   });
 
-  it("empties the recents from Vaciar la lista, and hides the arrow when none are left", async () => {
+  it("empties the recents from Vaciar la lista, and leaves no recents in the arrow", async () => {
     const user = userEvent.setup();
     const recents = inMemoryRecents([row("a.pdf")]);
     renderApp({ recents });
@@ -280,7 +284,7 @@ describe("App, la flecha de «Abiertos recientemente»", () => {
     await waitFor(() => expect(screen.queryByText("a.pdf")).not.toBeInTheDocument());
     await expect(recents.list()).resolves.toEqual([]);
     expect(
-      screen.queryByRole("button", { name: "Abiertos recientemente" }),
+      within(await openRecentlyOpenedMenu(user)).queryByText("Abiertos recientemente"),
     ).not.toBeInTheDocument();
   });
 
@@ -299,7 +303,7 @@ describe("App, sin documentos abiertos", () => {
   it("keeps the recents out of the drop zone, in the arrow of the open button only", async () => {
     renderApp({ recents: inMemoryRecents([row("a.pdf", { lastUsed: now() })]) });
 
-    await screen.findByRole("button", { name: "Abiertos recientemente" });
+    await screen.findByRole("button", { name: "Más formas de abrir" });
     const viewer = screen.getByRole("region", { name: "Visor del documento" });
     expect(
       within(viewer).getByRole("button", { name: /Arrastra un PDF o pulsa para abrirlo/ }),

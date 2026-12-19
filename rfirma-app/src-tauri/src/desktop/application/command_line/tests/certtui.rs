@@ -78,6 +78,10 @@ impl Terminal for ChoosingTerminal {
             .map(|answer| answer.unwrap_or(preselected))
             .map_err(str::to_owned)
     }
+
+    fn report(&self, line: &str) {
+        panic!("sign no cuenta nada en el acto: {line}")
+    }
 }
 
 /// El motor de filtros que deja pasar solo los certificados de esas etiquetas.

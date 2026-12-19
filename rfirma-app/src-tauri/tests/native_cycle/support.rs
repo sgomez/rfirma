@@ -20,7 +20,7 @@ use rfirma_lib::signing::adapters::ffi::{locate, NativeBridge};
 use rfirma_lib::signing::application::cycle::{self, SigningRequest};
 use rfirma_lib::signing::domain::bridge::{Format, SignatureOperation};
 use rfirma_lib::signing::domain::{
-    AdmissibleDocument, PadesRect, PageSet, Placement, SignatureConfig, Waivers,
+    AdmissibleDocument, PadesRect, Placement, ResolvedPages, SignatureConfig, Waivers,
 };
 
 #[path = "../support/softhsm.rs"]
@@ -455,7 +455,7 @@ pub(crate) fn a_config_of(text: &str, rubric: Option<String>) -> SignatureConfig
                 upper_right_x: BOX_RIGHT as i32,
                 upper_right_y: BOX_TOP as i32,
             },
-            pages: PageSet::only_page(1),
+            pages: ResolvedPages::only_page(1),
         }),
         layer2_text: Some(text.to_owned()),
         rubric_image: rubric,

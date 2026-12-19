@@ -1,13 +1,15 @@
 //! Los adaptadores de los puertos de la línea de órdenes que leen el disco, la zona horaria y el puente nativo —validador, filtros y motor de firmas—, no la terminal.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use base64::Engine;
 use chrono::{DateTime, FixedOffset, Local, Offset, Utc};
 
 use crate::desktop::ports::{
-    CertificateFilter, CommandLineFiles, LocalTimeZone, SignatureReading, SignatureVerifier,
+    CertificateFilter, CommandLineFiles, FolderWalk, LocalTimeZone, SignatureReading,
+    SignatureVerifier,
 };
+use crate::documents::domain::mass_signing::WriteRefusal;
 use crate::identity::domain::certificate::TokenCertificate;
 use crate::signing::adapters::ffi::NativeBridge;
 use crate::signing::domain::bridge::{BridgeError, Format};
@@ -15,6 +17,8 @@ use crate::signing::domain::DocumentSignatures;
 use crate::signing::ports::PreviousSignaturesEngine;
 use crate::site::domain::protocol::SiteFilter;
 use crate::site::ports::FilterEngine;
+
+pub mod new_file;
 
 /// Los ficheros del disco.
 pub struct DiskFiles;
@@ -26,6 +30,50 @@ impl CommandLineFiles for DiskFiles {
 
     fn write(&self, path: &Path, bytes: &[u8]) -> Result<(), String> {
         std::fs::write(path, bytes).map_err(|error| error.to_string())
+    }
+
+    fn write_new(&self, path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
+        new_file::written(path, bytes)
+    }
+
+    fn is_folder(&self, path: &Path) -> bool {
+        path.is_dir()
+    }
+
+    fn files_under(&self, folder: &Path) -> FolderWalk {
+        let mut walk = FolderWalk::default();
+        let mut pending = vec![folder.to_path_buf()];
+        while let Some(current) = pending.pop() {
+            let entries = match std::fs::read_dir(&current) {
+                Ok(entries) => entries,
+                Err(error) => {
+                    walk.unreadable.push((current, error.to_string()));
+                    continue;
+                }
+            };
+            for entry in entries {
+                let entry = match entry {
+                    Ok(entry) => entry,
+                    Err(error) => {
+                        walk.unreadable.push((current.clone(), error.to_string()));
+                        continue;
+                    }
+                };
+                let path = entry.path();
+                if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                    pending.push(path);
+                } else if !path.is_dir() {
+                    walk.files.push(path);
+                }
+            }
+        }
+        walk.files.sort();
+        walk.unreadable.sort();
+        walk
+    }
+
+    fn canonical(&self, path: &Path) -> PathBuf {
+        std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
     }
 }
 
@@ -106,3 +154,6 @@ impl CertificateFilter for NativeFilter {
             .collect())
     }
 }
+
+#[cfg(test)]
+mod tests;

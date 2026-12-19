@@ -49,6 +49,10 @@ export function useNativeTitlebar(
         recents: t("recents.heading"),
         clearRecents: t("recents.clear"),
         notFound: t("recents.missing"),
+        openMenu: t("tabs.openMenu"),
+        massSigning: t("massSigning.heading"),
+        massSigningFiles: t("massSigning.files"),
+        massSigningFolder: t("massSigning.folder"),
       },
       recents: recents.map(recentEntry),
     });

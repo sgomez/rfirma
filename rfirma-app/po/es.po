@@ -211,6 +211,12 @@ msgstr "Hay demasiados documentos con ese nombre"
 msgid "errors.messages.noFreeName.body"
 msgstr "Mueve o renombra los anteriores y vuelve a firmar."
 
+msgid "errors.messages.cancelled.title"
+msgstr "La Firma masiva se detuvo antes de llegar a este documento"
+
+msgid "errors.messages.cancelled.body"
+msgstr "Vuelve a elegirlo para firmarlo."
+
 msgid "errors.messages.noKeyring.title"
 msgstr "El llavero del escritorio no responde"
 
@@ -310,6 +316,200 @@ msgstr "Abrir PDF…"
 #. Título del segmento principal del botón partido: anuncia el atajo.
 msgid "tabs.openPdfShortcut"
 msgstr "Ctrl+O"
+
+#. Nombre accesible de la flecha del botón partido de abrir, que despliega la Firma masiva y los recientes.
+msgid "tabs.openMenu"
+msgstr "Más formas de abrir"
+
+#. Encabezado de la Firma masiva en el menú de abrir: varios PDF de una vez.
+msgid "massSigning.heading"
+msgstr "Firma masiva"
+
+#. Entrada que elige varios ficheros para la Firma masiva.
+msgid "massSigning.files"
+msgstr "Ficheros…"
+
+#. Entrada que elige una carpeta, con sus subcarpetas, para la Firma masiva.
+msgid "massSigning.folder"
+msgstr "Carpeta…"
+
+#. Nombre de la pestaña de la Firma masiva; {{total}} es cuántos documentos tiene la lista.
+msgid "massSigning.tab"
+msgstr "Firma masiva · {{total}}"
+
+#. Nombre accesible de las dos pestañas del centro de la Firma masiva, no un título visible.
+msgid "massSigning.views"
+msgstr "Vista de la Firma masiva"
+
+#. Pestaña con la lista de la Firma masiva; {{total}} es cuántos documentos tiene.
+msgid "massSigning.documents"
+msgstr "Documentos ({{total}})"
+
+#. Pestaña con el visor de un documento del lote, donde se coloca el recuadro para todos.
+msgid "massSigning.template"
+msgstr "Plantilla"
+
+#. Nombre accesible del desplegable que elige qué documento del lote se ve en la plantilla.
+msgid "massSigning.templateChoice"
+msgstr "Documento de la plantilla"
+
+#. Botón de la franja que añade más documentos a la lista.
+msgid "massSigning.add"
+msgstr "Añadir…"
+
+#. Nombre accesible de la tabla de documentos de la Firma masiva, no un título visible.
+msgid "massSigning.table"
+msgstr "Documentos de la Firma masiva"
+
+#. Cabecera de la columna con el nombre del fichero.
+msgid "massSigning.columns.document"
+msgstr "Documento"
+
+#. Cabecera de la columna con la carpeta del documento, contada desde la que se eligió.
+msgid "massSigning.columns.folder"
+msgstr "Carpeta"
+
+#. Cabecera abreviada de la columna con el número de páginas.
+msgid "massSigning.columns.pages"
+msgstr "Págs."
+
+#. Cabecera de la columna con el estado de cada documento.
+msgid "massSigning.columns.state"
+msgstr "Estado"
+
+#. Estado de un documento que se puede firmar.
+msgid "massSigning.row.ready"
+msgstr "Lista"
+
+#. Estado de un documento que ya trae firmas; se firma igual.
+msgid "massSigning.row.previous"
+msgstr "Ya firmado"
+
+#. Estado de un documento en el que no se resuelven las páginas de la firma visible; {{count}} es cuántas páginas tiene.
+msgid "massSigning.row.onlyPages"
+msgid_plural "massSigning.row.onlyPages"
+msgstr[0] "Solo tiene {{count}} página"
+msgstr[1] "Solo tiene {{count}} páginas"
+msgstr[2] "Solo tiene {{count}} páginas"
+
+#. Motivo por el que un documento queda fuera de la lista: está protegido con contraseña.
+msgid "massSigning.row.out.documentEncrypted"
+msgstr "Fuera: con contraseña"
+
+#. Motivo por el que un documento queda fuera de la lista: su autor lo certificó y firmarlo invalidaría la certificación.
+msgid "massSigning.row.out.documentCertified"
+msgstr "Fuera: certificado por su autor"
+
+#. Motivo por el que un documento queda fuera de la lista: no se ha podido leer.
+msgid "massSigning.row.out.unreadable"
+msgstr "Fuera: no se puede leer"
+
+#. Motivo por el que un documento queda fuera de la lista, cuando no es ninguno de los anteriores.
+msgid "massSigning.row.out.other"
+msgstr "Fuera: no se puede firmar"
+
+#. Línea al final de la lista; {{count}} es cuántos ficheros se saltaron por no ser PDF.
+msgid "massSigning.skipped"
+msgid_plural "massSigning.skipped"
+msgstr[0] "{{count}} fichero saltado: no es PDF"
+msgstr[1] "{{count}} ficheros saltados: no son PDF"
+msgstr[2] "{{count}} ficheros saltados: no son PDF"
+
+#. «Guardar en» de la Firma masiva cuando cada firma cae junto a su original.
+msgid "massSigning.besideEach"
+msgstr "Junto a cada original"
+
+#. El nombre de cada firmado en «Guardar en»; el sufijo «-firmado» es el del fichero, no se traduce.
+msgid "massSigning.signedName"
+msgstr "<nombre>-firmado.pdf"
+
+#. Firmando la fila K de N: {{current}} es el documento en curso y {{total}} cuántos se firman.
+msgid "massSigning.progress"
+msgstr "Firmando {{current}} de {{total}}"
+
+#. Nombre accesible de la barra de progreso de la Firma masiva, no un título visible.
+msgid "massSigning.progressLabel"
+msgstr "Firma masiva"
+
+#. Botón bajo la barra que detiene la Firma masiva: el documento en curso termina y los demás quedan sin firmar.
+msgid "massSigning.stop"
+msgstr "Detener"
+
+#. Estado de un documento que todavía no le toca, mientras se firma.
+msgid "massSigning.row.waiting"
+msgstr "En espera"
+
+#. Estado del documento que se está firmando.
+msgid "massSigning.row.current"
+msgstr "Firmando…"
+
+#. Estado de un documento firmado.
+msgid "massSigning.row.signed"
+msgstr "Firmado"
+
+#. Estado de un documento firmado sin firma visible porque no tiene las páginas elegidas.
+msgid "massSigning.row.unsealed"
+msgstr "Firmado sin firma visible"
+
+#. Estado de un documento que no se ha podido firmar; el motivo va debajo de su nombre.
+msgid "massSigning.row.failed"
+msgstr "No se ha firmado"
+
+#. Estado de un documento que quedó sin firmar porque la persona detuvo la Firma masiva.
+msgid "massSigning.row.stopped"
+msgstr "Sin firmar · detenida"
+
+#. Primera línea del resultado; {{signed}} son los firmados y {{total}} los de la lista.
+msgid "massSigning.result.signed"
+msgstr "{{signed}} de {{total}} firmados"
+
+#. Segunda línea del resultado; {{unsigned}} son los que quedaron sin firmar.
+msgid "massSigning.result.unsigned"
+msgstr "{{unsigned}} sin firmar"
+
+#. Tercera línea del resultado; {{without}} son los firmados sin firma visible.
+msgid "massSigning.result.withoutVisible"
+msgstr "{{without}} sin firma visible"
+
+#. Botón del resultado que abre la carpeta de destino.
+msgid "massSigning.result.openFolder"
+msgstr "Abrir la carpeta"
+
+#. Botón del resultado que vacía la lista para firmar otros documentos, con la misma configuración.
+msgid "massSigning.result.another"
+msgstr "Firmar otros documentos"
+
+#. Botón de la franja que deja en la tabla solo los documentos con problemas.
+msgid "massSigning.result.onlyProblems"
+msgstr "Solo con problemas"
+
+#. Aviso de que no se puede añadir a la Firma masiva mientras firma o enseña su resultado.
+msgid "massSigning.busy"
+msgstr "Termina la Firma masiva en curso antes de añadir documentos."
+
+#. Pregunta al cerrar la pestaña o la ventana con la Firma masiva en marcha.
+msgid "massSigning.close.question"
+msgstr "Hay una firma masiva en curso. ¿Detenerla y cerrar?"
+
+#. Respuesta que deja seguir firmando.
+msgid "massSigning.close.keep"
+msgstr "Seguir firmando"
+
+#. Respuesta que detiene la Firma masiva y cierra cuando termina el documento en curso.
+msgid "massSigning.close.confirm"
+msgstr "Detener y cerrar"
+
+#. El eco del campo en la plantilla de la Firma masiva; {{pages}} son las páginas resueltas contra la plantilla y {{count}}, cuántas son.
+msgid "panel.placement.resolvedInTemplate"
+msgid_plural "panel.placement.resolvedInTemplate"
+msgstr[0] ""
+"Página {{pages}} en la plantilla; en cada documento se cuentan desde el final"
+msgstr[1] ""
+"Páginas {{pages}} en la plantilla; en cada documento se cuentan desde el "
+"final"
+msgstr[2] ""
+"Páginas {{pages}} en la plantilla; en cada documento se cuentan desde el "
+"final"
 
 #. Encabezado de la lista de recientes y nombre accesible de la flecha del botón partido que la despliega.
 msgid "recents.heading"
@@ -509,6 +709,17 @@ msgstr "Separa las páginas con comas"
 #. El campo de páginas está vacío: no nombra ninguna, así que no se puede firmar.
 msgid "panel.placement.errors.empty"
 msgstr "Escribe las páginas"
+
+#. Pista fija bajo el campo de páginas: las negativas se cuentan desde el final.
+msgid "panel.placement.lastHint"
+msgstr "-1 es la última"
+
+#. {{pages}} son las páginas que nombra el campo, ya resueltas a números (1-3,25-27); {{count}}, cuántas son.
+msgid "panel.placement.resolved"
+msgid_plural "panel.placement.resolved"
+msgstr[0] "Página {{pages}}"
+msgstr[1] "Páginas {{pages}}"
+msgstr[2] "Páginas {{pages}}"
 
 msgid "panel.certificate.title"
 msgstr "Certificado"

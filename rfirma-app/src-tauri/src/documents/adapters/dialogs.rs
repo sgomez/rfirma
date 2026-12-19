@@ -84,6 +84,20 @@ impl PortalDialogs for RealPortalDialogs {
         }
     }
 
+    fn pick_folder(&self, clues: &DialogClues) -> Result<Option<PathBuf>, String> {
+        let Some(app) = self.app.get() else {
+            return Err("no hay manejador de aplicación disponible para mostrar el diálogo".into());
+        };
+        let dialog = Self::dialog_builder(app, clues);
+        match dialog.blocking_pick_folder() {
+            Some(folder) => folder
+                .into_path()
+                .map(Some)
+                .map_err(|error| error.to_string()),
+            None => Ok(None),
+        }
+    }
+
     fn save_file(&self, clues: &DialogClues) -> Result<Option<PathBuf>, String> {
         let Some(app) = self.app.get() else {
             return Err("no hay manejador de aplicación disponible para mostrar el diálogo".into());

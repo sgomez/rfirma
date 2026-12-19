@@ -6,8 +6,8 @@ use crate::crossing::crossing;
 
 use crate::signing::application::configuration::language_of;
 use crate::signing::domain::{
-    Datum, MediaBox, Page, PageSet, PhrasePart, Placement, PlacementError, Rotation, SigningChoice,
-    UserSpaceRect, VisibleContent,
+    Datum, MediaBox, PadesRect, Page, PageSet, PhrasePart, Placement, PlacementError, Rotation,
+    SigningChoice, UserSpaceRect, VisibleContent,
 };
 
 crossing! {
@@ -90,8 +90,8 @@ crossing! {
 impl PlacementOrder {
     /// La colocación en puntos PAdES, o la negativa si el destino no existe o el recuadro se sale de la única página.
     pub fn placement(&self) -> Result<Placement, PlacementError> {
-        self.pages.validate(self.page_count)?;
-        PageSet::only_page(self.page).validate(self.page_count)?;
+        let pages = self.pages.resolved(self.page_count)?;
+        PageSet::only_page(self.page).resolved(self.page_count)?;
 
         let [x0, y0, x1, y1] = self.media_box;
         let rotation = Rotation::from_degrees(self.rotation)
@@ -103,15 +103,22 @@ impl PlacementOrder {
         };
         let [left, bottom, right, top] = self.rect;
         let user_space = UserSpaceRect::rounded(left, bottom, right, top);
-        let rect = if self.pages.resolve(self.page_count).len() > 1 {
+        let rect = if pages.count_in(self.page_count) > 1 {
             page.pades_rect_unchecked(&user_space)
         } else {
             page.pades_rect(&user_space)?
         };
-        Ok(Placement {
-            rect,
-            pages: self.pages.clone(),
-        })
+        Ok(Placement { rect, pages })
+    }
+
+    /// El recuadro en puntos PAdES sobre la página del arrastre, el mismo para cada documento de una Firma masiva.
+    pub fn rect_on_its_page(&self) -> Result<PadesRect, PlacementError> {
+        Self {
+            pages: PageSet::only_page(self.page),
+            ..self.clone()
+        }
+        .placement()
+        .map(|placement| placement.rect)
     }
 }
 

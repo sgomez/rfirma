@@ -1,20 +1,7 @@
-//! El conjunto de páginas tecleado (`1,2-3,10-20`) y su camino de vuelta a texto. Sin React.
-/**
- * Formato de impresión de toda la vida: `1,2-3,10-20`. Números y rangos
- * separados por comas, sin sintaxis propia. Lo que el mapa prohíbe copiar de
- * AutoFirma es **su sintaxis** —`1-3,-3--1`, con rangos negativos— y **su
- * degradación silenciosa**, no el hecho de teclear.
- *
- * Por eso aquí **nada se recorta ni se ignora**: cada entrada que no se
- * puede resolver se cuenta como una situación —no como un mensaje— y quien la
- * reciba apaga el botón de firmar. Un conjunto a medias que se firmara sin
- * avisar sería peor que no poder firmar.
- *
- * Es una función pura y se prueba aparte del componente: es la pieza
- * con más reglas y menos superficie visible del hito.
- */
+//! El conjunto de páginas tecleado (`1,2-3,10-20`, `-3--1` desde el final) y su camino de vuelta a texto. Sin React.
 
 import { type PageSet, pageSetOf, sealedPages } from "./pageSets";
+import { compressed, countsFromEnd, type PageSpan, pagesIn, spanOf } from "./pageSpans";
 
 /**
  * Por qué no se puede resolver lo tecleado. Es una **situación**, con los datos
@@ -28,7 +15,7 @@ export type PageRangeError =
   | { kind: "reversed"; entry: string }
   /** No hay página 0: la primera es la 1. */
   | { kind: "zero" }
-  /** No es un número ni un rango: `1;2;3`, `a`, `1--2`. */
+  /** No es un número ni un rango: `1;2;3`, `a`, `--1`. */
   | { kind: "malformed"; entry: string };
 
 /**
@@ -42,60 +29,56 @@ export type PageRangeResult =
   | { ok: true; pages: PageSet | null }
   | { ok: false; error: PageRangeError };
 
-/** Un número suelto (`10`) o un rango cerrado (`10-20`). Nada más. */
-const ENTRY = /^(\d+)(?:-(\d+))?$/;
-
 /**
  * Lo tecleado → el conjunto, o la primera situación que lo impide.
  *
  * Se para en la **primera** entrada que no se resuelve, leyendo de izquierda a
- * derecha: quien escribe corrige una cosa cada vez, y una lista de cuatro
- * quejas bajo el campo no se lee.
+ * derecha: quien escribe corrige una cosa cada vez. Con alguna entrada contada
+ * desde el final, el conjunto guarda lo escrito, que es lo que se recuerda.
  */
 export function parsePageRange(text: string, pageCount: number): PageRangeResult {
   const trimmed = text.trim();
   if (trimmed === "") return { ok: true, pages: null };
 
+  const entries: string[] = [];
   const pages: number[] = [];
+  let relative = false;
   for (const raw of trimmed.split(",")) {
     const entry = raw.trim();
-    const matched = ENTRY.exec(entry);
-    if (matched === null) return { ok: false, error: { kind: "malformed", entry } };
+    const span = spanOf(entry);
+    if (span === null) return { ok: false, error: { kind: "malformed", entry } };
+    const error = troubleOf(span, pageCount);
+    if (error !== null) return { ok: false, error };
+    const resolved = pagesIn(span, pageCount);
+    if (resolved === null) return { ok: false, error: { kind: "reversed", entry } };
 
-    const from = Number(matched[1]);
-    const to = matched[2] === undefined ? from : Number(matched[2]);
-    if (from === 0 || to === 0) return { ok: false, error: { kind: "zero" } };
-    if (to < from) return { ok: false, error: { kind: "reversed", entry } };
-    // Se denuncia el número más alto del rango, que es el que se ha escrito de
-    // más: con `10-40` en un documento de 27, la queja habla de la 40.
-    if (to > pageCount) return { ok: false, error: { kind: "beyond", page: to, pageCount } };
-
-    for (let page = from; page <= to; page += 1) pages.push(page);
+    entries.push(entry);
+    pages.push(...resolved);
+    relative ||= countsFromEnd(span);
   }
 
-  return { ok: true, pages: pageSetOf(pages) };
+  return { ok: true, pages: relative ? { relative: entries.join(",") } : pageSetOf(pages) };
+}
+
+function troubleOf(span: PageSpan, pageCount: number): PageRangeError | null {
+  const { first, last } = span;
+  if (first.page === 0 || last.page === 0) return { kind: "zero" };
+  const backwards = first.fromEnd ? last.page > first.page : last.page < first.page;
+  if (first.fromEnd === last.fromEnd && backwards) return { kind: "reversed", entry: span.written };
+  // Se denuncia el número más alto, que es el que se ha escrito de más.
+  const highest = Math.max(first.page, last.page);
+  if (highest > pageCount) return { kind: "beyond", page: highest, pageCount };
+  return null;
 }
 
 /**
- * El conjunto → lo tecleado, en **forma comprimida**.
+ * El conjunto → lo tecleado, en **forma comprimida**, o tal como se escribió si
+ * cuenta desde el final.
  *
- * Sellar o quitar una página desde el visor
- * reescribe el campo, y así los dos caminos —teclear y pulsar— no pueden
- * discrepar. Quitar la 12 de `3,10-20` deja `3,10-11,13-20`.
+ * Sellar o quitar una página desde el visor reescribe el campo, y así los dos
+ * caminos —teclear y pulsar— no pueden discrepar.
  */
 export function formatPageRange(pages: PageSet, pageCount: number): string {
-  const list = sealedPages(pages, pageCount);
-  const runs: string[] = [];
-  let index = 0;
-  while (index < list.length) {
-    const from = list[index] as number;
-    let to = from;
-    while (index + 1 < list.length && list[index + 1] === to + 1) {
-      index += 1;
-      to = list[index] as number;
-    }
-    runs.push(from === to ? `${from}` : `${from}-${to}`);
-    index += 1;
-  }
-  return runs.join(",");
+  if (typeof pages === "object" && "relative" in pages) return pages.relative;
+  return compressed(sealedPages(pages, pageCount));
 }

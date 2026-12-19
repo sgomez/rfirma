@@ -9,9 +9,11 @@ import { inMemoryPreferences } from "../preferences/preferences";
 import { defaults } from "../preferences/testing/fixtures";
 import { absentWindowTheme } from "../preferences/theme";
 import { absentNativeTitlebar } from "../shell/nativeTitlebar";
+import { type InMemoryWindowClosing, inMemoryWindowClosing } from "../shell/windowClosing";
 import { type CertificateStore, emptyCertificateStore } from "../signing/certificate";
 import { inMemoryDestination, unavailableOpener } from "../signing/destination";
 import { unavailableSigningBackend } from "../signing/flow";
+import { inMemoryMassSigning } from "../signing/massSigning";
 import { emptyRubricPicker } from "../signing/rubric";
 import { unavailableStampComposer } from "../signing/stampPreview";
 import { memoryStatus } from "../status/status";
@@ -24,6 +26,7 @@ type Recents = ReturnType<typeof inMemoryRecents>;
 export interface MainWindowDoubles extends MainWindowPorts {
   recents: Recents;
   drops: FakeDocumentDrops;
+  windowClosing: InMemoryWindowClosing;
 }
 
 export type MainWindowDoubleOverrides = Partial<Omit<MainWindowDoubles, "certificates">> & {
@@ -46,10 +49,12 @@ export function aMainWindowDoubles(overrides: MainWindowDoubleOverrides = {}): M
     stamps: overrides.stamps ?? unavailableStampComposer(),
     signer: overrides.signer ?? unavailableSigningBackend(),
     opener: overrides.opener ?? unavailableOpener(),
+    massSigning: overrides.massSigning ?? inMemoryMassSigning(),
     versions: overrides.versions ?? inMemoryVersionCheck(),
     externalDestinations: overrides.externalDestinations ?? unavailableExternalDestinationOpener(),
     status: overrides.status ?? memoryStatus(),
     titlebar: overrides.titlebar ?? absentNativeTitlebar(),
     windowTheme: overrides.windowTheme ?? absentWindowTheme(),
+    windowClosing: overrides.windowClosing ?? inMemoryWindowClosing(),
   };
 }

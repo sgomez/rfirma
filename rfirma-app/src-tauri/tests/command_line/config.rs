@@ -75,3 +75,34 @@ fn sign_with_a_config_a_site_could_not_declare_fails_with_its_refusal_and_writes
     assert!(!output.exists());
     assert_eq!(roots.identity.remembered_certificate(), None);
 }
+
+const A_BOX_ON: &str = "signaturePositionOnPageLowerLeftX=100\\n\
+     signaturePositionOnPageLowerLeftY=100\\n\
+     signaturePositionOnPageUpperRightX=300\\n\
+     signaturePositionOnPageUpperRightY=200\\n\
+     signaturePages=";
+
+#[test]
+#[ignore = "grada C: necesita librfirma_crypto.so (just test-native)"]
+fn sign_with_config_counts_its_pages_from_the_end_of_the_pdf() {
+    let (_home, roots, outcome, output) = signed_with_config(&format!("{A_BOX_ON}-1"));
+
+    assert_eq!(outcome.exit_code, SUCCEEDED, "{:?}", outcome.stderr);
+    let signed = std::fs::read(&output).expect("la firma deberia estar en -o");
+    assert_eq!(verdict_of(&roots, &signed), SignatureVerdict::Valid);
+}
+
+#[test]
+#[ignore = "grada C: necesita librfirma_crypto.so (just test-native)"]
+fn sign_with_config_fails_on_pages_the_pdf_does_not_have_instead_of_trimming_them() {
+    let (_home, roots, outcome, output) = signed_with_config(&format!("{A_BOX_ON}-2--1"));
+
+    assert_eq!(outcome.exit_code, FAILED, "{:?}", outcome.stderr);
+    assert!(
+        outcome.stderr.concat().contains("-2--1"),
+        "{:?}",
+        outcome.stderr
+    );
+    assert!(!output.exists());
+    assert_eq!(roots.identity.remembered_certificate(), None);
+}

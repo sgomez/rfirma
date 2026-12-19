@@ -1,6 +1,7 @@
 //! La única traducción de las situaciones de documentos: a la vista de la ventana y al código de la sede (ADR-0009, ADR-0011, ADR-0012).
 
 use crate::crossing::Failure;
+use crate::documents::application::mass_signing::MassListError;
 use crate::documents::application::recents::RecentsError;
 use crate::documents::domain::destination::{DestinationError, Situation as DestinationSituation};
 use crate::documents::domain::error::DocumentError;
@@ -98,6 +99,21 @@ impl From<DropRefusal> for Failure {
         match refusal {
             DropRefusal::NotAPdf => crate::signing::domain::Refusal::NotAPdf.into(),
             DropRefusal::Unreadable(detail) => Self::new("droppedFileUnreadable", detail),
+        }
+    }
+}
+
+impl From<MassListError> for Failure {
+    fn from(error: MassListError) -> Self {
+        match error {
+            MassListError::Busy => Self::new(
+                "massSigningBusy",
+                "la Firma masiva ya ha empezado: no admite más documentos",
+            ),
+            MassListError::Empty => {
+                Self::new("massSigningEmpty", "la Firma masiva no tiene documentos")
+            }
+            MassListError::Dialog(detail) => Self::new("documentUnreadable", detail),
         }
     }
 }
