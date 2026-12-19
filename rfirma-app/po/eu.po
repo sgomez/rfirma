@@ -818,6 +818,10 @@ msgstr "Ordezkaria · {{holder}}"
 msgid "panel.certificate.personalCapacity"
 msgstr "Norberaren izenean · {{idNumber}}"
 
+#. Segunda línea de un certificado de sello de entidad. {{idNumber}} es el NIF de la entidad.
+msgid "panel.certificate.entitySeal"
+msgstr "Erakundearen zigilua · {{idNumber}}"
+
 #. La palabra por la que el buscador del selector encuentra un certificado
 #. personal (sin entidad). No se muestra en pantalla, solo se compara.
 msgid "panel.certificate.personalKeyword"

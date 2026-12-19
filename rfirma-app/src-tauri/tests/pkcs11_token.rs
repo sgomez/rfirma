@@ -67,7 +67,10 @@ fn the_pin_dialog_names_the_holder_and_never_the_label_of_the_object() {
     let (name, id_number) =
         rfirma_lib::identity::domain::holder::holder_of(certificate.subject().as_deref());
     assert_eq!(holder.name, name);
-    assert_eq!(holder.id_number, id_number);
+    assert_eq!(
+        holder.id_number,
+        rfirma_lib::identity::domain::holder::without_semantics_prefix(&id_number)
+    );
     assert_ne!(
         holder.name,
         certificate.reference().label(),
@@ -140,10 +143,10 @@ fn listing_without_a_session_still_lists_them() {
             .iter()
             .filter(|certificate| !certificate.reference().label().starts_with("KIT-"))
             .count(),
-        15,
-        "los tokens de pruebas tienen quince certificados con clave: cinco de RSA, uno de curva \
-         eliptica, dos de RSA grande, seis de representante y el mismo de representante repetido \
-         en un segundo almacen"
+        18,
+        "los tokens de pruebas tienen dieciocho certificados con clave: cinco de RSA, uno de curva \
+         eliptica, dos de RSA grande, tres de 2027, seis de representante y el mismo de \
+         representante repetido en un segundo almacen"
     );
     assert!(
         found

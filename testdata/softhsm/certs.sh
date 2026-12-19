@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Instala (`install`), reinstala (`reinstall`) o quita (`uninstall`) todos los certificados de pruebas en
-# SoftHSM: los tokens `rfirma-test`, `rfirma-test-ecc`, `rfirma-test-rsa-large`, `rfirma-test-representative`
+# SoftHSM: los tokens `rfirma-test`, `rfirma-test-ecc`, `rfirma-test-rsa-large`, `rfirma-test-2027`, `rfirma-test-representative`
 # y `rfirma-test-representative-2` de las pruebas y, si el kit de la
 # FNMT esta en el equipo, el token `rfirma-kit` con los dos casos que las
 # pruebas no traen: un seudonimo y un CN largo de representante. El kit no
@@ -48,7 +48,7 @@ delete_token() {
 uninstall() {
     local label
     for label in "$token_label" rfirma-test rfirma-test-ecc rfirma-test-rsa-large \
-        rfirma-test-representative rfirma-test-representative-2; do
+        rfirma-test-2027 rfirma-test-representative rfirma-test-representative-2; do
         delete_token "$label"
     done
 }

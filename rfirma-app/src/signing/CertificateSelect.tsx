@@ -10,6 +10,7 @@ import {
   certificateCompactSubtitle,
   certificateHeadline,
   groupCertificates,
+  isEntitySeal,
   isUsable,
 } from "./certificate";
 import "./CertificateSelect.css";
@@ -141,7 +142,9 @@ function keywordsOf(certificate: Certificate, t: TFunction): string[] {
     certificate.idNumber,
     certificate.issuer,
     ...certificate.stores.map((store) => storeLabel(store, t)),
-    certificate.entityName === null ? t("panel.certificate.personalKeyword") : "",
+    certificate.entityName === null && !isEntitySeal(certificate)
+      ? t("panel.certificate.personalKeyword")
+      : "",
   ];
 }
 
