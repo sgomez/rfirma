@@ -30,6 +30,16 @@ pub fn parameters_of(config: Option<&str>) -> Result<BTreeMap<String, String>, S
     }
 }
 
+/// Las páginas del recuadro que escribió `-config`, o `None` si no declara ninguna.
+pub fn pages_of(parameters: &BTreeMap<String, String>) -> Result<Option<PageSet>, String> {
+    let Some(written) = parameters.get(PAGES).or_else(|| parameters.get(PAGE)) else {
+        return Ok(None);
+    };
+    PageSet::written(written)
+        .map(Some)
+        .map_err(|unreadable| unreadable.to_string())
+}
+
 /// Los parámetros con las páginas del recuadro resueltas a positivas en el documento, que el puente ya no recorta.
 pub fn with_the_pages_resolved(
     mut parameters: BTreeMap<String, String>,
