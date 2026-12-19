@@ -403,6 +403,10 @@ msgstr ""
 msgid "massSigning.signedName"
 msgstr ""
 
+#. El nombre de cada firmado en «Guardar en» cuando entró una carpeta y su estructura se reproduce en el destino.
+msgid "massSigning.signedNameInFolder"
+msgstr ""
+
 #. Firmando la fila K de N: {{current}} es el documento en curso y {{total}} cuántos se firman.
 msgid "massSigning.progress"
 msgstr ""

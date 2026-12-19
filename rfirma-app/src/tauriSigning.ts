@@ -259,6 +259,8 @@ export function tauriMassSigning(): MassSigningBackend {
     mark: (ids, included, pages) =>
       invoke<MassSigningList>("mark_mass_signing", { ids, included, pages }),
     retry: (pages) => invoke<MassSigningList>("retry_mass_signing", { pages }),
+    chooseDestination: (pages) =>
+      invoke<MassSigningList | null>("choose_mass_signing_destination", { pages }),
     restart: () => invoke<MassSigningList>("restart_mass_signing"),
     sign: (order) => invoke<MassSigningReport>("sign_mass_signing", { order }),
     stop: () => invoke<void>("stop_mass_signing"),

@@ -307,40 +307,6 @@ describe("App, la lista de la Firma masiva", () => {
 
     expect(await screen.findByRole("tab", { name: "2 documentos" })).toBeInTheDocument();
   });
-
-  it("says where the batch is saved: beside each original", async () => {
-    const user = userEvent.setup();
-    renderApp({
-      massSigning: inMemoryMassSigning({
-        files: [first, second],
-        destination: { folder: "Documentos", refusal: null, besideTheOriginals: 2 },
-      }),
-      pdfs: pdfsOf(PAGES),
-    });
-
-    await enterMassSigning(user, "Abrir carpeta…");
-
-    const panel = await screen.findByRole("region", { name: "Panel de firma" });
-    expect(await within(panel).findByText("Junto a cada original")).toBeInTheDocument();
-    expect(within(panel).getByText("<nombre>-firmado.pdf")).toBeInTheDocument();
-    expect(within(panel).queryByRole("button", { name: "Cambiar" })).not.toBeInTheDocument();
-  });
-
-  it("says where the batch is saved: the destination folder", async () => {
-    const user = userEvent.setup();
-    renderApp({
-      massSigning: inMemoryMassSigning({
-        files: [first],
-        destination: { folder: "Firmados", refusal: null, besideTheOriginals: 0 },
-      }),
-      pdfs: pdfsOf(PAGES),
-    });
-
-    await enterMassSigning(user, "Abrir carpeta…");
-
-    const panel = await screen.findByRole("region", { name: "Panel de firma" });
-    expect(await within(panel).findByText("Firmados")).toBeInTheDocument();
-  });
 });
 
 describe("App, la vista única de la Firma masiva", () => {

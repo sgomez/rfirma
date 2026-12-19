@@ -414,6 +414,10 @@ msgstr "Jatorrizko bakoitzaren ondoan"
 msgid "massSigning.signedName"
 msgstr "<izena>-firmado.pdf"
 
+#. El nombre de cada firmado en «Guardar en» cuando entró una carpeta y su estructura se reproduce en el destino.
+msgid "massSigning.signedNameInFolder"
+msgstr "<karpeta>/<izena>-firmado.pdf"
+
 #. Firmando la fila K de N: {{current}} es el documento en curso y {{total}} cuántos se firman.
 msgid "massSigning.progress"
 msgstr "{{current}}/{{total}} sinatzen"

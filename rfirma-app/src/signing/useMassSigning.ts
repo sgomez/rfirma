@@ -118,6 +118,15 @@ export function useMassSigning(backend: MassSigningBackend) {
     [backend],
   );
 
+  const chooseDestination = useCallback(
+    (pages: PageSet | null) =>
+      void backend.chooseDestination(pages).then(
+        (next) => next !== null && setList((was) => (was === null ? null : next)),
+        () => {},
+      ),
+    [backend],
+  );
+
   const stop = useCallback(() => {
     setRun((was) => (was.kind === "signing" ? { ...was, stopping: true } : was));
     void backend.stop().catch(() => {});
@@ -184,6 +193,7 @@ export function useMassSigning(backend: MassSigningBackend) {
     chooseTemplate: setChosenId,
     place,
     mark,
+    chooseDestination,
     revision,
     setList,
     run,

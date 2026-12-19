@@ -165,6 +165,7 @@ function Batch({
                 value: batchDestinationOf(list, {
                   besideEach: t("massSigning.besideEach"),
                   signedName: t("massSigning.signedName"),
+                  signedNameInFolder: t("massSigning.signedNameInFolder"),
                 }),
               }}
               signing={aSigningSection({
