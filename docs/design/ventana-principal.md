@@ -39,6 +39,8 @@ solo PDF abre su pestaña, como siempre.
 - [Pestañas de documentos](pestanas-de-documentos.md) — lo que la barra lleva
   de los documentos: abrir, los recientes, cuáles hay abiertos y cuál se firma.
 - [Visor de documento](visor-de-documento.md) — cómo va a quedar.
+- [Firma masiva](firma-masiva.md) — varios PDF a la vez: soltar en la ventana
+  varios ficheros o una carpeta abre su pestaña, en el sitio del visor.
 - [Panel de firma](panel-de-firma.md) — el certificado, la firma visible, el
   destino y el botón que firma.
 

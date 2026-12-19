@@ -139,45 +139,39 @@ se instala un script `rfirma` sin extensión.
 
 ## Enmienda: la Firma masiva por línea de órdenes
 
-La Firma masiva (glosario) tiene en la terminal la orden **`masssign`**, que
-**no existe en el original**: su `batchsign` es el lote remoto de las sedes, y
-esto no lo es. Es una desviación del ADR-0023, de las que cuenta el glosario
-como «compatible»: se añade, no se cambia nada de lo que el original hace.
+`masssign` es una **orden nueva sin equivalente en AutoFirma**, cuyo `batchsign`
+es el lote remoto de las sedes: una desviación del original, la única orden que
+rFirma añade. Firma varios PDF con una sola configuración y un solo PIN.
 
-- **Parámetros**: los de `sign` que siguen teniendo sentido (`--alias`,
+- **Parámetros:** los de `sign` que siguen teniendo sentido (`--alias`,
   `--filter`, `--certgui`, `--certtui`, `--store`, `--algorithm`, `--config`,
-  `--password-fd` y `--json`); ni `--gui` ni `--xml`. `--format` se rechaza
-  salvo `auto` y `pades`: solo se firma PDF.
-- **Entrada y destino**: `-i` repetible, cada uno un fichero o una carpeta
-  recorrida de forma recursiva. `-o` es una carpeta que tiene que existir; sin
-  él, la firma cae junto al original (ADR-0011). Un `-o` dentro de una carpeta
-  de `-i` se rechaza.
-- **Códigos de salida**:
-  - **0**: todos firmados.
-  - **3**: la firma empezó y alguno no se firmó; hay JSON.
-  - **1**: no se firmó nada porque falló antes de empezar (PIN incorrecto, `-o`
-    que no existe, ningún PDF admisible); no hay JSON.
-  - **2**: argumentos rechazados.
-  - **130**: Ctrl-C; hay JSON, con los documentos pendientes como
-    `failure: cancelled`. Un Ctrl-C durante la petición del PIN sigue como en
-    `sign`: código 1, nada firmado.
-- **Un fallo del documento no para el lote**; uno de sesión (tarjeta retirada,
-  sesión caducada) sí, y sale con 3.
-- **`--json` es la excepción a «solo hay JSON si la orden sale bien»**: con 3 y
-  con 130 también hay JSON, porque el resultado parcial es lo que se consume.
-  Con 1 y con 2, stdout queda vacío como siempre.
-- **Progreso en stderr**: una línea por documento, con contador, igual con
+  `--password-fd`, `--json`); ni `--gui` ni `--xml`. `--format` solo admite
+  `auto` y `pades`. `-i` se repite y cada uno es un fichero o una carpeta,
+  recorrida de forma recursiva; `-o` es opcional y, si se da, es una carpeta
+  que ya existe, y dentro de una carpeta de `-i` se rechaza.
+- **Códigos de salida:**
+  - `0`: todos firmados.
+  - `3`: la firma empezó y alguno no se firmó; con JSON.
+  - `1`: no se firmó nada antes de empezar (PIN incorrecto, `-o` que no existe,
+    ningún PDF admisible); sin JSON.
+  - `2`: argumentos rechazados.
+  - `130`: Ctrl-C. El primero impide empezar más documentos y sale el JSON con
+    los pendientes como `failure: cancelled`; un segundo mata en el acto. Un
+    Ctrl-C durante la petición del PIN sale con `1`, como en `sign`.
+- **`--json` con código 3.** Es la excepción a «solo hay JSON si la orden sale
+  bien»: con 3 y con 130 hay JSON, porque el resultado por documento es lo que
+  se consume. Con 1 y 2 no.
+- **Un fallo de sesión** (tarjeta retirada, token cerrado) para el lote: sale
+  con 3 y los pendientes llevan ese motivo.
+- **Progreso** en stderr, una línea por documento con contador, igual con
   `--json` o sin él.
-
-Su JSON, un solo objeto en una línea, con un documento fallido y otro firmado
-sin firma visible:
+- **El formato** lo fija
+  `rfirma-app/src-tauri/schemas/command-line/masssign.schema.json`. Un fallo
+  parcial, con un documento firmado, uno sin firma visible y uno que falla:
 
 ```json
-{"format":"PAdES","certificate":{"alias":"…"},"documents":[{"input":"/doc/a.pdf","output":"/doc/a-firmado.pdf"},{"input":"/doc/b.pdf","output":"/doc/b-firmado.pdf","warnings":["pageNotFound"]},{"input":"/doc/c.pdf","failure":"cancelled"}],"skipped":1}
+{"format":"PAdES","certificate":{"alias":"…","subject":"…"},"documents":[{"input":"/ruta/a.pdf","output":"/ruta/a-firmado.pdf"},{"input":"/ruta/b.pdf","output":"/ruta/b-firmado.pdf","warnings":["pageNotFound"]},{"input":"/ruta/c.pdf","failure":"cancelled"}],"skipped":2}
 ```
 
-`certificate` y `format` son los de `sign`; `skipped` cuenta los ficheros que no
-son PDF. `failure` es una situación del ADR-0009, en camelCase, y `cancelled` es
-una más. Lo fija
-[`masssign.schema.json`](../../rfirma-app/src-tauri/schemas/command-line/masssign.schema.json),
-junto a los de las otras órdenes.
+  `failure` lleva una situación del ADR-0009 en camelCase; `cancelled` es una
+  más, compartida con el escritorio.

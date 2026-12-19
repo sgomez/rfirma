@@ -11,6 +11,11 @@ firma**, y es el único sitio donde se abre, se cambia o se cierra uno.
 ficha cuenta el flujo y el porqué; los textos salen del catálogo (`tabs.*` y
 `recents.*` en `po/messages.pot`) y no se copian aquí.
 
+La flecha del botón partido ofrece también «Firma masiva», con «Ficheros…» y
+«Carpeta…»; la pestaña que abre y su lista, en la ficha de la
+[Firma masiva](firma-masiva.md). Las pestañas de documentos abiertos nunca
+entran en el lote.
+
 ## Casos de uso que la usan
 
 - Firmar un PDF en local — en todos los estados.

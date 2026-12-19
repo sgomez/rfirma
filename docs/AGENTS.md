@@ -107,7 +107,7 @@ conformidad.
 
 ## `design/` — una ficha por pantalla (lo que ve el usuario)
 
-`ventana-principal` · `cabecera` · `pestanas-de-documentos` ·
+`ventana-principal` · `cabecera` · `firma-masiva` (varios PDF a la vez, en una pestaña: revisar, firmar y resultado) · `pestanas-de-documentos` ·
 `visor-de-documento` · `panel-de-firma` · `preferencias` · `dialogo-pin` ·
 `dialogo-progreso-firma` · `dialogo-paginas-sin-firma-visible` ·
 `dialogo-firmar-de-todos-modos` ·
