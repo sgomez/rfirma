@@ -24,6 +24,8 @@ struct MassSignedDocument {
     output: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     failure: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    warnings: Vec<String>,
 }
 
 impl MassSigned {
@@ -45,6 +47,7 @@ impl MassSigned {
                         .as_ref()
                         .err()
                         .map(|failure| failure.situation.clone()),
+                    warnings: outcome.warnings.clone(),
                 })
                 .collect(),
             skipped: report.skipped,
