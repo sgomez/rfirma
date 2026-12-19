@@ -7,7 +7,9 @@ use openssl::bn::BigNum;
 use serde_json::Value;
 
 use super::schema::conforming_json;
-use super::support::signing_certificate;
+use super::support::{
+    a_cycle_signed_by, certificate_labelled, signing_certificate, CHALLENGE, PIN,
+};
 use super::*;
 
 fn in_json(path: &Path) -> Value {
@@ -57,6 +59,33 @@ fn verify_json_of_a_cades_made_with_the_ec_certificate_gives_the_ecdsa_name_and_
     assert_eq!(
         verified["signatures"][0]["signatureAlgorithm"],
         serde_json::json!({"name": "ecdsa-with-SHA256", "oid": "1.2.840.10045.4.3.2"})
+    );
+}
+
+fn a_cades_signed_with_the_4096_bit_key() -> PathBuf {
+    let signed = a_cycle_signed_by(
+        &certificate_labelled("RSA-4096-PRUEBAS"),
+        PIN,
+        Format::Cades,
+        SignatureAlgorithm::Sha256Rsa,
+        CHALLENGE,
+        SignatureOperation::Sign,
+        &[("mode", "implicit")],
+    );
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join("verify-rsa-4096.p7s");
+    std::fs::write(&path, signed).expect("la firma RSA 4096 se escribe");
+    path
+}
+
+#[test]
+#[ignore = "grada C: necesita el token y librfirma_crypto.so (just test-native)"]
+fn verify_json_of_a_cades_made_with_a_4096_bit_key_gives_it_valid_with_the_rsa_name_and_oid() {
+    let verified = in_json(&a_cades_signed_with_the_4096_bit_key());
+
+    assert_eq!(verified["validity"], "valid");
+    assert_eq!(
+        verified["signatures"][0]["signatureAlgorithm"],
+        serde_json::json!({"name": "sha256WithRSAEncryption", "oid": "1.2.840.113549.1.1.11"})
     );
 }
 

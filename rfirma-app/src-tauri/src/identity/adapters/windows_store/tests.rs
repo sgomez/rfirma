@@ -167,17 +167,22 @@ fn a_certificate_with_its_key_in_a_legacy_csp_names_that_provider() {
 
 #[test]
 fn signs_with_rsa_pkcs1_through_cng_with_every_hash() {
-    let temporary = TemporaryCertificate::create(RSA_IN_CNG);
+    for bits in RSA_KEY_SIZES {
+        let temporary = TemporaryCertificate::create(&rsa_of_size_in_cng(bits));
 
-    for algorithm in [
-        SignatureAlgorithm::Sha1Rsa,
-        SignatureAlgorithm::Sha256Rsa,
-        SignatureAlgorithm::Sha384Rsa,
-        SignatureAlgorithm::Sha512Rsa,
-    ] {
-        let signature = temporary.signed(algorithm);
+        for algorithm in [
+            SignatureAlgorithm::Sha1Rsa,
+            SignatureAlgorithm::Sha256Rsa,
+            SignatureAlgorithm::Sha384Rsa,
+            SignatureAlgorithm::Sha512Rsa,
+        ] {
+            let signature = temporary.signed(algorithm);
 
-        assert!(temporary.verifies(algorithm, &signature), "{algorithm:?}");
+            assert!(
+                temporary.verifies(algorithm, &signature),
+                "{algorithm:?} con {bits} bits"
+            );
+        }
     }
 }
 
@@ -192,11 +197,16 @@ fn signs_with_an_rsa_key_of_a_legacy_csp_through_cng() {
 
 #[test]
 fn signs_with_rsa_pss_through_cng() {
-    let temporary = TemporaryCertificate::create(RSA_IN_CNG);
+    for bits in RSA_KEY_SIZES {
+        let temporary = TemporaryCertificate::create(&rsa_of_size_in_cng(bits));
 
-    let signature = temporary.signed(SignatureAlgorithm::Sha384RsaPss);
+        let signature = temporary.signed(SignatureAlgorithm::Sha384RsaPss);
 
-    assert!(temporary.verifies(SignatureAlgorithm::Sha384RsaPss, &signature));
+        assert!(
+            temporary.verifies(SignatureAlgorithm::Sha384RsaPss, &signature),
+            "{bits} bits"
+        );
+    }
 }
 
 #[test]
@@ -242,8 +252,13 @@ fn an_rsa_key_does_not_offer_ecdsa() {
     );
 }
 
+const RSA_KEY_SIZES: [u32; 3] = [2048, 3072, 4096];
 const RSA_IN_CNG: &str =
     "-Provider 'Microsoft Software Key Storage Provider' -KeyAlgorithm RSA -KeyLength 2048";
+
+fn rsa_of_size_in_cng(bits: u32) -> String {
+    RSA_IN_CNG.replace("2048", &bits.to_string())
+}
 const ECDSA_IN_CNG: &str =
     "-Provider 'Microsoft Software Key Storage Provider' -KeyAlgorithm ECDSA_nistP256";
 const ECDSA_P384_IN_CNG: &str =
