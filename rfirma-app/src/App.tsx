@@ -405,7 +405,9 @@ export function App({
                 value: batchDestinationOf(massList, {
                   besideEach: t("massSigning.besideEach"),
                   signedName: t("massSigning.signedName"),
+                  signedNameInFolder: t("massSigning.signedNameInFolder"),
                 }),
+                chooseSingle: () => massSigning.chooseDestination(signedPages),
               }}
               signing={{
                 running: massRunning,

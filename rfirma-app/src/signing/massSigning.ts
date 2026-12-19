@@ -37,6 +37,8 @@ interface MassSigningDestination {
   refusal: NamedFailure | null;
   /** Cuántos documentos caen junto a su original y no en la carpeta. */
   besideTheOriginals: number;
+  /** Si entró una carpeta, cuya estructura se reproduce en el destino. */
+  folderEntered: boolean;
 }
 
 /** La lista de la Firma masiva tal como se revisa antes del PIN. */
@@ -92,6 +94,8 @@ export interface MassSigningBackend {
   mark(ids: readonly string[], included: boolean, pages: PageSet | null): Promise<MassSigningList>;
   /** Devuelve la lista a revisar con solo los sin firmar marcados, y la revisa contra las páginas. */
   retry(pages: PageSet | null): Promise<MassSigningList>;
+  /** Elige la carpeta de salida de esta firma, sin tocar la preferencia; `null` si se cerró. */
+  chooseDestination(pages: PageSet | null): Promise<MassSigningList | null>;
   /** Vacía la lista. */
   restart(): Promise<MassSigningList>;
   /** Firma la lista con un solo PIN y devuelve el resultado; cada documento avisa antes por `onProgress`. */
@@ -113,6 +117,8 @@ interface MassSigningEntries {
   dropped?: readonly MassSigningRow[];
   skipped?: number;
   destination?: MassSigningDestination;
+  /** El destino que sale al elegir la carpeta de salida; sin él se cierra el diálogo. */
+  chosenDestination?: MassSigningDestination;
   /** Qué filas no resuelven las páginas dadas. */
   unresolved?: (row: MassSigningRow, pages: PageSet | null) => boolean;
   /** Cómo firma el doble; por omisión firma de uno en uno todo lo admitido. */
@@ -131,6 +137,8 @@ export interface InMemoryMassSigning extends MassSigningBackend {
   /** Cuántas veces se pidió reintentar. */
   readonly retries: number;
   readonly opened: number;
+  /** Cuántas veces se pidió elegir la carpeta de salida. */
+  readonly destinationChoices: number;
   /** Lo que se pidió marcar o desmarcar, en orden. */
   readonly marks: readonly { ids: readonly string[]; included: boolean }[];
   /** Los ids de lo que se firmó en cada firma por omisión del doble. */
@@ -183,6 +191,7 @@ const BESIDE_NOTHING: MassSigningDestination = {
   folder: "Documentos",
   refusal: null,
   besideTheOriginals: 0,
+  folderEntered: false,
 };
 
 /** La Firma masiva sin Tauri: cada gesto añade sus filas, sin repetir las que ya estaban. */
@@ -199,6 +208,8 @@ export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryM
   let retries = 0;
   let lastReport: MassSigningReport | null = null;
   let opened = 0;
+  let destinationChoices = 0;
+  let destination = entries.destination ?? BESIDE_NOTHING;
   const unresolved = entries.unresolved ?? ((row: MassSigningRow) => row.pagesUnresolved);
   const listed = (): MassSigningList => {
     const documents = rows.map((row) => ({ ...row, pagesUnresolved: unresolved(row, pages) }));
@@ -207,7 +218,7 @@ export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryM
       documents,
       skipped: rows.length === 0 ? 0 : (entries.skipped ?? 0),
       withPreviousSignatures: documents.filter((row) => row.previousSignatures).length,
-      destination: entries.destination ?? BESIDE_NOTHING,
+      destination,
     };
   };
   const adding = (added: readonly MassSigningRow[] = []) => {
@@ -238,6 +249,9 @@ export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryM
     },
     get retries() {
       return retries;
+    },
+    get destinationChoices() {
+      return destinationChoices;
     },
     get opened() {
       return opened;
@@ -288,6 +302,13 @@ export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryM
       rows = rows.map((row) => ({ ...row, included: unsigned.has(row.id) }));
       return listed();
     },
+    chooseDestination: async (next) => {
+      destinationChoices += 1;
+      if (!entries.chosenDestination) return null;
+      pages = next;
+      destination = entries.chosenDestination;
+      return listed();
+    },
     restart: async () => {
       rows = [];
       return listed();
@@ -305,14 +326,14 @@ export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryM
 /** Lo que dice «Guardar en» de la lista: junto a cada original si todos caen allí, la carpeta de destino si no. */
 export function batchDestinationOf(
   list: MassSigningList,
-  labels: { besideEach: string; signedName: string },
+  labels: { besideEach: string; signedName: string; signedNameInFolder: string },
 ): Destination {
   const admitted = list.documents.filter((row) => row.refusal === null).length;
-  const { besideTheOriginals, folder, refusal } = list.destination;
+  const { besideTheOriginals, folder, folderEntered, refusal } = list.destination;
   const beside = besideTheOriginals > 0 && besideTheOriginals === admitted;
   return {
     folder: beside ? labels.besideEach : folder,
-    name: labels.signedName,
+    name: beside || !folderEntered ? labels.signedName : labels.signedNameInFolder,
     writable: beside || refusal === null,
   };
 }
