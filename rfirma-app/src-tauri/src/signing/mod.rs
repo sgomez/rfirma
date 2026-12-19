@@ -6,6 +6,7 @@ pub mod domain;
 pub mod ports;
 
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 use crate::documents::domain::document::Document;
@@ -34,6 +35,8 @@ pub struct SigningRoot {
     pub files: Arc<dyn ports::DocumentBytes + Send + Sync>,
     /// El prompter que solicita el secreto interactivo (PIN), puerto de `identity`.
     pub prompter: Arc<dyn SecretPrompter + Send + Sync>,
+    /// Si se ha pedido detener la Firma masiva en curso.
+    pub stop_the_mass_signing: AtomicBool,
 }
 
 impl SigningRoot {

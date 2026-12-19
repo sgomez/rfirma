@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
+use super::document::is_a_portal_grant;
 use super::naming::{numbered, signed_name, FIRST_NUMBER, MAX_NAMESAKES};
 
 /// La situación de un firmado que no se ha podido escribir (ADR-0009).
@@ -261,3 +262,53 @@ fn landed(
         detail: document.input.display().to_string(),
     })
 }
+
+/// Lo que se supo de un PDF de la lista al comprobarlo antes del PIN.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Inspection {
+    /// Se puede firmar: si ya trae firmas y cuántas páginas tiene, si se sabe.
+    Admitted {
+        previous_signatures: bool,
+        page_count: Option<u32>,
+    },
+    /// No se puede firmar, y por qué.
+    Rejected(DocumentFailure),
+}
+
+/// Un PDF de la lista del escritorio: su asa, por dónde se lee, la carpeta que entró con su camino dentro y lo que se supo de él.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MassEntry {
+    pub id: String,
+    pub input: PathBuf,
+    pub inside: Option<(String, PathBuf)>,
+    pub inspection: Inspection,
+}
+
+impl MassEntry {
+    /// La carpeta que entró y el camino dentro de ella hasta el documento, o nada si entró suelto.
+    pub fn shown_folder(&self) -> Option<String> {
+        let (entered, relative) = self.inside.as_ref()?;
+        let mut shown = PathBuf::from(entered);
+        if let Some(parent) = relative.parent() {
+            shown.push(parent);
+        }
+        Some(shown.to_string_lossy().into_owned())
+    }
+
+    /// El documento de la lista: junto al original si se puede y no vino del portal; si no, en el destino con su estructura (ADR-0011).
+    pub fn landing_in(&self, destination: &Path, beside_the_original: bool) -> MassDocument {
+        if beside_the_original && !is_a_portal_grant(&self.input) {
+            return MassDocument::beside_its_original(&self.input);
+        }
+        MassDocument::in_destination(
+            &self.input,
+            destination,
+            self.inside
+                .as_ref()
+                .map(|(entered, relative)| (entered.as_str(), relative.as_path())),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use crate::documents::domain::destination::FolderFact;
+use crate::documents::domain::mass_signing::WriteRefusal;
 use crate::documents::ports::{DialogClues, DocumentFiles, PortalDialogs};
 
 /// El instante de modificación que este disco contesta de todo lo que tiene.
@@ -157,6 +158,22 @@ impl DocumentFiles for InMemoryFiles {
             .cloned()
             .collect()
     }
+
+    fn files_under(&self, folder: &Path) -> Vec<PathBuf> {
+        crate::lock(&self.files)
+            .keys()
+            .filter(|path| path.starts_with(folder))
+            .cloned()
+            .collect()
+    }
+
+    fn write_new(&self, path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
+        if self.is_there(path) {
+            return Err(WriteRefusal::Taken);
+        }
+        crate::lock(&self.files).insert(path.to_path_buf(), bytes.to_vec());
+        Ok(())
+    }
 }
 
 /// Un diálogo de guardar de mentira: contesta lo que se le dijo y recuerda con qué pistas se abrió.
@@ -199,6 +216,10 @@ impl PortalDialogs for SavingDialog {
 
     fn pick_files(&self, _clues: &DialogClues) -> Result<Vec<PathBuf>, String> {
         unreachable!("elegir destino no abre documentos")
+    }
+
+    fn pick_folder(&self, _clues: &DialogClues) -> Result<Option<PathBuf>, String> {
+        unreachable!("elegir destino no abre carpetas")
     }
 
     fn save_file(&self, clues: &DialogClues) -> Result<Option<PathBuf>, String> {

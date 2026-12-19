@@ -1,0 +1,203 @@
+//! Las órdenes de la Firma masiva del escritorio: elegir ficheros o una carpeta, recoger lo soltado, revisar, firmar con avance, detener, volver a empezar y abrir el destino.
+
+use std::sync::atomic::Ordering;
+
+use tauri::{Emitter as _, Manager as _, State};
+
+use super::orders::SigningOrder;
+use super::views_mass_signing::{
+    MassSigningDestinationView, MassSigningListView, MassSigningOutcomeView,
+    MassSigningProgressView, MassSigningReportView,
+};
+use crate::crossing::Failure;
+use crate::documents::domain::mass_signing::{
+    signed_one_by_one, DocumentFailure, MassSigningReport,
+};
+use crate::documents::{DocumentsRoot, Listed};
+use crate::identity::domain::protected_secret::ProtectedSecret;
+use crate::identity::ports::OriginWindow;
+use crate::identity::IdentityRoot;
+use crate::signing::application::mass_signing::{inspected, BatchChoice, DesktopBatch};
+use crate::signing::domain::PageSet;
+use crate::signing::ports::in_one_login;
+use crate::signing::SigningRoot;
+
+/// Nombre del evento con el que sale cada documento de la Firma masiva en cuanto se firma o no.
+pub const MASS_SIGNING_PROGRESS: &str = "mass-signing-progress";
+
+/// Añade a la Firma masiva los PDF elegidos con el diálogo de ficheros; nada si se cerró.
+#[tauri::command(async)]
+pub fn choose_mass_signing_files(
+    documents: State<'_, DocumentsRoot>,
+    signing: State<'_, SigningRoot>,
+) -> Result<Option<MassSigningListView>, Failure> {
+    let listed =
+        documents.mass_signing_with_chosen_files(&|bytes| inspected(bytes, &signing.isolate))?;
+    Ok(listed.map(|listed| list_view(&documents, &listed, None)))
+}
+
+/// Añade a la Firma masiva los PDF de la carpeta elegida, con sus subcarpetas; nada si se cerró.
+#[tauri::command(async)]
+pub fn choose_mass_signing_folder(
+    documents: State<'_, DocumentsRoot>,
+    signing: State<'_, SigningRoot>,
+) -> Result<Option<MassSigningListView>, Failure> {
+    let listed =
+        documents.mass_signing_with_a_chosen_folder(&|bytes| inspected(bytes, &signing.isolate))?;
+    Ok(listed.map(|listed| list_view(&documents, &listed, None)))
+}
+
+/// Añade a la Firma masiva lo último soltado en la ventana, ficheros y carpetas mezclados.
+#[tauri::command(async)]
+pub fn add_dropped_to_mass_signing(
+    documents: State<'_, DocumentsRoot>,
+    signing: State<'_, SigningRoot>,
+) -> Result<MassSigningListView, Failure> {
+    let listed =
+        documents.mass_signing_with_the_dropped(&|bytes| inspected(bytes, &signing.isolate))?;
+    Ok(list_view(&documents, &listed, None))
+}
+
+/// La lista revisada contra las páginas escritas de la firma visible, si las hay.
+#[tauri::command(async)]
+pub fn review_mass_signing(
+    pages: Option<PageSet>,
+    documents: State<'_, DocumentsRoot>,
+) -> MassSigningListView {
+    list_view(&documents, &documents.mass_signing_listed(), pages.as_ref())
+}
+
+/// Firma la lista con un solo PIN, de uno en uno, y cuenta cada documento por `mass-signing-progress` en cuanto sale.
+#[tauri::command(async)]
+pub fn sign_mass_signing(
+    order: SigningOrder,
+    app_handle: tauri::AppHandle,
+) -> Result<MassSigningReportView, Failure> {
+    let documents = app_handle.state::<DocumentsRoot>();
+    let identity = app_handle.state::<IdentityRoot>();
+    let signing = app_handle.state::<SigningRoot>();
+    let batch = batch_choice_of(&order)?;
+    let certificate = identity.chosen(&order.certificate)?;
+    let (listed, plan, destination) = documents.mass_signing_begun()?;
+    signing.stop_the_mass_signing.store(false, Ordering::SeqCst);
+    let signer = identity.signer();
+    let reported = in_one_login(&signer, certificate.reference(), || {
+        let secret = super::prompted_secret::secret_for_the_batch_over(
+            &signer,
+            &certificate,
+            signing.prompter.as_ref(),
+            signing.configuration().language,
+            &ProtectedSecret::new(b""),
+            OriginWindow::Main,
+        )?;
+        let mut write_new =
+            |path: &std::path::Path, bytes: &[u8]| documents.files.write_new(path, bytes);
+        let mut progress = |position, total, outcome: &_| {
+            let _ = app_handle.emit(
+                MASS_SIGNING_PROGRESS,
+                MassSigningProgressView {
+                    position,
+                    total,
+                    outcome: MassSigningOutcomeView::of(outcome, &listed, destination.path()),
+                },
+            );
+        };
+        let mut steps = DesktopBatch {
+            files: signing.files.as_ref(),
+            signer: &signer,
+            isolate: &signing.isolate,
+            certificate: &certificate,
+            batch: &batch,
+            secret: &secret,
+            entries: &listed.entries,
+            write_new: &mut write_new,
+            progress: &mut progress,
+            stop: &signing.stop_the_mass_signing,
+            told_as: &|failure| {
+                let failure = Failure::from(failure);
+                DocumentFailure {
+                    situation: failure.situation,
+                    detail: failure.detail,
+                }
+            },
+        };
+        signed_one_by_one(&plan, &mut steps).map_err(|reason| Failure::new("unknown", reason))
+    });
+    let report: MassSigningReport = match reported {
+        Ok(report) => report,
+        Err(failure) => {
+            documents.mass_signing_reopened();
+            return Err(failure);
+        }
+    };
+    documents.mass_signing_finished();
+    if report.signed() > 0 {
+        identity.remember_the_certificate(certificate.reference());
+    }
+    Ok(MassSigningReportView::of(
+        &report,
+        &listed,
+        destination.path(),
+    ))
+}
+
+/// Pide detener la Firma masiva: el documento en curso termina y los pendientes quedan sin firmar.
+#[tauri::command(async)]
+pub fn stop_mass_signing(signing: State<'_, SigningRoot>) {
+    signing.stop_the_mass_signing.store(true, Ordering::SeqCst);
+}
+
+/// Vacía la lista para firmar otros documentos, con la configuración conservada.
+#[tauri::command(async)]
+pub fn restart_mass_signing(documents: State<'_, DocumentsRoot>) -> MassSigningListView {
+    documents.mass_signing_restarted();
+    list_view(&documents, &documents.mass_signing_listed(), None)
+}
+
+/// Abre la carpeta de destino de la Firma masiva (ADR-0011).
+#[tauri::command(async)]
+pub fn open_mass_signing_destination(
+    app_handle: tauri::AppHandle,
+    documents: State<'_, DocumentsRoot>,
+) -> Result<(), Failure> {
+    use tauri_plugin_opener::OpenerExt;
+
+    let destination = documents.mass_signing_destination()?;
+    app_handle
+        .opener()
+        .open_path(destination.path().to_string_lossy(), None::<&str>)
+        .map_err(|error| Failure::new("unknown", error.to_string()))
+}
+
+fn batch_choice_of(order: &SigningOrder) -> Result<BatchChoice, Failure> {
+    let template = order
+        .placement
+        .as_ref()
+        .map(|placement| Ok::<_, Failure>((placement.rect_on_its_page()?, placement.pages.clone())))
+        .transpose()?;
+    let choice = SigningOrder {
+        placement: None,
+        ..order.clone()
+    }
+    .choice()?;
+    Ok(BatchChoice { choice, template })
+}
+
+fn list_view(
+    documents: &DocumentsRoot,
+    listed: &Listed,
+    pages: Option<&PageSet>,
+) -> MassSigningListView {
+    MassSigningListView::of(listed, pages, destination_view(documents, listed))
+}
+
+fn destination_view(documents: &DocumentsRoot, listed: &Listed) -> MassSigningDestinationView {
+    MassSigningDestinationView::of(
+        documents.chosen_folder().name(),
+        documents
+            .mass_signing_destination()
+            .err()
+            .map(Failure::from),
+        documents.mass_signing_beside_the_originals(listed),
+    )
+}

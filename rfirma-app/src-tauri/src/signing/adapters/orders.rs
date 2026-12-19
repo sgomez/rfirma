@@ -6,8 +6,8 @@ use crate::crossing::crossing;
 
 use crate::signing::application::configuration::language_of;
 use crate::signing::domain::{
-    Datum, MediaBox, Page, PageSet, PhrasePart, Placement, PlacementError, Rotation, SigningChoice,
-    UserSpaceRect, VisibleContent,
+    Datum, MediaBox, PadesRect, Page, PageSet, PhrasePart, Placement, PlacementError, Rotation,
+    SigningChoice, UserSpaceRect, VisibleContent,
 };
 
 crossing! {
@@ -109,6 +109,16 @@ impl PlacementOrder {
             page.pades_rect(&user_space)?
         };
         Ok(Placement { rect, pages })
+    }
+
+    /// El recuadro en puntos PAdES sobre la página del arrastre, el mismo para cada documento de una Firma masiva.
+    pub fn rect_on_its_page(&self) -> Result<PadesRect, PlacementError> {
+        Self {
+            pages: PageSet::only_page(self.page),
+            ..self.clone()
+        }
+        .placement()
+        .map(|placement| placement.rect)
     }
 }
 

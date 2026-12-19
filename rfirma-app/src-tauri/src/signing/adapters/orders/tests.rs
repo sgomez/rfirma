@@ -138,3 +138,16 @@ fn a_model_the_window_does_not_know_is_refused() {
 
     assert!(serde_json::from_value::<SigningOrder>(sent).is_err());
 }
+
+#[test]
+fn the_box_of_a_mass_signing_is_taken_from_the_drag_page_whatever_pages_the_template_has() {
+    let on_the_drag_page = order_placed_on(serde_json::json!({ "only": [1] }), 3)
+        .placement()
+        .expect("cabe en la página 1");
+
+    let rect = order_placed_on(serde_json::json!({ "relative": "2-5" }), 3)
+        .rect_on_its_page()
+        .expect("el recuadro cabe en la página del arrastre");
+
+    assert_eq!(rect, on_the_drag_page.rect);
+}

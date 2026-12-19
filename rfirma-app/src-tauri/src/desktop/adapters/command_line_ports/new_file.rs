@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use crate::documents::domain::mass_signing::WriteRefusal;
 
 /// Deja los bytes en la ruta si no hay nada en ella; el temporal no se queda nunca.
-pub(super) fn written(path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
+pub fn written(path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
     if path.symlink_metadata().is_ok() {
         return Err(WriteRefusal::Taken);
     }

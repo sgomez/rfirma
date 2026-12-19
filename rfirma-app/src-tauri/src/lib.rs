@@ -101,6 +101,8 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         memory: memory.clone(),
         files: Arc::new(documents::adapters::files::RealFiles),
         portal: dialogs.clone(),
+        mass: Default::default(),
+        dropped_for_mass_signing: Default::default(),
     };
     let desktop = DesktopRoot {
         pending_invocation: match invocation {
@@ -116,6 +118,7 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         session: signing::application::session::SigningSession::default(),
         files: Arc::new(signing::adapters::files::RealDocumentBytes),
         prompter: prompter.clone(),
+        stop_the_mass_signing: Default::default(),
     };
     let site = SiteRoot {
         errand: site::application::errand::LiveErrand::default(),
@@ -227,18 +230,9 @@ fn with_the_five_roots(
         .manage(signing)
         .manage(site)
         .on_window_event(|window, event| {
-            let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event
-            else {
-                return;
-            };
-            let documents = window.state::<DocumentsRoot>();
-            let Some(dropped) = documents.what_was_dropped(paths) else {
-                return;
-            };
-            let _ = window.emit(
-                DOCUMENT_DROPPED,
-                documents::adapters::views::DroppedDocumentView::from(dropped),
-            );
+            if let tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+                documents::adapters::dropping::told_to_the_window(window, paths);
+            }
         })
         .invoke_handler(tauri::generate_handler![
             identity::adapters::tauri::list_certificates,
@@ -248,6 +242,14 @@ fn with_the_five_roots(
             signing::adapters::tauri::sign_with_pin,
             signing::adapters::tauri::finish_signing,
             signing::adapters::tauri::cancel_signing,
+            signing::adapters::tauri_mass_signing::choose_mass_signing_files,
+            signing::adapters::tauri_mass_signing::choose_mass_signing_folder,
+            signing::adapters::tauri_mass_signing::add_dropped_to_mass_signing,
+            signing::adapters::tauri_mass_signing::review_mass_signing,
+            signing::adapters::tauri_mass_signing::sign_mass_signing,
+            signing::adapters::tauri_mass_signing::stop_mass_signing,
+            signing::adapters::tauri_mass_signing::restart_mass_signing,
+            signing::adapters::tauri_mass_signing::open_mass_signing_destination,
             documents::adapters::tauri::open_document,
             documents::adapters::tauri::read_document,
             signing::adapters::tauri::read_configuration,
