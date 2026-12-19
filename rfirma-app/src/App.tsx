@@ -15,7 +15,7 @@ import { AboutDialog } from "./about/AboutDialog";
 import { DocumentTabs } from "./documents/DocumentTabs";
 import { isAPdf } from "./documents/document";
 import type { RecentDocument } from "./documents/recents";
-import { useDocuments } from "./documents/useDocuments";
+import { type Documents, useDocuments } from "./documents/useDocuments";
 import { useOpenPdf } from "./documents/useOpenPdf";
 import { Welcome } from "./documents/Welcome";
 import { SigningJourneyDialogs } from "./journey/SigningJourneyDialogs";
@@ -139,7 +139,7 @@ export function App({
   const massRunning = massSigning.run.kind === "signing";
   const massClosing = useMassSigningClosing(massSigning, windowClosing);
   const front = massShown ? massSigning.template : documents.active;
-  useHideMassSigningOnAnotherDocument(activeId, massSigning.hide, massRunning);
+  useHideMassSigningOnAnotherDocument(documents, massShown && !massRunning, massSigning.hide);
   const {
     pdf,
     failure: pdfFailure,
@@ -334,10 +334,7 @@ export function App({
               tabs={documents.tabs}
               activeId={massShown ? null : activeId}
               recents={visibleRecents}
-              onActivate={(id) => {
-                massSigning.hide();
-                documents.activate(id);
-              }}
+              onActivate={documents.activate}
               onClose={documents.close}
               onOpen={openDocument}
               onSelectRecent={documents.select}
@@ -483,16 +480,23 @@ export function App({
   );
 }
 
-/** Otro documento delante, abierto, soltado o elegido, quita de delante la Firma masiva, salvo mientras firma. */
+/** Un documento traído delante, abierto, soltado o elegido, quita de delante la Firma masiva, salvo mientras firma. */
 function useHideMassSigningOnAnotherDocument(
-  activeId: string | null,
+  documents: Documents,
+  hideable: boolean,
   hide: () => void,
-  running: boolean,
 ) {
-  const shown = useRef(activeId);
+  const { broughtToFront, active, reopen } = documents;
+  const seen = useRef({ times: broughtToFront, id: active?.id ?? null });
   useEffect(() => {
-    if (shown.current === activeId) return;
-    shown.current = activeId;
-    if (activeId !== null && !running) hide();
-  }, [activeId, hide, running]);
+    const before = seen.current;
+    const id = active?.id ?? null;
+    seen.current = { times: broughtToFront, id };
+    if (!hideable || id === null) return;
+    if (before.id !== id) hide();
+    else if (before.times !== broughtToFront) {
+      hide();
+      reopen();
+    }
+  }, [broughtToFront, active, hideable, hide, reopen]);
 }

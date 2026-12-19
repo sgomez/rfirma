@@ -116,6 +116,47 @@ describe("App, la entrada de la Firma masiva", () => {
     expect(screen.queryByRole("table", { name: "Documentos de la Firma masiva" })).toBeNull();
   });
 
+  it("brings back the document in front before it with its current placement", async () => {
+    const user = userEvent.setup();
+    renderApp({
+      documents: [document("memoria.pdf")],
+      massSigning: inMemoryMassSigning({ files: [first] }),
+      pdfs: pdfsOf({ ...PAGES, "memoria.pdf": 3 }),
+      certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
+    });
+    await openPdf(user);
+    await screen.findByRole("tab", { name: "memoria.pdf", selected: true });
+    await user.click(await screen.findByRole("switch", { name: "Firma visible" }));
+    await user.click(await screen.findByRole("radio", { name: "Todas" }));
+    await enterMassSigning(user, "Ficheros…");
+    await screen.findByRole("tab", { name: "Firma masiva · 1", selected: true });
+
+    await user.click(screen.getByRole("tab", { name: "memoria.pdf" }));
+
+    await screen.findByRole("tab", { name: "memoria.pdf", selected: true });
+    expect(await screen.findByRole("radio", { name: "Todas" })).toBeChecked();
+  });
+
+  it("brings back the document in front before it when it is opened again", async () => {
+    const user = userEvent.setup();
+    renderApp({
+      documents: [document("memoria.pdf"), document("memoria.pdf")],
+      massSigning: inMemoryMassSigning({ files: [first] }),
+      pdfs: pdfsOf({ ...PAGES, "memoria.pdf": 3 }),
+    });
+    await openPdf(user);
+    await screen.findByRole("tab", { name: "memoria.pdf", selected: true });
+    await enterMassSigning(user, "Ficheros…");
+    await screen.findByRole("tab", { name: "Firma masiva · 1", selected: true });
+
+    await openPdf(user);
+
+    expect(
+      await screen.findByRole("tab", { name: "memoria.pdf", selected: true }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "Documentos de la Firma masiva" })).toBeNull();
+  });
+
   it("closes its tab and empties the list", async () => {
     const user = userEvent.setup();
     const massSigning = inMemoryMassSigning({ files: [first] });
