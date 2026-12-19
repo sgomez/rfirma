@@ -15,7 +15,7 @@ prod_features := "--features custom-protocol,console"
 mise_shims := env("MISE_DATA_DIR", env("XDG_DATA_HOME", home_directory() / ".local/share") / "mise") / "shims"
 export PATH := if windows == "true" { env("PATH", "") } else { mise_shims + ":" + home_directory() / ".cargo/bin" + ":" + home_directory() / ".local/bin" + ":" + env("PATH", "/usr/local/bin:/usr/bin:/bin") }
 graalvm := `PATH="$HOME/.local/bin:$PATH" mise where java 2>/dev/null || true`
-export JAVA_HOME := graalvm
+export JAVA_HOME := if graalvm == "" { env("JAVA_HOME", "") } else { graalvm }
 
 # La raiz con barras normales: bash se come las barras invertidas de Windows.
 root := replace(justfile_directory(), "\\", "/")
