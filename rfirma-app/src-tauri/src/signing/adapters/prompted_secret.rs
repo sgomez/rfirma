@@ -83,13 +83,32 @@ fn token_secret_rejected(error: &TokenError) -> bool {
     error.situation() == Situation::IncorrectPin
 }
 
-/// El secreto del lote: el tecleado, el que el token acepta tras el diálogo, o vacío si no lo pide.
+/// El secreto del lote de la sede: el tecleado, el que el token acepta tras el diálogo, o vacío si no lo pide.
 pub fn secret_for_the_batch(
     signer: &dyn Signer,
     certificate: &TokenCertificate,
     prompter: &dyn SecretPrompter,
     language: Language,
     typed: &ProtectedSecret,
+) -> Result<ProtectedSecret, Failure> {
+    secret_for_the_batch_over(
+        signer,
+        certificate,
+        prompter,
+        language,
+        typed,
+        OriginWindow::Site,
+    )
+}
+
+/// El secreto de un lote, pedido sobre la ventana que lo empezó.
+pub fn secret_for_the_batch_over(
+    signer: &dyn Signer,
+    certificate: &TokenCertificate,
+    prompter: &dyn SecretPrompter,
+    language: Language,
+    typed: &ProtectedSecret,
+    origin_window: OriginWindow,
 ) -> Result<ProtectedSecret, Failure> {
     if !typed.is_empty() {
         return Ok(ProtectedSecret::new(typed.as_bytes()));
@@ -104,7 +123,7 @@ pub fn secret_for_the_batch(
         language,
         incorrect_secret: false,
         pin_warning: PinWarning::Quiet,
-        origin_window: Some(OriginWindow::Site),
+        origin_window: Some(origin_window),
     };
     let (secret, ()) = prompted_until_accepted(
         prompter,

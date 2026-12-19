@@ -17,7 +17,7 @@ use crate::signing::ports::PreviousSignaturesEngine;
 use crate::site::domain::protocol::SiteFilter;
 use crate::site::ports::FilterEngine;
 
-mod new_file;
+pub mod new_file;
 
 /// Los ficheros del disco.
 pub struct DiskFiles;

@@ -6,16 +6,21 @@ pub mod domain;
 pub mod ports;
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use adapters::rubric::RubricStore;
 use application::documents::OpenedDocuments;
+use application::mass_signing::{self as mass, MassSigningList};
+pub use application::mass_signing::{Listed, MassListError, MassPhase};
 use application::single_destination::{self as single, SingleDestinations};
-use domain::destination::DestinationFolder;
+use domain::destination::{CheckedFolder, DestinationFolder};
 use domain::document::Document;
 use domain::error::DocumentError;
+use domain::mass_signing::{Inspection, MassSigning};
 use domain::told::{ChosenDestination, Destination, DroppedDocument, SignedDocument};
 use ports::{DocumentFiles, DocumentsMemory};
+
+use crate::crossing::Failure;
 
 /// La raíz de `documents`: la carpeta por omisión, la rúbrica, lo abierto en esta sesión y la memoria.
 pub struct DocumentsRoot {
@@ -33,6 +38,10 @@ pub struct DocumentsRoot {
     pub files: Arc<dyn DocumentFiles + Send + Sync>,
     /// Diálogos del sistema operativo a través del portal.
     pub portal: Arc<dyn ports::PortalDialogs + Send + Sync>,
+    /// La lista de la Firma masiva de esta sesión.
+    pub mass: MassSigningList,
+    /// Lo último soltado que abre la Firma masiva, hasta que la ventana lo recoge.
+    pub dropped_for_mass_signing: Mutex<Vec<PathBuf>>,
 }
 
 impl DocumentsRoot {
@@ -145,6 +154,117 @@ impl DocumentsRoot {
             paths,
             &self.opened,
         )
+    }
+}
+
+impl DocumentsRoot {
+    /// Guarda lo soltado si abre la Firma masiva —varios ficheros o alguna carpeta— y dice si lo abre.
+    pub fn held_for_mass_signing(&self, paths: &[PathBuf]) -> bool {
+        if !mass::is_for_mass_signing(self.files.as_ref(), paths) {
+            return false;
+        }
+        *crate::lock(&self.dropped_for_mass_signing) = paths.to_vec();
+        true
+    }
+
+    /// Añade a la Firma masiva lo último soltado que la abría.
+    pub fn mass_signing_with_the_dropped(
+        &self,
+        inspect: &dyn Fn(&[u8]) -> Inspection,
+    ) -> Result<Listed, MassListError> {
+        let paths = std::mem::take(&mut *crate::lock(&self.dropped_for_mass_signing));
+        mass::dropped(
+            self.files.as_ref(),
+            &self.opened,
+            &self.mass,
+            &paths,
+            inspect,
+        )
+    }
+
+    /// Añade a la Firma masiva los ficheros elegidos con el diálogo; nada si se cerró.
+    pub fn mass_signing_with_chosen_files(
+        &self,
+        inspect: &dyn Fn(&[u8]) -> Inspection,
+    ) -> Result<Option<Listed>, MassListError> {
+        mass::chosen_files(
+            self.portal.as_ref(),
+            self.files.as_ref(),
+            &self.opened,
+            &self.mass,
+            inspect,
+        )
+    }
+
+    /// Añade a la Firma masiva la carpeta elegida con el diálogo; nada si se cerró.
+    pub fn mass_signing_with_a_chosen_folder(
+        &self,
+        inspect: &dyn Fn(&[u8]) -> Inspection,
+    ) -> Result<Option<Listed>, MassListError> {
+        mass::chosen_folder(
+            self.portal.as_ref(),
+            self.files.as_ref(),
+            &self.opened,
+            &self.mass,
+            inspect,
+        )
+    }
+
+    /// La lista de la Firma masiva tal como está.
+    pub fn mass_signing_listed(&self) -> Listed {
+        mass::listed_now(&self.mass)
+    }
+
+    /// Cierra la lista de la Firma masiva y dice dónde cae cada documento, con la carpeta de destino ya comprobada (ADR-0011).
+    pub fn mass_signing_begun(&self) -> Result<(Listed, MassSigning, CheckedFolder), Failure> {
+        let listed = mass::begun(&self.mass)?;
+        match mass::planned(
+            self.memory.as_ref(),
+            self.files.as_ref(),
+            &self.documents_folder,
+            &listed,
+        ) {
+            Ok((signing, destination)) => Ok((listed, signing, destination)),
+            Err(error) => {
+                mass::reopened(&self.mass);
+                let failure = Failure::from(error);
+                Err(Failure::new(
+                    &failure.situation,
+                    self.chosen_folder().name(),
+                ))
+            }
+        }
+    }
+
+    /// Dónde caería ahora la Firma masiva: la carpeta de destino, comprobada o con por qué no vale.
+    pub fn mass_signing_destination(&self) -> Result<CheckedFolder, DocumentError> {
+        mass::planned(
+            self.memory.as_ref(),
+            self.files.as_ref(),
+            &self.documents_folder,
+            &Listed::default(),
+        )
+        .map(|(_, destination)| destination)
+    }
+
+    /// Cuántos documentos de la lista caerían junto a su original.
+    pub fn mass_signing_beside_the_originals(&self, listed: &Listed) -> usize {
+        mass::beside_the_originals(self.memory.as_ref(), listed)
+    }
+
+    /// La Firma masiva vuelve a revisar su lista, porque no llegó a firmar nada.
+    pub fn mass_signing_reopened(&self) {
+        mass::reopened(&self.mass);
+    }
+
+    /// La Firma masiva ha terminado y enseña su resultado.
+    pub fn mass_signing_finished(&self) {
+        mass::finished(&self.mass);
+    }
+
+    /// Vacía la lista de la Firma masiva para firmar otros documentos.
+    pub fn mass_signing_restarted(&self) {
+        mass::restarted(&self.mass);
     }
 }
 

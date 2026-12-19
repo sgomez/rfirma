@@ -17,6 +17,10 @@ impl PortalDialogs for TestDialogs {
         Ok(self.files.clone())
     }
 
+    fn pick_folder(&self, _clues: &DialogClues) -> Result<Option<PathBuf>, String> {
+        Ok(None)
+    }
+
     fn save_file(&self, _clues: &DialogClues) -> Result<Option<PathBuf>, String> {
         Ok(self.save.clone())
     }

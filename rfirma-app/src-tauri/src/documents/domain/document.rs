@@ -97,12 +97,13 @@ pub fn is_a_portal_grant(path: &Path) -> bool {
 }
 
 fn portal_id_in(reading_path: &Path) -> Option<String> {
-    let directory = reading_path.parent()?;
-    let identifier = directory.file_name()?.to_str()?;
-    let root = directory.parent()?;
-    if root.file_name()? != PORTAL_DIRECTORY || !root.starts_with(PORTAL_ROOT) {
+    let mut components = reading_path.strip_prefix(PORTAL_ROOT).ok()?.components();
+    components.next()?;
+    if components.next()?.as_os_str() != PORTAL_DIRECTORY {
         return None;
     }
+    let identifier = components.next()?.as_os_str().to_str()?;
+    components.next()?;
     Some(identifier.to_owned())
 }
 

@@ -1,6 +1,9 @@
 use std::cell::RefCell;
 
-use super::{secret_for_the_batch, sign_on_token_with_prompter, signed_on_the_token};
+use super::{
+    secret_for_the_batch, secret_for_the_batch_over, sign_on_token_with_prompter,
+    signed_on_the_token,
+};
 use crate::documents::domain::document::Document;
 use crate::identity::application::tests::{a_certificate, a_usable_certificate};
 use crate::identity::domain::algorithm::SignatureAlgorithm;
@@ -113,6 +116,26 @@ fn the_batch_secret_is_asked_over_the_site_window() {
     assert_eq!(
         prompter.recorded_requests()[0].origin_window,
         Some(OriginWindow::Site)
+    );
+}
+
+#[test]
+fn the_secret_of_a_mass_signing_is_asked_over_the_main_window() {
+    let prompter = MockSecretPrompter::with_secrets(&["1234"]);
+
+    secret_for_the_batch_over(
+        &ATokenThatAcceptsOnly1234,
+        &a_certificate("FIRMA", b"der"),
+        &prompter,
+        Language::Spanish,
+        &ProtectedSecret::from_str(""),
+        OriginWindow::Main,
+    )
+    .expect("el PIN es el bueno");
+
+    assert_eq!(
+        prompter.recorded_requests()[0].origin_window,
+        Some(OriginWindow::Main)
     );
 }
 

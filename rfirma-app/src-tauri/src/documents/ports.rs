@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::documents::domain::destination::{DestinationFolder, DestinationMode, FolderFact};
+use crate::documents::domain::mass_signing::WriteRefusal;
 use crate::documents::domain::recents::Recents;
 use crate::memory_error::MemoryError;
 use crate::signing::domain::{BoxSize, Spot};
@@ -63,6 +64,12 @@ pub trait DocumentFiles {
 
     /// Los ficheros dentro de la carpeta, ordenados; vacío si no es una carpeta legible.
     fn files_within(&self, folder: &Path) -> Vec<PathBuf>;
+
+    /// Los ficheros de la carpeta y de sus subcarpetas, ordenados; vacío si no es una carpeta legible.
+    fn files_under(&self, folder: &Path) -> Vec<PathBuf>;
+
+    /// Deja los bytes en una ruta donde no hay nada, creando sus carpetas y sin que se vea nunca a medio escribir.
+    fn write_new(&self, path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal>;
 }
 
 /// Pistas para los diálogos de selección y guardado del portal.
@@ -126,6 +133,9 @@ pub trait PortalDialogs: Send + Sync {
 
     /// Abre el diálogo para seleccionar uno o varios ficheros.
     fn pick_files(&self, clues: &DialogClues) -> Result<Vec<PathBuf>, String>;
+
+    /// Abre el diálogo para seleccionar una carpeta.
+    fn pick_folder(&self, clues: &DialogClues) -> Result<Option<PathBuf>, String>;
 
     /// Abre el diálogo para guardar un fichero con las pistas dadas.
     fn save_file(&self, clues: &DialogClues) -> Result<Option<PathBuf>, String>;
