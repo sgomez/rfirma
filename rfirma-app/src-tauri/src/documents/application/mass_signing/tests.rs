@@ -323,13 +323,11 @@ fn a_memory_in(mode: DestinationMode, home: &Path) -> Memory {
 fn first_landing_of(signing: &MassSigning, index: usize) -> PathBuf {
     let files = InMemoryFiles::new();
     let written = std::cell::RefCell::new(Vec::new());
-    let mut steps = WritingSteps(&files, &written);
     crate::documents::domain::mass_signing::signed_one_by_one(
         &MassSigning::of(vec![signing.documents()[index].clone()], 0),
-        &mut steps,
+        &mut WritingSteps(&files, &written),
     )
     .expect("se firma");
-    drop(steps);
     written.into_inner().remove(0)
 }
 

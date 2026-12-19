@@ -99,6 +99,9 @@ impl BatchChoice {
     }
 }
 
+/// Quien deja cada firmado en una ruta donde no hay nada, sin que se vea a medio escribir.
+pub type NewFileWriter<'w> = dyn FnMut(&Path, &[u8]) -> Result<(), WriteRefusal> + 'w;
+
 /// El ciclo de cada documento del lote del escritorio, con el secreto ya aceptado y lo que el mundo pone alrededor.
 pub struct DesktopBatch<'a, I: IsolateHost> {
     pub files: &'a dyn DocumentBytes,
@@ -108,7 +111,7 @@ pub struct DesktopBatch<'a, I: IsolateHost> {
     pub batch: &'a BatchChoice,
     pub secret: &'a ProtectedSecret,
     pub entries: &'a [MassEntry],
-    pub write_new: &'a mut dyn FnMut(&Path, &[u8]) -> Result<(), WriteRefusal>,
+    pub write_new: &'a mut NewFileWriter<'a>,
     pub progress: &'a mut dyn FnMut(usize, usize, &DocumentOutcome),
     pub stop: &'a AtomicBool,
     pub told_as: &'a dyn Fn(CycleFailure) -> DocumentFailure,

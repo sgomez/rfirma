@@ -209,8 +209,6 @@ fn with_the_five_roots(
     builder: tauri::Builder<tauri::Wry>,
     roots: Roots,
 ) -> tauri::Builder<tauri::Wry> {
-    use tauri::{Emitter, Manager};
-
     let Roots {
         identity,
         documents,

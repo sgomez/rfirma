@@ -121,36 +121,38 @@ fn run(
             .collect(),
         0,
     );
-    let mut write_new = |path: &Path, _bytes: &[u8]| -> Result<(), WriteRefusal> {
-        written.borrow_mut().push(path.to_path_buf());
-        Ok(())
+    let report = {
+        let mut write_new = |path: &Path, _bytes: &[u8]| -> Result<(), WriteRefusal> {
+            written.borrow_mut().push(path.to_path_buf());
+            Ok(())
+        };
+        let mut progress = |position: usize, total: usize, outcome: &DocumentOutcome| {
+            told.borrow_mut()
+                .push((position, total, outcome.result.is_ok()));
+            if stop_after_the_first {
+                stop.store(true, Ordering::SeqCst);
+            }
+        };
+        let told_as =
+            |failure: crate::signing::application::session::CycleFailure| DocumentFailure {
+                situation: "unknown".to_owned(),
+                detail: format!("{failure:?}"),
+            };
+        let mut steps = DesktopBatch {
+            files: &files,
+            signer: &ATokenThatSigns,
+            isolate: &AnIsolateWith(bridge),
+            certificate: &certificate,
+            batch,
+            secret: &ProtectedSecret::new(b""),
+            entries,
+            write_new: &mut write_new,
+            progress: &mut progress,
+            stop,
+            told_as: &told_as,
+        };
+        signed_one_by_one(&signing, &mut steps).expect("la sesión se abre")
     };
-    let mut progress = |position: usize, total: usize, outcome: &DocumentOutcome| {
-        told.borrow_mut()
-            .push((position, total, outcome.result.is_ok()));
-        if stop_after_the_first {
-            stop.store(true, Ordering::SeqCst);
-        }
-    };
-    let told_as = |failure: crate::signing::application::session::CycleFailure| DocumentFailure {
-        situation: "unknown".to_owned(),
-        detail: format!("{failure:?}"),
-    };
-    let mut steps = DesktopBatch {
-        files: &files,
-        signer: &ATokenThatSigns,
-        isolate: &AnIsolateWith(bridge),
-        certificate: &certificate,
-        batch,
-        secret: &ProtectedSecret::new(b""),
-        entries,
-        write_new: &mut write_new,
-        progress: &mut progress,
-        stop,
-        told_as: &told_as,
-    };
-    let report = signed_one_by_one(&signing, &mut steps).expect("la sesión se abre");
-    drop(steps);
     Run {
         written: written.into_inner(),
         told: told.into_inner(),
