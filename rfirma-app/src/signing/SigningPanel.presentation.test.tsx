@@ -17,6 +17,8 @@ const {
   VisibleSignatureEveryPage,
   VisibleSignatureOnAnotherPage,
   VisibleSignatureNotPlaced,
+  VisibleSignatureOnTheLastPage,
+  RangeFromTheEndOutOfDocument,
   VisibleSignatureWithoutCertificate,
   CompleteModelWithRubric,
   RubricOnlyModel,
@@ -398,6 +400,24 @@ describe("the signing panel, by state", () => {
       );
       expect(within(block()).queryByText(/Se sellará|mismo recuadro/)).not.toBeInTheDocument();
       expect(block().textContent).not.toMatch(/sell/i);
+    });
+
+    it("signs on the last page with -1, echoing it as a number under the field", () => {
+      renderWithCatalog(<VisibleSignatureOnTheLastPage />);
+
+      expect(screen.getByRole("textbox", { name: "Páginas de la firma visible" })).toHaveValue(
+        "-1",
+      );
+      expect(within(block()).getByText("Página 27")).toBeInTheDocument();
+      expect(within(block()).getByText("-1 es la última")).toBeInTheDocument();
+      expect(button("Firmar")).toBeEnabled();
+    });
+
+    it("turns «Firmar» off when the pages from the end do not fit in the document", () => {
+      renderWithCatalog(<RangeFromTheEndOutOfDocument />);
+
+      expect(within(block()).getByText("Solo hay 2 páginas")).toBeInTheDocument();
+      expect(button("Firmar")).toBeDisabled();
     });
 
     it("shows nothing about pages under «all»", () => {

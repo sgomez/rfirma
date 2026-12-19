@@ -16,6 +16,7 @@ export type PlacementBlockState = Pick<
   | "pageMode"
   | "pagesText"
   | "rangeError"
+  | "pagesEcho"
   | "pageAction"
   | "changePageMode"
   | "typePages"
@@ -33,7 +34,7 @@ const MODES = [
 export function PlacementBlock({ state }: { state: PlacementBlockState }) {
   const { t } = useTranslation();
   const group = useId();
-  const { placing, pageMode, pagesText, rangeError, pageAction } = state;
+  const { placing, pageMode, pagesText, rangeError, pagesEcho, pageAction } = state;
 
   const button = pageAction && (
     <Button
@@ -95,6 +96,12 @@ export function PlacementBlock({ state }: { state: PlacementBlockState }) {
             {button}
           </div>
           {rangeError !== null && <FieldError>{messageFor(rangeError, t)}</FieldError>}
+          {pagesEcho !== null && (
+            <span className="rf-hint">
+              {t("panel.placement.resolved", { pages: pagesEcho.pages, count: pagesEcho.count })}
+            </span>
+          )}
+          <span className="rf-hint">{t("panel.placement.lastHint")}</span>
         </Stack>
       )}
     </>
