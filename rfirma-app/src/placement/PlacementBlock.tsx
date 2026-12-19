@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
 import { Stack } from "../design-system/Stack";
 import { FieldError } from "./FieldError";
+import { sentenceOf } from "./pageWords";
 import { messageFor } from "./placementField";
 import type { PlacementState } from "./usePlacement";
 import "./PlacementBlock.css";
@@ -32,7 +33,7 @@ const MODES = [
 
 /** El segmentado de los modos de páginas y la línea o el campo que va debajo. */
 export function PlacementBlock({ state }: { state: PlacementBlockState }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const group = useId();
   const { placing, pageMode, pagesText, rangeError, pagesEcho, pageAction } = state;
 
@@ -97,16 +98,8 @@ export function PlacementBlock({ state }: { state: PlacementBlockState }) {
           </div>
           {rangeError !== null && <FieldError>{messageFor(rangeError, t)}</FieldError>}
           {pagesEcho !== null && (
-            <span className="rf-hint">
-              {pagesEcho.inTemplate
-                ? t("panel.placement.resolvedInTemplate", {
-                    pages: pagesEcho.pages,
-                    count: pagesEcho.count,
-                  })
-                : t("panel.placement.resolved", { pages: pagesEcho.pages, count: pagesEcho.count })}
-            </span>
+            <span className="rf-hint">{sentenceOf(pagesEcho, t, i18n.language)}</span>
           )}
-          <span className="rf-hint">{t("panel.placement.lastHint")}</span>
         </Stack>
       )}
     </>

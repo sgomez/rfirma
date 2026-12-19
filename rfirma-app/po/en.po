@@ -337,49 +337,43 @@ msgstr "Folder…"
 msgid "massSigning.tab"
 msgstr "Mass signing · {{total}}"
 
-#. Nombre accesible de las dos pestañas del centro de la Firma masiva, no un título visible.
-msgid "massSigning.views"
-msgstr "Mass signing view"
-
-#. Pestaña con la lista de la Firma masiva; {{total}} es cuántos documentos tiene.
-msgid "massSigning.documents"
-msgstr "Documents ({{total}})"
-
-#. Pestaña con el visor de un documento del lote, donde se coloca el recuadro para todos.
-msgid "massSigning.template"
-msgstr "Template"
-
-#. Nombre accesible del desplegable que elige qué documento del lote se ve en la plantilla.
-msgid "massSigning.templateChoice"
-msgstr "Template document"
-
 #. Botón de la franja que añade más documentos a la lista.
 msgid "massSigning.add"
 msgstr "Add…"
 
+#. Nombre accesible de la lista de documentos de la Firma masiva, no un título visible.
+msgid "massSigning.list"
+msgstr "Documents"
+
+#. Cabecera de la lista de una carpeta; {{folder}} es su nombre y {{marked}} cuántos documentos van marcados.
+msgid "massSigning.folderHead"
+msgstr "{{folder}} · {{marked}}"
+
+#. Cabecera de la lista de ficheros sueltos; {{count}} es cuántos van marcados.
+msgid "massSigning.looseHead"
+msgid_plural "massSigning.looseHead"
+msgstr[0] "{{count}} document"
+msgstr[1] "{{count}} documents"
+msgstr[2] "{{count}} documents"
+
+#. Nombre accesible de la casilla que incluye un documento o una subcarpeta; {{name}} es su nombre.
+msgid "massSigning.include"
+msgstr "Include {{name}}"
+
+#. Cuántos documentos de una subcarpeta van marcados cuando no son todos; {{on}} los marcados y {{total}} los que admite.
+msgid "massSigning.groupSome"
+msgstr "{{on}} of {{total}}"
+
+#. Botón de firmar de la Firma masiva; {{count}} es cuántos documentos van marcados.
+msgid "massSigning.signCount"
+msgid_plural "massSigning.signCount"
+msgstr[0] "Sign {{count}} document"
+msgstr[1] "Sign {{count}} documents"
+msgstr[2] "Sign {{count}} documents"
+
 #. Nombre accesible de la tabla de documentos de la Firma masiva, no un título visible.
 msgid "massSigning.table"
 msgstr "Mass signing documents"
-
-#. Cabecera de la columna con el nombre del fichero.
-msgid "massSigning.columns.document"
-msgstr "Document"
-
-#. Cabecera de la columna con la carpeta del documento, contada desde la que se eligió.
-msgid "massSigning.columns.folder"
-msgstr "Folder"
-
-#. Cabecera abreviada de la columna con el número de páginas.
-msgid "massSigning.columns.pages"
-msgstr "Pages"
-
-#. Cabecera de la columna con el estado de cada documento.
-msgid "massSigning.columns.state"
-msgstr "Status"
-
-#. Estado de un documento que se puede firmar.
-msgid "massSigning.row.ready"
-msgstr "Ready"
 
 #. Estado de un documento que ya trae firmas; se firma igual.
 msgid "massSigning.row.previous"
@@ -394,26 +388,19 @@ msgstr[2] "Only {{count}} pages"
 
 #. Motivo por el que un documento queda fuera de la lista: está protegido con contraseña.
 msgid "massSigning.row.out.documentEncrypted"
-msgstr "Out: password-protected"
+msgstr "Password-protected"
 
 #. Motivo por el que un documento queda fuera de la lista: su autor lo certificó y firmarlo invalidaría la certificación.
 msgid "massSigning.row.out.documentCertified"
-msgstr "Out: certified by its author"
+msgstr "Certified by its author"
 
 #. Motivo por el que un documento queda fuera de la lista: no se ha podido leer.
 msgid "massSigning.row.out.unreadable"
-msgstr "Out: unreadable"
+msgstr "Unreadable"
 
 #. Motivo por el que un documento queda fuera de la lista, cuando no es ninguno de los anteriores.
 msgid "massSigning.row.out.other"
-msgstr "Out: cannot be signed"
-
-#. Línea al final de la lista; {{count}} es cuántos ficheros se saltaron por no ser PDF.
-msgid "massSigning.skipped"
-msgid_plural "massSigning.skipped"
-msgstr[0] "{{count}} file skipped: not a PDF"
-msgstr[1] "{{count}} files skipped: not PDFs"
-msgstr[2] "{{count}} files skipped: not PDFs"
+msgstr "Cannot be signed"
 
 #. «Guardar en» de la Firma masiva cuando cada firma cae junto a su original.
 msgid "massSigning.besideEach"
@@ -479,9 +466,12 @@ msgstr "Open the folder"
 msgid "massSigning.result.another"
 msgstr "Sign other documents"
 
-#. Botón de la franja que deja en la tabla solo los documentos con problemas.
-msgid "massSigning.result.onlyProblems"
-msgstr "Only with problems"
+#. Botón del resultado que devuelve la lista a revisar con solo los sin firmar marcados; sin número.
+msgid "massSigning.result.retry"
+msgid_plural "massSigning.result.retry"
+msgstr[0] "Retry the one left"
+msgstr[1] "Retry the ones left"
+msgstr[2] "Retry the ones left"
 
 #. Aviso de que no se puede añadir a la Firma masiva mientras firma o enseña su resultado.
 msgid "massSigning.busy"
@@ -498,16 +488,6 @@ msgstr "Keep signing"
 #. Respuesta que detiene la Firma masiva y cierra cuando termina el documento en curso.
 msgid "massSigning.close.confirm"
 msgstr "Stop and close"
-
-#. El eco del campo en la plantilla de la Firma masiva; {{pages}} son las páginas resueltas contra la plantilla y {{count}}, cuántas son.
-msgid "panel.placement.resolvedInTemplate"
-msgid_plural "panel.placement.resolvedInTemplate"
-msgstr[0] ""
-"Page {{pages}} in the template; in each document they count from the end"
-msgstr[1] ""
-"Pages {{pages}} in the template; in each document they count from the end"
-msgstr[2] ""
-"Pages {{pages}} in the template; in each document they count from the end"
 
 #. Encabezado de la lista de recientes y nombre accesible de la flecha del botón partido que la despliega.
 msgid "recents.heading"
@@ -708,16 +688,63 @@ msgstr "Separate the pages with commas"
 msgid "panel.placement.errors.empty"
 msgstr "Type the pages"
 
-#. Pista fija bajo el campo de páginas: las negativas se cuentan desde el final.
-msgid "panel.placement.lastHint"
-msgstr "-1 is the last one"
+#. Eco de «Varias» para una sola página; {{page}} es su número.
+msgid "panel.placement.echo.page"
+msgstr "Page {{page}}"
 
-#. {{pages}} son las páginas que nombra el campo, ya resueltas a números (1-3,25-27); {{count}}, cuántas son.
-msgid "panel.placement.resolved"
-msgid_plural "panel.placement.resolved"
-msgstr[0] "Page {{pages}}"
-msgstr[1] "Pages {{pages}}"
-msgstr[2] "Pages {{pages}}"
+#. Eco de «Varias» para un rango; {{from}} y {{to}} son sus extremos.
+msgid "panel.placement.echo.pages"
+msgstr "Pages {{from}} to {{to}}"
+
+#. Eco de «Varias» para -1.
+msgid "panel.placement.echo.last"
+msgstr "The last page"
+
+#. Eco de «Varias» para -N--1; {{count}} es cuántas páginas del final.
+msgid "panel.placement.echo.lastOnes"
+msgid_plural "panel.placement.echo.lastOnes"
+msgstr[0] "The last page"
+msgstr[1] "The last {{count}} pages"
+msgstr[2] "The last {{count}} pages"
+
+#. Eco de «Varias» para N--1; {{from}} es la primera página.
+msgid "panel.placement.echo.toTheLast"
+msgstr "Page {{from}} to the last"
+
+#. Eco de «Varias» con varias entradas; {{pages}} es la lista ya unida con la conjunción del idioma.
+msgid "panel.placement.echo.list"
+msgstr "Pages {{pages}}"
+
+#. Un rango dentro de la lista del eco de «Varias».
+msgid "panel.placement.echo.item.pages"
+msgstr "{{from}} to {{to}}"
+
+#. -1 dentro de la lista del eco de «Varias».
+msgid "panel.placement.echo.item.last"
+msgstr "the last"
+
+#. -N--1 dentro de la lista del eco de «Varias»; {{count}} es cuántas páginas del final.
+msgid "panel.placement.echo.item.lastOnes"
+msgid_plural "panel.placement.echo.item.lastOnes"
+msgstr[0] "the last one"
+msgstr[1] "the last {{count}}"
+msgstr[2] "the last {{count}}"
+
+#. N--1 dentro de la lista del eco de «Varias».
+msgid "panel.placement.echo.item.toTheLast"
+msgstr "{{from}} to the last"
+
+#. Eco de «Varias» resuelto en el documento a la vista, una página.
+msgid "panel.placement.echo.here.page"
+msgstr "In this document, page {{page}}"
+
+#. Eco de «Varias» resuelto en el documento a la vista, un rango.
+msgid "panel.placement.echo.here.pages"
+msgstr "In this document, pages {{from}} to {{to}}"
+
+#. Eco de «Varias» resuelto en el documento a la vista, varias; {{pages}} es la lista ya unida.
+msgid "panel.placement.echo.here.list"
+msgstr "In this document, pages {{pages}}"
 
 msgid "panel.certificate.title"
 msgstr "Certificate"

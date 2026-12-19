@@ -9,10 +9,16 @@ interface MassSigningResultProps {
   report: MassSigningReport;
   onOpenFolder: () => void;
   onSignOthers: () => void;
+  onRetry: () => void;
 }
 
 /** El resultado de la Firma masiva en el panel (docs/design/firma-masiva.md § Resultado). */
-export function MassSigningResult({ report, onOpenFolder, onSignOthers }: MassSigningResultProps) {
+export function MassSigningResult({
+  report,
+  onOpenFolder,
+  onSignOthers,
+  onRetry,
+}: MassSigningResultProps) {
   const { t } = useTranslation();
   return (
     <div className="mass-result">
@@ -23,9 +29,11 @@ export function MassSigningResult({ report, onOpenFolder, onSignOthers }: MassSi
             total: report.documents.length,
           })}
         </span>
-        <span className="rf-body">
-          {t("massSigning.result.unsigned", { unsigned: report.unsigned })}
-        </span>
+        {report.unsigned > 0 && (
+          <span className="rf-body">
+            {t("massSigning.result.unsigned", { unsigned: report.unsigned })}
+          </span>
+        )}
         <span className="rf-body">
           {t("massSigning.result.withoutVisible", { without: report.withoutVisibleSignature })}
         </span>
@@ -34,6 +42,11 @@ export function MassSigningResult({ report, onOpenFolder, onSignOthers }: MassSi
         <Button variant="primary" onClick={onOpenFolder}>
           {t("massSigning.result.openFolder")}
         </Button>
+        {report.unsigned > 0 && (
+          <Button variant="ghost" onClick={onRetry}>
+            {t("massSigning.result.retry", { count: report.unsigned })}
+          </Button>
+        )}
         <Button variant="ghost" onClick={onSignOthers}>
           {t("massSigning.result.another")}
         </Button>

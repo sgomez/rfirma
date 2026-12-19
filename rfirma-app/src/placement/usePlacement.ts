@@ -47,6 +47,8 @@ interface PlacementOptions {
   /** `null` cuando no hay documento que medir. */
   pageBoundsOn: PageBoundsOn | null;
   onChange?: (placement: Placement | null) => unknown;
+  /** Contra cuántas páginas se valida «Varias», si no son las del documento delante. */
+  fieldPageCount?: number | null;
 }
 
 /**
@@ -100,15 +102,17 @@ export function usePlacement({
   standardRectOn,
   pageBoundsOn,
   onChange,
+  fieldPageCount = null,
 }: PlacementOptions) {
   const [front, setFront] = useState(() => frontOf(document));
   const current = inStep(front.document === document ? front : frontOf(document));
   if (current !== front) setFront(current);
   const { placing, viewedPage, typed } = current;
   const pageCount = document?.pageCount ?? 0;
+  const fieldCount = fieldPageCount ?? pageCount;
   const pageMode = placing.mode;
   const placement = useMemo(() => placementOf(placing.rect, placing.sets, placing.mode), [placing]);
-  const rangeError = fieldTroubleOf(typed.text, pageMode, pageCount);
+  const rangeError = fieldTroubleOf(typed.text, pageMode, fieldCount);
   const pagesEcho = pagesEchoOf(typed.text, pageMode, pageCount);
   const pageAction = pageActionOf(placement, pageMode, viewedPage, rangeError, pageCount);
 
@@ -188,11 +192,11 @@ export function usePlacement({
   /** Lo tecleado en «Varias»: lo que no nombra páginas se queda en el campo y no se aplica. */
   const typePages = useCallback(
     (text: string) => {
-      const pages = typedPagesOf(text, pageCount);
+      const pages = typedPagesOf(text, fieldCount);
       setFront((was) => ({ ...was, typed: { text, pages: pages ?? was.typed.pages } }));
       if (pages !== null) choosePages(pages);
     },
-    [choosePages, pageCount],
+    [choosePages, fieldCount],
   );
 
   const changePageMode = useCallback(

@@ -26,6 +26,10 @@ interface PanelFooterSigningProps extends PanelFooterDestinationProps {
   closed: boolean;
   certificate: CertificateState;
   onSign: () => void;
+  /** El texto del botón de firmar, si no es «Firmar». */
+  signLabel?: string;
+  /** Si el botón queda desactivado por algo ajeno al panel, como no tener nada marcado. */
+  signDisabled?: boolean;
   /** Cierra el error y vuelve al panel, con el ciclo a medias olvidado en el backend. */
   onBack: () => void;
 }
@@ -177,6 +181,8 @@ export function PanelFooter(props: PanelFooterProps) {
               signing={props.signing}
               blocked={props.blocked}
               closed={props.closed}
+              label={props.signLabel}
+              unavailable={props.signDisabled === true}
               onSign={props.onSign}
             />
           )}
@@ -192,10 +198,20 @@ interface SignButtonProps {
   /** Con la firma visible encendida y el rango en error o el recuadro vacío. */
   blocked: boolean;
   closed: boolean;
+  label: string | undefined;
+  unavailable: boolean;
   onSign: () => void;
 }
 
-function SignButton({ chosen, signing, blocked, closed, onSign }: SignButtonProps) {
+function SignButton({
+  chosen,
+  signing,
+  blocked,
+  closed,
+  label,
+  unavailable,
+  onSign,
+}: SignButtonProps) {
   const { t } = useTranslation();
   const usable = chosen !== null && isUsable(chosen.status);
   return (
@@ -204,10 +220,10 @@ function SignButton({ chosen, signing, blocked, closed, onSign }: SignButtonProp
         variant="primary"
         className="panel__sign"
         title={signButtonTitle(t, closed)}
-        disabled={signing || blocked || closed || !usable}
+        disabled={signing || blocked || closed || unavailable || !usable}
         onClick={onSign}
       >
-        {t(signing ? "panel.footer.signing" : "actions.sign")}
+        {signing ? t("panel.footer.signing") : (label ?? t("actions.sign"))}
       </Button>
     </Row>
   );

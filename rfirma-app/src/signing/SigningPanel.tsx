@@ -175,6 +175,8 @@ export function SigningPanel({
         blocked={blocked}
         closed={previousSignatures.closed === true}
         certificate={certificate}
+        signLabel={signingSection.label}
+        signDisabled={signingSection.disabled === true}
         onSign={() => void signingSection.sign()}
         onBack={signingSection.back}
       />

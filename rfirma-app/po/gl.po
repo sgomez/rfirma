@@ -335,49 +335,43 @@ msgstr "Cartafol…"
 msgid "massSigning.tab"
 msgstr "Sinatura masiva · {{total}}"
 
-#. Nombre accesible de las dos pestañas del centro de la Firma masiva, no un título visible.
-msgid "massSigning.views"
-msgstr "Vista da sinatura masiva"
-
-#. Pestaña con la lista de la Firma masiva; {{total}} es cuántos documentos tiene.
-msgid "massSigning.documents"
-msgstr "Documentos ({{total}})"
-
-#. Pestaña con el visor de un documento del lote, donde se coloca el recuadro para todos.
-msgid "massSigning.template"
-msgstr "Modelo"
-
-#. Nombre accesible del desplegable que elige qué documento del lote se ve en la plantilla.
-msgid "massSigning.templateChoice"
-msgstr "Documento do modelo"
-
 #. Botón de la franja que añade más documentos a la lista.
 msgid "massSigning.add"
 msgstr "Engadir…"
 
+#. Nombre accesible de la lista de documentos de la Firma masiva, no un título visible.
+msgid "massSigning.list"
+msgstr "Documentos"
+
+#. Cabecera de la lista de una carpeta; {{folder}} es su nombre y {{marked}} cuántos documentos van marcados.
+msgid "massSigning.folderHead"
+msgstr "{{folder}} · {{marked}}"
+
+#. Cabecera de la lista de ficheros sueltos; {{count}} es cuántos van marcados.
+msgid "massSigning.looseHead"
+msgid_plural "massSigning.looseHead"
+msgstr[0] "{{count}} documento"
+msgstr[1] "{{count}} documentos"
+msgstr[2] "{{count}} documentos"
+
+#. Nombre accesible de la casilla que incluye un documento o una subcarpeta; {{name}} es su nombre.
+msgid "massSigning.include"
+msgstr "Incluír {{name}}"
+
+#. Cuántos documentos de una subcarpeta van marcados cuando no son todos; {{on}} los marcados y {{total}} los que admite.
+msgid "massSigning.groupSome"
+msgstr "{{on}} de {{total}}"
+
+#. Botón de firmar de la Firma masiva; {{count}} es cuántos documentos van marcados.
+msgid "massSigning.signCount"
+msgid_plural "massSigning.signCount"
+msgstr[0] "Asinar {{count}} documento"
+msgstr[1] "Asinar {{count}} documentos"
+msgstr[2] "Asinar {{count}} documentos"
+
 #. Nombre accesible de la tabla de documentos de la Firma masiva, no un título visible.
 msgid "massSigning.table"
 msgstr "Documentos da sinatura masiva"
-
-#. Cabecera de la columna con el nombre del fichero.
-msgid "massSigning.columns.document"
-msgstr "Documento"
-
-#. Cabecera de la columna con la carpeta del documento, contada desde la que se eligió.
-msgid "massSigning.columns.folder"
-msgstr "Cartafol"
-
-#. Cabecera abreviada de la columna con el número de páginas.
-msgid "massSigning.columns.pages"
-msgstr "Páxs."
-
-#. Cabecera de la columna con el estado de cada documento.
-msgid "massSigning.columns.state"
-msgstr "Estado"
-
-#. Estado de un documento que se puede firmar.
-msgid "massSigning.row.ready"
-msgstr "Listo"
 
 #. Estado de un documento que ya trae firmas; se firma igual.
 msgid "massSigning.row.previous"
@@ -392,26 +386,19 @@ msgstr[2] "Só ten {{count}} páxinas"
 
 #. Motivo por el que un documento queda fuera de la lista: está protegido con contraseña.
 msgid "massSigning.row.out.documentEncrypted"
-msgstr "Fóra: con contrasinal"
+msgstr "Ten contrasinal"
 
 #. Motivo por el que un documento queda fuera de la lista: su autor lo certificó y firmarlo invalidaría la certificación.
 msgid "massSigning.row.out.documentCertified"
-msgstr "Fóra: certificado polo seu autor"
+msgstr "Certificado polo seu autor"
 
 #. Motivo por el que un documento queda fuera de la lista: no se ha podido leer.
 msgid "massSigning.row.out.unreadable"
-msgstr "Fóra: non se pode ler"
+msgstr "Non se pode ler"
 
 #. Motivo por el que un documento queda fuera de la lista, cuando no es ninguno de los anteriores.
 msgid "massSigning.row.out.other"
-msgstr "Fóra: non se pode asinar"
-
-#. Línea al final de la lista; {{count}} es cuántos ficheros se saltaron por no ser PDF.
-msgid "massSigning.skipped"
-msgid_plural "massSigning.skipped"
-msgstr[0] "{{count}} ficheiro omitido: non é PDF"
-msgstr[1] "{{count}} ficheiros omitidos: non son PDF"
-msgstr[2] "{{count}} ficheiros omitidos: non son PDF"
+msgstr "Non se pode asinar"
 
 #. «Guardar en» de la Firma masiva cuando cada firma cae junto a su original.
 msgid "massSigning.besideEach"
@@ -451,7 +438,7 @@ msgstr "Asinado sen sinatura visible"
 
 #. Estado de un documento que no se ha podido firmar; el motivo va debajo de su nombre.
 msgid "massSigning.row.failed"
-msgstr "Non se asinou"
+msgstr "Sen asinar"
 
 #. Estado de un documento que quedó sin firmar porque la persona detuvo la Firma masiva.
 msgid "massSigning.row.stopped"
@@ -477,9 +464,12 @@ msgstr "Abrir o cartafol"
 msgid "massSigning.result.another"
 msgstr "Asinar outros documentos"
 
-#. Botón de la franja que deja en la tabla solo los documentos con problemas.
-msgid "massSigning.result.onlyProblems"
-msgstr "Só con problemas"
+#. Botón del resultado que devuelve la lista a revisar con solo los sin firmar marcados; sin número.
+msgid "massSigning.result.retry"
+msgid_plural "massSigning.result.retry"
+msgstr[0] "Reintentar o que falta"
+msgstr[1] "Reintentar os que faltan"
+msgstr[2] "Reintentar os que faltan"
 
 #. Aviso de que no se puede añadir a la Firma masiva mientras firma o enseña su resultado.
 msgid "massSigning.busy"
@@ -496,16 +486,6 @@ msgstr "Seguir asinando"
 #. Respuesta que detiene la Firma masiva y cierra cuando termina el documento en curso.
 msgid "massSigning.close.confirm"
 msgstr "Deter e pechar"
-
-#. El eco del campo en la plantilla de la Firma masiva; {{pages}} son las páginas resueltas contra la plantilla y {{count}}, cuántas son.
-msgid "panel.placement.resolvedInTemplate"
-msgid_plural "panel.placement.resolvedInTemplate"
-msgstr[0] ""
-"Páxina {{pages}} no modelo; en cada documento cóntanse desde o final"
-msgstr[1] ""
-"Páxinas {{pages}} no modelo; en cada documento cóntanse desde o final"
-msgstr[2] ""
-"Páxinas {{pages}} no modelo; en cada documento cóntanse desde o final"
 
 #. Encabezado de la lista de recientes y nombre accesible de la flecha del botón partido que la despliega.
 msgid "recents.heading"
@@ -706,16 +686,63 @@ msgstr "Separa as páxinas con comas"
 msgid "panel.placement.errors.empty"
 msgstr "Escribe as páxinas"
 
-#. Pista fija bajo el campo de páginas: las negativas se cuentan desde el final.
-msgid "panel.placement.lastHint"
-msgstr "-1 é a última"
+#. Eco de «Varias» para una sola página; {{page}} es su número.
+msgid "panel.placement.echo.page"
+msgstr "A páxina {{page}}"
 
-#. {{pages}} son las páginas que nombra el campo, ya resueltas a números (1-3,25-27); {{count}}, cuántas son.
-msgid "panel.placement.resolved"
-msgid_plural "panel.placement.resolved"
-msgstr[0] "Páxina {{pages}}"
-msgstr[1] "Páxinas {{pages}}"
-msgstr[2] "Páxinas {{pages}}"
+#. Eco de «Varias» para un rango; {{from}} y {{to}} son sus extremos.
+msgid "panel.placement.echo.pages"
+msgstr "Da páxina {{from}} á {{to}}"
+
+#. Eco de «Varias» para -1.
+msgid "panel.placement.echo.last"
+msgstr "A última páxina"
+
+#. Eco de «Varias» para -N--1; {{count}} es cuántas páginas del final.
+msgid "panel.placement.echo.lastOnes"
+msgid_plural "panel.placement.echo.lastOnes"
+msgstr[0] "A última páxina"
+msgstr[1] "As {{count}} últimas páxinas"
+msgstr[2] "As {{count}} últimas páxinas"
+
+#. Eco de «Varias» para N--1; {{from}} es la primera página.
+msgid "panel.placement.echo.toTheLast"
+msgstr "Da páxina {{from}} á última"
+
+#. Eco de «Varias» con varias entradas; {{pages}} es la lista ya unida con la conjunción del idioma.
+msgid "panel.placement.echo.list"
+msgstr "As páxinas {{pages}}"
+
+#. Un rango dentro de la lista del eco de «Varias».
+msgid "panel.placement.echo.item.pages"
+msgstr "{{from}} a {{to}}"
+
+#. -1 dentro de la lista del eco de «Varias».
+msgid "panel.placement.echo.item.last"
+msgstr "a última"
+
+#. -N--1 dentro de la lista del eco de «Varias»; {{count}} es cuántas páginas del final.
+msgid "panel.placement.echo.item.lastOnes"
+msgid_plural "panel.placement.echo.item.lastOnes"
+msgstr[0] "a última"
+msgstr[1] "as {{count}} últimas"
+msgstr[2] "as {{count}} últimas"
+
+#. N--1 dentro de la lista del eco de «Varias».
+msgid "panel.placement.echo.item.toTheLast"
+msgstr "{{from}} á última"
+
+#. Eco de «Varias» resuelto en el documento a la vista, una página.
+msgid "panel.placement.echo.here.page"
+msgstr "Neste documento, a páxina {{page}}"
+
+#. Eco de «Varias» resuelto en el documento a la vista, un rango.
+msgid "panel.placement.echo.here.pages"
+msgstr "Neste documento, da páxina {{from}} á {{to}}"
+
+#. Eco de «Varias» resuelto en el documento a la vista, varias; {{pages}} es la lista ya unida.
+msgid "panel.placement.echo.here.list"
+msgstr "Neste documento, as páxinas {{pages}}"
 
 msgid "panel.certificate.title"
 msgstr "Certificado"

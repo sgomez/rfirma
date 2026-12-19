@@ -86,22 +86,31 @@ export function firstSealedPage(placement: Placement | null, pageCount: number):
   return sealedPages(placement.pages, pageCount)[0] ?? null;
 }
 
-/** Añade una página al conjunto, conservando las entradas contadas desde el final. Si ya estaba, no cambia nada. */
+const THE_LAST: PageSpan = {
+  written: "-1",
+  first: { page: 1, fromEnd: true },
+  last: { page: 1, fromEnd: true },
+};
+
+/** Añade una página al conjunto, conservando las entradas contadas desde el final; la última entra como `-1`. Si ya estaba, no cambia nada. */
 export function sealing(placement: Placement, page: number, pageCount: number): Placement {
   const { pages } = placement;
   if (sealsPage(pages, page, pageCount)) return placement;
   if (pages === "all") return placement;
-  if ("only" in pages) {
-    const only = pageSetOf([...pages.only, page]);
-    return only === null ? placement : { ...placement, pages: only };
-  }
-  const spans = spansOf(pages.relative) ?? [];
-  const fromStart = spans.filter((span) => !countsFromEnd(span));
+  const spans = "only" in pages ? [] : (spansOf(pages.relative) ?? []);
+  const fromStart =
+    "only" in pages
+      ? pages.only
+      : pagesOfSpans(
+          spans.filter((span) => !countsFromEnd(span)),
+          pageCount,
+        );
   const fromEnd = spans.filter(countsFromEnd);
-  return {
-    ...placement,
-    pages: rewritten([...pagesOfSpans(fromStart, pageCount), page], fromEnd) ?? pages,
-  };
+  const sealed =
+    page === pageCount
+      ? rewritten(fromStart, [...fromEnd, THE_LAST])
+      : rewritten([...fromStart, page], fromEnd);
+  return { ...placement, pages: sealed ?? pages };
 }
 
 /** Las páginas sueltas en forma comprimida y, detrás, las entradas contadas desde el final tal como se escribieron. */
@@ -288,6 +297,7 @@ function pagesSealingAt(
   page: number,
   pageCount: number,
 ): PageSet {
+  if (current === null && mode === "these" && page === pageCount) return { relative: "-1" };
   if (current === null) return mode === "all" ? "all" : { only: [page] };
   if (mode === "single") return { only: [page] };
   return sealing(current, page, pageCount).pages;
