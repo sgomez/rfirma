@@ -61,6 +61,18 @@ fn verify_json_of_a_cades_made_with_the_ec_certificate_gives_the_ecdsa_name_and_
 }
 
 #[test]
+#[ignore = "grada C: necesita el token y librfirma_crypto.so (just test-native)"]
+fn verify_json_of_a_cades_made_with_a_4096_bit_rsa_key_is_valid_and_names_its_algorithm() {
+    let verified = in_json(&a_cades_signed_with_the_4096_bit_rsa_certificate());
+
+    assert_eq!(verified["validity"], "valid");
+    assert_eq!(
+        verified["signatures"][0]["signatureAlgorithm"]["name"],
+        "sha256WithRSAEncryption"
+    );
+}
+
+#[test]
 #[ignore = "grada C: necesita librfirma_crypto.so (just test-native)"]
 fn verify_json_of_a_tampered_cades_gives_it_invalid_and_modified_after_signing() {
     let verified = in_json(&a_tampered_cades());

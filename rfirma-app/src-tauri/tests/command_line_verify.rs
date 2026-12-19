@@ -30,7 +30,7 @@ use rfirma_lib::signing::domain::bridge::{Format, SignatureOperation, XadesVaria
 
 use support::{
     a_cycle_of, a_cycle_signed_by, a_one_page_pdf, certificate_labelled,
-    ecdsa_composed_for_the_ec_certificate, ACTIVE_EC, CHALLENGE, PIN,
+    ecdsa_composed_for_the_ec_certificate, ACTIVE_EC, CHALLENGE, LARGE_RSA, PIN,
 };
 
 fn sample(relative: &str) -> PathBuf {
@@ -266,6 +266,22 @@ fn a_cades_signed_with_the_ec_certificate() -> PathBuf {
     );
     let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join("verify-ecdsa.p7s");
     std::fs::write(&path, signed).expect("la firma ECDSA se escribe");
+    path
+}
+
+/// Una firma CAdES implícita hecha con la clave RSA de 4096 bits del token.
+fn a_cades_signed_with_the_4096_bit_rsa_certificate() -> PathBuf {
+    let signed = a_cycle_signed_by(
+        &certificate_labelled(LARGE_RSA),
+        PIN,
+        Format::Cades,
+        SignatureAlgorithm::Sha256Rsa,
+        CHALLENGE,
+        SignatureOperation::Sign,
+        &[("mode", "implicit")],
+    );
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join("verify-rsa-4096.p7s");
+    std::fs::write(&path, signed).expect("la firma RSA 4096 se escribe");
     path
 }
 

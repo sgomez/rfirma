@@ -203,6 +203,62 @@ fn an_rsa_certificate_installed_signs_with_the_keyring_pin_and_without_asking_an
     assert!(!signature.is_empty());
 }
 
+fn a_self_signed_p12_with_a_4096_bit_key(directory: &Path) -> PathBuf {
+    use openssl::asn1::Asn1Time;
+    use openssl::hash::MessageDigest;
+    use openssl::pkcs12::Pkcs12;
+    use openssl::pkey::PKey;
+    use openssl::rsa::Rsa;
+    use openssl::x509::{X509Builder, X509NameBuilder};
+
+    let key = PKey::from_rsa(Rsa::generate(4096).expect("la clave se genera")).expect("clave");
+    let mut name = X509NameBuilder::new().expect("nombre");
+    name.append_entry_by_text("CN", "PRUEBA RSA 4096 INSTALADA")
+        .expect("CN");
+    let name = name.build();
+    let mut builder = X509Builder::new().expect("certificado");
+    builder.set_version(2).expect("version");
+    builder.set_subject_name(&name).expect("sujeto");
+    builder.set_issuer_name(&name).expect("emisor");
+    builder.set_pubkey(&key).expect("clave publica");
+    builder
+        .set_not_before(&Asn1Time::days_from_now(0).expect("inicio"))
+        .expect("inicio");
+    builder
+        .set_not_after(&Asn1Time::days_from_now(365).expect("fin"))
+        .expect("fin");
+    builder.sign(&key, MessageDigest::sha256()).expect("firma");
+    let p12 = Pkcs12::builder()
+        .name("rsa-4096")
+        .pkey(&key)
+        .cert(&builder.build())
+        .build2(KIT_PASSWORD)
+        .expect("el .p12 se arma");
+    let path = directory.join("rsa-4096.p12");
+    std::fs::write(&path, p12.to_der().expect("DER")).expect("el .p12 se escribe");
+    path
+}
+
+#[test]
+fn a_4096_bit_rsa_certificate_installed_signs_with_the_keyring_pin() {
+    let installation = an_empty_installation();
+    let p12 = a_self_signed_p12_with_a_4096_bit_key(installation.path());
+    install(installation.path(), &p12, KIT_PASSWORD);
+    let identity = identity_root_over(installation.path(), fixed_pin_keyring_factory());
+    let reference = installed_certificate(installation.path());
+
+    let signature = identity
+        .signer()
+        .sign_with_secret(
+            &reference,
+            &ProtectedSecret::from_str(""),
+            SignatureAlgorithm::Sha256Rsa,
+            b"datos de prueba",
+        )
+        .expect("deberia firmar con el pin que entrega el llavero");
+    assert_eq!(signature.len(), 512);
+}
+
 #[test]
 fn an_elliptic_curve_certificate_installed_also_signs_with_the_keyring_pin() {
     let installation = an_empty_installation();

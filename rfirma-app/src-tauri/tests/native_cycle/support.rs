@@ -37,6 +37,9 @@ pub(crate) const ACTIVE: &str = "FNMT-ACTIVO-99999999R";
 /// El certificado de curva elíptica, en su propio token.
 pub(crate) const ACTIVE_EC: &str = "FNMT-ACTIVO-ECC-99949991H";
 
+/// La clave RSA de 4096 bits, autofirmada, de su propio token.
+pub(crate) const LARGE_RSA: &str = "RSA-4096-AUTOFIRMADO";
+
 /// Dimensiones de página en puntos (72 ppp).
 pub(crate) const PAGE_WIDTH: u32 = 595;
 pub(crate) const PAGE_HEIGHT: u32 = 842;

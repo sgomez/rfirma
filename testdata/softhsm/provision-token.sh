@@ -23,6 +23,13 @@
 #
 #   id 01  FNMT-ACTIVO-ECC-99949991H clave + certificado  (camino feliz EC)
 #
+# En `rfirma-test-rsa-large`, claves RSA de 3072 y 4096 bits con certificados
+# autofirmados, generados aqui y nunca versionados: la FNMT no publica ninguno
+# de ese tamano y no necesitan una CA real (ADR-0014):
+#
+#   id 01  RSA-3072-AUTOFIRMADO  clave + certificado
+#   id 02  RSA-4096-AUTOFIRMADO  clave + certificado
+#
 # En `rfirma-test-representative`, los tres perfiles de representacion del
 # kit, cada uno con su revocado:
 #
@@ -111,7 +118,9 @@ list_objects() {
 # Deja inicializado el token indicado y apunta a el las importaciones que sigan.
 use_token() {
     token_label="$1"
-    if ! softhsm2-util --show-slots | grep -q "$token_label"; then
+    local slots
+    slots="$(softhsm2-util --show-slots)"
+    if ! grep -q "$token_label" <<<"$slots"; then
         softhsm2-util --init-token --free --label "$token_label" \
             --so-pin "$so_pin" --pin "$pin" >/dev/null
         echo "token $token_label inicializado"
@@ -127,7 +136,7 @@ trap 'rm -rf "$workdir"' EXIT
 # etiqueta, asi que buscarlos por ella daria por importado el segundo en cuanto
 # estuviera el primero.
 has_id() {
-    printf '%s\n' "$1" | grep -q "ID:[[:space:]]*$2[[:space:]]*$"
+    grep -q "ID:[[:space:]]*$2[[:space:]]*$" <<<"$1"
 }
 
 # import_certificate <fichero .p12> <contrasena> <id> <etiqueta>
@@ -191,6 +200,31 @@ use_token "rfirma-test-ecc"
 
 import_private_key "$kit/active-ecc.p12"  "1234"         "01" "FNMT-ACTIVO-ECC-99949991H"
 import_certificate "$kit/active-ecc.p12"  "1234"         "01" "FNMT-ACTIVO-ECC-99949991H"
+
+echo "token $token_label listo en $module"
+
+# import_self_signed_rsa <bits> <id> <etiqueta>
+import_self_signed_rsa() {
+    local bits="$1" id="$2" label="$3"
+    has_id "$private_keys" "$id" && has_id "$certificates" "$id" && return 0
+    openssl req -x509 -newkey "rsa:$bits" -nodes -days 3650 -sha256 \
+        -subj "/C=ES/O=RFIRMA PRUEBAS/CN=PRUEBA $label/serialNumber=IDCES-99999999R" \
+        -addext "basicConstraints=critical,CA:FALSE" \
+        -addext "keyUsage=critical,digitalSignature,nonRepudiation" \
+        -keyout "$workdir/large-key.pem" -out "$workdir/large-cert.pem" 2>/dev/null
+    openssl pkcs8 -topk8 -nocrypt -in "$workdir/large-key.pem" -outform DER -out "$workdir/key.der"
+    openssl x509 -in "$workdir/large-cert.pem" -outform DER -out "$workdir/cert.der"
+    pkcs11-tool --module "$module" --token-label "$token_label" --login --pin "$pin" \
+        --write-object "$workdir/key.der" --type privkey --id "$id" --label "$label" >/dev/null
+    pkcs11-tool --module "$module" --token-label "$token_label" --login --pin "$pin" \
+        --write-object "$workdir/cert.der" --type cert --id "$id" --label "$label" >/dev/null
+    echo "generada la clave RSA de $bits bits $label (id $id)"
+}
+
+use_token "rfirma-test-rsa-large"
+
+import_self_signed_rsa 3072 "01" "RSA-3072-AUTOFIRMADO"
+import_self_signed_rsa 4096 "02" "RSA-4096-AUTOFIRMADO"
 
 echo "token $token_label listo en $module"
 
