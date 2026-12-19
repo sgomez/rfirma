@@ -284,6 +284,7 @@ export function App({
     />
   );
   const massList = massShown ? massSigning.list : null;
+  const markedCount = massList?.documents.filter((row) => row.included).length ?? 0;
 
   return (
     <>
@@ -371,6 +372,7 @@ export function App({
               viewer={documentViewer}
               pagesInError={placementState.rangeError !== null}
               onAdd={massSigning.enter}
+              onMark={(ids, included) => massSigning.mark(ids, included, signedPages)}
               run={massSigning.run}
               onStop={massSigning.stop}
               notice={massSigning.busy ? t("massSigning.busy") : null}
@@ -404,7 +406,13 @@ export function App({
                   signedName: t("massSigning.signedName"),
                 }),
               }}
-              signing={{ running: massRunning, sign: signMass, back: massSigning.dismissFailure }}
+              signing={{
+                running: massRunning,
+                label: t("massSigning.signCount", { count: markedCount }),
+                disabled: markedCount === 0,
+                sign: signMass,
+                back: massSigning.dismissFailure,
+              }}
               onOpenHelp={openHelp}
               failure={massSigning.run.kind === "idle" ? massSigning.run.failure : null}
               onEmptyStore={() => void certificateListing.emptyStore()}
