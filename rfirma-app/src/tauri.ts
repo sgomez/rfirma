@@ -37,6 +37,7 @@ export { tauriSiteErrands, tauriTerminalErrands } from "./tauriSede";
 export {
   tauriCertificateStore,
   tauriDestinations,
+  tauriMassSigning,
   tauriRubricPicker,
   tauriSignedDocumentOpener,
   tauriSigningBackend,

@@ -1,0 +1,146 @@
+//! La Firma masiva en el lado de la interfaz: la lista revisada tal como cruza, lo que dice su «Guardar en», el puerto `MassSigningBackend` y su doble en memoria. Sin React.
+
+import type { NamedFailure } from "../errors/classify";
+import type { PageSet } from "../placement/pageSets";
+import type { Destination } from "./destination";
+
+/** Los dos gestos del diálogo con que entra la Firma masiva. */
+export type MassSigningGesture = "files" | "folder";
+
+/** En qué punto está la Firma masiva. */
+type MassSigningPhase = "reviewing" | "signing" | "finished";
+
+/** Un documento de la lista y su estado antes del PIN. */
+export interface MassSigningRow {
+  /** El asa con la que se lee el documento para la plantilla. */
+  id: string;
+  name: string;
+  /** La carpeta que entró y el camino dentro de ella, o `null` si entró suelto. */
+  folder: string | null;
+  /** Cuántas páginas tiene, o `null` si no se sabe. */
+  pages: number | null;
+  /** Por qué sale de la lista sin firmar. */
+  refusal: NamedFailure | null;
+  previousSignatures: boolean;
+  /** Si las páginas de la firma visible no se resuelven en él. */
+  pagesUnresolved: boolean;
+}
+
+/** Dónde cae la Firma masiva. */
+interface MassSigningDestination {
+  /** El nombre de la carpeta de destino. */
+  folder: string;
+  /** Por qué no vale la carpeta de destino. */
+  refusal: NamedFailure | null;
+  /** Cuántos documentos caen junto a su original y no en la carpeta. */
+  besideTheOriginals: number;
+}
+
+/** La lista de la Firma masiva tal como se revisa antes del PIN. */
+export interface MassSigningList {
+  phase: MassSigningPhase;
+  documents: readonly MassSigningRow[];
+  /** Cuántos ficheros se saltaron por no ser PDF. */
+  skipped: number;
+  withPreviousSignatures: number;
+  destination: MassSigningDestination;
+}
+
+/** Quien lleva la lista de la Firma masiva en el backend. */
+export interface MassSigningBackend {
+  /** Añade los PDF elegidos con el diálogo de ficheros; `null` si se cerró. */
+  chooseFiles(): Promise<MassSigningList | null>;
+  /** Añade los PDF de la carpeta elegida; `null` si se cerró. */
+  chooseFolder(): Promise<MassSigningList | null>;
+  /** Añade lo último soltado en la ventana. */
+  addDropped(): Promise<MassSigningList>;
+  /** La lista revisada contra las páginas de la firma visible. */
+  review(pages: PageSet | null): Promise<MassSigningList>;
+  /** Vacía la lista. */
+  restart(): Promise<MassSigningList>;
+  /** Escucha cuándo lo soltado en la ventana es para la Firma masiva; devuelve con qué dejar de escuchar. */
+  onDropped(listener: () => void): () => void;
+}
+
+/** Lo que entra por cada gesto del doble. */
+interface MassSigningEntries {
+  files?: readonly MassSigningRow[];
+  folder?: readonly MassSigningRow[];
+  dropped?: readonly MassSigningRow[];
+  skipped?: number;
+  destination?: MassSigningDestination;
+  /** Qué filas no resuelven las páginas dadas. */
+  unresolved?: (row: MassSigningRow, pages: PageSet | null) => boolean;
+}
+
+/** El doble con el que además se suelta en la ventana y se ve qué páginas se revisaron. */
+export interface InMemoryMassSigning extends MassSigningBackend {
+  drop(): void;
+  readonly reviewed: readonly (PageSet | null)[];
+}
+
+const BESIDE_NOTHING: MassSigningDestination = {
+  folder: "Documentos",
+  refusal: null,
+  besideTheOriginals: 0,
+};
+
+/** La Firma masiva sin Tauri: cada gesto añade sus filas, sin repetir las que ya estaban. */
+export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryMassSigning {
+  let rows: MassSigningRow[] = [];
+  let pages: PageSet | null = null;
+  const reviewed: (PageSet | null)[] = [];
+  const listeners = new Set<() => void>();
+  const unresolved = entries.unresolved ?? ((row: MassSigningRow) => row.pagesUnresolved);
+  const listed = (): MassSigningList => {
+    const documents = rows.map((row) => ({ ...row, pagesUnresolved: unresolved(row, pages) }));
+    return {
+      phase: "reviewing",
+      documents,
+      skipped: rows.length === 0 ? 0 : (entries.skipped ?? 0),
+      withPreviousSignatures: documents.filter((row) => row.previousSignatures).length,
+      destination: entries.destination ?? BESIDE_NOTHING,
+    };
+  };
+  const adding = (added: readonly MassSigningRow[] = []) => {
+    rows = [...rows, ...added.filter((row) => !rows.some((one) => one.id === row.id))];
+    return listed();
+  };
+  return {
+    reviewed,
+    chooseFiles: async () => (entries.files ? adding(entries.files) : null),
+    chooseFolder: async () => (entries.folder ? adding(entries.folder) : null),
+    addDropped: async () => adding(entries.dropped),
+    review: async (next) => {
+      pages = next;
+      reviewed.push(next);
+      return listed();
+    },
+    restart: async () => {
+      rows = [];
+      return listed();
+    },
+    onDropped: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    drop: () => {
+      for (const listener of [...listeners]) listener();
+    },
+  };
+}
+
+/** Lo que dice «Guardar en» de la lista: junto a cada original si todos caen allí, la carpeta de destino si no. */
+export function batchDestinationOf(
+  list: MassSigningList,
+  labels: { besideEach: string; signedName: string },
+): Destination {
+  const admitted = list.documents.filter((row) => row.refusal === null).length;
+  const { besideTheOriginals, folder, refusal } = list.destination;
+  const beside = besideTheOriginals > 0 && besideTheOriginals === admitted;
+  return {
+    folder: beside ? labels.besideEach : folder,
+    name: labels.signedName,
+    writable: beside || refusal === null,
+  };
+}

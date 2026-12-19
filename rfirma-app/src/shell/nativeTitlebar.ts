@@ -6,7 +6,9 @@ export type TitlebarActionName =
   | "preferences"
   | "feedback"
   | "about"
-  | "clearRecents";
+  | "clearRecents"
+  | "massSigningFiles"
+  | "massSigningFolder";
 
 /** Lo que devuelve la barra: el control pulsado y, en un reciente, su identificador. */
 export type TitlebarAction = { action: TitlebarActionName } | { action: "recent"; path: string };
@@ -24,6 +26,10 @@ interface TitlebarLabels {
   recents: string;
   clearRecents: string;
   notFound: string;
+  openMenu: string;
+  massSigning: string;
+  massSigningFiles: string;
+  massSigningFolder: string;
 }
 
 /** Lo que pinta cada entrada de «Abiertos recientemente»; `path` es el identificador del reciente. */

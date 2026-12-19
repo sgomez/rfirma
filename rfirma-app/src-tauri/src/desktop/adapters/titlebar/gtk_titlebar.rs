@@ -1,4 +1,4 @@
-//! Los widgets GTK de la barra de título: la barra, el popover de los recientes y el ☰; no decide cuándo aplicar un estado ni qué dice una fila.
+//! Los widgets GTK de la barra de título: la barra, el popover de la Firma masiva y los recientes y el ☰; no decide cuándo aplicar un estado ni qué dice una fila.
 
 use std::cell::RefCell;
 
@@ -9,17 +9,19 @@ use super::super::views::{TitlebarActionView, TitlebarRecentView};
 use super::{announcement, second_line, tooltip, Pacing, TitlebarStateView, TITLEBAR_ACTION};
 use crate::documents::domain::recents::CAPACITY as RECENTS_CAPACITY;
 
-const ACTIONS: [(&str, TitlebarActionView); 6] = [
+const ACTIONS: [(&str, TitlebarActionView); 8] = [
     ("open", TitlebarActionView::Open),
     ("status", TitlebarActionView::Status),
     ("preferences", TitlebarActionView::Preferences),
     ("feedback", TitlebarActionView::Feedback),
     ("about", TitlebarActionView::About),
     ("clear-recents", TitlebarActionView::ClearRecents),
+    ("mass-signing-files", TitlebarActionView::MassSigningFiles),
+    ("mass-signing-folder", TitlebarActionView::MassSigningFolder),
 ];
 
 const RECENTS_CONTENT_WIDTH: i32 = 368;
-const RECENTS_CHROME_HEIGHT: i32 = 120;
+const RECENTS_CHROME_HEIGHT: i32 = 210;
 const RECENTS_MIN_LIST_HEIGHT: i32 = 52;
 
 const TITLEBAR_POPOVER_CLASS: &str = "rfirma-titlebar-popover";
@@ -78,6 +80,10 @@ struct RecentRow {
 }
 
 struct Recents {
+    mass_signing: gtk::Label,
+    mass_signing_files: gtk::ModelButton,
+    mass_signing_folder: gtk::ModelButton,
+    part: gtk::Box,
     heading: gtk::Label,
     rows: Vec<RecentRow>,
     clear: gtk::ModelButton,
@@ -178,11 +184,25 @@ pub(super) fn mount(window: &tauri::WebviewWindow, gtk_window: &gtk::Application
     });
 }
 
-fn recents_popover(window: &tauri::WebviewWindow, button: &gtk::MenuButton) -> Recents {
+fn section_heading() -> gtk::Label {
     let heading = gtk::Label::new(None);
     heading.set_xalign(0.0);
     heading.style_context().add_class("rfirma-recents-heading");
     heading.style_context().add_class("dim-label");
+    heading
+}
+
+fn action_button(action: &str) -> gtk::ModelButton {
+    let button = gtk::ModelButton::new();
+    button.set_action_name(Some(action));
+    button
+}
+
+fn recents_popover(window: &tauri::WebviewWindow, button: &gtk::MenuButton) -> Recents {
+    let mass_signing = section_heading();
+    let mass_signing_files = action_button("hdr.mass-signing-files");
+    let mass_signing_folder = action_button("hdr.mass-signing-folder");
+    let heading = section_heading();
 
     let list = gtk::ListBox::new();
     list.set_selection_mode(gtk::SelectionMode::None);
@@ -193,20 +213,31 @@ fn recents_popover(window: &tauri::WebviewWindow, button: &gtk::MenuButton) -> R
     scroller.set_propagate_natural_height(true);
     scroller.add(&list);
 
-    let clear = gtk::ModelButton::new();
-    clear.set_action_name(Some("hdr.clear-recents"));
+    let clear = action_button("hdr.clear-recents");
 
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    content.set_size_request(RECENTS_CONTENT_WIDTH, -1);
-    content.pack_start(&heading, false, false, 0);
-    content.pack_start(&scroller, true, true, 0);
-    content.pack_start(
+    let part = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    part.pack_start(
         &gtk::Separator::new(gtk::Orientation::Horizontal),
         false,
         false,
         0,
     );
-    content.pack_start(&clear, false, false, 0);
+    part.pack_start(&heading, false, false, 0);
+    part.pack_start(&scroller, true, true, 0);
+    part.pack_start(
+        &gtk::Separator::new(gtk::Orientation::Horizontal),
+        false,
+        false,
+        0,
+    );
+    part.pack_start(&clear, false, false, 0);
+
+    let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    content.set_size_request(RECENTS_CONTENT_WIDTH, -1);
+    content.pack_start(&mass_signing, false, false, 0);
+    content.pack_start(&mass_signing_files, false, false, 0);
+    content.pack_start(&mass_signing_folder, false, false, 0);
+    content.pack_start(&part, true, true, 0);
     content.show_all();
 
     let popover = gtk::Popover::new(Some(button));
@@ -219,6 +250,10 @@ fn recents_popover(window: &tauri::WebviewWindow, button: &gtk::MenuButton) -> R
     fit_the_list_and_focus_it_on_open(button, &popover, &scroller, &list);
 
     Recents {
+        mass_signing,
+        mass_signing_files,
+        mass_signing_folder,
+        part,
         heading,
         rows,
         clear,
@@ -357,13 +392,9 @@ fn render(state: &TitlebarStateView) {
         widgets.open.set_label(&labels.open);
         widgets.open.set_tooltip_text(Some(&labels.open_tooltip));
         widgets.split.set_visible(state.open_visible);
-        widgets
-            .recents_button
-            .set_tooltip_text(Some(&labels.recents));
+        name(&widgets.recents_button, &labels.open_menu);
         render_recents(&widgets.recents, state);
-        widgets
-            .recents_button
-            .set_visible(!state.recents.is_empty());
+        widgets.recents_button.set_visible(true);
         name(&widgets.warning, &labels.warning);
         widgets.warning.set_visible(state.warning_visible);
         name(&widgets.menu, &labels.menu);
@@ -375,6 +406,14 @@ fn render(state: &TitlebarStateView) {
 
 fn render_recents(recents: &Recents, state: &TitlebarStateView) {
     let labels = &state.labels;
+    recents.mass_signing.set_text(&labels.mass_signing);
+    recents
+        .mass_signing_files
+        .set_text(Some(&labels.mass_signing_files));
+    recents
+        .mass_signing_folder
+        .set_text(Some(&labels.mass_signing_folder));
+    recents.part.set_visible(!state.recents.is_empty());
     recents.heading.set_text(&labels.recents);
     recents.clear.set_text(Some(&labels.clear_recents));
     for (index, row) in recents.rows.iter().enumerate() {

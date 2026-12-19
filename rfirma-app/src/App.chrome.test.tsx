@@ -44,7 +44,7 @@ describe("App", () => {
   it("opens Preferences from the menu, replacing the tabs and the viewer", async () => {
     const user = userEvent.setup();
     renderApp({ recents: inMemoryRecents([row("a.pdf")]) });
-    await screen.findByRole("button", { name: "Abiertos recientemente" });
+    await screen.findByRole("button", { name: "Más formas de abrir" });
 
     await user.click(screen.getByRole("button", { name: "Menú" }));
     await user.click(screen.getByRole("menuitem", { name: "Preferencias…" }));
@@ -362,8 +362,9 @@ describe("App", () => {
     await user.click(within(viewer).getByRole("button", { name: "Abrir PDF…" }));
     await screen.findByRole("tab", { name: /factura\.pdf/ });
 
+    await user.click(screen.getByRole("button", { name: "Más formas de abrir" }));
     expect(
-      screen.queryByRole("button", { name: "Abiertos recientemente" }),
+      within(screen.getByRole("menu")).queryByText("Abiertos recientemente"),
     ).not.toBeInTheDocument();
   });
 });

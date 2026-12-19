@@ -33,7 +33,8 @@ export interface Destination {
 /** La sección del destino: dónde cae el documento y cómo se elige otro para esta firma. */
 export interface DestinationSection {
   value: Destination;
-  chooseSingle: () => void | Promise<void>;
+  /** Sin él no se ofrece «Cambiar», como en la Firma masiva. */
+  chooseSingle?: () => void | Promise<void>;
 }
 
 /**

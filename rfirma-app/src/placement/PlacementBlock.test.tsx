@@ -6,7 +6,8 @@ import { createI18n } from "../i18n/i18n";
 import { LanguageProvider } from "../i18n/LanguageProvider";
 import { inMemoryLanguagePreference } from "../i18n/preference";
 import { PlacementBlock } from "./PlacementBlock";
-import type { Placement, UserSpaceRect } from "./pageSets";
+import { NO_PAGE_SETS, type Placement, type UserSpaceRect } from "./pageSets";
+import { placementStateOf } from "./testing/fixtures";
 import { type PlacementState, type StandardRectOn, usePlacement } from "./usePlacement";
 
 const PAGE_COUNT = 27;
@@ -260,5 +261,23 @@ describe("PlacementBlock", () => {
     act(() => latest().unsealPage(27));
 
     await waitFor(() => expect(field()).toHaveValue("25-26"));
+  });
+});
+
+describe("PlacementBlock, en la plantilla de una Firma masiva", () => {
+  it("echoes the pages against the template and says each document counts them from the end", () => {
+    const state = placementStateOf({
+      rect: RECT,
+      sets: { ...NO_PAGE_SETS, these: { relative: "-1" } },
+      mode: "these",
+      pageCount: 4,
+    });
+    const echo = state.pagesEcho && { ...state.pagesEcho, inTemplate: true };
+
+    render(<PlacementBlock state={{ ...state, pagesEcho: echo }} />, { wrapper: WithCatalog });
+
+    expect(
+      screen.getByText("Página 4 en la plantilla; en cada documento se cuentan desde el final"),
+    ).toBeInTheDocument();
   });
 });

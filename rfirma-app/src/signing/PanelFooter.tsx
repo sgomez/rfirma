@@ -19,7 +19,7 @@ interface PanelFooterDestinationProps {
 interface PanelFooterSigningProps extends PanelFooterDestinationProps {
   moment?: undefined;
   failure: SigningFailure | null;
-  onChangeDestination: () => void;
+  onChangeDestination: (() => void) | undefined;
   signing: boolean;
   blocked: boolean;
   /** Si la firma local lo rechaza por certificado. */

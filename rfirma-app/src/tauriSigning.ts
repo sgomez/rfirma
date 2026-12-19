@@ -1,4 +1,4 @@
-//! Los puertos de Tauri de la firma: certificados, las tres etapas, la rúbrica, la última firma visible, el sello, el destino y la apertura del firmado.
+//! Los puertos de Tauri de la firma: certificados, las tres etapas, la rúbrica, la última firma visible, el sello, el destino, la apertura del firmado y la Firma masiva.
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -16,6 +16,7 @@ import type {
   SingleDestination,
 } from "./signing/destination";
 import type { SignedDocument, SigningBackend } from "./signing/flow";
+import type { MassSigningBackend, MassSigningList } from "./signing/massSigning";
 import type { PreviousSignaturesReport } from "./signing/previousSignatures";
 import type { Rubric, RubricPicker, RubricSituation } from "./signing/rubric";
 import type { StoreSecret } from "./signing/secret";
@@ -237,5 +238,28 @@ export function tauriSignedDocumentOpener(): SignedDocumentOpener {
       documentId === undefined
         ? invoke<void>("open_signed_folder")
         : invoke<void>("open_opened_folder", { document: documentId }),
+  };
+}
+
+const MASS_SIGNING_DROPPED = "mass-signing-dropped";
+
+/** La lista de la Firma masiva en el backend, y el evento con que lo soltado es para ella. */
+export function tauriMassSigning(): MassSigningBackend {
+  return {
+    chooseFiles: () => invoke<MassSigningList | null>("choose_mass_signing_files"),
+    chooseFolder: () => invoke<MassSigningList | null>("choose_mass_signing_folder"),
+    addDropped: () => invoke<MassSigningList>("add_dropped_to_mass_signing"),
+    review: (pages) => invoke<MassSigningList>("review_mass_signing", { pages }),
+    restart: () => invoke<MassSigningList>("restart_mass_signing"),
+    onDropped: (listener) => {
+      let listening = true;
+      const stopping = listen(MASS_SIGNING_DROPPED, () => {
+        if (listening) listener();
+      });
+      return () => {
+        listening = false;
+        void stopping.then((stop) => stop());
+      };
+    },
   };
 }

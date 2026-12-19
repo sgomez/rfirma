@@ -147,6 +147,8 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       Feedback
       About
       ClearRecents
+      MassSigningFiles
+      MassSigningFolder
       Recent { path: String }
 
   pub struct TitlebarLabelsView
@@ -161,6 +163,10 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       recents: String
       clearRecents: String
       notFound: String
+      openMenu: String
+      massSigning: String
+      massSigningFiles: String
+      massSigningFolder: String
 
   pub struct TitlebarRecentView
       path: String
@@ -431,6 +437,7 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       id: String
       name: String
       folder: Option<String>
+      pages: Option<u32>
       refusal: Option<Failure>
       previousSignatures: bool
       pagesUnresolved: bool

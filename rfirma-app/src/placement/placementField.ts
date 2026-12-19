@@ -45,6 +45,8 @@ export function fieldTroubleOf(
 export interface PagesEcho {
   pages: string;
   count: number;
+  /** Resuelto contra la plantilla de una Firma masiva, donde cada documento las cuenta desde el final. */
+  inTemplate?: boolean;
 }
 
 /** Lo tecleado con páginas contadas desde el final, en números del documento delante; `null` si no cuenta desde el final o no se resuelve. */
