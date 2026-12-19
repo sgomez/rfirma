@@ -57,7 +57,7 @@ storybook_only() {
 }
 java_ignores() {
     case "$1" in
-        scripts/bootstrap.sh | scripts/pinned-version.sh | scripts/ci-lanes.sh) return 1 ;;
+        scripts/bootstrap.sh | scripts/ci-lanes.sh) return 1 ;;
         docs/* | rfirma-app/* | rfirma-conformance/* | packaging/* | scripts/* | testdata/site-driver/* | pnpm-lock.yaml) return 0 ;;
     esac
     return 1
@@ -78,7 +78,7 @@ web_ignores() {
 rust_ignores() {
     storybook_only "$1" && return 0
     case "$1" in
-        rfirma-native-bridge/testbench/* | scripts/pinned-version.sh | scripts/install-tools.sh | scripts/ci-lanes.sh) return 1 ;;
+        rfirma-native-bridge/testbench/* | scripts/ci-lanes.sh) return 1 ;;
         docs/design/* | rfirma-conformance/* | packaging/* | scripts/* | rfirma-native-bridge/* | pnpm-lock.yaml) return 0 ;;
     esac
     return 1
@@ -119,9 +119,9 @@ has_cfg_of() {
 
 every_platform_needs() {
     case "$1" in
-        rfirma-app/src-tauri/Cargo.toml | rfirma-app/src-tauri/build.rs | versions.env) return 0 ;;
+        rfirma-app/src-tauri/Cargo.toml | rfirma-app/src-tauri/build.rs | mise.toml | mise.lock) return 0 ;;
         .github/workflows/platforms.yml | .github/actions/setup-runner/*) return 0 ;;
-        scripts/bootstrap.sh | scripts/pinned-version.sh | scripts/install-tools.sh) return 0 ;;
+        scripts/bootstrap.sh) return 0 ;;
     esac
     return 1
 }

@@ -2,7 +2,6 @@
   "name": "rfirma-app",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.25.0",
   "description": "Interfaz de rfirma: React 19 + Vite + TypeScript sobre Tauri v2 (ADR-0013).",
   "scripts": {
     "dev": "vite",

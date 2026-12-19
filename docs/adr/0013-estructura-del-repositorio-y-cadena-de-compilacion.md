@@ -122,10 +122,10 @@ grada B en vez de en el cron; el argumento entero está en el
 [ADR-0014](0014-gradas-de-prueba-y-puerta-de-calidad.md). No choca con «el flatpak se construye
 sin red» de más abajo: aquella regla es sobre la **construcción del paquete**, y sigue en pie.
 
-`bootstrap.sh` **no crece**. Sigue resolviendo `~/.m2` y nada más. Instalar GraalVM,
-`flatpak-builder` o el token de pruebas son cosas con `sudo`, SDKMAN o
-`flatpak remote-add` que un script no debe hacer a espaldas de nadie ni dentro de un
-runner; quien las comprueba es `just tools`, que ya falla nombrando lo que falta.
+`bootstrap.sh` **no crece**. Sigue resolviendo `~/.m2` y nada más. GraalVM y el resto de
+herramientas las instala `mise install` (ADR-0053); `flatpak-builder` o el token de pruebas son
+cosas con `sudo` o `flatpak remote-add` que un script no debe hacer a espaldas de nadie ni
+dentro de un runner. Quien las comprueba es `just tools`, que ya falla nombrando lo que falta.
 
 ## La librería nativa en desarrollo
 
@@ -269,10 +269,10 @@ comparten: **un lockfile**, el **catálogo**, `tsconfig.base.json` y un `package
   en el catálogo obligaría a subirlas juntas, que es justo lo que no son.
 - **Cada proyecto conserva su `package.json`, su `vite.config` y un tsconfig mínimo** que
   extiende la base.
-- **El `package.json` de la raíz lleva `private`, `packageManager` y `@biomejs/biome`** como
+- **El `package.json` de la raíz lleva `private` y `@biomejs/biome`** como
   devDependency, sin scripts: es el único Biome del workspace y su configuración cubre la app, la
   consola y la landing. También existe porque Dependabot no lee un directorio npm sin
-  `package.json`, y fija la versión de pnpm que leen `pnpm/setup` y corepack.
+  `package.json`. La versión de pnpm no la fija ningún `package.json`, sino `mise.toml` (ADR-0053).
 - **Se instala con filtro por proyecto más la raíz** (`pnpm install --filter <proyecto> --filter .`),
   desde las recetas del `justfile` y desde la imagen de la landing, que copia el workspace, el
   lockfile y el `package.json` de la raíz. El `--filter .` trae Biome.
@@ -289,8 +289,7 @@ mayoría eran las mismas. La segunda, un catálogo con todas las dependencias, q
 misma versión proyectos que hoy no la comparten, como `vitest` en la landing. La tercera,
 `nodeLinker: hoisted`, que rompe el arranque de Tauri. La cuarta, dejar la raíz sin `package.json`:
 Dependabot la rechaza como directorio npm, y vigilar los tres proyectos por separado devolvía
-tres entradas para un solo lockfile. La quinta, un `package.json` de la raíz vacío (solo `private` y
-`packageManager`) con un Biome por proyecto: tres configuraciones que divergen, y el formato de la
+tres entradas para un solo lockfile. La quinta, un `package.json` de la raíz vacío (solo `private`) con un Biome por proyecto: tres configuraciones que divergen, y el formato de la
 landing y de la consola dejaba de tener dueño.
 
 ## Consequences

@@ -9,10 +9,12 @@ trap 'rm -rf "$work"' EXIT
 tree() {
     local dir="$work/$1"
     mkdir -p "$dir/.github/workflows" "$dir/scripts" "$dir/rfirma-native-bridge/testbench/reference-signer"
-    printf '%s\n' AUTOFIRMA_VERSION=1.9.2 RUFF_VERSION=0.16.6 >"$dir/versions.env"
-    printf 'maven := "mvn -Dautofirma.version=" + env("AUTOFIRMA_VERSION")\n' >"$dir/justfile"
-    printf 'env:\n  X: ${{ env.RUFF_VERSION }}\n  Y: 10.16.6\n  Z: 0.16.60\n' >"$dir/.github/workflows/ci.yml"
-    printf 'echo "autoscript-$AUTOFIRMA_VERSION.js"\n' >"$dir/scripts/a.sh"
+    printf '%s\n' '[tools]' 'java = "graalvm-community-innovation-25.0.4.1"' 'node = "24"' \
+        'rust = { version = "1.99.0", components = "clippy" }' 'ruff = "0.16.6"' \
+        '"cargo:cargo-llvm-cov" = "latest"' '' '[settings]' 'lockfile = true' >"$dir/mise.toml"
+    printf 'autofirma_version := `sed -n p rfirma-native-bridge/pom.xml`\n' >"$dir/justfile"
+    printf 'env:\n  Y: 10.16.6\n  Z: 0.16.60\n  W: 24\n' >"$dir/.github/workflows/ci.yml"
+    printf 'echo "autoscript-$autofirma.js"\n' >"$dir/scripts/a.sh"
     local pom
     for pom in rfirma-native-bridge/pom.xml rfirma-native-bridge/testbench/reference-signer/pom.xml; do
         printf '<properties>\n    <autofirma.version>1.9.2</autofirma.version>\n</properties>\n' >"$dir/$pom"
@@ -50,7 +52,7 @@ fails_naming "literal en un workflow" "$dir" ".github/workflows/ci.yml:5:"
 
 dir="$(tree etiqueta)"
 printf 'url="https://example.org/v1.9.2/autoscript.js"\n' >>"$dir/scripts/a.sh"
-fails_naming "etiqueta en un script" "$dir" "literal de AUTOFIRMA_VERSION"
+fails_naming "etiqueta en un script" "$dir" "literal de autofirma.version"
 
 dir="$(tree nombre)"
 printf 'destino="autoscript-1.9.2.js"\n' >>"$dir/justfile"
@@ -60,16 +62,21 @@ dir="$(tree pom)"
 sed -i 's/1\.9\.2/1.9.1/' "$dir/rfirma-native-bridge/testbench/reference-signer/pom.xml"
 fails_naming "pom desincronizado" "$dir" "reference-signer/pom.xml: autofirma.version vale '1.9.1'"
 
-dir="$(tree comillas)"
-printf 'JUST_VERSION="1.45.0"\n' >>"$dir/versions.env"
-fails_naming "valor con comillas" "$dir" "no es CLAVE=valor"
-
-dir="$(tree export)"
-printf 'export JUST_VERSION=1.45.0\n' >>"$dir/versions.env"
-fails_naming "linea con export" "$dir" "no es CLAVE=valor"
-
 dir="$(tree graalvm)"
-printf '25.3.4.1\n' >"$dir/.graalvm-version"
-fails_naming "fichero viejo de GraalVM" "$dir" ".graalvm-version"
+printf '        run: echo "jdk-25.0.4.1"\n' >>"$dir/.github/workflows/ci.yml"
+fails_naming "version de una herramienta con prefijo de distribucion" "$dir" "literal de java"
+
+dir="$(tree tabla)"
+printf '        toolchain: 1.99.0\n' >>"$dir/.github/workflows/ci.yml"
+fails_naming "version dentro de una tabla de mise.toml" "$dir" "literal de rust"
+
+dir="$(tree otro-gestor)"
+printf 'ruff 0.16.6\n' >"$dir/.tool-versions"
+fails_naming "fichero de versiones de otro gestor" "$dir" ".tool-versions: las herramientas se fijan en mise.toml"
+
+dir="$(tree corepack)"
+mkdir -p "$dir/app"
+printf '{\n  "packageManager": "pnpm@11.25.0"\n}\n' >"$dir/app/package.json"
+fails_naming "pnpm fijado en un package.json" "$dir" "app/package.json: packageManager"
 
 echo "check-versions: correcto"

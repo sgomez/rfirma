@@ -424,7 +424,7 @@ trampas de esa comprobación, ninguna propia de NSS:
 ## Reproducir
 
 ```bash
-export GRAALVM_HOME=~/.sdkman/candidates/java/25.3.4+1.r25-graalce
+export GRAALVM_HOME="$(mise where java)"
 rfirma-native-bridge/testbench/build-native-awt.sh ce25-awt awt-config
 packaging/flatpak/verifica.sh
 ```

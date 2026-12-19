@@ -48,10 +48,11 @@ append_step "$dir/.github/actions/setup-runner/action.yml" \
 fails_naming "secreto en la accion de preparacion" "$dir" ".github/actions/setup-runner/action.yml:"
 
 dir="$(tree secret-in-nested-action)"
-append_step "$dir/.github/actions/load-versions/action.yml" \
-    '    - shell: bash
-      run: echo "${{ secrets.GITHUB_TOKEN }}"'
-fails_naming "secreto en una accion que alcanza la de preparacion" "$dir" ".github/actions/load-versions/action.yml:"
+mkdir -p "$dir/.github/actions/nested"
+printf '%s\n' 'name: Anidada' 'runs:' '  using: composite' '  steps:' \
+    '    - shell: bash' '      run: echo "${{ secrets.GITHUB_TOKEN }}"' >"$dir/.github/actions/nested/action.yml"
+append_step "$dir/.github/actions/setup-runner/action.yml" '    - uses: ./.github/actions/nested'
+fails_naming "secreto en una accion que alcanza la de preparacion" "$dir" ".github/actions/nested/action.yml:"
 
 dir="$(tree commented-secret-in-setup-runner)"
 append_step "$dir/.github/actions/setup-runner/action.yml" '    # secrets.GITHUB_TOKEN no entra aqui'
@@ -175,8 +176,11 @@ fails_naming "rpm firmado despues de resumir" "$dir" "tiene los pasos en otro or
 breaks tree-before-download "bajar la serie" .github/workflows/publish.yml \
     's|packaging/repo/download-series.sh|true|'
 
-breaks second-graalvm-install "GraalVM se instala solo con" .github/workflows/ci.yml \
+breaks installer-besides-mise "las herramientas las instala mise" .github/workflows/ci.yml \
     '0,/^    steps:$/s||    steps:\n      - uses: graalvm/setup-graalvm@0000000000000000000000000000000000000000 # v1|'
+
+breaks mise-outside-setup-runner "solo desde" .github/workflows/ci.yml \
+    '0,/^    steps:$/s||    steps:\n      - uses: jdx/mise-action@0000000000000000000000000000000000000000 # v5|'
 
 breaks rust-cache-outside-setup-runner "la cache de Rust solo la abre" .github/workflows/ci.yml \
     '0,/^    steps:$/s||    steps:\n      - uses: Swatinem/rust-cache@0000000000000000000000000000000000000000 # v2|'

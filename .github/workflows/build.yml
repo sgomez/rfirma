@@ -78,9 +78,7 @@ jobs:
           echo "Construyendo **$version**." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Libreria nativa
-        run: |
-          export GRAALVM_HOME="$JAVA_HOME"
-          just native
+        run: just native
 
       - name: Suelo de glibc
         run: just check-glibc

@@ -282,7 +282,7 @@ Las fixtures siguen siendo las del #2/#12 (`target/fixtures/`, bajo `target/`, i
 ## Cómo reproducir
 
 ```bash
-export GRAALVM_HOME=$HOME/.sdkman/candidates/java/25.3.4+1.r25-graalce
+export GRAALVM_HOME="$(mise where java)"
 cd rfirma-native-bridge && JAVA_HOME=$GRAALVM_HOME mvn package -DskipTests
 
 # metadatos de AWT (PNG; para JPEG, repetir con visible-jpeg.properties y config-merge-dir)

@@ -53,9 +53,8 @@ just dev         # levanta la aplicacion contra esa libreria
 `just tools` comprueba las herramientas y falla nombrando la que falte. `just
 check` es lo mismo que ejecuta el CI.
 
-En Windows las recetas se lanzan desde Git Bash, con GraalVM en `GRAALVM_HOME`
-o `JAVA_HOME`, las Build Tools de Visual Studio (con C++ y el Windows SDK),
-Strawberry Perl, Node con pnpm y WebView2
+En Windows las recetas se lanzan desde Git Bash, con las herramientas de `mise install`,
+las Build Tools de Visual Studio (con C++ y el Windows SDK), Strawberry Perl y WebView2
 ([ADR-0035](docs/adr/0035-windows-como-segunda-plataforma-dependencias-por-target-y-adaptadores-no-disponibles.md)):
 
 ```bash
@@ -68,14 +67,13 @@ just bundle                                            # instalador NSIS en $CAR
 
 Con una GraalVM CE 25.4, `just native` necesita además
 `NATIVE_IMAGE_OPTIONS=--initialize-at-build-time=es.gob.afirma.signers.tsp.pkcs7.TsaParams`;
-el CI usa la de `GRAALVM_VERSION` de `versions.env`. El instalador es por usuario y no pide administrador: deja
+el CI usa la de `mise.toml`. El instalador es por usuario y no pide administrador: deja
 `rfirma.exe`, `rfirma.com` (el binario de consola), `rfirma_crypto.dll` y el runtime de Visual C++ en
 `%LOCALAPPDATA%\rfirma`, añade esa carpeta al PATH del usuario y registra `afirma://` si ningún otro
 programa lo tiene.
 
 En macOS (Apple Silicon) hacen falta las Command Line Tools de Xcode
-(`xcode-select --install`), GraalVM CE 25 en `GRAALVM_HOME`, `JAVA_HOME` o
-registrada en `/usr/libexec/java_home`, Maven y Node con pnpm; gettext solo
+(`xcode-select --install`), las herramientas de `mise install` y Maven; gettext solo
 para `just po`:
 
 ```bash

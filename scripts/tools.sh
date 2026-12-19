@@ -1,21 +1,9 @@
 #!/usr/bin/env bash
-# Comprueba las herramientas del entorno, y falla nombrando la que falte o no este en su version fijada.
+# Comprueba las herramientas del entorno, y falla nombrando la que falte: las de mise.toml, y las del sistema.
 set -euo pipefail
 
 platform="${PLATFORM:?}"
-ruff_version="${RUFF_VERSION:?}"
-default_graalvm="${DEFAULT_GRAALVM?}"
 system_libs="${SYSTEM_LIBS:?}"
-
-check_pinned() {
-    local name="$1" expected="$2" found
-    shift 2
-    found="$("$@" 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | head -n1 || true)"
-    if [ -n "$found" ] && [ "$found" != "$expected" ]; then
-        echo "version distinta: $name $found, la fijada es $expected (just install-tools)"
-        failures=1
-    fi
-}
 
 # `orden:paquete` que la trae.
 declare -A required=(
@@ -104,13 +92,20 @@ fi
 
 failures=0
 missing_packages=""
-for t in mvn git java pnpm cargo; do
+if ! command -v mise >/dev/null; then
+    echo "falta: mise (https://mise.jdx.dev/getting-started.html)"
+    failures=1
+else
+    missing_tools="$(mise ls --current --missing 2>/dev/null || true)"
+    if [ -n "$missing_tools" ]; then
+        printf '%s\n' "$missing_tools"
+        echo "  Instalalas con: mise install"
+        failures=1
+    fi
+fi
+for t in mvn git; do
     command -v "$t" >/dev/null || { echo "falta: $t"; failures=1; }
 done
-if ! command -v cargo >/dev/null && [ -x "$HOME/.cargo/bin/cargo" ]; then
-    echo "  cargo esta en ~/.cargo/bin pero no en el PATH:"
-    echo "    anade '. \"$HOME/.cargo/env\"' a tu ~/.zshrc (o ~/.bashrc)"
-fi
 for row in ${required[$platform]}; do
     command -v "${row%%:*}" >/dev/null || {
         echo "falta: ${row%%:*}"
@@ -127,41 +122,9 @@ if [ -n "$missing_packages" ]; then
     echo "  sudo apt install -y $(printf '%s\n' $missing_packages | sort -u | xargs)"
     echo
 fi
-if ! command -v ruff >/dev/null; then
-    echo "falta: ruff"
-    echo "  Instalalo con: just install-tools ruff"
-    failures=1
-fi
-rust_found="$(rustc --version 2>/dev/null | grep -oE '[0-9]+(\.[0-9]+)+' | head -n1 || true)"
-if [ -n "$rust_found" ] && [ "$rust_found" != "${RUST_VERSION:?}" ]; then
-    echo "version distinta: rustc $rust_found, la fijada es $RUST_VERSION (rustup default $RUST_VERSION)"
-    failures=1
-fi
-check_pinned ruff "$ruff_version" ruff --version
-check_pinned just "${JUST_VERSION:?}" just --version
-check_pinned diff-cover "${DIFF_COVER_VERSION:?}" diff-cover --version
-check_pinned cargo-crap "${CRAP_VERSION:?}" cargo crap --version
-check_pinned cargo-machete "${MACHETE_VERSION:?}" cargo machete --version
-check_pinned cargo-nextest "${NEXTEST_VERSION:?}" cargo nextest --version
 for row in ${optional[$platform]}; do
     command -v "${row%%:*}" >/dev/null ||
         echo "aviso: falta ${row%%:*} (solo hace falta para 'just ${row#*:}')"
 done
-graal="${GRAALVM_HOME:-$default_graalvm}"
-if command -v cygpath >/dev/null; then graal="$(cygpath -u "$graal")"; fi
-if [ ! -x "$graal/bin/native-image" ] && [ ! -f "$graal/bin/native-image.cmd" ]; then
-    echo "aviso: falta native-image en ${graal:-(ni GRAALVM_HOME ni JAVA_HOME)}"
-    echo "  (solo hace falta para 'just native'; instala GraalVM CE 25)"
-fi
-cargo llvm-cov --version >/dev/null 2>&1 ||
-    echo "aviso: falta cargo-llvm-cov (cargo binstall cargo-llvm-cov)"
-cargo nextest --version >/dev/null 2>&1 ||
-    echo "aviso: falta cargo-nextest (solo hace falta para 'just test-native'; just install-tools nextest)"
-cargo crap --version >/dev/null 2>&1 ||
-    echo "aviso: falta cargo-crap (just install-tools crap)"
-cargo machete --version >/dev/null 2>&1 ||
-    echo "aviso: falta cargo-machete (just install-tools machete)"
-cargo mutants --version >/dev/null 2>&1 ||
-    echo "aviso: falta cargo-mutants (solo hace falta para 'just mutants'; cargo binstall cargo-mutants)"
 [ "$failures" = 0 ] || exit 1
 echo "herramientas: correcto"

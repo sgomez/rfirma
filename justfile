@@ -6,27 +6,19 @@
 # En Windows las recetas corren en Git Bash, no en cmd ni en PowerShell (ADR-0035).
 set windows-shell := ["C:/Program Files/Git/bin/bash.exe", "-cu"]
 
-# Las versiones fijadas; el fichero gana a una variable vieja del entorno (ADR-0014).
-set dotenv-filename := "versions.env"
-set dotenv-required := true
-set dotenv-override := true
-
 windows := if os_family() == "windows" { "true" } else { "false" }
 macos := if os() == "macos" { "true" } else { "false" }
 rust_workspace := if windows == "true" { "--workspace --exclude fake-pkcs11" } else { "--workspace" }
 prod_features := "--features custom-protocol,console"
 
-# Cargo y las herramientas de `~/.local/bin` quedan fuera del PATH de una shell no interactiva: las recetas se llaman sin prefijo.
-export PATH := if windows == "true" { env("PATH", "") } else { home_directory() / ".cargo/bin" + ":" + home_directory() / ".local/bin" + ":" + env("PATH", "/usr/local/bin:/usr/bin:/bin") }
+# Las herramientas son las de mise.toml (ADR-0053): sus shims van delante también en una shell sin `mise activate`.
+mise_shims := env("MISE_DATA_DIR", env("XDG_DATA_HOME", home_directory() / ".local/share") / "mise") / "shims"
+export PATH := if windows == "true" { env("PATH", "") } else { mise_shims + ":" + home_directory() / ".cargo/bin" + ":" + home_directory() / ".local/bin" + ":" + env("PATH", "/usr/local/bin:/usr/bin:/bin") }
+graalvm := `mise where java 2>/dev/null || true`
+export JAVA_HOME := graalvm
 
 # La raiz con barras normales: bash se come las barras invertidas de Windows.
 root := replace(justfile_directory(), "\\", "/")
-
-# SDKMAN nombra la GraalVM A.B.C.D como `A.B.C+D.rA-graalce` (ADR-0004); en macOS vale el JAVA_HOME o la JDK que registre java_home.
-graalvm_version := env("GRAALVM_VERSION")
-sdkman_graalvm := replace_regex(graalvm_version, '^(\d+)\.(\d+)\.(\d+)\.(\d+)$', '${1}.${2}.${3}+${4}.r${1}') + "-graalce"
-graalvm_major := replace_regex(graalvm_version, '\..*$', '')
-default_graalvm := if windows == "true" { "$JAVA_HOME" } else if macos == "true" { "${JAVA_HOME:-$(/usr/libexec/java_home -v " + graalvm_major + " 2>/dev/null || true)}" } else { "$HOME/.sdkman/candidates/java/" + sdkman_graalvm }
 
 bridge := root / "rfirma-native-bridge"
 app := root / "rfirma-app"
@@ -48,8 +40,9 @@ classpath_separator := if windows == "true" { ";" } else { ":" }
 # Ruta canonica de la libreria nativa (ADR-0013).
 native_lib := bridge / "target/lib/rfirma" / native_lib_name
 
-autofirma_version := env("AUTOFIRMA_VERSION")
-maven := "mvn -B -Dautofirma.version=" + autofirma_version
+# La AutoFirma de la que se compila es la del pom (ADR-0002).
+autofirma_version := `sed -n 's:.*<autofirma.version>\(.*\)</autofirma.version>.*:\1:p' rfirma-native-bridge/pom.xml`
+maven := "mvn -B"
 
 # Suelo global de lineas cubiertas en Rust (ADR-0014): la medida real en el
 # momento de introducir el suelo, redondeada hacia abajo. Sube a mano, en su
@@ -103,6 +96,7 @@ macos_trust_allow := "src/site/adapters/macos_trust.rs"
 # El adaptador de rades, que el CI no compila en las pruebas: se mide a mano con su feature.
 rades_allow := "src/signing/application/rades.rs"
 
+autoscript_sha256 := "567998128f1cd8017c304a8c187f6912a0c56b0feebb02fffa2aa33732e40439"
 autoscript_url := "https://raw.githubusercontent.com/ctt-gob-es/clienteafirma/v" + autofirma_version + "/afirma-ui-miniapplet-deploy/src/main/webapp/js/autoscript.js"
 
 # Librerias -dev del WebView que necesita Tauri; lista canonica que instala
@@ -163,17 +157,10 @@ check-rust: lint-rust machete crap
 [group('ci')]
 check-rust: lint-rust machete
 
-# Comprueba las herramientas, y falla nombrando la que falte o no este en su version fijada.
+# Comprueba las herramientas, y falla nombrando la que falte: las de mise.toml las instala `mise install`.
 [group('dev')]
 tools:
-    PLATFORM="{{ os() }}" DEFAULT_GRAALVM="{{ default_graalvm }}" SYSTEM_LIBS="{{ system_libs }}" \
-        {{ root }}/scripts/tools.sh
-
-# Instala las herramientas en su version fijada: todas, o las que se nombren.
-[group('ci')]
-[group('dev')]
-install-tools *tools:
-    {{ root }}/scripts/install-tools.sh {{ tools }}
+    PLATFORM="{{ os() }}" SYSTEM_LIBS="{{ system_libs }}" {{ root }}/scripts/tools.sh
 
 # Instala las dependencias de AutoFirma en ~/.m2 si no estan (ADR-0002).
 [private]
@@ -248,7 +235,7 @@ keychain-certs action:
 autoscript:
     set -euo pipefail
     destino="{{ root }}/testdata/conformance/autoscript-{{ autofirma_version }}.js"
-    sha="$AUTOSCRIPT_SHA256"
+    sha="{{ autoscript_sha256 }}"
     sha_of() { sha256sum "$1" | cut -d' ' -f1; }
     if [ -f "$destino" ] && [ "$(sha_of "$destino")" = "$sha" ]; then
         echo "autoscript.js v{{ autofirma_version }} ya esta en testdata/conformance/"
@@ -472,9 +459,9 @@ clean-coverage:
 native: build-java
     #!/usr/bin/env bash
     set -euo pipefail
-    graal="${GRAALVM_HOME:-{{ default_graalvm }}}"
+    graal="{{ graalvm }}"
+    [ -n "$graal" ] || { echo "falta la GraalVM de mise.toml: ejecuta 'mise install'" >&2; exit 1; }
     if command -v cygpath >/dev/null; then graal="$(cygpath -u "$graal")"; fi
-    [ -n "$graal" ] || { echo "no encuentro GraalVM CE 25: define GRAALVM_HOME" >&2; exit 1; }
     build_dir="{{ bridge }}/target/native"
     dest="$(dirname "{{ native_lib }}")"
     mkdir -p "$build_dir" && cd "$build_dir"

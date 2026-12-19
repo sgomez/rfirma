@@ -3,7 +3,6 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "packageManager": "pnpm@11.25.0",
   "description": "Consola web de la suite de conformidad: React + Vite + TypeScript, servida por rfirma-conformance.",
   "scripts": {
     "dev": "vite",

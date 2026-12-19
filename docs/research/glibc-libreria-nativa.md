@@ -183,7 +183,7 @@ Debian 12 y RHEL 9. Todo lo que sigue con mantenimiento está por encima; lo que
 ## Reproducir
 
 ```bash
-export GRAALVM_HOME=~/.sdkman/candidates/java/25.3.4+1.r25-graalce
+export GRAALVM_HOME="$(mise where java)"
 rfirma-native-bridge/testbench/build-native-awt.sh ce25-awt awt-config
 rfirma-native-bridge/testbench/run-cross-glibc.sh ce25-awt
 ```

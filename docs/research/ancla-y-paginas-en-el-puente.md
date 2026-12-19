@@ -46,7 +46,7 @@ No se versiona dentro de `src/test/` a propósito: no afirma nada, imprime. Una 
 prueba no debe estar en la suite.
 
 ```
-JAVA_HOME=~/.sdkman/candidates/java/25.3.4+1.r25-graalce \
+JAVA_HOME="$(mise where java)" \
   mvn -o -f rfirma-native-bridge/pom.xml test -Dtest=SignaturePagesProbeTest \
       -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true
 ```

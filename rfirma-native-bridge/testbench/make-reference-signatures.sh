@@ -10,7 +10,6 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SIGNER="$ROOT/rfirma-native-bridge/testbench/reference-signer"
-AUTOFIRMA_VERSION="$("$ROOT/scripts/pinned-version.sh" AUTOFIRMA_VERSION)"
 REF="$ROOT/testdata/reference"
 CERT="$ROOT/testdata/fnmt/active-rsa.p12"
 FOREIGN_CERT="$ROOT/testdata/fnmt/pseudonym-rsa.p12"
@@ -19,7 +18,7 @@ PIN="1234"
 mkdir -p "$REF"
 
 echo "== Classpath (Maven local, ADR-0002)"
-mvn -q -B -f "$SIGNER/pom.xml" -Dautofirma.version="$AUTOFIRMA_VERSION" dependency:build-classpath \
+mvn -q -B -f "$SIGNER/pom.xml" dependency:build-classpath \
     -Dmdep.outputFile="$SIGNER/target/cp.txt" -Dmdep.includeScope=compile
 mkdir -p "$SIGNER/target/classes"
 javac -cp "$(cat "$SIGNER/target/cp.txt")" -d "$SIGNER/target/classes" \

@@ -219,7 +219,7 @@ Leído en `~/…/clienteafirma`, tag `v1.9.2`; sin medición, porque la lectura 
 ## Cómo reproducir
 
 ```bash
-export GRAALVM_HOME=$HOME/.sdkman/candidates/java/25.3.4+1.r25-graalce
+export GRAALVM_HOME="$(mise where java)"
 cd rfirma-native-bridge/testbench/xades-spike
 JAVA_HOME=$GRAALVM_HOME mvn -q package -DskipTests
 

@@ -116,8 +116,7 @@ para probar allí; el paquete arm64 sale siempre del CI o de un Mac con Apple Si
 Rust es el mismo en las dos arquitecturas y compila en cruzado con
 `--target aarch64-apple-darwin`.
 
-GraalVM se busca en `GRAALVM_HOME`, después en `JAVA_HOME` y por último con
-`/usr/libexec/java_home -v 25`.
+GraalVM es la de `mise.toml`, como en Linux y en Windows (ADR-0053).
 
 ## Considered Options
 
