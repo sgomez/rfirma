@@ -24,7 +24,7 @@ const meta = {
     (Story) => (
       <div
         style={{
-          width: 1100,
+          width: 800,
           height: 640,
           position: "relative",
           transform: "translateZ(0)",

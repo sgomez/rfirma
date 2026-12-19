@@ -13,7 +13,7 @@ const meta = {
     (Story) => (
       <div
         style={{
-          width: 1100,
+          width: 800,
           height: 640,
           display: "flex",
           flexDirection: "column",

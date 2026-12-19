@@ -160,8 +160,8 @@ Son dos cosas: una memoria nueva y un reparto distinto de una que ya estaba.
 
 ### El tamaño de la ventana no se recuerda
 
-rFirma abre siempre al tamaño de `tauri.conf.json` —1280x720, con un mínimo de
-1100x560— y quien quiera otra cosa maximiza o arrastra un borde. No hay ninguna
+rFirma abre siempre al tamaño con que se construye la ventana principal —1280x720, con un mínimo de
+800x560— y quien quiera otra cosa maximiza o arrastra un borde. No hay ninguna
 memoria de ventana en `state.json`, ni se llama a `set_size` en el arranque.
 
 **Recordarlo se probó y salió mal.** La medición está en el cuerpo de esta

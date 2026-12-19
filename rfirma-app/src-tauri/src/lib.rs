@@ -486,7 +486,7 @@ fn open_the_main_window(app: &tauri::AppHandle) {
     let built = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title("rFirma")
         .inner_size(1280.0, 720.0)
-        .min_inner_size(1100.0, 560.0)
+        .min_inner_size(800.0, 560.0)
         .visible(!desktop::adapters::titlebar::BUILT_HIDDEN)
         .build();
 
