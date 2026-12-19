@@ -15,7 +15,7 @@ import type {
   MassSigningOutcome,
   MassSigningRow,
 } from "./massSigning";
-import { admittedInOrder } from "./massSigningTree";
+import { admittedInOrder } from "./massSigningFolders";
 import type { MassSigningRun } from "./useMassSigning";
 import "./MassSigningCenter.css";
 
