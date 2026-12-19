@@ -30,6 +30,13 @@
 #   id 01  RSA-3072-PRUEBAS         clave + certificado
 #   id 02  RSA-4096-PRUEBAS         clave + certificado
 #
+# En `rfirma-test-2027`, los casos del kit publicado el 17/12/2026 que las pruebas
+# usan: un NIE de cada rama y un sello de entidad de curva eliptica:
+#
+#   id 01  FNMT-NIE-ECC-X0000000T    clave + certificado  (ciudadano con NIE, P-256)
+#   id 02  FNMT-NIE-RSA-X0000000T    clave + certificado  (ciudadano con NIE, RSA 2048)
+#   id 03  FNMT-SELLO-ECC-Q0000000J  clave + certificado  (sello de entidad, P-256)
+#
 # En `rfirma-test-representative`, los tres perfiles de representacion del
 # kit, cada uno con su revocado:
 #
@@ -222,6 +229,17 @@ use_token "rfirma-test-rsa-large"
 
 import_self_signed_rsa 3072 "01" "RSA-3072-PRUEBAS"
 import_self_signed_rsa 4096 "02" "RSA-4096-PRUEBAS"
+
+echo "token $token_label listo en $module"
+
+use_token "rfirma-test-2027"
+
+import_private_key "$kit/nie-ecc.p12"  "1234" "01" "FNMT-NIE-ECC-X0000000T"
+import_certificate "$kit/nie-ecc.p12"  "1234" "01" "FNMT-NIE-ECC-X0000000T"
+import_private_key "$kit/nie-rsa.p12"  "1234" "02" "FNMT-NIE-RSA-X0000000T"
+import_certificate "$kit/nie-rsa.p12"  "1234" "02" "FNMT-NIE-RSA-X0000000T"
+import_private_key "$kit/seal-ecc.p12" "1234" "03" "FNMT-SELLO-ECC-Q0000000J"
+import_certificate "$kit/seal-ecc.p12" "1234" "03" "FNMT-SELLO-ECC-Q0000000J"
 
 echo "token $token_label listo en $module"
 

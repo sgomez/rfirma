@@ -140,11 +140,25 @@ export function certificateHeadline(certificate: Certificate): string {
     : `${certificate.entityName} · ${withoutSemanticsPrefix(certificate.organizationIdentifier)}`;
 }
 
+/** Si es un sello de entidad: lleva NIF de la entidad y número de serie, y ningún titular persona física. */
+export function isEntitySeal(certificate: Certificate): boolean {
+  return (
+    certificate.entityName == null &&
+    certificate.organizationIdentifier != null &&
+    certificate.givenName === "" &&
+    certificate.surname === "" &&
+    certificate.idNumber !== ""
+  );
+}
+
 /** Segunda línea de la fila, completa. */
 export function certificateSubtitle(certificate: Certificate, t: TFunction): string {
   const idNumber = withoutSemanticsPrefix(certificate.idNumber);
-  return certificate.entityName != null
-    ? t("panel.certificate.onBehalfOf", { holder: representativeName(certificate), idNumber })
+  if (certificate.entityName != null) {
+    return t("panel.certificate.onBehalfOf", { holder: representativeName(certificate), idNumber });
+  }
+  return isEntitySeal(certificate)
+    ? t("panel.certificate.entitySeal", { idNumber })
     : t("panel.certificate.personalCapacity", { idNumber });
 }
 

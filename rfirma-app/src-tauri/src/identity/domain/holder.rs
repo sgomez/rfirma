@@ -132,6 +132,19 @@ pub fn is_representative(
     organization_identifier.is_some() && (!given_name.is_empty() || !surname.is_empty())
 }
 
+/// Si el certificado es un sello de entidad: trae identificador de organización y número de serie, y ningún titular persona física.
+pub fn is_entity_seal(
+    organization_identifier: Option<&str>,
+    given_name: &str,
+    surname: &str,
+    id_number: &str,
+) -> bool {
+    organization_identifier.is_some()
+        && given_name.is_empty()
+        && surname.is_empty()
+        && !id_number.is_empty()
+}
+
 /// El identificador sin su prefijo semántico de ETSI EN 319 412-1 (`IDCES-`, `VATES-`).
 pub fn without_semantics_prefix(identifier: &str) -> &str {
     let prefix = identifier.as_bytes().get(..6);
@@ -148,7 +161,7 @@ pub fn without_semantics_prefix(identifier: &str) -> &str {
 pub struct PromptedHolder {
     /// El `CN` del subject, entero.
     pub name: String,
-    /// El `SERIALNUMBER` del subject, vacío si el certificado no lo lleva.
+    /// El `SERIALNUMBER` del subject sin su prefijo semántico, vacío si el certificado no lo lleva.
     pub id_number: String,
 }
 
@@ -163,6 +176,7 @@ pub fn prompted_holder_of(der: &[u8]) -> Option<PromptedHolder> {
     if name.is_empty() {
         return None;
     }
+    let id_number = without_semantics_prefix(&id_number).to_owned();
     Some(PromptedHolder { name, id_number })
 }
 

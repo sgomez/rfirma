@@ -10,7 +10,7 @@ vivo, caducado de verdad— porque exigen una CA real.
 **El certificado FNMT personal del titular no se usa en ningún punto del
 proyecto.** No se importa, no se exporta y no aparece en ningún fixture.
 
-El kit completo (155 ficheros) sigue viviendo fuera del repositorio, en
+El kit completo (versión publicada el 17/12/2026) sigue viviendo fuera del repositorio, en
 `~/.local/share/rfirma-test-certs`. Aquí solo están los que las pruebas
 necesitan. Detalle del entorno en
 [`docs/research/token-pkcs11-pruebas.md`](../../docs/research/token-pkcs11-pruebas.md).
@@ -30,6 +30,26 @@ emitidos por `C=ES, O=FNMT-RCM, OU=Ceres, CN=AC FNMT Usuarios`. El de empleado p
 con seudónimo es `TEST-0000`, emitido por `C=ES, O=FNMT-RCM, OU=Ceres, CN=AC Sector Público`.
 El de curva elíptica es un espécimen distinto, `99949991H`, emitido por `C=ES, O=FNMT-RCM,
 CN=AC USUARIOS G2`.
+
+## Los ficheros de 2027: NIE y sello ECC
+
+Casos de la versión del kit del 17/12/2026, para los certificados que se
+emitirán en 2027. Están en el token SoftHSM `rfirma-test-2027`, aparte para no
+alterar los listados de los demás.
+
+| Fichero | Contraseña | Papel | `notAfter` |
+| --- | --- | --- | --- |
+| `nie-rsa.p12` | `1234` | Ciudadano con NIE, RSA 2048, de `AC FNMT Usuarios`. | **2028-12-31 22:59:59 GMT** |
+| `nie-ecc.p12` | `1234` | Ciudadano con NIE, P-256, de `AC USUARIOS G2`. | **2030-12-11 10:54:11 GMT** |
+| `seal-ecc.p12` | `1234` | Sello de entidad activo, P-256, de `AC ENTIDADES G2`. | **2027-09-29 07:27:19 GMT** |
+
+Los dos NIE llevan `serialNumber` `IDCES-X0000000T` y una `Ñ` en el apellido. El
+sello lleva `organizationIdentifier` `VATES-Q0000000J` y ningún titular persona
+física. Los revocados de estos casos no entran: ninguna prueba los pide.
+
+Frente al kit local de agosto de 2026 solo cambian los dos directorios `NIE`:
+los `.p12` que ya estaban versionados son idénticos en origen, así que se
+mantienen sin sustituir.
 
 ## Los ficheros de representante (ID-13)
 
@@ -68,6 +88,9 @@ a8ff78c1a7b13bcdc12347f683dd5395b6e0ac1d9c3cad23e3668823ae2b1425  revoked-rsa.p1
 901df49ac10cceb0524c8cb50833d1407d0974f42f9d45a5b4b71c0eefa4e91f  expired-rsa.p12
 d4d2638c332b314675ce4f541ff1ca6e0ce0802463430db69033e955645e9f71  active-ecc.p12
 ed38e08e8df77160eb4c0b03fa5e78243fefdd35116af23aa6bcb56cbc2d56b1  pseudonym-rsa.p12
+75c89ba84b493fd22aba43b6b30f3fe7fd8b80f77bd09fed74bb8958dbfc57b6  nie-rsa.p12
+7d46ea4a293acc2bcc61274b3243004e8bc31c102b669bfe6f61e5908f0d2d96  nie-ecc.p12
+22bde3f6fcf2f8a39abbdc43245060640f17c1b10a305e50f07097bc5a4c1070  seal-ecc.p12
 8ec428e40122888ddccb621358f94aedf393577617a851b2ceabfe66c6570f13  representative-legal-entity-rsa.p12
 50590da24cfaa62527cfa3a0de243de87b6ac816e03bd8069774724de7a9029d  representative-legal-entity-revoked-rsa.p12
 0a179ee34f3690e98c2c8b34676d98d6008afa5f1ce478bca1c7c99d31a48b3a  representative-unincorporated-entity-rsa.p12
@@ -84,6 +107,9 @@ revocado-rsa   26:FA:9C:9C:C4:2B:06:E5:A5:A6:AB:B1:F6:69:6A:E4:16:1C:51:E6:16:DC
 caducado-rsa   71:BD:C8:89:E9:F4:68:90:99:9B:47:66:52:59:E1:0B:97:CF:65:4E:03:A9:47:4B:6A:24:AB:03:F4:55:14:2E
 activo-ecc     83:F7:96:19:F5:2A:B8:F3:67:55:DE:28:68:06:85:CF:A4:CE:FA:5C:44:DA:D2:23:97:B0:4E:70:D5:06:EC:10
 pseudonimo-rsa A8:6C:F3:8B:A1:E9:31:60:12:80:AB:A3:91:E5:37:0D:DE:DF:44:FF:1A:8B:74:DC:98:29:06:31:B4:4D:A6:A9
+nie-rsa        81:6E:28:97:58:01:BC:FC:02:25:70:44:1C:CC:97:3F:EB:5C:B4:C7:97:D3:3A:11:07:3E:D1:B0:04:73:DD:83
+nie-ecc        E1:E3:C7:18:F5:5C:F9:84:98:D0:D4:29:E9:4E:63:09:E9:DF:8F:56:0B:88:19:E3:06:94:13:61:91:C3:12:3D
+seal-ecc       3A:9C:6F:AE:4B:7D:CF:C8:34:EE:08:A3:0F:52:E1:B8:8B:2C:23:DA:73:00:34:F2:67:71:BE:1D:6C:C1:1F:EB
 ```
 
 Los `.p12` de la FNMT usan cifrado antiguo, así que OpenSSL 3 exige `-legacy`:
@@ -95,8 +121,10 @@ openssl pkcs12 -in active-rsa.p12 -passin pass:1234 -clcerts -nokeys -legacy -no
 
 ## La bomba de relojería
 
-`active-rsa.p12` **caduca el 2028-10-30** y `active-ecc.p12` el 2029-09-04. La
-guardia va partida a propósito (ADR-0014):
+`active-rsa.p12` **caduca el 2028-10-30** y `active-ecc.p12` el 2029-09-04.
+`seal-ecc.p12` caduca antes, el 2027-09-29, pero queda fuera de la guardia:
+ninguna prueba firma con él, solo lo listan. La guardia va partida a propósito
+(ADR-0014):
 
 - la **prueba dura** vive en `rfirma-app/src-tauri/tests/fnmt_kit.rs`, es de
   **grada A** y corre en el **carril rápido**: el día que el certificado caduque

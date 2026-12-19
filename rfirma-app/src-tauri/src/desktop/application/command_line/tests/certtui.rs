@@ -448,6 +448,24 @@ fn certtui_says_a_personal_certificate_signs_in_a_personal_capacity() {
     );
 }
 
+#[test]
+fn certtui_says_an_entity_seal_signs_as_a_seal_and_not_in_a_personal_capacity() {
+    let seal = crate::identity::application::tests::an_entity_seal_certificate(
+        "sello",
+        "SERVICIO DE PRUEBAS",
+        "VATES-Q0000000J",
+        "VATES-Q0000000J",
+    );
+    let stores = StoresHolding::these(vec![seal]);
+    let terminal = ChoosingTerminal::taking(Some(0));
+
+    chosen_among(&stores, &terminal, &RecordingSigner::default());
+
+    let shown = terminal.shown.borrow();
+    assert_eq!(shown[0].0[0].headline, "SERVICIO DE PRUEBAS");
+    assert_eq!(shown[0].0[0].capacity, "Sello de entidad · Q0000000J");
+}
+
 fn a_browser_class(name: &str, channel: BrowserChannel) -> StoreClass {
     StoreClass::Browser(NssOwner::Browser {
         browser: browser_named(name).expect("el navegador esta en la tabla"),

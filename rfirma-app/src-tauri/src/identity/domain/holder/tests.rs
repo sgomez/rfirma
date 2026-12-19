@@ -1,6 +1,6 @@
 use super::{
-    attribute, common_name_of, given_name_and_surname, holder_of, is_pseudonym, is_representative,
-    organization_identifier_of, without_semantics_prefix,
+    attribute, common_name_of, given_name_and_surname, holder_of, is_entity_seal, is_pseudonym,
+    is_representative, organization_identifier_of, without_semantics_prefix,
 };
 
 #[test]
@@ -154,6 +154,28 @@ fn is_not_representative_without_an_organisation_identifier() {
 #[test]
 fn an_entity_certificate_without_a_natural_person_holder_is_not_representative() {
     assert!(!is_representative(Some("VATES-A00000000"), "", ""));
+}
+
+#[test]
+fn is_an_entity_seal_with_an_organisation_and_a_serial_number_but_no_natural_person() {
+    assert!(is_entity_seal(
+        Some("VATES-Q0000000J"),
+        "",
+        "",
+        "VATES-Q0000000J"
+    ));
+}
+
+#[test]
+fn is_not_an_entity_seal_with_a_natural_person_holder_or_without_a_serial_number() {
+    assert!(!is_entity_seal(
+        Some("VATES-Q0000000J"),
+        "NOMBRE",
+        "",
+        "IDCES-00000000T"
+    ));
+    assert!(!is_entity_seal(Some("VATES-Q0000000J"), "", "", ""));
+    assert!(!is_entity_seal(None, "", "", "IDCES-00000000T"));
 }
 
 #[test]

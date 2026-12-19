@@ -9,7 +9,8 @@ use crate::desktop::ports::OfferedCertificate;
 use crate::identity::domain::certificate::{CertificateRef, CertificateStatus, TokenCertificate};
 use crate::identity::domain::copies::{copies_of_each_certificate, ChosenCopy};
 use crate::identity::domain::holder::{
-    common_name_of, given_name_and_surname, holder_of, is_representative, without_semantics_prefix,
+    common_name_of, given_name_and_surname, holder_of, is_entity_seal, is_representative,
+    without_semantics_prefix,
 };
 use crate::identity::domain::store::StoreClass;
 
@@ -115,8 +116,8 @@ fn the_usable_certificates(
 fn offered(certificate: &TokenCertificate, stores: Vec<String>) -> OfferedCertificate {
     let subject = certificate.subject();
     let (holder_name, id_number) = holder_of(subject.as_deref());
-    let id_number = without_semantics_prefix(&id_number);
     let (given_name, surname) = given_name_and_surname(subject.as_deref());
+    let bare_id_number = without_semantics_prefix(&id_number);
     let organization_identifier = certificate.organization_identifier();
     let entity_name = is_representative(organization_identifier.as_deref(), &given_name, &surname)
         .then(|| certificate.organization_name())
@@ -134,10 +135,19 @@ fn offered(certificate: &TokenCertificate, stores: Vec<String>) -> OfferedCertif
             };
             (
                 headline,
-                joined(&["Representante", &representative, id_number]),
+                joined(&["Representante", &representative, bare_id_number]),
             )
         }
-        None => (holder_name, joined(&["A título personal", id_number])),
+        None if is_entity_seal(
+            organization_identifier.as_deref(),
+            &given_name,
+            &surname,
+            &id_number,
+        ) =>
+        {
+            (holder_name, joined(&["Sello de entidad", bare_id_number]))
+        }
+        None => (holder_name, joined(&["A título personal", bare_id_number])),
     };
     OfferedCertificate {
         headline,

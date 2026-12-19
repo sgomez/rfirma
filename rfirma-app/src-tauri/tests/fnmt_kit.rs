@@ -11,9 +11,11 @@ const STCERES: &str =
     "https://www.sede.fnmt.gob.es/documents/10445900/10649507/Certificados_pruebas_todas_CAs.rar";
 
 /// `notAfter` de cada certificado del camino feliz, en segundos desde la época UNIX.
-const EXPIRIES: [(&str, u64, &str); 5] = [
+const EXPIRIES: [(&str, u64, &str); 7] = [
     ("active-rsa.p12", 1_856_513_219, "2028-10-30"),
     ("active-ecc.p12", 1_883_203_134, "2029-09-04"),
+    ("nie-rsa.p12", 1_861_916_399, "2028-12-31"),
+    ("nie-ecc.p12", 1_923_216_851, "2030-12-11"),
     (
         "representative-legal-entity-rsa.p12",
         1_841_826_929,
@@ -32,7 +34,7 @@ const EXPIRIES: [(&str, u64, &str); 5] = [
 ];
 
 /// Huellas SHA-256 de los ficheros `.p12` versionados.
-const FINGERPRINTS: [(&str, &str); 11] = [
+const FINGERPRINTS: [(&str, &str); 14] = [
     (
         "active-rsa.p12",
         "6e0cad97b78be2918ed54a64a0dd4f3f6e4c16e01b405ef0836fb91b77a3ffb4",
@@ -48,6 +50,18 @@ const FINGERPRINTS: [(&str, &str); 11] = [
     (
         "active-ecc.p12",
         "d4d2638c332b314675ce4f541ff1ca6e0ce0802463430db69033e955645e9f71",
+    ),
+    (
+        "nie-rsa.p12",
+        "75c89ba84b493fd22aba43b6b30f3fe7fd8b80f77bd09fed74bb8958dbfc57b6",
+    ),
+    (
+        "nie-ecc.p12",
+        "7d46ea4a293acc2bcc61274b3243004e8bc31c102b669bfe6f61e5908f0d2d96",
+    ),
+    (
+        "seal-ecc.p12",
+        "22bde3f6fcf2f8a39abbdc43245060640f17c1b10a305e50f07097bc5a4c1070",
     ),
     (
         "pseudonym-rsa.p12",
