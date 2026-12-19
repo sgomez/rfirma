@@ -24,6 +24,7 @@ type ErrorMessage =
   | "droppedSomeDiscarded"
   | "renderFailed"
   | "noFreeName"
+  | "cancelled"
   | "noKeyring"
   | "keyringPinMissing";
 
@@ -76,6 +77,7 @@ export const MESSAGE_OF = {
   droppedSomeDiscarded: "droppedSomeDiscarded",
   renderFailed: "renderFailed",
   noFreeName: "noFreeName",
+  cancelled: "cancelled",
   noKeyring: "noKeyring",
   keyringPinMissing: "keyringPinMissing",
 } as const satisfies Record<string, ErrorMessage>;
@@ -185,6 +187,11 @@ export function errorText(situation: string, t: TFunction): ErrorText {
       return {
         title: t("errors.messages.noFreeName.title"),
         body: t("errors.messages.noFreeName.body"),
+      };
+    case "cancelled":
+      return {
+        title: t("errors.messages.cancelled.title"),
+        body: t("errors.messages.cancelled.body"),
       };
     case "noKeyring":
       return {

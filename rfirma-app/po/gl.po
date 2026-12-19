@@ -210,6 +210,12 @@ msgstr "Hai demasiados documentos con ese nome"
 msgid "errors.messages.noFreeName.body"
 msgstr "Move ou renomea os anteriores e volve asinar."
 
+msgid "errors.messages.cancelled.title"
+msgstr "A sinatura masiva detívose antes de chegar a este documento"
+
+msgid "errors.messages.cancelled.body"
+msgstr "Volve escollelo para asinalo."
+
 msgid "errors.messages.noKeyring.title"
 msgstr "O chaveiro do escritorio non responde"
 

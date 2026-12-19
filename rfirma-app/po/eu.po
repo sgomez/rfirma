@@ -212,6 +212,12 @@ msgstr "Izen hori duten dokumentu gehiegi daude"
 msgid "errors.messages.noFreeName.body"
 msgstr "Mugitu edo berrizendatu aurrekoak eta sinatu berriro."
 
+msgid "errors.messages.cancelled.title"
+msgstr "Sinadura masiboa dokumentu honetara iritsi aurretik gelditu da"
+
+msgid "errors.messages.cancelled.body"
+msgstr "Hautatu berriro sinatzeko."
+
 msgid "errors.messages.noKeyring.title"
 msgstr "Mahaigaineko gako-sortak ez du erantzuten"
 

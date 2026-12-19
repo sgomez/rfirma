@@ -39,6 +39,7 @@ use crate::site::ports::PolicyEngine;
 use crate::Roots;
 
 mod descriptor;
+mod interruption;
 mod tty;
 
 /// Los almacenes que se recorren con el token de esta plataforma.
@@ -99,6 +100,14 @@ impl Terminal for ProcessTerminal {
 
     fn chosen(&self, offered: &[OfferedCertificate], preselected: usize) -> Result<usize, String> {
         tty::chosen_on_tty(offered, preselected)
+    }
+
+    fn watch_for_interruptions(&self) {
+        interruption::watch();
+    }
+
+    fn interrupted(&self) -> bool {
+        interruption::arrived()
     }
 }
 
@@ -387,6 +396,12 @@ impl RootsSigner<'_> {
                     .map_err(BatchSigningFailure::Unopened)?,
             ),
         };
+        if first_use && request.terminal.interrupted() {
+            *secret = None;
+            return Err(BatchSigningFailure::Unopened(
+                "se ha cortado con Ctrl-C la petición del PIN".to_owned(),
+            ));
+        }
         let Err(failure) = self.signing.sign_on_token(signer, typed) else {
             return Ok(());
         };

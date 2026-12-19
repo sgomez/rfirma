@@ -106,6 +106,14 @@ pub trait Terminal {
 
     /// Deja la línea en stderr en el acto, sin esperar a que termine la orden.
     fn report(&self, line: &str);
+
+    /// Desde aquí, el primer Ctrl-C se apunta en vez de matar el proceso, y el segundo lo mata en el acto.
+    fn watch_for_interruptions(&self) {}
+
+    /// Si ha llegado un Ctrl-C desde `watch_for_interruptions`.
+    fn interrupted(&self) -> bool {
+        false
+    }
 }
 
 /// Un certificado como lo enseña la lista de `-certtui`: una fila aunque esté en varios almacenes.

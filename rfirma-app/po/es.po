@@ -211,6 +211,12 @@ msgstr "Hay demasiados documentos con ese nombre"
 msgid "errors.messages.noFreeName.body"
 msgstr "Mueve o renombra los anteriores y vuelve a firmar."
 
+msgid "errors.messages.cancelled.title"
+msgstr "La Firma masiva se detuvo antes de llegar a este documento"
+
+msgid "errors.messages.cancelled.body"
+msgstr "Vuelve a elegirlo para firmarlo."
+
 msgid "errors.messages.noKeyring.title"
 msgstr "El llavero del escritorio no responde"
 

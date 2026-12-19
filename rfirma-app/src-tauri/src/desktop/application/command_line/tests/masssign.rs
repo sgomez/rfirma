@@ -14,6 +14,7 @@ struct BatchSigner {
     parameters: RefCell<Vec<BTreeMap<String, String>>>,
     failing: Vec<&'static str>,
     unopened: bool,
+    session_lost_at: Option<&'static str>,
     remembered: RefCell<Vec<String>>,
 }
 
@@ -31,6 +32,15 @@ impl DocumentSigner for BatchSigner {
             return Err(BatchSigningFailure::Unopened(
                 "el PIN no es correcto".to_owned(),
             ));
+        }
+        if self
+            .session_lost_at
+            .is_some_and(|path| Path::new(path) == request.input)
+        {
+            return Err(BatchSigningFailure::Document {
+                situation: "tokenAbsent".to_owned(),
+                detail: "CKR_DEVICE_REMOVED".to_owned(),
+            });
         }
         if self
             .failing
@@ -63,6 +73,8 @@ impl DocumentSigner for BatchSigner {
 #[derive(Default)]
 struct ReportingTerminal {
     reported: RefCell<Vec<String>>,
+    interrupted_after: Option<usize>,
+    watching: Cell<bool>,
 }
 
 impl Terminal for ReportingTerminal {
@@ -83,6 +95,17 @@ impl Terminal for ReportingTerminal {
 
     fn report(&self, line: &str) {
         self.reported.borrow_mut().push(line.to_owned());
+    }
+
+    fn watch_for_interruptions(&self) {
+        self.watching.set(true);
+    }
+
+    fn interrupted(&self) -> bool {
+        self.watching.get()
+            && self
+                .interrupted_after
+                .is_some_and(|lines| self.reported.borrow().len() >= lines)
     }
 }
 
@@ -618,4 +641,5 @@ fn pages_that_are_not_the_page_syntax_fail_before_anything_is_signed() {
     assert!(signer.signed.borrow().is_empty());
 }
 
+mod cut;
 mod folders;
