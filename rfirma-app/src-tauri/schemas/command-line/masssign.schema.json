@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rfirma.sgomez.me/schemas/command-line/masssign.schema.json",
+  "title": "rfirma masssign --json",
+  "description": "El resultado de una Firma masiva: el certificado y el formato, y por cada documento su fichero firmado o el motivo de que no se firmara.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "description": "El formato de la firma.",
+      "const": "PAdES"
+    },
+    "certificate": {
+      "type": "object",
+      "$ref": "certificate.schema.json",
+      "properties": {
+        "alias": {
+          "description": "El alias que acepta --alias.",
+          "type": "string"
+        }
+      },
+      "required": ["alias"],
+      "unevaluatedProperties": false
+    },
+    "documents": {
+      "description": "Un elemento por documento admitido, en el orden en que se firmaron.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "input": {
+            "description": "La ruta absoluta del documento de entrada.",
+            "type": "string"
+          },
+          "output": {
+            "description": "La ruta absoluta del fichero firmado. Solo si se firmó.",
+            "type": "string"
+          },
+          "failure": {
+            "description": "La situación del ADR-0009 que impidió firmarlo, en camelCase; cancelled si la Firma masiva se detuvo antes de llegar a él. Solo si no se firmó.",
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          },
+          "warnings": {
+            "description": "Avisos de un documento firmado: pageNotFound, las páginas de la firma visible no se resuelven en él y se firmó sin firma visible.",
+            "type": "array",
+            "items": { "enum": ["pageNotFound"] }
+          }
+        },
+        "required": ["input"],
+        "oneOf": [{ "required": ["output"] }, { "required": ["failure"] }],
+        "unevaluatedProperties": false
+      }
+    },
+    "skipped": {
+      "description": "El número de ficheros que entraron y no son PDF.",
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": ["format", "certificate", "documents", "skipped"],
+  "unevaluatedProperties": false
+}

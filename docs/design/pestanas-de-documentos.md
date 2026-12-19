@@ -11,6 +11,11 @@ firma**, y es el único sitio donde se abre, se cambia o se cierra uno.
 ficha cuenta el flujo y el porqué; los textos salen del catálogo (`tabs.*` y
 `recents.*` en `po/messages.pot`) y no se copian aquí.
 
+La flecha del botón partido ofrece también «Firma masiva», con «Ficheros…» y
+«Carpeta…»; la pestaña que abre y su lista, en la ficha de la
+[Firma masiva](firma-masiva.md). Las pestañas de documentos abiertos nunca
+entran en el lote.
+
 ## Casos de uso que la usan
 
 - Firmar un PDF en local — en todos los estados.
@@ -105,6 +110,14 @@ activa.
 **Abrir PDF** —o Ctrl+O— abre el explorador del sistema **en la última carpeta
 usada**; en el flatpak, que no la conoce, en la carpeta de destino de
 Preferencias ([ADR-0011](../adr/0011-destino-del-documento-firmado.md)).
+
+### Firma masiva
+
+La flecha del botón partido, además de los recientes, ofrece **«Firma masiva»**
+con «Ficheros…» y «Carpeta…»: los dos gestos del portal, porque un diálogo no
+devuelve ficheros y carpetas a la vez. La pestaña «Firma masiva · N» es una sola
+y se describe en [firma-masiva.md](firma-masiva.md). Las pestañas de documentos
+abiertos nunca entran en el lote.
 
 ## Los recientes
 
