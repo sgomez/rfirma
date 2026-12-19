@@ -72,16 +72,24 @@ crossing! {
         pub refusal: Option<Failure>,
         /// Cuántos documentos caen junto a su original y no en la carpeta de destino.
         pub beside_the_originals: usize,
+        /// Si entró una carpeta, cuya estructura se reproduce en el destino.
+        pub folder_entered: bool,
     }
 }
 
 impl MassSigningDestinationView {
-    /// El destino con el nombre de su carpeta, por qué no vale si no vale y cuántos van junto a su original.
-    pub fn of(folder: &str, refusal: Option<Failure>, beside_the_originals: usize) -> Self {
+    /// El destino con el nombre de su carpeta, por qué no vale si no vale, cuántos van junto a su original y si entró una carpeta.
+    pub fn of(
+        folder: &str,
+        refusal: Option<Failure>,
+        beside_the_originals: usize,
+        listed: &Listed,
+    ) -> Self {
         Self {
             folder: folder.to_owned(),
             refusal: refusal.map(|refusal| Failure::new(&refusal.situation, folder)),
             beside_the_originals,
+            folder_entered: listed.entries.iter().any(|entry| entry.inside.is_some()),
         }
     }
 }

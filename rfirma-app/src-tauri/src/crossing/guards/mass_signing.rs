@@ -81,7 +81,7 @@ pub(super) fn crossings_from_a_folder_of_the_portal() -> Vec<Serialised> {
     let list = MassSigningListView::of(
         &listed,
         Some(&PageSet::written("-1").expect("se lee")),
-        MassSigningDestinationView::of("Firmados", Some(missing.into()), 0),
+        MassSigningDestinationView::of("Firmados", Some(missing.into()), 0, &listed),
     );
     let signing = MassSigning::of(
         listed

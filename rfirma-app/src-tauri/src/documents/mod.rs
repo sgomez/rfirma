@@ -219,6 +219,16 @@ impl DocumentsRoot {
         mass::marked(&self.mass, ids, included)
     }
 
+    /// Elige la carpeta de salida de esta Firma masiva con el selector de carpeta; nada si se cerró.
+    pub fn mass_signing_with_a_chosen_destination(&self) -> Result<Option<Listed>, MassListError> {
+        mass::chosen_destination(self.portal.as_ref(), self.files.as_ref(), &self.mass)
+    }
+
+    /// La carpeta de destino de la Firma masiva: la elegida para ella o la preferencia.
+    pub fn mass_signing_destination_folder(&self, listed: &Listed) -> DestinationFolder {
+        mass::destination_of(self.memory.as_ref(), &self.documents_folder, listed)
+    }
+
     /// Vuelve a revisar la lista de la Firma masiva con solo lo que quedó sin firmar marcado.
     pub fn mass_signing_retried(&self) -> Result<Listed, MassListError> {
         mass::retried(&self.mass)
@@ -244,7 +254,7 @@ impl DocumentsRoot {
                 let failure = Failure::from(error);
                 Err(Failure::new(
                     &failure.situation,
-                    self.chosen_folder().name(),
+                    self.mass_signing_destination_folder(&listed).name(),
                 ))
             }
         }
@@ -256,7 +266,10 @@ impl DocumentsRoot {
             self.memory.as_ref(),
             self.files.as_ref(),
             &self.documents_folder,
-            &Listed::default(),
+            &Listed {
+                entries: Vec::new(),
+                ..self.mass_signing_listed()
+            },
         )
         .map(|(_, destination)| destination)
     }
