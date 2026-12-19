@@ -77,8 +77,9 @@ impl DocumentFiles for RealFiles {
             let Ok(entries) = std::fs::read_dir(&current) else {
                 continue;
             };
-            for path in entries.filter_map(Result::ok).map(|entry| entry.path()) {
-                if path.is_dir() {
+            for entry in entries.filter_map(Result::ok) {
+                let path = entry.path();
+                if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
                     pending.push(path);
                 } else if path.is_file() {
                     found.push(path);
@@ -93,3 +94,6 @@ impl DocumentFiles for RealFiles {
         new_file::written(path, bytes)
     }
 }
+
+#[cfg(test)]
+mod tests;

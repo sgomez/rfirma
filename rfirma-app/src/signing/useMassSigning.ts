@@ -146,10 +146,10 @@ export function useMassSigning(backend: MassSigningBackend) {
   );
   const templateRow = admitted.find((row) => row.id === chosenId) ?? admitted[0] ?? null;
   const templateId = templateRow?.id ?? null;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: otra plantilla es otro documento delante; la fila revisada de nuevo no lo es.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: otra plantilla, o la pestaña que vuelve delante, reabre el documento con la colocación vigente; la fila revisada de nuevo no.
   const template = useMemo(
     () => (templateRow === null ? null : templateOf(templateRow, placement.current)),
-    [templateId],
+    [templateId, active],
   );
 
   const place = useCallback((next: Placement | null) => {

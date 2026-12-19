@@ -37,7 +37,8 @@ pub(super) fn masssign(
     }
     let listed = the_list_of(&parsed.inputs, destination.as_deref(), &parameters, ports);
     let Some((first, first_type)) = listed.first_admitted else {
-        let mut stderr = skipped_lines(listed.signing.skipped());
+        let mut stderr = listed.unwalked;
+        stderr.extend(skipped_lines(listed.signing.skipped()));
         stderr.extend(listed.rejections);
         stderr.push("rfirma: no hay ningún PDF que firmar entre los ficheros de -i".to_owned());
         return Outcome {
@@ -46,6 +47,9 @@ pub(super) fn masssign(
             stderr,
         };
     };
+    for line in &listed.unwalked {
+        ports.terminal.report(line);
+    }
     if listed.with_signatures > 0 {
         ports
             .terminal
@@ -89,7 +93,7 @@ pub(super) fn masssign(
     Outcome {
         exit_code: if report.stopped {
             INTERRUPTED
-        } else if report.all_signed() {
+        } else if report.all_signed() && listed.unwalked.is_empty() {
             SUCCEEDED
         } else {
             PARTIALLY_SIGNED
@@ -113,6 +117,7 @@ struct Listed {
     first_admitted: Option<(PathBuf, DocumentType)>,
     with_signatures: usize,
     rejections: Vec<String>,
+    unwalked: Vec<String>,
 }
 
 fn absolute(path: &str) -> PathBuf {
@@ -144,7 +149,11 @@ fn destination_refusal(
 
 type Candidate = (PathBuf, Option<(String, PathBuf)>);
 
-fn candidates_of(path: PathBuf, ports: &CommandLinePorts) -> Vec<Candidate> {
+fn candidates_of(
+    path: PathBuf,
+    ports: &CommandLinePorts,
+    unwalked: &mut Vec<String>,
+) -> Vec<Candidate> {
     if !ports.files.is_folder(&path) {
         return vec![(path, None)];
     }
@@ -154,10 +163,14 @@ fn candidates_of(path: PathBuf, ports: &CommandLinePorts) -> Vec<Candidate> {
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
-    ports
-        .files
-        .files_under(&path)
-        .unwrap_or_default()
+    let walk = ports.files.files_under(&path);
+    unwalked.extend(walk.unreadable.into_iter().map(|(folder, detail)| {
+        format!(
+            "rfirma: no se ha podido recorrer {}: {detail}",
+            folder.display()
+        )
+    }));
+    walk.files
         .into_iter()
         .map(|file| {
             let relative = file.strip_prefix(&path).unwrap_or(&file).to_path_buf();
@@ -180,11 +193,15 @@ fn the_list_of(
         first_admitted: None,
         with_signatures: 0,
         rejections: Vec::new(),
+        unwalked: Vec::new(),
     };
     let mut seen = HashSet::new();
-    let candidates = inputs
+    let mut unwalked = Vec::new();
+    let candidates: Vec<Candidate> = inputs
         .iter()
-        .flat_map(|input| candidates_of(absolute(input), ports));
+        .flat_map(|input| candidates_of(absolute(input), ports, &mut unwalked))
+        .collect();
+    listed.unwalked = unwalked;
     for (path, inside) in candidates {
         if !seen.insert(ports.files.canonical(&path)) {
             continue;

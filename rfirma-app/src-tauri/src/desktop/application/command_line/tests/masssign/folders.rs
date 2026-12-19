@@ -153,3 +153,54 @@ fn an_output_folder_inside_an_entered_folder_is_refused() {
     assert_eq!(outcome.exit_code, REFUSED, "{}", said(&outcome));
     assert!(signer.signed.borrow().is_empty());
 }
+
+#[test]
+fn an_unreadable_subfolder_is_named_and_the_rest_of_the_folder_is_still_signed() {
+    let files = FilesInMemory {
+        unreadable: vec![PathBuf::from("/contratos/cerrada")],
+        ..FilesInMemory::default()
+    };
+    in_a_folder(&files, &["/contratos/a.pdf", "/contratos/cerrada/b.pdf"]);
+    let terminal = ReportingTerminal::default();
+
+    let outcome = masssigned_with(
+        &["masssign", "-i", "/contratos", "-alias", "yo"],
+        &files,
+        &BatchSigner::default(),
+        &terminal,
+    );
+
+    assert_eq!(outcome.exit_code, PARTIALLY_SIGNED, "{}", said(&outcome));
+    assert!(files.at("/contratos/a-firmado.pdf").is_some());
+    assert!(
+        terminal
+            .reported
+            .borrow()
+            .iter()
+            .any(|line| line.contains("no se ha podido recorrer /contratos/cerrada")),
+        "{:?}",
+        terminal.reported.borrow()
+    );
+}
+
+#[test]
+fn a_folder_that_only_holds_an_unreadable_subfolder_says_so_before_failing() {
+    let files = FilesInMemory {
+        unreadable: vec![PathBuf::from("/contratos/cerrada")],
+        ..FilesInMemory::default()
+    };
+    in_a_folder(&files, &["/contratos/cerrada/b.pdf"]);
+
+    let outcome = masssigned(
+        &["masssign", "-i", "/contratos", "-alias", "yo"],
+        &files,
+        &BatchSigner::default(),
+    );
+
+    assert_eq!(outcome.exit_code, FAILED, "{}", said(&outcome));
+    assert!(
+        said(&outcome).contains("no se ha podido recorrer /contratos/cerrada"),
+        "{}",
+        said(&outcome)
+    );
+}

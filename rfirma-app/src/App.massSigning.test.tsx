@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { inMemoryNativeTitlebar } from "./shell/nativeTitlebar";
 import { inMemoryMassSigning } from "./signing/massSigning";
 import { aMassSigningRow } from "./signing/testing/fixtures";
-import { document, openPdf, pdfsOf, renderApp } from "./testing/harness";
+import { aCertificate, document, openPdf, pdfsOf, renderApp } from "./testing/harness";
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -233,6 +233,32 @@ describe("App, la plantilla de la Firma masiva", () => {
     await user.click(screen.getByRole("option", { name: "Contrato-002.pdf" }));
 
     expect(await within(viewer).findByText("de 5")).toBeInTheDocument();
+  });
+
+  it("keeps the placement after visiting another tab and coming back", async () => {
+    const user = userEvent.setup();
+    const massSigning = inMemoryMassSigning({ files: [first] });
+    renderApp({
+      documents: [document("memoria.pdf")],
+      massSigning,
+      pdfs: pdfsOf({ ...PAGES, "memoria.pdf": 3 }),
+      certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
+    });
+    await openPdf(user);
+    await screen.findByRole("tab", { name: "memoria.pdf", selected: true });
+    await enterMassSigning(user, "Ficheros…");
+    await screen.findByRole("tab", { name: "Firma masiva · 1", selected: true });
+    await user.click(await screen.findByRole("switch", { name: "Firma visible" }));
+    await user.click(await screen.findByRole("radio", { name: "Todas" }));
+
+    await user.click(screen.getByRole("tab", { name: "memoria.pdf" }));
+    await screen.findByRole("tab", { name: "memoria.pdf", selected: true });
+    await user.click(screen.getByRole("tab", { name: "Firma masiva · 1" }));
+    await screen.findByRole("tab", { name: "Firma masiva · 1", selected: true });
+    await user.click(await screen.findByRole("button", { name: "Firmar" }));
+
+    await waitFor(() => expect(massSigning.signed).toHaveLength(1));
+    expect(massSigning.signed[0]?.placement?.pages).toBe("all");
   });
 
   it("says next to the choice that the template document does not have the pages", async () => {

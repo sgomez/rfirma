@@ -8,8 +8,8 @@ use super::*;
 use crate::desktop::adapters::command_line_ports::EngineReading;
 use crate::desktop::ports::{
     AskedSecret, BatchSigningFailure, CertificateFilter, CertificateStores, CommandLineFiles,
-    CommandLineSigning, DesktopHandover, DocumentSigner, GraphicalPicker, LocalTimeZone,
-    OfferedCertificate, SecretDescriptor, SignatureVerifier, Terminal, WindowChoice,
+    CommandLineSigning, DesktopHandover, DocumentSigner, FolderWalk, GraphicalPicker,
+    LocalTimeZone, OfferedCertificate, SecretDescriptor, SignatureVerifier, Terminal, WindowChoice,
     WindowDocument, WindowOffer,
 };
 use crate::documents::domain::mass_signing::WriteRefusal;
@@ -54,7 +54,7 @@ impl CommandLineFiles for OneFile {
         false
     }
 
-    fn files_under(&self, folder: &Path) -> Result<Vec<PathBuf>, String> {
+    fn files_under(&self, folder: &Path) -> FolderWalk {
         panic!("verify no recorre {}", folder.display())
     }
 
@@ -82,7 +82,7 @@ impl CommandLineFiles for NoFile {
         false
     }
 
-    fn files_under(&self, folder: &Path) -> Result<Vec<PathBuf>, String> {
+    fn files_under(&self, folder: &Path) -> FolderWalk {
         panic!("verify no recorre {}", folder.display())
     }
 

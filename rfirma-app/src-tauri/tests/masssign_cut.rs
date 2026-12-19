@@ -113,6 +113,27 @@ struct Cut {
     stderr: String,
 }
 
+/// Espera a que el hijo atienda el SIGINT pendiente, porque dos pendientes a la vez se funden en uno.
+fn attended_by(pid: i32) {
+    let status = PathBuf::from(format!("/proc/{pid}/status"));
+    let sigint = 1u64 << (libc::SIGINT - 1);
+    for _ in 0..2000 {
+        let Ok(text) = std::fs::read_to_string(&status) else {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            return;
+        };
+        let pending = text
+            .lines()
+            .find_map(|line| line.strip_prefix("ShdPnd:"))
+            .and_then(|mask| u64::from_str_radix(mask.trim(), 16).ok())
+            .unwrap_or(0);
+        if pending & sigint == 0 {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+}
+
 /// Espera a que salga la primera línea con contador y manda tantos Ctrl-C como se digan.
 fn interrupted_after_the_first_document(mut child: Child, signals: usize) -> Cut {
     let mut stderr = BufReader::new(child.stderr.take().expect("stderr entubado"));
@@ -130,8 +151,7 @@ fn interrupted_after_the_first_document(mut child: Child, signals: usize) -> Cut
     for _ in 0..signals {
         // SAFETY: kill solo manda una señal al hijo que se acaba de lanzar.
         assert_eq!(unsafe { libc::kill(pid, libc::SIGINT) }, 0);
-        // Dos SIGINT pendientes a la vez se funden en uno.
-        std::thread::sleep(std::time::Duration::from_millis(200));
+        attended_by(pid);
     }
     stderr
         .read_to_string(&mut told)

@@ -154,6 +154,7 @@ fn a_write_that_fails_leaves_neither_temporary_nor_signed_file_and_the_batch_goe
 }
 
 #[test]
+#[ignore = "grada C: necesita librfirma_crypto.so (just test-native)"]
 fn the_rfirma_binary_reports_each_document_with_its_counter_and_goes_on_after_a_failure() {
     let (home, _installed_alias) = a_home_with_an_installed_certificate();
     let folder = home.path().join("contratos");

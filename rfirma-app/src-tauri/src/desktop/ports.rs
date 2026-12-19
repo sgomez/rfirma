@@ -149,11 +149,18 @@ pub trait CommandLineFiles {
     /// Si la ruta es una carpeta.
     fn is_folder(&self, path: &Path) -> bool;
 
-    /// Los ficheros de la carpeta y de sus subcarpetas, o por qué no se ha podido recorrer.
-    fn files_under(&self, folder: &Path) -> Result<Vec<PathBuf>, String>;
+    /// Los ficheros de la carpeta y de sus subcarpetas, sin entrar en enlaces a carpetas.
+    fn files_under(&self, folder: &Path) -> FolderWalk;
 
     /// La ruta canónica, o la misma ruta si no existe.
     fn canonical(&self, path: &Path) -> PathBuf;
+}
+
+/// Lo que deja recorrer una carpeta: sus ficheros y las carpetas que no se han podido leer, con el porqué.
+#[derive(Debug, Default, PartialEq)]
+pub struct FolderWalk {
+    pub files: Vec<PathBuf>,
+    pub unreadable: Vec<(PathBuf, String)>,
 }
 
 /// El validador del original, como lo usa su orden `verify`.

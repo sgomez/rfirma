@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use crate::desktop::ports::CommandLineFiles;
+use crate::desktop::ports::{CommandLineFiles, FolderWalk};
 use crate::documents::domain::mass_signing::WriteRefusal;
 
 #[derive(Default)]
@@ -12,6 +12,7 @@ pub(super) struct FilesInMemory {
     pub(super) files: RefCell<BTreeMap<PathBuf, Vec<u8>>>,
     pub(super) unwritable: Vec<PathBuf>,
     pub(super) folders: Vec<PathBuf>,
+    pub(super) unreadable: Vec<PathBuf>,
 }
 
 impl FilesInMemory {
@@ -66,14 +67,27 @@ impl CommandLineFiles for FilesInMemory {
                 .any(|file| file.starts_with(path) && file != path)
     }
 
-    fn files_under(&self, folder: &Path) -> Result<Vec<PathBuf>, String> {
-        Ok(self
-            .files
-            .borrow()
-            .keys()
-            .filter(|file| file.starts_with(folder))
-            .cloned()
-            .collect())
+    fn files_under(&self, folder: &Path) -> FolderWalk {
+        let hidden = |file: &Path| {
+            self.unreadable
+                .iter()
+                .any(|closed| file.starts_with(closed))
+        };
+        FolderWalk {
+            files: self
+                .files
+                .borrow()
+                .keys()
+                .filter(|file| file.starts_with(folder) && !hidden(file))
+                .cloned()
+                .collect(),
+            unreadable: self
+                .unreadable
+                .iter()
+                .filter(|closed| closed.starts_with(folder))
+                .map(|closed| (closed.clone(), "permiso denegado".to_owned()))
+                .collect(),
+        }
     }
 
     fn canonical(&self, path: &Path) -> PathBuf {

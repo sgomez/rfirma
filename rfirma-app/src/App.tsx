@@ -139,7 +139,7 @@ export function App({
   const massRunning = massSigning.run.kind === "signing";
   const massClosing = useMassSigningClosing(massSigning, windowClosing);
   const front = massShown ? massSigning.template : documents.active;
-  useHideMassSigningOnAnotherDocument(activeId, massSigning.hide);
+  useHideMassSigningOnAnotherDocument(activeId, massSigning.hide, massRunning);
   const {
     pdf,
     failure: pdfFailure,
@@ -483,12 +483,16 @@ export function App({
   );
 }
 
-/** Otro documento delante, abierto, soltado o elegido, quita de delante la Firma masiva. */
-function useHideMassSigningOnAnotherDocument(activeId: string | null, hide: () => void) {
+/** Otro documento delante, abierto, soltado o elegido, quita de delante la Firma masiva, salvo mientras firma. */
+function useHideMassSigningOnAnotherDocument(
+  activeId: string | null,
+  hide: () => void,
+  running: boolean,
+) {
   const shown = useRef(activeId);
   useEffect(() => {
     if (shown.current === activeId) return;
     shown.current = activeId;
-    if (activeId !== null) hide();
-  }, [activeId, hide]);
+    if (activeId !== null && !running) hide();
+  }, [activeId, hide, running]);
 }

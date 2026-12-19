@@ -11,7 +11,7 @@ import {
   unsignedOutcome,
 } from "./signing/massSigning";
 import { aMassSigningRow } from "./signing/testing/fixtures";
-import { aCertificate, pdfsOf, renderApp } from "./testing/harness";
+import { aCertificate, document, pdfsOf, renderApp } from "./testing/harness";
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -49,17 +49,17 @@ async function startSigning(user: User, held = aHeldSigning(), extra = {}) {
     ...extra,
   });
   const windowClosing = inMemoryWindowClosing();
-  renderApp({
+  const { drops } = renderApp({
     massSigning,
     windowClosing,
-    pdfs: pdfsOf(PAGES),
+    pdfs: pdfsOf({ ...PAGES, "suelto.pdf": 2 }),
     certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
   });
   await user.click(await screen.findByRole("button", { name: "Más formas de abrir" }));
   await user.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Ficheros…" }));
   await screen.findByRole("tab", { name: "Firma masiva · 3" });
   await user.click(await screen.findByRole("button", { name: "Firmar" }));
-  return { massSigning, windowClosing, held };
+  return { massSigning, windowClosing, held, drops };
 }
 
 function row(name: string) {
@@ -94,6 +94,29 @@ describe("App, firmando la Firma masiva", () => {
 
     expect(massSigning.stops).toBe(1);
     expect(screen.getByRole("button", { name: "Detener" })).toBeDisabled();
+  });
+
+  it("stays in front with Detener when a single PDF is dropped while it signs", async () => {
+    const user = userEvent.setup();
+    const { drops } = await startSigning(user);
+    await screen.findByText("Firmando 1 de 3");
+
+    act(() =>
+      drops.drop({
+        document: document("suelto.pdf"),
+        alsoEntering: [],
+        failure: null,
+        discarded: 0,
+      }),
+    );
+
+    await screen.findByRole("tab", { name: "suelto.pdf" });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    const tab = screen.getByRole("tab", { name: "Firma masiva · 3" });
+    expect(tab).toHaveAttribute("aria-selected", "true");
+    expect(tab).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: "Detener" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "suelto.pdf" })).toBeDisabled();
   });
 
   it("refuses to add documents while it signs, with a notice", async () => {
