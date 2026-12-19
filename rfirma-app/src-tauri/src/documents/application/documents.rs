@@ -6,6 +6,7 @@ use crate::documents::domain::destination::{CheckedFolder, DestinationFolder, De
 use crate::documents::domain::document::Document;
 use crate::documents::domain::error::DocumentError;
 use crate::documents::domain::handles::Handles;
+use crate::documents::domain::mass_signing::WriteRefusal;
 use crate::documents::domain::told::{
     Destination, DropRefusal, DroppedDocument, OpenedDocument, SignedDocument,
 };
@@ -149,12 +150,27 @@ pub fn deliver(
     signed: &[u8],
 ) -> Result<(PathBuf, SignedDocument), DocumentError> {
     let folder = checked(files, chosen)?;
-    let landing = landing_for(files, &folder, document)?;
-    files
-        .write(&landing, signed)
-        .map_err(DocumentError::FolderUnwritable)?;
+    let landing = written_at_first_free_name(files, &folder, document, signed)?;
     let told = told_as(&landing, &folder, signed.len() as u64);
     Ok((landing, told))
+}
+
+fn written_at_first_free_name(
+    files: &dyn DocumentFiles,
+    folder: &CheckedFolder,
+    document: &Document,
+    signed: &[u8],
+) -> Result<PathBuf, DocumentError> {
+    for candidate in folder.landing_candidates(document) {
+        match files.write_new(&candidate, signed) {
+            Ok(()) => return Ok(candidate),
+            Err(WriteRefusal::Taken) => continue,
+            Err(WriteRefusal::Failed(detail)) => {
+                return Err(DocumentError::FolderUnwritable(detail))
+            }
+        }
+    }
+    Err(folder.no_free_name(document).into())
 }
 
 /// Comprueba la carpeta de destino preguntando al disco qué hay en su ruta (ADR-0011).

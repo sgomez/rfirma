@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Los ficheros autorizados, relativos a la raíz del repositorio.
-const AUTHORISED_SITES: [&str; 38] = [
+const AUTHORISED_SITES: [&str; 39] = [
     "rfirma-app/src-tauri/build.rs",
     "rfirma-app/src-tauri/src/desktop/adapters/channel.rs",
     "rfirma-app/src-tauri/src/desktop/adapters/choice/tests.rs",
@@ -23,6 +23,7 @@ const AUTHORISED_SITES: [&str; 38] = [
     "rfirma-app/src-tauri/src/desktop/adapters/terminal/tty.rs",
     "rfirma-app/src-tauri/src/desktop/adapters/titlebar.rs",
     "rfirma-app/src-tauri/src/desktop/application/invocation/tests.rs",
+    "rfirma-app/src-tauri/src/documents/adapters/atomic_file/tests/on_unix.rs",
     "rfirma-app/src-tauri/src/documents/adapters/files/tests.rs",
     "rfirma-app/src-tauri/src/documents/domain/dropped/tests.rs",
     "rfirma-app/src-tauri/src/documents/domain/recents/tests.rs",

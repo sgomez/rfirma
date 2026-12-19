@@ -7,6 +7,7 @@ use super::application::single_destination::SingleDestinations;
 use super::application::tests::{InMemoryFiles, SavingDialog};
 use super::domain::destination::{DestinationFolder, DestinationMode};
 use super::domain::document::Document;
+use super::domain::error::DocumentError;
 use super::ports::DocumentsMemory;
 use super::DocumentsRoot;
 use crate::signing::adapters::memory::Memory;
@@ -167,6 +168,42 @@ fn a_second_signature_next_to_the_original_is_numbered() {
             .written(Path::new("/home/quien/Contratos/contrato-firmado.pdf")),
         Some(b"la primera".to_vec())
     );
+}
+
+#[test]
+fn a_file_appearing_at_the_expected_name_before_saving_is_not_overwritten() {
+    let taken = "/home/quien/Contratos/contrato-firmado.pdf";
+    let files = a_disk().with_file_appearing_at_write(taken, b"ajeno");
+    let desk = next_to_the_original(files);
+    let document = Document::opened(THE_CONTRACT);
+
+    let (landing, told) = desk.root.deliver(&document, SIGNED, None).expect("cae");
+
+    assert_eq!(told.name, "contrato-firmado-2.pdf");
+    assert_eq!(
+        landing,
+        Path::new("/home/quien/Contratos/contrato-firmado-2.pdf")
+    );
+    assert_eq!(
+        desk.files.written(Path::new(taken)),
+        Some(b"ajeno".to_vec())
+    );
+    assert_eq!(desk.files.written(&landing), Some(SIGNED.to_vec()));
+}
+
+#[test]
+fn a_failed_write_next_to_the_original_is_told_as_unwritable() {
+    let files = a_disk().with_new_files_refused("disco lleno");
+    let desk = next_to_the_original(files);
+
+    let refused = desk
+        .root
+        .deliver(&Document::opened(THE_CONTRACT), SIGNED, None);
+
+    assert!(matches!(
+        refused,
+        Err(DocumentError::FolderUnwritable(detail)) if detail == "disco lleno"
+    ));
 }
 
 #[test]

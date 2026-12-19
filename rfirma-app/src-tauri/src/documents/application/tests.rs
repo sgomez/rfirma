@@ -18,6 +18,8 @@ pub struct InMemoryFiles {
     files: Mutex<BTreeMap<PathBuf, Vec<u8>>>,
     unreadable: Mutex<Vec<PathBuf>>,
     links: Mutex<BTreeMap<PathBuf, PathBuf>>,
+    appearing: Mutex<BTreeMap<PathBuf, Vec<u8>>>,
+    refusing_new_files: Mutex<Option<String>>,
     home: Mutex<Option<PathBuf>>,
 }
 
@@ -54,6 +56,18 @@ impl InMemoryFiles {
     /// Deja ese fichero ahí, como si alguien lo hubiera puesto por fuera.
     pub fn put(&self, path: impl Into<PathBuf>, bytes: &[u8]) {
         crate::lock(&self.files).insert(path.into(), bytes.to_vec());
+    }
+
+    /// Con ese fichero apareciendo en esa ruta justo cuando se intente escribir un fichero nuevo en ella.
+    pub fn with_file_appearing_at_write(self, path: impl Into<PathBuf>, bytes: &[u8]) -> Self {
+        crate::lock(&self.appearing).insert(path.into(), bytes.to_vec());
+        self
+    }
+
+    /// Con la escritura de ficheros nuevos fallando por ese motivo.
+    pub fn with_new_files_refused(self, reason: &str) -> Self {
+        *crate::lock(&self.refusing_new_files) = Some(reason.to_owned());
+        self
     }
 
     /// Quita ese fichero de ahí, como si alguien lo hubiera borrado por fuera.
@@ -168,6 +182,12 @@ impl DocumentFiles for InMemoryFiles {
     }
 
     fn write_new(&self, path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
+        if let Some(reason) = crate::lock(&self.refusing_new_files).clone() {
+            return Err(WriteRefusal::Failed(reason));
+        }
+        if let Some(appeared) = crate::lock(&self.appearing).remove(path) {
+            crate::lock(&self.files).insert(path.to_path_buf(), appeared);
+        }
         if self.is_there(path) {
             return Err(WriteRefusal::Taken);
         }
