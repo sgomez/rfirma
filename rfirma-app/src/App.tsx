@@ -13,9 +13,11 @@ import { useStartupNotices } from "./App.useStartupNotices";
 import { useStartupWelcome } from "./App.useStartupWelcome";
 import { AboutDialog } from "./about/AboutDialog";
 import { DocumentTabs } from "./documents/DocumentTabs";
+import { DragVeil } from "./documents/DragVeil";
 import { isAPdf } from "./documents/document";
 import type { RecentDocument } from "./documents/recents";
 import { type Documents, useDocuments } from "./documents/useDocuments";
+import { useDragging } from "./documents/useDragging";
 import { useOpenPdf } from "./documents/useOpenPdf";
 import { Welcome } from "./documents/Welcome";
 import { SigningJourneyDialogs } from "./journey/SigningJourneyDialogs";
@@ -181,6 +183,7 @@ export function App({
     massShown ? null : documents.active,
     visibleRecents.find((row) => row.id === activeId),
   );
+  const dragging = useDragging(drops);
   const { dropNotice, invocation } = useDropNotices(
     drops,
     documents.accept,
@@ -204,6 +207,7 @@ export function App({
   };
 
   const modalOpen = dialog !== null || journey.signals.dialogOpen || massClosing.asking;
+  const openFolder = () => massSigning.enter("folder");
   const signMass = async () => {
     const order = await journey.batchOrder();
     if (order !== null) await massSigning.sign(order);
@@ -245,7 +249,6 @@ export function App({
       feedback: unlessModal(openHelp),
       about: unlessModal(() => setDialog("about")),
       clearRecents: unlessModal(clearRecents),
-      massSigningFiles: unlessModal(() => massSigning.enter("files")),
       massSigningFolder: unlessModal(() => massSigning.enter("folder")),
       recent: (id) => {
         const row = visibleRecents.find((one) => one.id === id);
@@ -274,6 +277,7 @@ export function App({
       onTrace={sealPage}
       onPageChange={viewPage}
       onOpen={openDocument}
+      onOpenFolder={openFolder}
       failure={viewerFailure}
       withoutPreview={front && !isAPdf(front) ? front.name : null}
       stamp={stamp.state}
@@ -358,6 +362,7 @@ export function App({
               showWelcome={settings?.showWelcome ?? welcomeAtStartup}
               onShowWelcomeChange={(show) => void changeShowWelcome(show)}
               onOpen={openDocument}
+              onOpenFolder={openFolder}
               onOpenStatus={() => setView("status")}
               onSelectRecent={documents.select}
               onClearRecents={clearRecents}
@@ -390,7 +395,7 @@ export function App({
             <SigningPanel
               document={{
                 id: "mass-signing",
-                name: t("massSigning.tab", { total: massList.documents.length }),
+                name: t("massSigning.tab", { count: massList.documents.length }),
                 sizeBytes: null,
               }}
               previousSignatures={NO_PREVIOUS_SIGNATURES}
@@ -466,6 +471,7 @@ export function App({
           onClose={() => setDialog(null)}
         />
       )}
+      {dragging !== null && <DragVeil dragging={dragging} />}
       <SigningJourneyDialogs journey={journey} />
       {massClosing.asking && (
         <MassSigningCloseDialog

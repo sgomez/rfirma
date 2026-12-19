@@ -1,6 +1,9 @@
 //! Las órdenes de documentos: abrir por el portal, leer, recientes, rúbrica, destino y abrir el PDF firmado o su carpeta.
 
-use tauri::State;
+use tauri::{Emitter as _, State};
+
+use crate::documents::adapters::dropping::MASS_SIGNING_DROPPED;
+use crate::documents::application::mass_signing::{chosen_to_open, ToOpen};
 
 use crate::documents::DocumentsRoot;
 use crate::signing::SigningRoot;
@@ -17,6 +20,7 @@ use crate::signing::domain::VisibleBox;
 /// Abre el diálogo del sistema y apunta lo que el portal conceda.
 #[tauri::command(async)]
 pub fn open_document(
+    app_handle: tauri::AppHandle,
     documents: State<'_, DocumentsRoot>,
 ) -> Result<Option<OpenedDocumentView>, Failure> {
     let mut clues = crate::documents::ports::DialogClues::new().with_filter("PDF", &["pdf"]);
@@ -27,12 +31,16 @@ pub fn open_document(
     ) {
         clues = clues.with_starting_folder(folder);
     }
-    let chosen = documents
-        .portal
-        .pick_file(&clues)
-        .map_err(|error| Failure::new("documentUnreadable", error))?;
-    let Some(handle) = chosen else {
-        return Ok(None);
+    let handle = match chosen_to_open(documents.portal.as_ref(), &clues)
+        .map_err(|error| Failure::new("documentUnreadable", error))?
+    {
+        ToOpen::Nothing => return Ok(None),
+        ToOpen::One(handle) => handle,
+        ToOpen::Several(paths) => {
+            documents.held_for_mass_signing(&paths);
+            let _ = app_handle.emit(MASS_SIGNING_DROPPED, ());
+            return Ok(None);
+        }
     };
     Ok(Some(
         crate::documents::application::documents::note_opened(

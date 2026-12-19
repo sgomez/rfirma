@@ -8,13 +8,13 @@
   gap: var(--rf-space-sm);
   width: 100%;
   max-width: 520px;
-  height: 170px;
+  min-height: 170px;
+  padding: var(--rf-space-md);
   border: 2px dashed var(--rf-border-strong);
   border-radius: var(--rf-radius-lg);
   background: var(--rf-surface);
   color: var(--rf-text);
   font-family: var(--rf-font-body);
-  cursor: pointer;
 }
 
 .drop-zone__icon {
@@ -25,4 +25,11 @@
 .drop-zone__title {
   font-size: var(--rf-subtitle-size);
   text-align: center;
+}
+
+.drop-zone__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--rf-space-sm);
 }

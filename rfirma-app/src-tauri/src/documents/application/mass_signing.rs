@@ -167,6 +167,42 @@ pub fn is_for_mass_signing(files: &dyn DocumentFiles, paths: &[PathBuf]) -> bool
             .any(|path| files.folder_fact(path) == FolderFact::Folder)
 }
 
+/// Qué entraría de lo que se arrastra encima de la ventana.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Dragged {
+    One,
+    Several,
+}
+
+/// Qué abriría soltar estas rutas; nada si no hay ninguna.
+pub fn dragged(files: &dyn DocumentFiles, paths: &[PathBuf]) -> Option<Dragged> {
+    if paths.is_empty() {
+        None
+    } else if is_for_mass_signing(files, paths) {
+        Some(Dragged::Several)
+    } else {
+        Some(Dragged::One)
+    }
+}
+
+/// Lo que eligió la persona en el diálogo de abrir.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ToOpen {
+    Nothing,
+    One(PathBuf),
+    Several(Vec<PathBuf>),
+}
+
+/// Abre el diálogo de abrir con selección múltiple: uno abre su pestaña, varios van a la Firma masiva.
+pub fn chosen_to_open(portal: &dyn PortalDialogs, clues: &DialogClues) -> Result<ToOpen, String> {
+    let mut chosen = portal.pick_files(clues)?;
+    Ok(match chosen.len() {
+        0 => ToOpen::Nothing,
+        1 => ToOpen::One(chosen.remove(0)),
+        _ => ToOpen::Several(chosen),
+    })
+}
+
 /// Marca o desmarca esos documentos mientras se revisa la lista; uno rechazado nunca se marca.
 pub fn marked(
     list: &MassSigningList,

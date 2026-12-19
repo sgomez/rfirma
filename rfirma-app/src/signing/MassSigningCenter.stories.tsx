@@ -62,7 +62,7 @@ function Batch({
   );
   const templateRow = list.documents.find((row) => row.id === chosen) ?? null;
   const pageCount = templateRow?.pages ?? 4;
-  const tab = t("massSigning.tab", { total: list.documents.length });
+  const tab = t("massSigning.tab", { count: list.documents.length });
   const run = aStoryMassSigningRun(moment);
   return (
     <>

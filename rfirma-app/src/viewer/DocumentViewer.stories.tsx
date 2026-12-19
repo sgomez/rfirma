@@ -28,7 +28,14 @@ const meta = {
       </div>
     ),
   ],
-  args: { pdf: null, placement: null, onMove: fn(), onTrace: fn(), onOpen: fn() },
+  args: {
+    pdf: null,
+    placement: null,
+    onMove: fn(),
+    onTrace: fn(),
+    onOpen: fn(),
+    onOpenFolder: fn(),
+  },
 } satisfies Meta<typeof DocumentViewer>;
 
 export default meta;

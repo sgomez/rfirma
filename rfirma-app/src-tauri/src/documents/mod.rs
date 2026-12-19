@@ -158,6 +158,11 @@ impl DocumentsRoot {
 }
 
 impl DocumentsRoot {
+    /// Qué abriría soltar estas rutas, mientras se arrastran encima de la ventana.
+    pub fn what_dragging_would_open(&self, paths: &[PathBuf]) -> Option<mass::Dragged> {
+        mass::dragged(self.files.as_ref(), paths)
+    }
+
     /// Guarda lo soltado si abre la Firma masiva —varios ficheros o alguna carpeta— y dice si lo abre.
     pub fn held_for_mass_signing(&self, paths: &[PathBuf]) -> bool {
         if !mass::is_for_mass_signing(self.files.as_ref(), paths) {

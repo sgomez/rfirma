@@ -125,9 +125,7 @@ describe("App, con varios documentos abiertos", () => {
     await user.click(screen.getByRole("button", { name: "Cerrar factura.pdf" }));
 
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
-    expect(
-      await screen.findByRole("button", { name: /Arrastra un PDF o pulsa para abrirlo/ }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Arrastra aquí un PDF o una carpeta")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Panel de firma" })).not.toBeInTheDocument();
   });
 });
@@ -137,7 +135,7 @@ describe("App, la flecha de «Abiertos recientemente»", () => {
     const user = userEvent.setup();
     renderApp();
 
-    await user.click(screen.getByRole("button", { name: "Abrir PDF…" }));
+    await openPdf(user);
 
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
@@ -148,9 +146,9 @@ describe("App, la flecha de «Abiertos recientemente»", () => {
 
     const menu = await openRecentlyOpenedMenu(user);
 
-    expect(within(menu).getByText("Firma masiva")).toBeInTheDocument();
-    expect(within(menu).getByRole("menuitem", { name: "Ficheros…" })).toBeInTheDocument();
-    expect(within(menu).getByRole("menuitem", { name: "Carpeta…" })).toBeInTheDocument();
+    expect(within(menu).getByText("Firmar varios documentos")).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: "Abrir carpeta…" })).toBeInTheDocument();
+    expect(within(menu).queryByRole("menuitem", { name: "Ficheros…" })).not.toBeInTheDocument();
     expect(within(menu).queryByText("Abiertos recientemente")).not.toBeInTheDocument();
   });
 
@@ -305,9 +303,7 @@ describe("App, sin documentos abiertos", () => {
 
     await screen.findByRole("button", { name: "Más formas de abrir" });
     const viewer = screen.getByRole("region", { name: "Visor del documento" });
-    expect(
-      within(viewer).getByRole("button", { name: /Arrastra un PDF o pulsa para abrirlo/ }),
-    ).toBeInTheDocument();
+    expect(within(viewer).getByText("Arrastra aquí un PDF o una carpeta")).toBeInTheDocument();
     expect(
       within(viewer).queryByRole("region", { name: "Abiertos recientemente" }),
     ).not.toBeInTheDocument();
@@ -316,7 +312,7 @@ describe("App, sin documentos abiertos", () => {
   it("shows only the drop zone when there is nothing recent", async () => {
     renderApp();
 
-    await screen.findByRole("button", { name: /Arrastra un PDF o pulsa para abrirlo/ });
+    await screen.findByText("Arrastra aquí un PDF o una carpeta");
     expect(
       screen.queryByRole("region", { name: "Abiertos recientemente" }),
     ).not.toBeInTheDocument();
@@ -330,7 +326,7 @@ describe("App, sin documentos abiertos", () => {
       settings: { rememberActivity: false },
     });
 
-    await screen.findByRole("button", { name: /Arrastra un PDF o pulsa para abrirlo/ });
+    await screen.findByText("Arrastra aquí un PDF o una carpeta");
     expect(
       screen.queryByRole("region", { name: "Abiertos recientemente" }),
     ).not.toBeInTheDocument();

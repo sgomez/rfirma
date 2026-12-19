@@ -314,6 +314,10 @@ msgstr "Itxaron sinadura amaitu arte."
 msgid "tabs.openPdf"
 msgstr "Ireki PDFa…"
 
+#. Entrada del menú de abrir y botón de la zona de soltar que elige una carpeta para la Firma masiva.
+msgid "tabs.openFolder"
+msgstr "Ireki karpeta…"
+
 #. Título del segmento principal del botón partido: anuncia el atajo.
 msgid "tabs.openPdfShortcut"
 msgstr "Ktrl+O"
@@ -324,19 +328,18 @@ msgstr "Irekitzeko beste modu batzuk"
 
 #. Encabezado de la Firma masiva en el menú de abrir: varios PDF de una vez.
 msgid "massSigning.heading"
-msgstr "Sinadura masiboa"
+msgstr "Sinatu hainbat dokumentu"
 
 #. Entrada que elige varios ficheros para la Firma masiva.
 msgid "massSigning.files"
 msgstr "Fitxategiak…"
 
-#. Entrada que elige una carpeta, con sus subcarpetas, para la Firma masiva.
-msgid "massSigning.folder"
-msgstr "Karpeta…"
-
-#. Nombre de la pestaña de la Firma masiva; {{total}} es cuántos documentos tiene la lista.
+#. Nombre de la pestaña de la Firma masiva; {{count}} es cuántos documentos tiene la lista.
 msgid "massSigning.tab"
-msgstr "Sinadura masiboa · {{total}}"
+msgid_plural "massSigning.tab"
+msgstr[0] "{{count}} dokumentu"
+msgstr[1] "{{count}} dokumentu"
+msgstr[2] "{{count}} dokumentu"
 
 #. Nombre accesible de las dos pestañas del centro de la Firma masiva, no un título visible.
 msgid "massSigning.views"
@@ -523,7 +526,15 @@ msgid "recents.yesterday"
 msgstr "atzo"
 
 msgid "viewer.dropZone"
-msgstr "Arrastatu PDF bat edo sakatu irekitzeko"
+msgstr "Arrastatu hona PDF bat edo karpeta bat"
+
+#. Velo del arrastre cuando se suelta un solo PDF.
+msgid "drag.one"
+msgstr "Askatu dokumentua irekitzeko"
+
+#. Velo del arrastre cuando se sueltan varios ficheros o una carpeta.
+msgid "drag.several"
+msgstr "Askatu hainbat dokumentu sinatzeko"
 
 msgid "welcome.subtitle"
 msgstr "Dokumentuen sinadura elektronikoa"
