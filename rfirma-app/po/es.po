@@ -440,7 +440,7 @@ msgstr "Firmado sin firma visible"
 
 #. Estado de un documento que no se ha podido firmar; el motivo va debajo de su nombre.
 msgid "massSigning.row.failed"
-msgstr "No se ha firmado"
+msgstr "Sin firmar"
 
 #. Estado de un documento que quedó sin firmar porque la persona detuvo la Firma masiva.
 msgid "massSigning.row.stopped"
@@ -466,9 +466,12 @@ msgstr "Abrir la carpeta"
 msgid "massSigning.result.another"
 msgstr "Firmar otros documentos"
 
-#. Botón de la franja que deja en la tabla solo los documentos con problemas.
-msgid "massSigning.result.onlyProblems"
-msgstr "Solo con problemas"
+#. Botón del resultado que devuelve la lista a revisar con solo los sin firmar marcados; sin número.
+msgid "massSigning.result.retry"
+msgid_plural "massSigning.result.retry"
+msgstr[0] "Reintentar el que falta"
+msgstr[1] "Reintentar los que faltan"
+msgstr[2] "Reintentar los que faltan"
 
 #. Aviso de que no se puede añadir a la Firma masiva mientras firma o enseña su resultado.
 msgid "massSigning.busy"

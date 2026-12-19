@@ -441,7 +441,7 @@ msgstr "Sinatuta, sinadura ikusgairik gabe"
 
 #. Estado de un documento que no se ha podido firmar; el motivo va debajo de su nombre.
 msgid "massSigning.row.failed"
-msgstr "Ez da sinatu"
+msgstr "Sinatu gabe"
 
 #. Estado de un documento que quedó sin firmar porque la persona detuvo la Firma masiva.
 msgid "massSigning.row.stopped"
@@ -467,9 +467,12 @@ msgstr "Ireki karpeta"
 msgid "massSigning.result.another"
 msgstr "Sinatu beste dokumentu batzuk"
 
-#. Botón de la franja que deja en la tabla solo los documentos con problemas.
-msgid "massSigning.result.onlyProblems"
-msgstr "Arazoak dituztenak soilik"
+#. Botón del resultado que devuelve la lista a revisar con solo los sin firmar marcados; sin número.
+msgid "massSigning.result.retry"
+msgid_plural "massSigning.result.retry"
+msgstr[0] "Berriro saiatu falta denarekin"
+msgstr[1] "Berriro saiatu falta direnekin"
+msgstr[2] "Berriro saiatu falta direnekin"
 
 #. Aviso de que no se puede añadir a la Firma masiva mientras firma o enseña su resultado.
 msgid "massSigning.busy"

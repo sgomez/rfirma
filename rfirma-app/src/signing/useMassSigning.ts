@@ -136,6 +136,19 @@ export function useMassSigning(backend: MassSigningBackend) {
     void backend.restart().then(listed, () => {});
   }, [backend, listed]);
 
+  const retry = useCallback(
+    (pages: PageSet | null) => {
+      void backend.retry(pages).then(
+        (next) => {
+          setRun(REVIEWING);
+          listed(next);
+        },
+        () => {},
+      );
+    },
+    [backend, listed],
+  );
+
   const close = useCallback(() => {
     setRun(REVIEWING);
     setBusy(false);
@@ -179,6 +192,7 @@ export function useMassSigning(backend: MassSigningBackend) {
     dismissFailure,
     openDestination,
     startAgain,
+    retry,
     /** Se intentó entrar con la firma en marcha o su resultado delante. */
     busy,
   };

@@ -90,6 +90,8 @@ export interface MassSigningBackend {
   review(pages: PageSet | null): Promise<MassSigningList>;
   /** Marca o desmarca esos documentos y devuelve la lista revisada contra las páginas. */
   mark(ids: readonly string[], included: boolean, pages: PageSet | null): Promise<MassSigningList>;
+  /** Devuelve la lista a revisar con solo los sin firmar marcados, y la revisa contra las páginas. */
+  retry(pages: PageSet | null): Promise<MassSigningList>;
   /** Vacía la lista. */
   restart(): Promise<MassSigningList>;
   /** Firma la lista con un solo PIN y devuelve el resultado; cada documento avisa antes por `onProgress`. */
@@ -126,6 +128,8 @@ export interface InMemoryMassSigning extends MassSigningBackend {
   readonly reviewed: readonly (PageSet | null)[];
   readonly signed: readonly SigningOrder[];
   readonly stops: number;
+  /** Cuántas veces se pidió reintentar. */
+  readonly retries: number;
   readonly opened: number;
   /** Lo que se pidió marcar o desmarcar, en orden. */
   readonly marks: readonly { ids: readonly string[]; included: boolean }[];
@@ -192,6 +196,8 @@ export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryM
   const progressListeners = new Set<(progress: MassSigningProgress) => void>();
   const signed: SigningOrder[] = [];
   let stops = 0;
+  let retries = 0;
+  let lastReport: MassSigningReport | null = null;
   let opened = 0;
   const unresolved = entries.unresolved ?? ((row: MassSigningRow) => row.pagesUnresolved);
   const listed = (): MassSigningList => {
@@ -219,7 +225,8 @@ export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryM
         listener({ position: index + 1, total: outcomes.length, outcome });
       }
     });
-    return reportOf(outcomes, { skipped: entries.skipped });
+    lastReport = reportOf(outcomes, { skipped: entries.skipped });
+    return lastReport;
   };
   return {
     reviewed,
@@ -228,6 +235,9 @@ export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryM
     signedIds,
     get stops() {
       return stops;
+    },
+    get retries() {
+      return retries;
     },
     get opened() {
       return opened;
@@ -238,6 +248,9 @@ export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryM
       signed.push(order);
       return own(order, (progress) => {
         for (const listener of [...progressListeners]) listener(progress);
+      }).then((report) => {
+        lastReport = report;
+        return report;
       });
     },
     onProgress: (listener) => {
@@ -264,6 +277,15 @@ export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryM
       rows = rows.map((row) =>
         ids.includes(row.id) && row.refusal === null ? { ...row, included } : row,
       );
+      return listed();
+    },
+    retry: async (next) => {
+      retries += 1;
+      pages = next;
+      const unsigned = new Set(
+        (lastReport?.documents ?? []).filter((one) => one.failure !== null).map((one) => one.id),
+      );
+      rows = rows.map((row) => ({ ...row, included: unsigned.has(row.id) }));
       return listed();
     },
     restart: async () => {

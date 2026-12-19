@@ -387,6 +387,7 @@ export function App({
               report={massSigning.run.report}
               onOpenFolder={massSigning.openDestination}
               onSignOthers={massSigning.startAgain}
+              onRetry={() => massSigning.retry(signedPages)}
             />
           ) : massList ? (
             <SigningPanel
