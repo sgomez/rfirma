@@ -48,6 +48,8 @@ crossing! {
         pub name: String,
         /// La carpeta que entró y el camino dentro de ella, o nada si entró suelto.
         pub folder: Option<String>,
+        /// Cuántas páginas tiene, si se sabe.
+        pub pages: Option<u32>,
         /// Por qué sale de la lista sin firmar, si no se puede firmar.
         pub refusal: Option<Failure>,
         /// Si ya trae firmas.
@@ -126,17 +128,18 @@ impl MassSigningListView {
 }
 
 fn row_of(entry: &MassEntry, pages: Option<&PageSet>) -> MassSigningRowView {
-    let (refusal, previous_signatures) = match &entry.inspection {
-        Inspection::Rejected(failure) => (Some(failure_of(failure)), false),
+    let (refusal, previous_signatures, pages_count) = match &entry.inspection {
+        Inspection::Rejected(failure) => (Some(failure_of(failure)), false, None),
         Inspection::Admitted {
             previous_signatures,
-            ..
-        } => (None, *previous_signatures),
+            page_count,
+        } => (None, *previous_signatures, *page_count),
     };
     MassSigningRowView {
         id: entry.id.clone(),
         name: name_of(&entry.input),
         folder: entry.shown_folder(),
+        pages: pages_count,
         refusal,
         previous_signatures,
         pages_unresolved: pages_unresolved(pages, &entry.inspection),

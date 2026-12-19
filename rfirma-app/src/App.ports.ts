@@ -10,6 +10,7 @@ import type { NativeTitlebar } from "./shell/nativeTitlebar";
 import type { CertificateStore } from "./signing/certificate";
 import type { DestinationSource, SignedDocumentOpener } from "./signing/destination";
 import type { SigningBackend } from "./signing/flow";
+import type { MassSigningBackend } from "./signing/massSigning";
 import type { RubricPicker } from "./signing/rubric";
 import type { StampComposer } from "./signing/stampPreview";
 import type { StatusPort } from "./status/status";
@@ -36,6 +37,8 @@ export interface MainWindowPorts {
   signer: SigningBackend;
   /** Quien lleva al usuario hasta el fichero firmado. */
   opener: SignedDocumentOpener;
+  /** Quien lleva la lista de la Firma masiva. */
+  massSigning: MassSigningBackend;
   /** Si hay una versión nueva publicada. */
   versions: VersionCheck;
   /** Quien abre destinos externos fuera de la aplicación. */

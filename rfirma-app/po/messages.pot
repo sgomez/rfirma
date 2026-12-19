@@ -307,6 +307,119 @@ msgstr ""
 msgid "tabs.openPdfShortcut"
 msgstr ""
 
+#. Nombre accesible de la flecha del botón partido de abrir, que despliega la Firma masiva y los recientes.
+msgid "tabs.openMenu"
+msgstr ""
+
+#. Encabezado de la Firma masiva en el menú de abrir: varios PDF de una vez.
+msgid "massSigning.heading"
+msgstr ""
+
+#. Entrada que elige varios ficheros para la Firma masiva.
+msgid "massSigning.files"
+msgstr ""
+
+#. Entrada que elige una carpeta, con sus subcarpetas, para la Firma masiva.
+msgid "massSigning.folder"
+msgstr ""
+
+#. Nombre de la pestaña de la Firma masiva; {{total}} es cuántos documentos tiene la lista.
+msgid "massSigning.tab"
+msgstr ""
+
+#. Nombre accesible de las dos pestañas del centro de la Firma masiva, no un título visible.
+msgid "massSigning.views"
+msgstr ""
+
+#. Pestaña con la lista de la Firma masiva; {{total}} es cuántos documentos tiene.
+msgid "massSigning.documents"
+msgstr ""
+
+#. Pestaña con el visor de un documento del lote, donde se coloca el recuadro para todos.
+msgid "massSigning.template"
+msgstr ""
+
+#. Nombre accesible del desplegable que elige qué documento del lote se ve en la plantilla.
+msgid "massSigning.templateChoice"
+msgstr ""
+
+#. Botón de la franja que añade más documentos a la lista.
+msgid "massSigning.add"
+msgstr ""
+
+#. Nombre accesible de la tabla de documentos de la Firma masiva, no un título visible.
+msgid "massSigning.table"
+msgstr ""
+
+#. Cabecera de la columna con el nombre del fichero.
+msgid "massSigning.columns.document"
+msgstr ""
+
+#. Cabecera de la columna con la carpeta del documento, contada desde la que se eligió.
+msgid "massSigning.columns.folder"
+msgstr ""
+
+#. Cabecera abreviada de la columna con el número de páginas.
+msgid "massSigning.columns.pages"
+msgstr ""
+
+#. Cabecera de la columna con el estado de cada documento.
+msgid "massSigning.columns.state"
+msgstr ""
+
+#. Estado de un documento que se puede firmar.
+msgid "massSigning.row.ready"
+msgstr ""
+
+#. Estado de un documento que ya trae firmas; se firma igual.
+msgid "massSigning.row.previous"
+msgstr ""
+
+#. Estado de un documento en el que no se resuelven las páginas de la firma visible; {{count}} es cuántas páginas tiene.
+msgid "massSigning.row.onlyPages"
+msgid_plural "massSigning.row.onlyPages"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. Motivo por el que un documento queda fuera de la lista: está protegido con contraseña.
+msgid "massSigning.row.out.documentEncrypted"
+msgstr ""
+
+#. Motivo por el que un documento queda fuera de la lista: su autor lo certificó y firmarlo invalidaría la certificación.
+msgid "massSigning.row.out.documentCertified"
+msgstr ""
+
+#. Motivo por el que un documento queda fuera de la lista: no se ha podido leer.
+msgid "massSigning.row.out.unreadable"
+msgstr ""
+
+#. Motivo por el que un documento queda fuera de la lista, cuando no es ninguno de los anteriores.
+msgid "massSigning.row.out.other"
+msgstr ""
+
+#. Línea al final de la lista; {{count}} es cuántos ficheros se saltaron por no ser PDF.
+msgid "massSigning.skipped"
+msgid_plural "massSigning.skipped"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. «Guardar en» de la Firma masiva cuando cada firma cae junto a su original.
+msgid "massSigning.besideEach"
+msgstr ""
+
+#. El nombre de cada firmado en «Guardar en»; el sufijo «-firmado» es el del fichero, no se traduce.
+msgid "massSigning.signedName"
+msgstr ""
+
+#. El eco del campo en la plantilla de la Firma masiva; {{pages}} son las páginas resueltas contra la plantilla y {{count}}, cuántas son.
+msgid "panel.placement.resolvedInTemplate"
+msgid_plural "panel.placement.resolvedInTemplate"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
 #. Encabezado de la lista de recientes y nombre accesible de la flecha del botón partido que la despliega.
 msgid "recents.heading"
 msgstr ""

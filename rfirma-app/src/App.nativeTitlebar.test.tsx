@@ -30,6 +30,10 @@ const SPANISH_LABELS = {
   recents: "Abiertos recientemente",
   clearRecents: "Vaciar la lista",
   notFound: "No se encuentra",
+  openMenu: "Más formas de abrir",
+  massSigning: "Firma masiva",
+  massSigningFiles: "Ficheros…",
+  massSigningFolder: "Carpeta…",
 };
 
 const SITES_UNCONFIGURED: SignalRow[] = [

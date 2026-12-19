@@ -170,7 +170,7 @@ export function SigningPanel({
         failure={failure}
         destination={destination.value}
         documentName={document.name}
-        onChangeDestination={() => void destination.chooseSingle()}
+        onChangeDestination={destination.chooseSingle && (() => void destination.chooseSingle?.())}
         signing={signing}
         blocked={blocked}
         closed={previousSignatures.closed === true}

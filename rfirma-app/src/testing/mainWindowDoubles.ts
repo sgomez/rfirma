@@ -12,6 +12,7 @@ import { absentNativeTitlebar } from "../shell/nativeTitlebar";
 import { type CertificateStore, emptyCertificateStore } from "../signing/certificate";
 import { inMemoryDestination, unavailableOpener } from "../signing/destination";
 import { unavailableSigningBackend } from "../signing/flow";
+import { inMemoryMassSigning } from "../signing/massSigning";
 import { emptyRubricPicker } from "../signing/rubric";
 import { unavailableStampComposer } from "../signing/stampPreview";
 import { memoryStatus } from "../status/status";
@@ -46,6 +47,7 @@ export function aMainWindowDoubles(overrides: MainWindowDoubleOverrides = {}): M
     stamps: overrides.stamps ?? unavailableStampComposer(),
     signer: overrides.signer ?? unavailableSigningBackend(),
     opener: overrides.opener ?? unavailableOpener(),
+    massSigning: overrides.massSigning ?? inMemoryMassSigning(),
     versions: overrides.versions ?? inMemoryVersionCheck(),
     externalDestinations: overrides.externalDestinations ?? unavailableExternalDestinationOpener(),
     status: overrides.status ?? memoryStatus(),

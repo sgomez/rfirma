@@ -62,3 +62,18 @@ fn a_row_tells_the_pages_that_do_not_resolve_in_its_document() {
     assert_eq!(view.documents[0].folder.as_deref(), Some("Contratos/2024"));
     assert_eq!(view.with_previous_signatures, 1);
 }
+
+#[test]
+fn a_row_tells_how_many_pages_its_document_has() {
+    let view = MassSigningListView::of(
+        &a_list_with("/home/quien/Contratos/2024/x.pdf"),
+        None,
+        MassSigningDestinationView {
+            folder: "Firmados".to_owned(),
+            refusal: None,
+            beside_the_originals: 0,
+        },
+    );
+
+    assert_eq!(view.documents[0].pages, Some(2));
+}
