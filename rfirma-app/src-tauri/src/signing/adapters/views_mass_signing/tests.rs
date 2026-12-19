@@ -15,6 +15,7 @@ fn a_list_with(input: &str) -> Listed {
                 previous_signatures: true,
                 page_count: Some(2),
             },
+            included: true,
         }],
         ..Listed::default()
     }
@@ -88,4 +89,22 @@ fn a_row_tells_how_many_pages_its_document_has() {
     );
 
     assert_eq!(view.documents[0].pages, Some(2));
+}
+
+#[test]
+fn a_row_tells_whether_it_is_marked() {
+    let mut listed = a_list_with("/home/quien/Contratos/2024/x.pdf");
+    listed.entries[0].included = false;
+
+    let view = MassSigningListView::of(
+        &listed,
+        None,
+        MassSigningDestinationView {
+            folder: "Firmados".to_owned(),
+            refusal: None,
+            beside_the_originals: 0,
+        },
+    );
+
+    assert!(!view.documents[0].included);
 }

@@ -8,7 +8,9 @@ use crate::documents::application::documents::{self as opening, checked, OpenedD
 use crate::documents::domain::destination::{CheckedFolder, DestinationMode, FolderFact};
 use crate::documents::domain::document::{is_a_portal_grant, Document};
 use crate::documents::domain::error::DocumentError;
-use crate::documents::domain::mass_signing::{DocumentFailure, Inspection, MassEntry, MassSigning};
+use crate::documents::domain::mass_signing::{
+    DocumentFailure, Inspection, MassEntry, MassSigning, MassSigningReport,
+};
 use crate::documents::ports::{DialogClues, DocumentFiles, DocumentsMemory, PortalDialogs};
 use crate::site::domain::protocol::{shape_of, DetectedShape};
 
@@ -50,6 +52,7 @@ pub struct MassSigningList(Mutex<ListState>);
 struct ListState {
     listed: Listed,
     known: HashSet<PathBuf>,
+    left_unsigned: HashSet<PathBuf>,
 }
 
 /// Lo que la persona eligió con el diálogo de ficheros, añadido a la lista; nada si cerró el diálogo.
@@ -97,7 +100,7 @@ pub fn dropped(
     inspect: &dyn Fn(&[u8]) -> Inspection,
 ) -> Result<Listed, MassListError> {
     let mut state = crate::lock(&list.0);
-    let ListState { listed, known } = &mut *state;
+    let ListState { listed, known, .. } = &mut *state;
     if listed.phase != MassPhase::Reviewing {
         return Err(MassListError::Busy);
     }
@@ -121,6 +124,7 @@ pub fn dropped(
             id: opened.mint(Document::passing_through(path.clone())),
             input: path,
             inside,
+            included: inspection.is_admitted(),
             inspection,
         });
     }
@@ -163,28 +167,76 @@ pub fn is_for_mass_signing(files: &dyn DocumentFiles, paths: &[PathBuf]) -> bool
             .any(|path| files.folder_fact(path) == FolderFact::Folder)
 }
 
+/// Marca o desmarca esos documentos mientras se revisa la lista; uno rechazado nunca se marca.
+pub fn marked(
+    list: &MassSigningList,
+    ids: &[String],
+    included: bool,
+) -> Result<Listed, MassListError> {
+    let mut state = crate::lock(&list.0);
+    let listed = &mut state.listed;
+    if listed.phase != MassPhase::Reviewing {
+        return Err(MassListError::Busy);
+    }
+    for entry in listed
+        .entries
+        .iter_mut()
+        .filter(|entry| ids.contains(&entry.id))
+    {
+        entry.included = included && entry.inspection.is_admitted();
+    }
+    Ok(listed.clone())
+}
+
 /// La lista tal como está.
 pub fn listed_now(list: &MassSigningList) -> Listed {
     crate::lock(&list.0).listed.clone()
 }
 
-/// Cierra la lista y pasa a firmar, si tiene algún documento.
+/// Cierra la lista y pasa a firmar, si tiene algún documento marcado.
 pub fn begun(list: &MassSigningList) -> Result<Listed, MassListError> {
     let mut state = crate::lock(&list.0);
     let listed = &mut state.listed;
     if listed.phase != MassPhase::Reviewing {
         return Err(MassListError::Busy);
     }
-    if listed.entries.is_empty() {
+    if !listed.entries.iter().any(|entry| entry.included) {
         return Err(MassListError::Empty);
     }
     listed.phase = MassPhase::Signing;
     Ok(listed.clone())
 }
 
-/// La Firma masiva ha terminado y enseña su resultado.
-pub fn finished(list: &MassSigningList) {
-    crate::lock(&list.0).listed.phase = MassPhase::Finished;
+/// La Firma masiva ha terminado y enseña su resultado, del que recuerda lo que quedó sin firmar.
+pub fn finished(list: &MassSigningList, report: &MassSigningReport) {
+    let mut state = crate::lock(&list.0);
+    state.listed.phase = MassPhase::Finished;
+    state.left_unsigned = report
+        .outcomes
+        .iter()
+        .filter(|outcome| outcome.result.is_err())
+        .map(|outcome| outcome.input.clone())
+        .collect();
+}
+
+/// Vuelve a revisar la misma lista con solo lo que quedó sin firmar marcado, también tras «Detener».
+pub fn retried(list: &MassSigningList) -> Result<Listed, MassListError> {
+    let mut state = crate::lock(&list.0);
+    let ListState {
+        listed,
+        left_unsigned,
+        ..
+    } = &mut *state;
+    match listed.phase {
+        MassPhase::Signing => return Err(MassListError::Busy),
+        MassPhase::Reviewing => return Ok(listed.clone()),
+        MassPhase::Finished => {}
+    }
+    for entry in &mut listed.entries {
+        entry.included = entry.inspection.is_admitted() && left_unsigned.contains(&entry.input);
+    }
+    listed.phase = MassPhase::Reviewing;
+    Ok(listed.clone())
 }
 
 /// Vuelve a revisar la misma lista, cuando la firma no llegó a empezar.
@@ -209,7 +261,7 @@ pub fn beside_the_originals(memory: &dyn DocumentsMemory, listed: &Listed) -> us
         .count()
 }
 
-/// Dónde cae cada documento de la lista y la carpeta de destino, que tiene que existir antes del PIN (ADR-0011).
+/// Dónde cae cada documento marcado de la lista y la carpeta de destino, que tiene que existir antes del PIN (ADR-0011).
 pub fn planned(
     memory: &dyn DocumentsMemory,
     files: &dyn DocumentFiles,
@@ -221,6 +273,7 @@ pub fn planned(
     let documents = listed
         .entries
         .iter()
+        .filter(|entry| entry.included)
         .map(|entry| entry.landing_in(destination.path(), beside_the_original))
         .collect();
     Ok((MassSigning::of(documents, listed.skipped), destination))

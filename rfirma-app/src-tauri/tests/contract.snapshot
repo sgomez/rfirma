@@ -52,6 +52,8 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async choose_mass_signing_folder() -> Result<Option<MassSigningListView>, Failure>
   async add_dropped_to_mass_signing() -> Result<MassSigningListView, Failure>
   async review_mass_signing(pages: Option<PageSet>) -> MassSigningListView
+  async mark_mass_signing(ids: Vec<String>, included: bool, pages: Option<PageSet>) -> Result<MassSigningListView, Failure>
+  async retry_mass_signing(pages: Option<PageSet>) -> Result<MassSigningListView, Failure>
   async sign_mass_signing(order: SigningOrder) -> Result<MassSigningReportView, Failure>
   async stop_mass_signing()
   async restart_mass_signing() -> MassSigningListView
@@ -441,6 +443,7 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       refusal: Option<Failure>
       previousSignatures: bool
       pagesUnresolved: bool
+      included: bool
 
   pub struct MassSigningDestinationView
       folder: String
