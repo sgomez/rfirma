@@ -157,6 +157,30 @@ describe("App, la entrada de la Firma masiva", () => {
     expect(screen.queryByRole("table", { name: "Documentos de la Firma masiva" })).toBeNull();
   });
 
+  it("stays in front when the tab of the document in front before it is closed", async () => {
+    const user = userEvent.setup();
+    renderApp({
+      documents: [document("memoria.pdf"), document("otro.pdf")],
+      massSigning: inMemoryMassSigning({ files: [first] }),
+      pdfs: pdfsOf({ ...PAGES, "memoria.pdf": 3, "otro.pdf": 2 }),
+    });
+    await openPdf(user);
+    await openPdf(user);
+    await screen.findByRole("tab", { name: "otro.pdf", selected: true });
+    await enterMassSigning(user, "Ficheros…");
+    await screen.findByRole("tab", { name: "Firma masiva · 1", selected: true });
+
+    await user.click(screen.getByRole("button", { name: "Cerrar otro.pdf" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("tab", { name: "otro.pdf" })).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole("tab", { name: "Firma masiva · 1", selected: true }),
+    ).toBeInTheDocument();
+    expect(documentsTable()).toBeInTheDocument();
+  });
+
   it("closes its tab and empties the list", async () => {
     const user = userEvent.setup();
     const massSigning = inMemoryMassSigning({ files: [first] });

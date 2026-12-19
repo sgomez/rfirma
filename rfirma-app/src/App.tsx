@@ -492,11 +492,8 @@ function useHideMassSigningOnAnotherDocument(
     const before = seen.current;
     const id = active?.id ?? null;
     seen.current = { times: broughtToFront, id };
-    if (!hideable || id === null) return;
-    if (before.id !== id) hide();
-    else if (before.times !== broughtToFront) {
-      hide();
-      reopen();
-    }
+    if (!hideable || id === null || before.times === broughtToFront) return;
+    hide();
+    if (before.id === id) reopen();
   }, [broughtToFront, active, hideable, hide, reopen]);
 }
