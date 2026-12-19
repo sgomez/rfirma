@@ -63,7 +63,7 @@ runs:
         install=(just)
         [ "$RUST" = none ] || install+=(rust)
         [ "$NODE" != true ] || install+=(node pnpm)
-        [ "$JAVA" != graalvm ] || install+=(java)
+        [ "$JAVA" != graalvm ] || install+=(java maven)
         for tool in $TOOLS; do
             case "$tool" in
                 ruff) install+=(ruff) ;;
