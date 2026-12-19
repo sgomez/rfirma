@@ -136,3 +136,48 @@ propio de Windows, y `--password-fd` y `--certtui` aún no existen ahí.
 **Git Bash**: en su ventana (mintty), bash encuentra `rfirma.exe`, que responde
 por las tuberías. Dentro de Windows Terminal hay que escribir `rfirma.com`; no
 se instala un script `rfirma` sin extensión.
+
+## Enmienda: la Firma masiva por línea de órdenes
+
+La Firma masiva (glosario) tiene en la terminal la orden **`masssign`**, que
+**no existe en el original**: su `batchsign` es el lote remoto de las sedes, y
+esto no lo es. Es una desviación del ADR-0023, de las que cuenta el glosario
+como «compatible»: se añade, no se cambia nada de lo que el original hace.
+
+- **Parámetros**: los de `sign` que siguen teniendo sentido (`--alias`,
+  `--filter`, `--certgui`, `--certtui`, `--store`, `--algorithm`, `--config`,
+  `--password-fd` y `--json`); ni `--gui` ni `--xml`. `--format` se rechaza
+  salvo `auto` y `pades`: solo se firma PDF.
+- **Entrada y destino**: `-i` repetible, cada uno un fichero o una carpeta
+  recorrida de forma recursiva. `-o` es una carpeta que tiene que existir; sin
+  él, la firma cae junto al original (ADR-0011). Un `-o` dentro de una carpeta
+  de `-i` se rechaza.
+- **Códigos de salida**:
+  - **0**: todos firmados.
+  - **3**: la firma empezó y alguno no se firmó; hay JSON.
+  - **1**: no se firmó nada porque falló antes de empezar (PIN incorrecto, `-o`
+    que no existe, ningún PDF admisible); no hay JSON.
+  - **2**: argumentos rechazados.
+  - **130**: Ctrl-C; hay JSON, con los documentos pendientes como
+    `failure: cancelled`. Un Ctrl-C durante la petición del PIN sigue como en
+    `sign`: código 1, nada firmado.
+- **Un fallo del documento no para el lote**; uno de sesión (tarjeta retirada,
+  sesión caducada) sí, y sale con 3.
+- **`--json` es la excepción a «solo hay JSON si la orden sale bien»**: con 3 y
+  con 130 también hay JSON, porque el resultado parcial es lo que se consume.
+  Con 1 y con 2, stdout queda vacío como siempre.
+- **Progreso en stderr**: una línea por documento, con contador, igual con
+  `--json` o sin él.
+
+Su JSON, un solo objeto en una línea, con un documento fallido y otro firmado
+sin firma visible:
+
+```json
+{"format":"PAdES","certificate":{"alias":"…"},"documents":[{"input":"/doc/a.pdf","output":"/doc/a-firmado.pdf"},{"input":"/doc/b.pdf","output":"/doc/b-firmado.pdf","warnings":["pageNotFound"]},{"input":"/doc/c.pdf","failure":"cancelled"}],"skipped":1}
+```
+
+`certificate` y `format` son los de `sign`; `skipped` cuenta los ficheros que no
+son PDF. `failure` es una situación del ADR-0009, en camelCase, y `cancelled` es
+una más. Lo fija
+[`masssign.schema.json`](../../rfirma-app/src-tauri/schemas/command-line/masssign.schema.json),
+junto a los de las otras órdenes.

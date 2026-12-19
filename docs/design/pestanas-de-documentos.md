@@ -106,6 +106,14 @@ activa.
 usada**; en el flatpak, que no la conoce, en la carpeta de destino de
 Preferencias ([ADR-0011](../adr/0011-destino-del-documento-firmado.md)).
 
+### Firma masiva
+
+La flecha del botón partido, además de los recientes, ofrece **«Firma masiva»**
+con «Ficheros…» y «Carpeta…»: los dos gestos del portal, porque un diálogo no
+devuelve ficheros y carpetas a la vez. La pestaña «Firma masiva · N» es una sola
+y se describe en [firma-masiva.md](firma-masiva.md). Las pestañas de documentos
+abiertos nunca entran en el lote.
+
 ## Los recientes
 
 - **Diez como máximo**, con desalojo por último uso. Se cachean nombre, estado,

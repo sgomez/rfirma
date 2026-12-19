@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rfirma.sgomez.me/schemas/command-line/masssign.schema.json",
+  "title": "rfirma masssign --json",
+  "description": "El resultado de la Firma masiva: el formato y el certificado en la raíz, y un resultado por documento. Sale con el código 0 y con el 3, que es el del fallo parcial.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "description": "El formato de la firma. La Firma masiva solo firma PDF.",
+      "const": "PAdES"
+    },
+    "certificate": {
+      "type": "object",
+      "$ref": "certificate.schema.json",
+      "properties": {
+        "alias": {
+          "description": "El alias que acepta --alias.",
+          "type": "string"
+        }
+      },
+      "required": ["alias"],
+      "unevaluatedProperties": false
+    },
+    "documents": {
+      "description": "Un elemento por documento, en el orden en que se firmaron.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "input": {
+            "description": "La ruta absoluta del documento.",
+            "type": "string"
+          },
+          "output": {
+            "description": "La ruta absoluta del fichero firmado. Solo si se firmó.",
+            "type": "string"
+          },
+          "failure": {
+            "description": "La situación del ADR-0009 por la que no se firmó, en camelCase; cancelled si la Firma masiva se detuvo antes de llegar a él.",
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          },
+          "warnings": {
+            "description": "Avisos de un documento firmado.",
+            "type": "array",
+            "items": {
+              "description": "pageNotFound: las páginas de la firma visible no se resuelven en este documento y se firmó sin ella.",
+              "enum": ["pageNotFound"]
+            }
+          }
+        },
+        "required": ["input"],
+        "oneOf": [{ "required": ["output"] }, { "required": ["failure"] }],
+        "dependentSchemas": {
+          "failure": { "not": { "required": ["warnings"] } }
+        },
+        "unevaluatedProperties": false
+      }
+    },
+    "skipped": {
+      "description": "El número de ficheros que no son PDF y se saltaron.",
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": ["format", "certificate", "documents", "skipped"],
+  "unevaluatedProperties": false
+}

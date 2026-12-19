@@ -205,3 +205,17 @@ decide el sistema de diseño en el sitio donde se puede escribir con el ejemplo 
   ramificar sobre él en veinte sitios. Es el único sitio que mira `/.flatpak-info`, y
   solo decide si se ofrecen los radios; dónde cae cada firmado lo sigue decidiendo el
   documento.
+
+## Enmienda: la Firma masiva escribe siempre en la carpeta de destino bajo el flatpak
+
+Un documento que entró dentro de una carpeta del portal
+(`/run/user/<uid>/doc/<id>/<carpeta>/…/<fichero>`, a cualquier profundidad)
+cuenta como del portal. Dentro de esa carpeta sí habría carpeta del original,
+pero la guarda de rutas no la puede nombrar, así que en la Firma masiva **todo
+va a la carpeta de destino**, con la estructura de las carpetas que entraron, y
+no se ofrece «junto al original». La regla es por dato y no por canal: en un
+`.deb` pasa lo mismo con un documento que entra por el portal.
+
+**Excepción a «la carpeta de destino no se crea nunca»**: sus subcarpetas, las
+de esa estructura, sí se crean. La carpeta de destino sigue sin crearse, y se
+comprueba antes del PIN.

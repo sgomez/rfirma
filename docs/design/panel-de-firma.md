@@ -179,7 +179,15 @@ Claves: `panel.placement.*`.
 primera vez que se elige uno se siembra del anterior, y a partir de ahí es suyo.
 El recuadro es uno solo: cambiar de modo no lo mueve.
 
-**El campo de «Varias»** usa el formato de impresión (`1,6` o `1,60-70,184`).
+**El campo de «Varias»** usa el formato de impresión (`1,6` o `1,60-70,184`) y
+admite páginas contadas desde el final: `-1` es la última, `-3--1` las tres
+últimas, `2--1` de la segunda a la última. Bajo el campo, la pista fija «-1 es
+la última». Con un solo documento, el eco resuelve a números; en la plantilla de
+una [Firma masiva](firma-masiva.md), resuelve contra ella y añade que en cada
+documento las páginas se cuentan desde el final. Los botones de añadir y quitar
+conservan las entradas negativas que el gesto no toca (`-1` y sellar la 2 da
+`2,-1`); quitar una página que cubre una entrada negativa la pasa a positiva
+(`-3--1` y quitar la 7 de 7 da `5-6`).
 Nada se recorta ni se ignora: lo que no se puede resolver se dice en negrita con
 el triángulo, el campo pasa a borde de 2 px en `--rf-text` y el botón de firmar
 se apaga al 55 %. Los cinco errores —más allá del documento, al revés, cero,
