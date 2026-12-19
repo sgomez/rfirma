@@ -30,6 +30,11 @@ visor —flexible— y el panel de firma, de ancho fijo.
 cabecera, el botón de abrir sin ninguna pestaña. El panel no se monta: no hay nada
 que firmar.
 
+**La [Firma masiva](firma-masiva.md)** es una pestaña más: la lista de documentos
+ocupa el sitio del visor y el panel es el de siempre. Se entra por la flecha del
+botón partido o soltando en la ventana varios ficheros o una carpeta; soltar un
+solo PDF abre su pestaña, como siempre.
+
 - [Cabecera](cabecera.md) — la barra única, o la barra de título GTK en Linux: identidad, aviso y menú principal.
 - [Pestañas de documentos](pestanas-de-documentos.md) — lo que la barra lleva
   de los documentos: abrir, los recientes, cuáles hay abiertos y cuál se firma.
