@@ -3,7 +3,7 @@
 use x509_cert::der::Decode;
 use x509_cert::Certificate;
 
-use crate::identity::domain::certificate::TokenCertificate;
+use crate::identity::domain::certificate::{Capacity, TokenCertificate};
 
 /// Pares atributo=valor de un nombre distinguido respetando comas escapadas (RFC 4514).
 fn attribute_pairs(distinguished_name: &str) -> Vec<String> {
@@ -123,32 +123,22 @@ pub fn organization_identifier_of(subject: Option<&str>) -> Option<String> {
     (!value.is_empty()).then_some(value)
 }
 
-/// En calidad de qué firma el titular de un certificado.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Capacity {
-    /// A título personal, también con seudónimo.
-    Personal,
-    /// En nombre de la entidad que representa.
-    Representative,
-    /// Como la propia entidad, sin persona física detrás.
-    EntitySeal,
-}
-
-/// La capacidad del certificado, la única que leen la ventana y `-certtui`.
+/// En calidad de qué firma el titular del certificado.
 pub fn capacity_of(certificate: &TokenCertificate) -> Capacity {
     let subject = certificate.subject();
     let (_, id_number) = holder_of(subject.as_deref());
     let (given_name, surname) = given_name_and_surname(subject.as_deref());
     let organization_identifier = certificate.organization_identifier();
     let organization_identifier = organization_identifier.as_deref();
-    if is_representative(organization_identifier, &given_name, &surname)
-        && certificate.organization_name().is_some()
-    {
-        Capacity::Representative
-    } else if is_entity_seal(organization_identifier, &given_name, &surname, &id_number) {
-        Capacity::EntitySeal
-    } else {
-        Capacity::Personal
+    let entity = is_representative(organization_identifier, &given_name, &surname)
+        .then(|| certificate.organization_name())
+        .flatten();
+    match entity {
+        Some(entity) => Capacity::Representative { entity },
+        None if is_entity_seal(organization_identifier, &given_name, &surname, &id_number) => {
+            Capacity::EntitySeal
+        }
+        None => Capacity::Personal,
     }
 }
 

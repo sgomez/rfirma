@@ -12,7 +12,7 @@ use crate::identity::domain::chain::issuers_of;
 use crate::identity::domain::copies::{copies_of_each_certificate, ChosenCopy};
 use crate::identity::domain::error::{Situation, TokenError};
 use crate::identity::domain::holder::{
-    capacity_of, common_name_of, given_name_and_surname, holder_of, is_pseudonym, Capacity,
+    capacity_of, common_name_of, given_name_and_surname, holder_of, is_pseudonym,
 };
 use crate::identity::domain::keyring::KeyringError;
 use crate::identity::domain::listed::why_missing;
@@ -205,10 +205,6 @@ fn listed_as(row: ChosenCopy, id: String) -> ListedCertificate {
     let (holder_name, id_number) = holder_of(subject.as_deref());
     let (given_name, surname) = given_name_and_surname(subject.as_deref());
     let organization_identifier = certificate.organization_identifier();
-    let capacity = capacity_of(&certificate);
-    let entity_name = (capacity == Capacity::Representative)
-        .then(|| certificate.organization_name())
-        .flatten();
     ListedCertificate {
         id,
         label: certificate.reference().label().to_owned(),
@@ -218,8 +214,7 @@ fn listed_as(row: ChosenCopy, id: String) -> ListedCertificate {
         surname,
         id_number,
         organization_identifier,
-        entity_name,
-        capacity,
+        capacity: capacity_of(&certificate),
         issuer: common_name_of(certificate.issuer().as_deref()),
         certificate_serial_number: certificate.serial_number().unwrap_or_default(),
         store: row.store,

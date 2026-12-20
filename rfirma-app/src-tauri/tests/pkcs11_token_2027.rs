@@ -6,7 +6,7 @@ mod support;
 
 use rfirma_lib::desktop::adapters::paths::Paths;
 use rfirma_lib::identity::application::certificates::{rows_of, ListedCertificates};
-use rfirma_lib::identity::domain::certificate::ListedCertificate;
+use rfirma_lib::identity::domain::certificate::{Capacity, ListedCertificate};
 use rfirma_lib::identity::domain::holder::prompted_holder_of;
 use rfirma_lib::signing::adapters::memory::Memory;
 
@@ -41,7 +41,7 @@ fn a_nie_is_listed_with_its_holder_and_its_accented_letter_intact() {
         assert_eq!(row.given_name, "NOMBRE", "{label}");
         assert_eq!(row.surname, "APELLIDOUNOÑ APELLIDODOS", "{label}");
         assert_eq!(row.id_number, "IDCES-X0000000T", "{label}");
-        assert_eq!(row.entity_name, None, "{label}");
+        assert_eq!(row.capacity, Capacity::Personal, "{label}");
     }
 }
 
@@ -66,10 +66,6 @@ fn an_entity_seal_is_neither_a_representative_nor_a_natural_person() {
         row.organization_identifier.as_deref(),
         Some("VATES-Q0000000J")
     );
-    assert_eq!(row.entity_name, None);
-    assert_eq!(
-        row.capacity,
-        rfirma_lib::identity::domain::holder::Capacity::EntitySeal
-    );
+    assert_eq!(row.capacity, Capacity::EntitySeal);
     assert_eq!((row.given_name.as_str(), row.surname.as_str()), ("", ""));
 }

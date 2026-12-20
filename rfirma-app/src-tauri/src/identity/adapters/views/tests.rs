@@ -1,8 +1,7 @@
 use super::{CapacityView, CertificateView, ReaderNewsView, SecretView, StatusView, StoreMarkView};
 use crate::identity::application::readers::ReaderNews;
 use crate::identity::domain::browsers::{browser_named, BrowserChannel, NssOwner};
-use crate::identity::domain::certificate::{CertificateStatus, ListedCertificate};
-use crate::identity::domain::holder::Capacity;
+use crate::identity::domain::certificate::{Capacity, CertificateStatus, ListedCertificate};
 use crate::identity::domain::readers::{ReaderStatus, ReadyCard};
 use crate::identity::domain::secret::StoreSecret;
 use crate::identity::domain::store::StoreClass;
@@ -45,19 +44,24 @@ fn a_certificate_crosses_without_its_der_and_without_its_module() {
 
 #[test]
 fn a_representative_certificate_crosses_with_its_entity_name() {
-    let mut view = a_view();
-    view.entity_name = Some("ENTIDAD DE PRUEBAS".to_owned());
+    let mut row = a_row_in(vec![StoreClass::Installed], false);
+    row.capacity = Capacity::Representative {
+        entity: "ENTIDAD DE PRUEBAS".to_owned(),
+    };
 
-    let json = serde_json::to_string(&view).expect("serializa");
+    let json = serde_json::to_string(&CertificateView::from(row)).expect("serializa");
 
-    assert!(json.contains(r#""entityName":"ENTIDAD DE PRUEBAS""#));
+    assert!(json.contains(r#""capacity":"representative""#), "{json}");
+    assert!(
+        json.contains(r#""entityName":"ENTIDAD DE PRUEBAS""#),
+        "{json}"
+    );
 }
 
 #[test]
-fn each_capacity_crosses_with_its_own_name() {
+fn a_certificate_that_represents_no_entity_crosses_without_an_entity_name() {
     for (capacity, name) in [
         (Capacity::Personal, "personal"),
-        (Capacity::Representative, "representative"),
         (Capacity::EntitySeal, "entitySeal"),
     ] {
         let mut row = a_row_in(vec![StoreClass::Installed], false);
@@ -66,6 +70,7 @@ fn each_capacity_crosses_with_its_own_name() {
         let json = serde_json::to_string(&CertificateView::from(row)).expect("serializa");
 
         assert!(json.contains(&format!(r#""capacity":"{name}""#)), "{json}");
+        assert!(json.contains(r#""entityName":null"#), "{json}");
     }
 }
 
@@ -102,7 +107,6 @@ fn a_row_in(stores: Vec<StoreClass>, from_a_dnie: bool) -> ListedCertificate {
         surname: String::new(),
         id_number: String::new(),
         organization_identifier: None,
-        entity_name: None,
         capacity: Capacity::Personal,
         issuer: String::new(),
         certificate_serial_number: String::new(),

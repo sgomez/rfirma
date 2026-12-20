@@ -402,6 +402,17 @@ impl TokenCertificate {
 }
 
 /// Certificado de un listado, con su asa acuñada y lo que la ventana enseña de él.
+/// En calidad de qué firma el titular de un certificado.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Capacity {
+    /// A título personal, también con seudónimo.
+    Personal,
+    /// En nombre de la entidad que representa.
+    Representative { entity: String },
+    /// Como la propia entidad, sin persona física detrás.
+    EntitySeal,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ListedCertificate {
     /// Asa opaca asignada al listar.
@@ -417,9 +428,7 @@ pub struct ListedCertificate {
     pub id_number: String,
     /// La entidad representada (`organizationIdentifier`), o nada si el certificado no la lleva.
     pub organization_identifier: Option<String>,
-    /// El nombre de la entidad representada, o nada si el certificado no es de representante.
-    pub entity_name: Option<String>,
-    pub capacity: crate::identity::domain::holder::Capacity,
+    pub capacity: Capacity,
     pub issuer: String,
     /// Número de serie del certificado, en base diez.
     pub certificate_serial_number: String,

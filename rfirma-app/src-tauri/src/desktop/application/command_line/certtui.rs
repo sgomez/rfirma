@@ -6,11 +6,12 @@ use x509_cert::der::DateTime;
 
 use super::{accepted_by, listed_within_the_store, the_site_filter_of, CommandLinePorts, Outcome};
 use crate::desktop::ports::OfferedCertificate;
-use crate::identity::domain::certificate::{CertificateRef, CertificateStatus, TokenCertificate};
+use crate::identity::domain::certificate::{
+    Capacity, CertificateRef, CertificateStatus, TokenCertificate,
+};
 use crate::identity::domain::copies::{copies_of_each_certificate, ChosenCopy};
 use crate::identity::domain::holder::{
     capacity_of, common_name_of, given_name_and_surname, holder_of, without_semantics_prefix,
-    Capacity,
 };
 use crate::identity::domain::store::StoreClass;
 
@@ -119,8 +120,7 @@ fn offered(certificate: &TokenCertificate, stores: Vec<String>) -> OfferedCertif
     let (given_name, surname) = given_name_and_surname(subject.as_deref());
     let bare_id_number = without_semantics_prefix(&id_number);
     let (headline, capacity) = match capacity_of(certificate) {
-        Capacity::Representative => {
-            let entity = certificate.organization_name().unwrap_or_default();
+        Capacity::Representative { entity } => {
             let representative = [given_name.as_str(), surname.as_str()]
                 .into_iter()
                 .filter(|part| !part.is_empty())

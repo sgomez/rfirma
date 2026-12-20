@@ -483,13 +483,11 @@ fn certtui_says_in_what_capacity_each_certificate_of_the_kit_signs_in_one_list()
         .iter()
         .map(|(file, ..)| a_kit_certificate(file))
         .collect();
-    // El kit caduca por partes, y la terminal solo ofrece los vigentes.
-    let mut expected: Vec<(String, String)> = kit
-        .iter()
-        .zip(&certificates)
-        .filter(|(_, certificate)| certificate.status().is_usable())
-        .map(|((_, headline, capacity), _)| ((*headline).to_owned(), (*capacity).to_owned()))
-        .collect();
+    let mut expected = offered_while_still_valid(&kit, &certificates);
+    assert!(
+        !expected.is_empty(),
+        "todo el kit ha caducado: renuévalo para que la prueba siga cubriendo algo"
+    );
     let stores = StoresHolding::these(certificates);
     let terminal = ChoosingTerminal::taking(Some(0));
 
@@ -503,6 +501,17 @@ fn certtui_says_in_what_capacity_each_certificate_of_the_kit_signs_in_one_list()
     shown.sort();
     expected.sort();
     assert_eq!(shown, expected);
+}
+
+fn offered_while_still_valid(
+    kit: &[(&str, &str, &str)],
+    certificates: &[TokenCertificate],
+) -> Vec<(String, String)> {
+    kit.iter()
+        .zip(certificates)
+        .filter(|(_, certificate)| certificate.status().is_usable())
+        .map(|((_, headline, capacity), _)| ((*headline).to_owned(), (*capacity).to_owned()))
+        .collect()
 }
 
 fn a_browser_class(name: &str, channel: BrowserChannel) -> StoreClass {

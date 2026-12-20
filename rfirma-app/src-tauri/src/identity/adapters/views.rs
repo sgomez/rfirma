@@ -5,8 +5,7 @@ use serde::Serialize;
 use crate::crossing::crossing;
 
 use crate::identity::application::readers::ReaderNews;
-use crate::identity::domain::certificate::{CertificateStatus, ListedCertificate};
-use crate::identity::domain::holder::Capacity;
+use crate::identity::domain::certificate::{Capacity, CertificateStatus, ListedCertificate};
 use crate::identity::domain::readers::{ReaderStatus, ReadyCard};
 use crate::identity::domain::secret::StoreSecret;
 use crate::identity::domain::store::StoreClass;
@@ -157,18 +156,17 @@ crossing! {
     }
 }
 
-impl From<Capacity> for CapacityView {
-    fn from(capacity: Capacity) -> Self {
-        match capacity {
-            Capacity::Personal => Self::Personal,
-            Capacity::Representative => Self::Representative,
-            Capacity::EntitySeal => Self::EntitySeal,
-        }
+fn crossing_of(capacity: Capacity) -> (CapacityView, Option<String>) {
+    match capacity {
+        Capacity::Personal => (CapacityView::Personal, None),
+        Capacity::Representative { entity } => (CapacityView::Representative, Some(entity)),
+        Capacity::EntitySeal => (CapacityView::EntitySeal, None),
     }
 }
 
 impl From<ListedCertificate> for CertificateView {
     fn from(certificate: ListedCertificate) -> Self {
+        let (capacity, entity_name) = crossing_of(certificate.capacity);
         Self {
             id: certificate.id,
             label: certificate.label,
@@ -178,8 +176,8 @@ impl From<ListedCertificate> for CertificateView {
             surname: certificate.surname,
             id_number: certificate.id_number,
             organization_identifier: certificate.organization_identifier,
-            entity_name: certificate.entity_name,
-            capacity: certificate.capacity.into(),
+            entity_name,
+            capacity,
             issuer: certificate.issuer,
             certificate_serial_number: certificate.certificate_serial_number,
             stores: certificate
