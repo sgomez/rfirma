@@ -27,10 +27,12 @@ pub fn close_site_window(app: tauri::AppHandle) {
 /// Identifica a la persona ante la sede con el certificado elegido.
 #[tauri::command(async)]
 pub fn site_identify(certificate: String, app_handle: tauri::AppHandle) -> Result<(), Failure> {
-    site_window::with_the_desk(&app_handle, |desk, live| {
-        crate::site::application::errand::consent(desk, &certificate, live)
-    })?;
-    Ok(())
+    crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
+        site_window::with_the_desk(&app_handle, |desk, live| {
+            crate::site::application::errand::consent(desk, &certificate, live)
+        })?;
+        Ok(())
+    })
 }
 
 /// Cancela el trámite ante la sede.
@@ -45,28 +47,32 @@ pub fn site_begin_signing(
     certificate: String,
     app_handle: tauri::AppHandle,
 ) -> Result<SecretView, Failure> {
-    let consented = site_window::with_the_desk(&app_handle, |desk, live| {
-        crate::site::application::errand::consent(desk, &certificate, live)
-    })?;
-    match consented {
-        crate::site::application::errand::Consented::SigningWith(secret) => {
-            Ok(SecretView::from(secret))
+    crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
+        let consented = site_window::with_the_desk(&app_handle, |desk, live| {
+            crate::site::application::errand::consent(desk, &certificate, live)
+        })?;
+        match consented {
+            crate::site::application::errand::Consented::SigningWith(secret) => {
+                Ok(SecretView::from(secret))
+            }
+            crate::site::application::errand::Consented::IdentityHandedOver => Err(Failure::new(
+                "siteErrandNotLive",
+                "lo que habia pendiente era una identificacion, y ya se ha entregado",
+            )),
         }
-        crate::site::application::errand::Consented::IdentityHandedOver => Err(Failure::new(
-            "siteErrandNotLive",
-            "lo que habia pendiente era una identificacion, y ya se ha entregado",
-        )),
-    }
+    })
 }
 
 /// Sigue con la firma tras confirmar lo que el validador del original señaló (`checkSignatures`).
 #[tauri::command(async)]
 pub fn site_confirm_signatures(app_handle: tauri::AppHandle) -> Result<(), Failure> {
-    let moved = site_window::with_the_desk(&app_handle, |desk, live| {
-        crate::site::application::errand::confirm(desk, live)
-    })?;
-    site_window::publish_what_moved(&app_handle, Some(moved));
-    Ok(())
+    crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
+        let moved = site_window::with_the_desk(&app_handle, |desk, live| {
+            crate::site::application::errand::confirm(desk, live)
+        })?;
+        site_window::publish_what_moved(&app_handle, Some(moved));
+        Ok(())
+    })
 }
 
 /// Cierra el diálogo del área de la firma visible con la que marcó la persona, o sin ninguna si lo canceló; `false` si la sede ya tiene su respuesta.
@@ -75,16 +81,18 @@ pub fn site_mark_area(
     area: Option<PlacementOrder>,
     app_handle: tauri::AppHandle,
 ) -> Result<bool, Failure> {
-    use tauri::Manager as _;
+    crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
+        use tauri::Manager as _;
 
-    let marked = area.as_ref().map(PlacementOrder::placement).transpose()?;
-    let site = app_handle.state::<SiteRoot>();
-    let after = crate::site::application::errand::area_marked(&site.errand, marked.as_ref())?;
-    let goes_on = after == crate::site::application::errand::AfterTheArea::Consenting;
-    if goes_on {
-        site_window::publish_the_moment(&app_handle);
-    }
-    Ok(goes_on)
+        let marked = area.as_ref().map(PlacementOrder::placement).transpose()?;
+        let site = app_handle.state::<SiteRoot>();
+        let after = crate::site::application::errand::area_marked(&site.errand, marked.as_ref())?;
+        let goes_on = after == crate::site::application::errand::AfterTheArea::Consenting;
+        if goes_on {
+            site_window::publish_the_moment(&app_handle);
+        }
+        Ok(goes_on)
+    })
 }
 
 /// Amplía la ventana del consentimiento a la forma de ver los documentos, o la devuelve a su tamaño.
@@ -100,19 +108,21 @@ pub fn site_open_with(
     app_handle: tauri::AppHandle,
     documents: State<'_, crate::documents::DocumentsRoot>,
 ) -> Result<(), Failure> {
-    use tauri_plugin_opener::OpenerExt;
+    crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
+        use tauri_plugin_opener::OpenerExt;
 
-    let copy = site_window::with_the_desk(&app_handle, |desk, live| {
-        crate::site::application::errand::copy_to_open(desk, live, &document, &|handle| {
-            documents
-                .bytes_of(handle)
-                .map_err(|error| error.to_string())
-        })
-    })?;
-    app_handle
-        .opener()
-        .open_path(copy.to_string_lossy(), None::<&str>)
-        .map_err(|error| Failure::new("unknown", error.to_string()))
+        let copy = site_window::with_the_desk(&app_handle, |desk, live| {
+            crate::site::application::errand::copy_to_open(desk, live, &document, &|handle| {
+                documents
+                    .bytes_of(handle)
+                    .map_err(|error| error.to_string())
+            })
+        })?;
+        app_handle
+            .opener()
+            .open_path(copy.to_string_lossy(), None::<&str>)
+            .map_err(|error| Failure::new("unknown", error.to_string()))
+    })
 }
 
 /// Prepara en el trámite la vista de la factura tras el asa para el marco aislado; `false` si no tiene vista (ADR-0051).
@@ -138,11 +148,13 @@ pub fn site_prepare_invoice_view(
 /// del portal si la firma venía de `signandsave`.
 #[tauri::command(async)]
 pub fn site_finish_signing(app_handle: tauri::AppHandle) -> Result<(), Failure> {
-    let moved = site_window::with_the_desk(&app_handle, |desk, live| {
-        crate::site::application::errand::finish(desk, live)
-    })?;
-    site_window::publish_what_moved(&app_handle, moved);
-    Ok(())
+    crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
+        let moved = site_window::with_the_desk(&app_handle, |desk, live| {
+            crate::site::application::errand::finish(desk, live)
+        })?;
+        site_window::publish_what_moved(&app_handle, moved);
+        Ok(())
+    })
 }
 
 /// Abre el diálogo para instalar un certificado desde la ventana de sede.
@@ -152,7 +164,9 @@ pub fn site_install_certificate(
     identity: State<'_, IdentityRoot>,
     signing: State<'_, SigningRoot>,
 ) -> Result<bool, Failure> {
-    install_certificate_over(app_handle, &identity, &signing, OriginWindow::Site)
+    crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
+        install_certificate_over(app_handle.clone(), &identity, &signing, OriginWindow::Site)
+    })
 }
 
 /// Descarta el aviso del cliente web antiguo y sigue con el arranque que retenía.
@@ -285,17 +299,19 @@ pub fn site_save_file(
     app_handle: tauri::AppHandle,
     site: State<'_, SiteRoot>,
 ) -> Result<bool, Failure> {
-    let _ = app_handle;
-    let Some(consent) = site.errand.the_saving_pending() else {
-        return Err(nothing_pending("ningun guardado"));
-    };
+    crate::site::adapters::panic::unless_it_panics(&site.errand, || {
+        let _ = app_handle;
+        let Some(consent) = site.errand.the_saving_pending() else {
+            return Err(nothing_pending("ningun guardado"));
+        };
 
-    let clues = dialog_clues_for_saving(&consent);
-    let chosen = site
-        .portal
-        .save_file(&clues)
-        .map_err(|error| Failure::new("documentUnreadable", error))?;
-    write_where_chosen(chosen, &consent, site.scratch.as_ref(), &site.errand)
+        let clues = dialog_clues_for_saving(&consent);
+        let chosen = site
+            .portal
+            .save_file(&clues)
+            .map_err(|error| Failure::new("documentUnreadable", error))?;
+        write_where_chosen(chosen, &consent, site.scratch.as_ref(), &site.errand)
+    })
 }
 
 /// Las pistas para el selector de carga del portal que declaró la sede.
@@ -372,25 +388,27 @@ pub fn site_load_files(
     app_handle: tauri::AppHandle,
     site: State<'_, SiteRoot>,
 ) -> Result<Option<u32>, Failure> {
-    let (moved, delivered) = site_window::with_the_desk(&app_handle, |desk, live| {
-        let Some(consent) = live.the_loading_pending() else {
-            return Err(nothing_pending("ninguna carga"));
-        };
+    crate::site::adapters::panic::unless_it_panics(&site.errand, || {
+        let (moved, delivered) = site_window::with_the_desk(&app_handle, |desk, live| {
+            let Some(consent) = live.the_loading_pending() else {
+                return Err(nothing_pending("ninguna carga"));
+            };
 
-        let clues = dialog_clues_for_loading(&consent);
-        let chosen = if consent.multiple {
-            site.portal.pick_files(&clues)
-        } else {
-            site.portal
-                .pick_file(&clues)
-                .map(|opt| opt.into_iter().collect())
-        }
-        .map_err(|error| Failure::new("documentUnreadable", error))?;
+            let clues = dialog_clues_for_loading(&consent);
+            let chosen = if consent.multiple {
+                site.portal.pick_files(&clues)
+            } else {
+                site.portal
+                    .pick_file(&clues)
+                    .map(|opt| opt.into_iter().collect())
+            }
+            .map_err(|error| Failure::new("documentUnreadable", error))?;
 
-        load_chosen(chosen, desk, live)
-    })?;
-    site_window::publish_what_moved(&app_handle, moved);
-    Ok(delivered)
+            load_chosen(chosen, desk, live)
+        })?;
+        site_window::publish_what_moved(&app_handle, moved);
+        Ok(delivered)
+    })
 }
 
 /// Las pistas del diálogo de guardado para lo que se descarga: su nombre y su extensión.
@@ -415,20 +433,22 @@ pub fn site_download_document(
     site: State<'_, SiteRoot>,
     documents: State<'_, crate::documents::DocumentsRoot>,
 ) -> Result<bool, Failure> {
-    Ok(crate::site::application::errand::download_one(
-        &site.errand,
-        &document,
-        &|handle| {
-            documents
-                .bytes_of(handle)
-                .map_err(|error| error.to_string())
-        },
-        |download| {
-            site.portal
-                .save_file(&dialog_clues_for_downloading(download))
-        },
-        site.scratch.as_ref(),
-    )?)
+    crate::site::adapters::panic::unless_it_panics(&site.errand, || {
+        Ok(crate::site::application::errand::download_one(
+            &site.errand,
+            &document,
+            &|handle| {
+                documents
+                    .bytes_of(handle)
+                    .map_err(|error| error.to_string())
+            },
+            |download| {
+                site.portal
+                    .save_file(&dialog_clues_for_downloading(download))
+            },
+            site.scratch.as_ref(),
+        )?)
+    })
 }
 
 /// Guarda donde elija la persona un `.zip` con los documentos del consentimiento y su `SHA256SUMS`; `false` si cerró el diálogo.
@@ -437,19 +457,21 @@ pub fn site_download_all(
     site: State<'_, SiteRoot>,
     documents: State<'_, crate::documents::DocumentsRoot>,
 ) -> Result<bool, Failure> {
-    Ok(crate::site::application::errand::download_all(
-        &site.errand,
-        &|handle| {
-            documents
-                .bytes_of(handle)
-                .map_err(|error| error.to_string())
-        },
-        |download| {
-            site.portal
-                .save_file(&dialog_clues_for_downloading(download))
-        },
-        site.scratch.as_ref(),
-    )?)
+    crate::site::adapters::panic::unless_it_panics(&site.errand, || {
+        Ok(crate::site::application::errand::download_all(
+            &site.errand,
+            &|handle| {
+                documents
+                    .bytes_of(handle)
+                    .map_err(|error| error.to_string())
+            },
+            |download| {
+                site.portal
+                    .save_file(&dialog_clues_for_downloading(download))
+            },
+            site.scratch.as_ref(),
+        )?)
+    })
 }
 
 /// Instala la CA local en los almacenes NSS del usuario (ADR-0005).

@@ -39,18 +39,20 @@ fn keyring_for_installing(
 pub fn list_certificates(
     identity: State<'_, IdentityRoot>,
 ) -> Result<Vec<CertificateView>, Failure> {
-    Ok(crate::identity::application::certificates::listed_rows(
-        identity.token.as_ref(),
-        &identity.all_stores(),
-        identity.installed_certificates(),
-        &identity.listed,
-        &identity.installed_copies,
-        identity.memory.as_ref(),
-        &identity.last_listing,
-    )?
-    .into_iter()
-    .map(CertificateView::from)
-    .collect())
+    crate::crossing::unless_it_panics(|| {
+        Ok(crate::identity::application::certificates::listed_rows(
+            identity.token.as_ref(),
+            &identity.all_stores(),
+            identity.installed_certificates(),
+            &identity.listed,
+            &identity.installed_copies,
+            identity.memory.as_ref(),
+            &identity.last_listing,
+        )?
+        .into_iter()
+        .map(CertificateView::from)
+        .collect())
+    })
 }
 
 /// Al recuperar el foco la ventana principal: lista solo los almacenes que no son de tarjeta (ADR-0048).
@@ -58,12 +60,14 @@ pub fn list_certificates(
 pub fn list_certificates_other_than_cards(
     identity: State<'_, IdentityRoot>,
 ) -> Result<Vec<CertificateView>, Failure> {
-    Ok(identity
-        .card_listing()
-        .relisted_other_than_cards()?
-        .into_iter()
-        .map(CertificateView::from)
-        .collect())
+    crate::crossing::unless_it_panics(|| {
+        Ok(identity
+            .card_listing()
+            .relisted_other_than_cards()?
+            .into_iter()
+            .map(CertificateView::from)
+            .collect())
+    })
 }
 
 /// El último estado anunciado de los lectores, para la ventana que se monta después del anuncio (ADR-0048).
@@ -79,7 +83,9 @@ pub fn install_certificate(
     identity: State<'_, IdentityRoot>,
     signing: State<'_, SigningRoot>,
 ) -> Result<bool, Failure> {
-    install_certificate_over(app_handle, &identity, &signing, OriginWindow::Main)
+    crate::crossing::unless_it_panics(|| {
+        install_certificate_over(app_handle, &identity, &signing, OriginWindow::Main)
+    })
 }
 
 /// Instala un `.p12` elegido por la persona, con el diálogo de su contraseña modal sobre `origin_window`.
@@ -121,30 +127,34 @@ pub fn install_certificate_over(
 /// Desinstala un certificado PKCS#12 previamente instalado.
 #[tauri::command(async)]
 pub fn remove_certificate(id: String, identity: State<'_, IdentityRoot>) -> Result<(), Failure> {
-    let keyring = keyring_for_installing(&identity)?;
-    Ok(
-        crate::identity::application::certificates::remove_installed(
-            identity.token.as_ref(),
-            keyring.as_ref(),
-            identity.memory.as_ref(),
-            identity.installed_certificates(),
-            &id,
-            crate::identity::application::certificates::RemovalListing {
-                listed: &identity.listed,
-                installed_copies: &identity.installed_copies,
-                last: &identity.last_listing,
-            },
-        )?,
-    )
+    crate::crossing::unless_it_panics(|| {
+        let keyring = keyring_for_installing(&identity)?;
+        Ok(
+            crate::identity::application::certificates::remove_installed(
+                identity.token.as_ref(),
+                keyring.as_ref(),
+                identity.memory.as_ref(),
+                identity.installed_certificates(),
+                &id,
+                crate::identity::application::certificates::RemovalListing {
+                    listed: &identity.listed,
+                    installed_copies: &identity.installed_copies,
+                    last: &identity.last_listing,
+                },
+            )?,
+        )
+    })
 }
 
 /// Vacía el Almacén de rFirma entero: solo se llama tras confirmarlo la persona, cuando el llavero perdió su PIN (ADR-0034).
 #[tauri::command(async)]
 pub fn empty_installed_store(identity: State<'_, IdentityRoot>) -> Result<(), Failure> {
-    Ok(crate::identity::application::certificates::empty_the_store(
-        identity.folder.as_ref(),
-        identity.installed_certificates(),
-    )?)
+    crate::crossing::unless_it_panics(|| {
+        Ok(crate::identity::application::certificates::empty_the_store(
+            identity.folder.as_ref(),
+            identity.installed_certificates(),
+        )?)
+    })
 }
 
 /// El nombre del fichero elegido y sus bytes.

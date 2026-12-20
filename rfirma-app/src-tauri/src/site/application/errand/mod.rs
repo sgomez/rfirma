@@ -519,6 +519,15 @@ fn refused_by_the_protocol(live: &LiveErrand, refusal: Refusal) -> ConsentError 
     ConsentError::Refused(SiteRefusal::Sha1NotAllowed(detail))
 }
 
+/// Una orden entró en pánico: el trámite que esperaba a la persona se cierra con el código de su fase, o con el rechazo que ya enseñaba.
+pub fn broke_down(live: &LiveErrand) -> Option<SiteOutcome> {
+    let outcome = match live.the_phase()? {
+        Ok(phase) => SiteOutcome::Refused(SiteRefusal::BrokeDown(phase)),
+        Err(shown) => SiteOutcome::RefusedByTheProtocol(shown),
+    };
+    Some(replies::over(live, outcome))
+}
+
 /// Cancela el trámite de sede notificando cancelación a la sede.
 pub fn decline(live: &LiveErrand) -> SiteOutcome {
     declined(live)

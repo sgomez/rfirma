@@ -103,15 +103,17 @@ pub fn open_external_destination(
     app_handle: tauri::AppHandle,
     target: String,
 ) -> Result<(), Failure> {
-    use tauri_plugin_opener::OpenerExt;
+    crate::crossing::unless_it_panics(|| {
+        use tauri_plugin_opener::OpenerExt;
 
-    crate::desktop::application::destination::open_destination(&target, |url| {
-        app_handle
-            .opener()
-            .open_url(url, None::<&str>)
-            .map_err(|error| error.to_string())
+        crate::desktop::application::destination::open_destination(&target, |url| {
+            app_handle
+                .opener()
+                .open_url(url, None::<&str>)
+                .map_err(|error| error.to_string())
+        })
+        .map_err(|error| Failure::new("unknownDestination", error.to_string()))
     })
-    .map_err(|error| Failure::new("unknownDestination", error.to_string()))
 }
 
 /// Marca del almacén de confianza de un perfil, para el detalle de la señal del certificado de rFirma.
@@ -226,32 +228,34 @@ pub fn choose_site_signature_handler(
     handler: String,
     site: State<'_, SiteRoot>,
 ) -> Result<Vec<SignalRowView>, Failure> {
-    let registry = crate::desktop::adapters::registry::this_desktop_to_write()?;
-    crate::desktop::application::handlers::chosen(registry.as_ref(), &handler)?;
+    crate::crossing::unless_it_panics(|| {
+        let registry = crate::desktop::adapters::registry::this_desktop_to_write()?;
+        crate::desktop::application::handlers::chosen(registry.as_ref(), &handler)?;
 
-    let firefox_was_running = firefox_is_running(&site);
-    let firefox_trusted_before = firefox_local_ca_trust(&site);
-    let the_local_ca_changed = handler == crate::desktop::domain::handlers::OUR_DESKTOP_FILE
-        && site
-            .install_local_ca_trust()
-            .is_ok_and(|outcome| outcome.replaced_the_local_ca());
-    let firefox_trusted_after = firefox_local_ca_trust(&site);
-    let restart_firefox_notice = crate::desktop::application::status::firefox_restart_notice(
-        firefox_was_running,
-        the_local_ca_changed,
-        &firefox_trusted_before,
-        &firefox_trusted_after,
-    );
+        let firefox_was_running = firefox_is_running(&site);
+        let firefox_trusted_before = firefox_local_ca_trust(&site);
+        let the_local_ca_changed = handler == crate::desktop::domain::handlers::OUR_DESKTOP_FILE
+            && site
+                .install_local_ca_trust()
+                .is_ok_and(|outcome| outcome.replaced_the_local_ca());
+        let firefox_trusted_after = firefox_local_ca_trust(&site);
+        let restart_firefox_notice = crate::desktop::application::status::firefox_restart_notice(
+            firefox_was_running,
+            the_local_ca_changed,
+            &firefox_trusted_before,
+            &firefox_trusted_after,
+        );
 
-    let handlers = crate::desktop::application::handlers::who_handles(registry.as_ref());
-    Ok(vec![
-        crate::desktop::application::status::evaluate_site_signature_signal(
-            handlers,
-            crate::desktop::adapters::channel::Channel::detected(),
-        )
-        .into(),
-        measured_local_ca_certificate_signal(&site, restart_firefox_notice).into(),
-    ])
+        let handlers = crate::desktop::application::handlers::who_handles(registry.as_ref());
+        Ok(vec![
+            crate::desktop::application::status::evaluate_site_signature_signal(
+                handlers,
+                crate::desktop::adapters::channel::Channel::detected(),
+            )
+            .into(),
+            measured_local_ca_certificate_signal(&site, restart_firefox_notice).into(),
+        ])
+    })
 }
 
 /// Consulta el estado de las señales de la instalación para el panel de estado.

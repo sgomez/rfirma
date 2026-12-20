@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::identity::domain::certificate::TokenCertificate;
 use crate::signing::domain::bridge::{Format, SignatureOperation};
+use crate::site::application::session::ErrandPhase;
 use crate::site::domain::batch::LocalBatch;
 use crate::site::domain::protocol::{
     AskedAlgorithm, BatchRequest, Refusal, SignatureRound, SiteFilter,
@@ -280,6 +281,23 @@ impl LiveErrand {
             Some(PendingConsent::ShownRefusal(refusal)) => Some(refusal.clone()),
             _ => None,
         }
+    }
+
+    /// La fase que espera a la persona, o el rechazo que ya enseña; nada si no espera ninguna.
+    pub(in crate::site::application::errand) fn the_phase(
+        &self,
+    ) -> Option<Result<ErrandPhase, Refusal>> {
+        Some(match crate::lock(&self.consent).as_ref()? {
+            PendingConsent::Identity(..) => Ok(ErrandPhase::Identification),
+            PendingConsent::Signature(_) | PendingConsent::Confirmation(_) => {
+                Ok(ErrandPhase::Signature)
+            }
+            PendingConsent::Batch(_) => Ok(ErrandPhase::Batch),
+            PendingConsent::LocalBatch(_) => Ok(ErrandPhase::LocalBatch),
+            PendingConsent::Saving(_) => Ok(ErrandPhase::Saving),
+            PendingConsent::Loading(_) => Ok(ErrandPhase::Loading),
+            PendingConsent::ShownRefusal(refusal) => Err(refusal.clone()),
+        })
     }
 
     /// Limpia los datos de consentimiento registrados.

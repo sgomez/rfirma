@@ -445,6 +445,41 @@ fn commands_of(source: &str) -> Vec<(&str, String, &str)> {
     found
 }
 
+/// Las órdenes `async` de un fuente, partidas en firma y cuerpo, con su nombre.
+fn async_commands_of(source: &str) -> Vec<(String, &str, &str)> {
+    commands_of(source)
+        .into_iter()
+        .filter(|(attribute, _, _)| attribute.trim() == "#[tauri::command(async)]")
+        .map(|(_, name, block)| {
+            let opening = block.find(" {\n").unwrap_or(block.len());
+            let closing = block[opening..]
+                .find("\n}\n")
+                .map_or(block.len(), |offset| opening + offset);
+            (name, &block[..opening], &block[opening..closing])
+        })
+        .collect()
+}
+
+/// Las órdenes `async` que devuelven `Result` y no pasan por `unless_it_panics`: un pánico las dejaría sin respuesta.
+fn left_unanswered_by_a_panic(source: &str) -> Vec<String> {
+    async_commands_of(source)
+        .into_iter()
+        .filter(|(_, signature, body)| {
+            signature.contains("-> Result<") && !body.contains("unless_it_panics")
+        })
+        .map(|(name, _, _)| name)
+        .collect()
+}
+
+/// Las órdenes `async` que devuelven un valor directo, sin `Result` con el que rechazar.
+fn returning_a_bare_value(source: &str) -> Vec<String> {
+    async_commands_of(source)
+        .into_iter()
+        .filter(|(_, signature, _)| !signature.contains("-> Result<"))
+        .map(|(name, _, _)| name)
+        .collect()
+}
+
 mod mass_signing;
 
 #[cfg(test)]
