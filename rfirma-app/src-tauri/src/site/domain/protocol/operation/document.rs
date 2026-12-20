@@ -1,7 +1,7 @@
 //! La lectura del `dat`: descarga, Base64 a la manera del original y gzip.
 
 use super::super::codes::{Parameter, SafCode};
-use super::super::data_source::{download_url, DataSource};
+use super::super::data_source::{download_url, DataSource, DownloadError};
 use super::super::refusal::Refusal;
 use super::super::url::AfirmaUrl;
 use super::properties::required;
@@ -44,12 +44,9 @@ pub(super) fn data_of(url: &AfirmaUrl, data: &dyn DataSource) -> Result<Vec<u8>,
 
     let trimmed = java_trim(value);
     if let Some(remote) = download_url(trimmed) {
-        return data.download(remote).map_err(|detail| {
-            Refusal::about(
-                Parameter::Data,
-                format!("no se han podido obtener los datos de '{remote}': {detail}"),
-            )
-        });
+        return data
+            .download(remote)
+            .map_err(|error| refusal_of_the_download(remote, error));
     }
     if trimmed.starts_with(FTP) {
         return Err(Refusal::about(
@@ -64,6 +61,17 @@ pub(super) fn data_of(url: &AfirmaUrl, data: &dyn DataSource) -> Result<Vec<u8>,
         }
     }
     Ok(trimmed.as_bytes().to_vec())
+}
+
+fn refusal_of_the_download(remote: &str, error: DownloadError) -> Refusal {
+    let detail = format!(
+        "no se han podido obtener los datos de '{remote}': {}",
+        error.detail()
+    );
+    match error.untrusted_server() {
+        Some(server) => Refusal::untrusted_download(Parameter::Data, server, detail),
+        None => Refusal::about(Parameter::Data, detail).found_while_processing(),
+    }
 }
 
 const FTP: &str = "ftp://";

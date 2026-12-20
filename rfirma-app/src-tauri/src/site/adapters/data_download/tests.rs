@@ -1,4 +1,5 @@
 use super::*;
+use crate::site::domain::protocol::DownloadSituation;
 
 #[test]
 fn a_host_that_does_not_resolve_comes_back_as_a_detail_and_not_as_a_panic() {
@@ -7,7 +8,7 @@ fn a_host_that_does_not_resolve_comes_back_as_a_detail_and_not_as_a_panic() {
         .expect_err("ese dominio no existe");
 
     assert!(
-        !failure.is_empty(),
+        !failure.detail().is_empty(),
         "el detalle dice por que no se ha bajado"
     );
 }
@@ -19,7 +20,7 @@ async fn a_download_from_within_an_async_tokio_context_does_not_panic() {
         .expect_err("ese dominio no existe");
 
     assert!(
-        !failure.is_empty(),
+        !failure.detail().is_empty(),
         "el detalle dice por que no se ha bajado"
     );
 }
@@ -84,10 +85,9 @@ fn an_untrusted_server_certificate_is_named_as_such_and_stays_unreachable() {
         .download(&url)
         .expect_err("el certificado no es de confianza");
 
-    assert!(
-        error
-            .to_string()
-            .contains("certificado del servidor 127.0.0.1 no es de confianza"),
-        "{error}"
+    assert_eq!(
+        error.situation(),
+        DownloadSituation::UntrustedServerCertificate
     );
+    assert_eq!(error.untrusted_server(), Some("127.0.0.1"));
 }

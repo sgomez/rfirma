@@ -27,6 +27,8 @@ pub enum RefusalSituation {
     InvoiceMultisignature,
     /// La sede pide contrafirmar fuera de CAdES, CMS y XAdES.
     UnsupportedCountersignature,
+    /// El servidor de donde la sede manda bajar el `dat` presenta un certificado TLS que el sistema no reconoce (ADR-0039).
+    UntrustedServerCertificate,
     /// Cualquier otra situación no clasificada individualmente.
     #[default]
     Unknown,
@@ -39,6 +41,7 @@ pub struct Refusal {
     blame: Option<Parameter>,
     situation: RefusalSituation,
     found_while_processing: bool,
+    server: Option<String>,
     detail: String,
 }
 
@@ -50,6 +53,7 @@ impl Refusal {
             blame: None,
             situation: RefusalSituation::Unknown,
             found_while_processing: false,
+            server: None,
             detail: detail.into(),
         }
     }
@@ -66,6 +70,7 @@ impl Refusal {
             blame: Some(blame),
             situation: RefusalSituation::Unknown,
             found_while_processing: false,
+            server: None,
             detail: detail.into(),
         }
     }
@@ -114,6 +119,23 @@ impl Refusal {
         }
     }
 
+    /// El servidor cuyo certificado TLS no se reconoce, cuando el rechazo es por eso.
+    pub fn untrusted_server(&self) -> Option<&str> {
+        self.server.as_deref()
+    }
+
+    /// El rechazo de una descarga del `dat` cuyo servidor presenta un certificado que no se reconoce.
+    pub fn untrusted_download(
+        blame: Parameter,
+        server: impl Into<String>,
+        detail: impl Into<String>,
+    ) -> Self {
+        Self {
+            server: Some(server.into()),
+            ..Self::about(blame, detail).because(RefusalSituation::UntrustedServerCertificate)
+        }
+    }
+
     /// El detalle técnico crudo.
     pub fn detail(&self) -> &str {
         &self.detail
@@ -130,7 +152,13 @@ impl Refusal {
                 self.code,
                 SafCode::Params | SafCode::UnsupportedOperation | SafCode::LocalAccessBlocked
             );
-        refused_to_sign || shown_by_the_original
+        refused_to_sign || self.is_untrusted_server_certificate() || shown_by_the_original
+    }
+}
+
+impl Refusal {
+    fn is_untrusted_server_certificate(&self) -> bool {
+        self.situation == RefusalSituation::UntrustedServerCertificate
     }
 }
 

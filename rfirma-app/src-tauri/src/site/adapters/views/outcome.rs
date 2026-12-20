@@ -79,6 +79,7 @@ impl From<RefusalSituation> for RefusalSituationView {
             RefusalSituation::Sha1 => Self::Sha1,
             RefusalSituation::InvoiceMultisignature => Self::InvoiceMultisignature,
             RefusalSituation::UnsupportedCountersignature => Self::UnsupportedCountersignature,
+            RefusalSituation::UntrustedServerCertificate => Self::UntrustedServerCertificate,
             RefusalSituation::Unknown => Self::Unknown,
         }
     }
