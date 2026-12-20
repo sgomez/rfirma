@@ -1727,6 +1727,9 @@ msgstr ""
 "The site asked to sign over someone else's signature on a type of document "
 "that doesn't allow it."
 
+msgid "sede.refusalCauses.untrustedServerCertificate"
+msgstr "The certificate of {{server}} is not trusted by this system. The problem is with the site or the system, not with you."
+
 msgid "sede.siteNotes.sha1"
 msgstr "Ask for SHA256withRSA or higher."
 

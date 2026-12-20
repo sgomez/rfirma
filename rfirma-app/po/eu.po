@@ -1732,6 +1732,9 @@ msgstr ""
 "Egoitzak beste pertsona baten sinaduraren gainean sinatzeko eskatu du, hori "
 "onartzen ez duen dokumentu mota batean."
 
+msgid "sede.refusalCauses.untrustedServerCertificate"
+msgstr "{{server}} zerbitzariaren ziurtagiria ez da fidagarria sistema honentzat. Akatsa egoitzarena edo sistemarena da, ez zurea."
+
 msgid "sede.siteNotes.sha1"
 msgstr "Eskatu SHA256withRSA edo handiagoa."
 

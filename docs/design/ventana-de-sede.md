@@ -424,18 +424,23 @@ de la ventana real; las decisiones de abajo son las de cada momento.
   contrafirma de factura, contrafirma fuera de CAdES, CMS y XAdES; ADR-0023) dicen
   que no es un fallo de quien firma, y esa causa ocupa el lugar de la acción. La
   nota para quien mantiene la sede va dentro de la caja del detalle y se copia con él.
+- **El certificado TLS no reconocido de un servicio de la sede** (ADR-0039) dice
+  que el fallo es de la sede o del sistema, y nombra el servidor; esa causa
+  ocupa el lugar de la acción, como en las firmas que rFirma se niega a hacer.
+  Debajo, el detalle copiable de siempre, sin nota, y el rechazo no se cierra solo.
 - **La caja del detalle es de la sede y solo de la sede.** El enlace a comentarios
   y ayuda, que solo aparece cuando ni se sabe qué se rechazó, va fuera: eso no se
   lleva a la sede, se reporta a rFirma.
 - **Se cierra solo a los 15 segundos, no a los 5**: con 5 no da tiempo a leer, y
   el caso que lo decide es el rechazo, donde irse solo reproduciría el síntoma que
-  el aviso venía a evitar. Los rechazos que piden actuar o que llevan la ayuda se
-  quedan abiertos. El botón de cerrar es el único `--primary`.
+  el aviso venía a evitar. Los rechazos que piden actuar, el del certificado no
+  reconocido y los que llevan la ayuda se quedan abiertos. El botón de cerrar es el único `--primary`.
 - **El rechazo de la petición misma por un canal ya abierto no contesta hasta
   cerrar**: el `SAF_NN` sale al pulsar cerrar o al cerrar la ventana; si llegan
   varios, se enseñan y se contestan de uno en uno. Los demás rechazos de
   transporte se contestan en el acto y no enseñan nada, porque el original
-  tampoco.
+  tampoco; la excepción es el certificado TLS no reconocido de un servicio de la
+  sede (ADR-0039), que se enseña y se contesta al cerrar.
 
 ### Sin certificado
 

@@ -16,8 +16,10 @@ use crate::site::domain::triphase_server::{server_url_of, ServerFormat};
 use super::request::SiteRequest;
 
 mod portal;
+mod service_refusal;
 
 pub use portal::{LoadingConsent, SavingConsent, SavingHints};
+pub use service_refusal::ServiceRefusal;
 
 /// En qué queda la operación que llegó por el canal.
 #[derive(Debug)]
@@ -492,6 +494,8 @@ pub enum Moment {
     RefusedWithoutChannel(Refusal),
     /// Rechazo de la petición que espera a que la persona cierre la ventana para salir al canal.
     ShowingTheRefusal(Refusal),
+    /// Fallo de un servicio de la sede que espera a que la persona cierre la ventana para salir al canal.
+    ShowingTheServiceRefusal(ServiceRefusal),
     /// Canal abierto pero el navegador nunca envió el mensaje inicial tras expirar el tiempo de espera.
     Unreachable,
     /// Aviso de que la página usa un cliente web anterior al mínimo; el canal se abre al descartarlo.

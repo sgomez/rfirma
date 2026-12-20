@@ -13,6 +13,8 @@ pub enum Situation {
     InvalidPresignResponse,
     /// La respuesta de postfirma no tiene la forma esperada.
     InvalidPostsignResponse,
+    /// Uno de los dos servlets presenta un certificado TLS que el sistema no reconoce (ADR-0039).
+    UntrustedServerCertificate,
 }
 
 /// Error del lote remoto con situación clasificada y detalle técnico.
@@ -20,6 +22,7 @@ pub enum Situation {
 pub struct BatchError {
     situation: Situation,
     http_status: Option<u16>,
+    server: Option<String>,
     detail: String,
 }
 
@@ -29,7 +32,16 @@ impl BatchError {
         Self {
             situation,
             http_status: None,
+            server: None,
             detail: detail.into(),
+        }
+    }
+
+    /// Crea el fallo de un servlet cuyo certificado TLS, el del servidor `server`, no se reconoce.
+    pub fn untrusted(server: impl Into<String>, detail: impl Into<String>) -> Self {
+        Self {
+            server: Some(server.into()),
+            ..Self::new(Situation::UntrustedServerCertificate, detail)
         }
     }
 
@@ -44,6 +56,11 @@ impl BatchError {
     /// Estado HTTP de error con que contestó el servlet, si llegó a contestar.
     pub fn http_status(&self) -> Option<u16> {
         self.http_status
+    }
+
+    /// El servidor cuyo certificado no se reconoce, cuando la situación es esa.
+    pub fn untrusted_server(&self) -> Option<&str> {
+        self.server.as_deref()
     }
 
     /// Situación clasificada del error.

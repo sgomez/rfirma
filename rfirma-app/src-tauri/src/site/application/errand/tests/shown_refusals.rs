@@ -161,3 +161,72 @@ fn a_countersignature_of_a_chosen_pdf_is_shown_instead_of_leaving_the_selector_h
         SafCode::UnsupportedOperation,
     );
 }
+
+fn a_download_that_failed(refusal: crate::site::domain::protocol::Refusal) -> Refused {
+    let home = tempfile::tempdir().expect("deberia haber directorio temporal");
+    let memory = a_memory(home.path());
+    let listed = crate::identity::application::certificates::ListedCertificates::new();
+    let opened = OpenedDocuments::new();
+    let engine = AnEngine::answering(&[]);
+    let policies = APolicyEngine::answering("");
+    let scratch = home.path().join("errand");
+    let neighbours = a_neighbourhood(home.path(), &listed, &opened, &memory);
+    let desk = a_desk(&engine, &policies, &neighbours, &scratch);
+    let live = a_live();
+    assert!(live.begin(Errand::of(
+        NegotiatedCredential::Required(a_credential()),
+        ArrivalMode::Awaited,
+        a_codec()
+    )));
+    let (handle, mut wire) = the_wire();
+    live.answer_through(handle);
+    let url = a_request("sign", "auto", None, "");
+    let step = remembered(
+        &live,
+        attend_operation(&desk, &url, SiteRequest::NotAttended(refusal), &live),
+    );
+    let shown = live.moment();
+    let received_before_closing = what_the_site_received(&mut wire);
+    answer_before_closing_within(&live, Duration::from_millis(50));
+    Refused {
+        step,
+        shown,
+        received_before_closing,
+        received_after_closing: what_the_site_received(&mut wire),
+    }
+}
+
+#[test]
+fn a_dat_downloaded_from_an_untrusted_server_is_shown_before_the_site_gets_saf_03() {
+    use crate::site::domain::protocol::{Parameter, Refusal};
+    let refusal =
+        Refusal::untrusted_download(Parameter::Data, "sede.example", "no es de confianza");
+
+    let refused = a_download_that_failed(refusal.clone());
+
+    assert!(matches!(
+        &refused.step,
+        ErrandStep::ShowingTheRefusal(shown)
+            if shown.situation() == RefusalSituation::UntrustedServerCertificate
+    ));
+    assert_eq!(refused.received_before_closing, None);
+    assert_eq!(
+        refused.received_after_closing,
+        Some(refusal.answer().on_the_wire())
+    );
+}
+
+#[test]
+fn a_dat_download_that_fails_for_any_other_cause_is_answered_at_once() {
+    use crate::site::domain::protocol::{Parameter, Refusal};
+    let refusal = Refusal::about(Parameter::Data, "la sede no responde").found_while_processing();
+
+    let refused = a_download_that_failed(refusal);
+
+    assert!(
+        matches!(refused.step, ErrandStep::Answering(_)),
+        "{:?}",
+        refused.step
+    );
+    assert!(refused.shown.is_none());
+}

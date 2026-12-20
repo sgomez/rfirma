@@ -37,6 +37,7 @@ export const MESSAGE_OF = {
   sealMismatch: "retry",
   bridgeFailed: "retry",
   promptFailed: "retry",
+  internalFailure: "retry",
   userCancelled: "retry",
   settingNotSaved: "retry",
   activityNotForgotten: "retry",

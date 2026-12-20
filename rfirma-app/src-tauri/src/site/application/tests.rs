@@ -14,14 +14,12 @@ use crate::signing::domain::bridge::{BridgeError, Format, SignatureVerdict};
 use crate::site::domain::batch::{BatchFormat, TriphaseData};
 use crate::site::domain::batch_error::{BatchError, Situation as BatchSituation};
 use crate::site::domain::local_ca::LocalCa;
-use crate::site::domain::protocol::{DataSource, Refusal, SiteOperation};
+use crate::site::domain::protocol::{DataSource, DownloadError, Refusal, SiteOperation};
 use crate::site::domain::relay_error::{RelayError, Situation as RelaySituation};
 use crate::site::domain::signing::{SigningRefusal, SiteSignature};
 use crate::site::domain::tls_error::{Situation as TlsSituation, TlsError};
-use crate::site::domain::triphase_server::TriphaseServerError;
 use crate::site::ports::{
-    BatchServices, LocalCaSlots, Neighbours, Servlets, SiteSigningRequest, TriphaseServer,
-    ValidationEngine,
+    BatchServices, LocalCaSlots, Neighbours, Servlets, SiteSigningRequest, ValidationEngine,
 };
 
 /// Las dos ranuras de la CA local en memoria, escribibles o no.
@@ -102,9 +100,18 @@ pub(crate) struct InMemoryServlets {
     stored: Mutex<BTreeMap<String, String>>,
     waited: Mutex<Vec<String>>,
     unreachable: bool,
+    untrusted: bool,
 }
 
 impl InMemoryServlets {
+    /// Unos servlets cuyo servidor presenta un certificado TLS que el sistema no reconoce.
+    pub(crate) fn untrusted() -> Self {
+        Self {
+            untrusted: true,
+            ..Self::default()
+        }
+    }
+
     /// Unos servlets que nunca responden, como si la sede no tuviera red.
     pub(crate) fn unreachable() -> Self {
         Self {
@@ -119,6 +126,12 @@ impl InMemoryServlets {
     }
 
     fn reaching(&self) -> Result<(), RelayError> {
+        if self.untrusted {
+            return Err(RelayError::untrusted(
+                UNTRUSTED_SERVLET,
+                "certificate verify failed",
+            ));
+        }
         if self.unreachable {
             return Err(RelayError::new(
                 RelaySituation::ServletUnreachable,
@@ -172,6 +185,9 @@ pub(crate) enum ReceivedBatchCall {
     },
 }
 
+/// El servidor del servlet doblado que presenta un certificado que no se reconoce.
+pub(crate) const UNTRUSTED_SERVLET: &str = "servlet.example";
+
 /// Los servlets del lote remoto en memoria: guardan lo recibido y devuelven lo configurado.
 #[derive(Default)]
 pub(crate) struct InMemoryBatchServices {
@@ -179,6 +195,7 @@ pub(crate) struct InMemoryBatchServices {
     postsign_response: Mutex<Option<Vec<u8>>>,
     received: Mutex<Vec<ReceivedBatchCall>>,
     unreachable: bool,
+    untrusted_in: Option<BatchSituation>,
     hanging_postsign: Option<HangingPostsign>,
 }
 
@@ -240,6 +257,35 @@ impl InMemoryBatchServices {
         }
     }
 
+    /// Unos servlets que prefirman y cuyo postfirmador se cuelga hasta que se suelte y luego no se reconoce.
+    pub(crate) fn hanging_then_untrusted_in_postsign(presign: Vec<u8>) -> (Self, PostsignHang) {
+        let (services, hang) = Self::hanging_in_postsign(presign);
+        (
+            Self {
+                untrusted_in: Some(BatchSituation::PostsignerUnreachable),
+                ..services
+            },
+            hang,
+        )
+    }
+
+    /// Unos servlets cuyo prefirmador presenta un certificado TLS que el sistema no reconoce.
+    pub(crate) fn untrusted_in_presign() -> Self {
+        Self {
+            untrusted_in: Some(BatchSituation::PresignerUnreachable),
+            ..Self::default()
+        }
+    }
+
+    /// Unos servlets que prefirman y cuyo postfirmador presenta un certificado que no se reconoce.
+    pub(crate) fn untrusted_in_postsign(presign: Vec<u8>) -> Self {
+        Self {
+            presign_response: Mutex::new(Some(presign)),
+            untrusted_in: Some(BatchSituation::PostsignerUnreachable),
+            ..Self::default()
+        }
+    }
+
     /// Las llamadas recibidas, en el orden en que llegaron.
     pub(crate) fn received(&self) -> std::sync::MutexGuard<'_, Vec<ReceivedBatchCall>> {
         crate::lock(&self.received)
@@ -248,6 +294,12 @@ impl InMemoryBatchServices {
     fn reaching(&self, unreachable: BatchSituation) -> Result<(), BatchError> {
         if self.unreachable {
             return Err(BatchError::new(unreachable, "este servlet no responde"));
+        }
+        if self.untrusted_in == Some(unreachable) {
+            return Err(BatchError::untrusted(
+                UNTRUSTED_SERVLET,
+                "certificate verify failed",
+            ));
         }
         Ok(())
     }
@@ -284,11 +336,11 @@ impl BatchServices for InMemoryBatchServices {
         certs: &[Vec<u8>],
         tridata: &TriphaseData,
     ) -> Result<Vec<u8>, BatchError> {
-        self.reaching(BatchSituation::PostsignerUnreachable)?;
         if let Some(hanging) = &self.hanging_postsign {
             let _ = crate::lock(&hanging.reached).send(());
             let _ = crate::lock(&hanging.release).recv();
         }
+        self.reaching(BatchSituation::PostsignerUnreachable)?;
         crate::lock(&self.received).push(ReceivedBatchCall::Postsign {
             url: url.to_owned(),
             format,
@@ -511,7 +563,7 @@ impl Neighbours for Directory<'_> {
 struct NoDownloads;
 
 impl DataSource for NoDownloads {
-    fn download(&self, _url: &str) -> Result<Vec<u8>, String> {
+    fn download(&self, _url: &str) -> Result<Vec<u8>, DownloadError> {
         panic!("ninguna prueba de la grada A baja nada de la red")
     }
 }
@@ -590,46 +642,5 @@ pub fn a_runtime() -> tokio::runtime::Handle {
     tokio::runtime::Handle::try_current().unwrap_or_else(|_| BACKGROUND.handle().clone())
 }
 
-/// Una llamada que recibió el servidor trifásico en memoria: su URL y su formulario.
-pub(crate) type ReceivedForm = (String, Vec<(&'static str, String)>);
-
-/// Un servidor trifásico que contesta lo que se le dé a la prefirma y a la postfirma, y apunta cada formulario.
-#[derive(Default)]
-pub(crate) struct InMemoryTriphaseServer {
-    presign: Vec<u8>,
-    postsign: Vec<u8>,
-    received: Mutex<Vec<ReceivedForm>>,
-}
-
-impl InMemoryTriphaseServer {
-    /// Un servidor con esas dos respuestas.
-    pub(crate) fn answering(presign: &[u8], postsign: &[u8]) -> Self {
-        Self {
-            presign: presign.to_vec(),
-            postsign: postsign.to_vec(),
-            ..Self::default()
-        }
-    }
-
-    /// La URL y el formulario de cada llamada, en el orden en que llegaron.
-    pub(crate) fn forms(&self) -> Vec<ReceivedForm> {
-        crate::lock(&self.received).clone()
-    }
-}
-
-impl TriphaseServer for InMemoryTriphaseServer {
-    fn post(
-        &self,
-        server_url: &str,
-        form: &[(&'static str, String)],
-    ) -> Result<Vec<u8>, TriphaseServerError> {
-        crate::lock(&self.received).push((server_url.to_owned(), form.to_vec()));
-        let asked_for_the_presign = form
-            .iter()
-            .any(|(key, value)| *key == "op" && value == "pre");
-        Ok(match asked_for_the_presign {
-            true => self.presign.clone(),
-            false => self.postsign.clone(),
-        })
-    }
-}
+mod triphase_server;
+pub(crate) use triphase_server::InMemoryTriphaseServer;

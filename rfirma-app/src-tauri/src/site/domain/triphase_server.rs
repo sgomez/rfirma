@@ -93,12 +93,15 @@ pub enum Situation {
     ServerUnreachable,
     /// El servidor respondió algo que no es lo que el protocolo espera.
     UnexpectedAnswer,
+    /// El servidor presenta un certificado TLS que el sistema no reconoce (ADR-0039).
+    UntrustedServerCertificate,
 }
 
 /// Un fallo de la firma trifásica contra el servidor, con su situación y su detalle crudo.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TriphaseServerError {
     situation: Situation,
+    server: Option<String>,
     detail: String,
 }
 
@@ -107,8 +110,22 @@ impl TriphaseServerError {
     pub fn new(situation: Situation, detail: impl Into<String>) -> Self {
         Self {
             situation,
+            server: None,
             detail: detail.into(),
         }
+    }
+
+    /// Un fallo del servidor `server`, cuyo certificado TLS no se reconoce.
+    pub fn untrusted(server: impl Into<String>, detail: impl Into<String>) -> Self {
+        Self {
+            server: Some(server.into()),
+            ..Self::new(Situation::UntrustedServerCertificate, detail)
+        }
+    }
+
+    /// El servidor cuyo certificado no se reconoce, cuando la situación es esa.
+    pub fn untrusted_server(&self) -> Option<&str> {
+        self.server.as_deref()
     }
 
     /// La situación clasificada.

@@ -105,6 +105,7 @@ function stageOf(
           kind: "refused",
           situation: refusalOf(stage.outcome.situation),
           detail: stage.outcome.detail,
+          server: stage.outcome.server ?? null,
         },
       };
     case "askingForConsent":

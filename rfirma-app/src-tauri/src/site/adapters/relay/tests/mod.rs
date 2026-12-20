@@ -3,10 +3,11 @@ use std::sync::{Arc, Mutex};
 use base64::Engine as _;
 
 use super::*;
-use crate::site::application::tests::{read_operation, InMemoryServlets};
+use crate::site::application::tests::{read_operation, InMemoryServlets, UNTRUSTED_SERVLET};
 use crate::site::domain::channel::ArrivalMode;
 use crate::site::domain::protocol::{
-    encrypt, AfirmaUrl, CipherKey, NegotiatedCredential, RelayRequest, SafCode, SiteOperation,
+    encrypt, AfirmaUrl, CipherKey, NegotiatedCredential, RefusalSituation, RelayRequest, SafCode,
+    SiteOperation,
 };
 use crate::site::domain::relay_error::Situation as RelaySituation;
 

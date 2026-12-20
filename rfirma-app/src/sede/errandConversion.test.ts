@@ -130,7 +130,7 @@ describe("cada momento que llega se convierte en lo que la ventana espera", () =
 
     expect(errandOf(view).stage).toEqual({
       kind: "outcome",
-      outcome: { kind: "refused", situation: "unknown", detail: "CRUDO" },
+      outcome: { kind: "refused", situation: "unknown", detail: "CRUDO", server: null },
     });
   });
 
@@ -162,6 +162,25 @@ describe("cada momento que llega se convierte en lo que la ventana espera", () =
       expect(errandOf(view).stage).toMatchObject({ outcome: { situation } });
     },
   );
+
+  it("keeps the untrusted server certificate as its own refusal, with its server", () => {
+    const view: SiteErrandView = {
+      origin: null,
+      stage: {
+        kind: "outcome",
+        outcome: {
+          kind: "refused",
+          situation: "untrustedServerCertificate",
+          detail: "CRUDO",
+          server: "sede.example",
+        },
+      },
+    };
+
+    expect(errandOf(view).stage).toMatchObject({
+      outcome: { situation: "untrustedServerCertificate", server: "sede.example" },
+    });
+  });
 
   it("keeps the ports another application holds as their own refusal", () => {
     const view: SiteErrandView = {

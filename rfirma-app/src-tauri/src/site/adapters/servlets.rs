@@ -113,7 +113,11 @@ fn unreachable(error: reqwest::Error) -> RelayError {
 }
 
 fn send_unreachable(error: &reqwest::Error) -> RelayError {
-    RelayError::new(Situation::ServletUnreachable, super::send_failure(error))
+    let detail = super::send_failure(error);
+    match super::untrusted_server(error) {
+        Some(server) => RelayError::untrusted(server, detail),
+        None => RelayError::new(Situation::ServletUnreachable, detail),
+    }
 }
 
 /// La URL del servlet ya leída; su forma la comprobó el dominio al leer la invocación.

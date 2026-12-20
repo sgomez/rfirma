@@ -11,12 +11,15 @@ pub enum Situation {
     ServletUnreachable,
     /// El servlet rechazó la subida de datos.
     UploadRejected,
+    /// El servlet presenta un certificado TLS que el sistema no reconoce (ADR-0039).
+    UntrustedServerCertificate,
 }
 
 /// Error del servidor intermedio con situación clasificada y detalle técnico.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RelayError {
     situation: Situation,
+    server: Option<String>,
     detail: String,
 }
 
@@ -25,8 +28,22 @@ impl RelayError {
     pub fn new(situation: Situation, detail: impl Into<String>) -> Self {
         Self {
             situation,
+            server: None,
             detail: detail.into(),
         }
+    }
+
+    /// Crea el fallo de un servlet cuyo certificado TLS, el del servidor `server`, no se reconoce.
+    pub fn untrusted(server: impl Into<String>, detail: impl Into<String>) -> Self {
+        Self {
+            server: Some(server.into()),
+            ..Self::new(Situation::UntrustedServerCertificate, detail)
+        }
+    }
+
+    /// El servidor cuyo certificado no se reconoce, cuando la situación es esa.
+    pub fn untrusted_server(&self) -> Option<&str> {
+        self.server.as_deref()
     }
 
     /// Situación clasificada del error.

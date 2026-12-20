@@ -89,6 +89,7 @@ fn received_in(moment: Moment) -> Vec<ReceivedDocument> {
         | Moment::NoChannel(_)
         | Moment::RefusedWithoutChannel(_)
         | Moment::ShowingTheRefusal(_)
+        | Moment::ShowingTheServiceRefusal(_)
         | Moment::Unreachable
         | Moment::OldWebClient => Vec::new(),
     }

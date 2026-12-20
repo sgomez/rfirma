@@ -1689,6 +1689,9 @@ msgstr ""
 msgid "sede.refusalCauses.unsupportedCountersignature"
 msgstr ""
 
+msgid "sede.refusalCauses.untrustedServerCertificate"
+msgstr ""
+
 msgid "sede.siteNotes.sha1"
 msgstr ""
 

@@ -1,12 +1,11 @@
 use super::{CounterTarget, Format, LocalBatchItem, Moment, SignatureRound, SignatureRoundView};
-use super::{
-    DocumentTypeView, NoCertificateView, NoChannelView, RefusalSituationView, SiteErrandView,
-};
+use super::{DocumentTypeView, NoCertificateView, NoChannelView, SiteErrandView};
 use crate::signing::domain::bridge::XadesVariant;
 use crate::site::application::errand::ReceivedDocument;
-use crate::site::domain::batch_error::Situation as BatchSituation;
-use crate::site::domain::protocol::{DocumentType, RefusalSituation};
+use crate::site::domain::protocol::DocumentType;
 use crate::site::domain::site_origin::SiteOrigin;
+
+mod refusals;
 
 #[test]
 fn the_dead_ends_cross_named_and_never_written_out() {
@@ -58,40 +57,6 @@ fn saving_and_loading_cross_with_the_name_and_never_a_path() {
             "origin": null,
             "stage": { "kind": "loading", "multiple": true },
         })
-    );
-}
-
-#[test]
-fn a_refusal_without_a_channel_crosses_with_its_situation_and_its_detail_led_by_its_code() {
-    let refusal = crate::site::domain::protocol::Refusal::new(
-        crate::site::domain::protocol::SafCode::UnsupportedProcedure,
-        "la sede declara la version de protocolo 3",
-    )
-    .because(RefusalSituation::UnsupportedProtocolVersion);
-
-    assert_eq!(
-        serde_json::to_value(SiteErrandView::refused(&refusal)).expect("el rechazo cruza"),
-        serde_json::json!({
-            "origin": null,
-            "stage": {
-                "kind": "outcome",
-                "outcome": {
-                    "kind": "refused",
-                    "situation": "unsupportedProtocolVersion",
-                    "detail": "SAF_21: la sede declara la version de protocolo 3",
-                },
-            },
-        })
-    );
-}
-
-#[test]
-fn a_refusal_shown_before_it_is_answered_crosses_as_the_refused_outcome() {
-    let refusal = crate::site::domain::protocol::Refusal::params("el id no es alfanumerico");
-
-    assert_eq!(
-        SiteErrandView::from(&Moment::ShowingTheRefusal(refusal.clone())),
-        SiteErrandView::refused(&refusal)
     );
 }
 
@@ -213,75 +178,6 @@ fn a_countersignature_crosses_with_its_own_label_and_target() {
         serde_json::to_value(&view).expect("serializa")["stage"]["round"],
         serde_json::json!({ "kind": "counter", "target": "leafs" })
     );
-}
-
-#[test]
-fn each_batch_situation_crosses_as_its_own_view() {
-    for (situation, expected) in [
-        (
-            BatchSituation::PresignerUnreachable,
-            RefusalSituationView::BatchPresignerUnreachable,
-        ),
-        (
-            BatchSituation::PostsignerUnreachable,
-            RefusalSituationView::BatchPostsignerUnreachable,
-        ),
-        (
-            BatchSituation::InvalidPresignResponse,
-            RefusalSituationView::BatchInvalidPresignResponse,
-        ),
-        (
-            BatchSituation::InvalidPostsignResponse,
-            RefusalSituationView::BatchInvalidPostsignResponse,
-        ),
-    ] {
-        assert_eq!(RefusalSituationView::from(situation), expected);
-    }
-}
-
-#[test]
-fn each_refusal_situation_crosses_as_its_own_view() {
-    for (situation, expected) in [
-        (
-            RefusalSituation::AppendedSignaturePage,
-            RefusalSituationView::AppendedSignaturePage,
-        ),
-        (
-            RefusalSituation::UnsupportedFilter,
-            RefusalSituationView::UnsupportedFilter,
-        ),
-        (
-            RefusalSituation::UnsupportedProtocolVersion,
-            RefusalSituationView::UnsupportedProtocolVersion,
-        ),
-        (
-            RefusalSituation::MissingFormat,
-            RefusalSituationView::MissingFormat,
-        ),
-        (
-            RefusalSituation::UnsupportedKeyStore,
-            RefusalSituationView::UnsupportedKeyStore,
-        ),
-        (
-            RefusalSituation::ErrandInFlight,
-            RefusalSituationView::ErrandInFlight,
-        ),
-        (
-            RefusalSituation::PortsTaken,
-            RefusalSituationView::PortsTaken,
-        ),
-        (
-            RefusalSituation::InvoiceMultisignature,
-            RefusalSituationView::InvoiceMultisignature,
-        ),
-        (
-            RefusalSituation::UnsupportedCountersignature,
-            RefusalSituationView::UnsupportedCountersignature,
-        ),
-        (RefusalSituation::Unknown, RefusalSituationView::Unknown),
-    ] {
-        assert_eq!(RefusalSituationView::from(situation), expected);
-    }
 }
 
 #[test]

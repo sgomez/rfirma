@@ -26,9 +26,14 @@ const INVOICE_MULTISIGNATURE_CAUSE =
   "La sede ha pedido añadir una segunda firma a una factura electrónica, que solo admite una.";
 const UNSUPPORTED_COUNTERSIGNATURE_CAUSE =
   "La sede ha pedido firmar sobre la firma de otra persona en un tipo de documento que no lo permite.";
+const UNTRUSTED_CERTIFICATE_CAUSE =
+  "El certificado de sede.example no es de confianza para este sistema. El fallo es de la sede o del sistema, no tuyo.";
 const OTHER_CERTIFICATE = "No se puede firmar con ese certificado. Vuelve a la sede y elige otro.";
 
-const SITE_ACTION: Record<keyof typeof REFUSAL_ACTION_OF, string> = {
+const SITE_ACTION: Record<
+  Exclude<keyof typeof REFUSAL_ACTION_OF, "untrustedServerCertificate">,
+  string
+> = {
   appendedSignaturePage: CONTACT_SITE,
   unsupportedFilter: CONTACT_SITE,
   unsupportedProtocolVersion: CONTACT_SITE,
@@ -86,6 +91,7 @@ const DESK_TITLE: Record<(typeof NAMED_BY_THE_DESK)[number], string> = {
   pageOutOfDocument: "La firma visible se sale del documento",
   sealMismatch: "Algo ha fallado",
   bridgeFailed: "Algo ha fallado",
+  internalFailure: "Algo ha fallado",
   notAFolder: "La carpeta de destino no está disponible",
   folderUnreadable: "La carpeta de destino no está disponible",
   folderUnwritable: "La carpeta de destino no está disponible",
@@ -156,6 +162,49 @@ describe("4 · outcome", () => {
       expect(screen.getByText(detail)).toBeInTheDocument();
     },
   );
+
+  describe("an untrusted server certificate", () => {
+    const UNTRUSTED = {
+      kind: "outcome",
+      outcome: {
+        kind: "refused",
+        situation: "untrustedServerCertificate",
+        detail: "SAF_09: CRUDO",
+        server: "sede.example",
+      },
+    } as const;
+
+    it("names the server and says it is not the signer's fault, in the place of the action", () => {
+      const { port } = scriptedErrand(UNTRUSTED);
+      renderWithCatalog(<SedeWindow errands={port} />);
+
+      expect(screen.getByText(UNTRUSTED_CERTIFICATE_CAUSE)).toBeInTheDocument();
+      expect(screen.queryByText(CONTACT_SITE)).not.toBeInTheDocument();
+      expect(screen.queryByText(RETRY)).not.toBeInTheDocument();
+    });
+
+    it("keeps the copyable detail box untouched, with no note for the site", () => {
+      const writeText = vi.fn(async () => {});
+      vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+      const { port } = scriptedErrand(UNTRUSTED);
+      renderWithCatalog(<SedeWindow errands={port} />);
+
+      expect(screen.getByText("SAF_09: CRUDO")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Copiar/ }));
+      expect(writeText).toHaveBeenCalledWith("SAF_09: CRUDO");
+      vi.unstubAllGlobals();
+    });
+
+    it("does not close by itself", async () => {
+      const { port, calls } = scriptedErrand(UNTRUSTED);
+      renderWithCatalog(<SedeWindow errands={port} />);
+
+      await elapse(OUTCOME_CLOSE_MS * 2);
+
+      expect(calls.close).not.toHaveBeenCalled();
+      expect(screen.queryByText(/se cerrará/i)).not.toBeInTheDocument();
+    });
+  });
 
   it("keeps the note for the site inside the technical detail, with no hint about Preferences", () => {
     const { port } = scriptedErrand({

@@ -1727,6 +1727,9 @@ msgstr ""
 "La sede ha pedido firmar sobre la firma de otra persona en un tipo de "
 "documento que no lo permite."
 
+msgid "sede.refusalCauses.untrustedServerCertificate"
+msgstr "El certificado de {{server}} no es de confianza para este sistema. El fallo es de la sede o del sistema, no tuyo."
+
 msgid "sede.siteNotes.sha1"
 msgstr "Pedid SHA256withRSA o superior."
 

@@ -8,8 +8,8 @@ use crate::site::ports::{FilterEngine, PolicyEngine};
 
 use super::state::{PendingSignature, ServerSignature};
 use super::{
-    the_chosen_and_its_secret, told_to_the_site, ConsentError, Consented, ErrandDesk, LiveErrand,
-    SiteRefusal,
+    replies::shown_or_told_to_the_site, the_chosen_and_its_secret, told_to_the_site, ConsentError,
+    Consented, ErrandDesk, LiveErrand, SiteRefusal,
 };
 
 /// Apunta el certificado elegido y abre su secreto; sin `serverUrl` la sede recibe el rechazo ya.
@@ -59,6 +59,7 @@ pub fn finish_the_server_signature<E: FilterEngine, P: PolicyEngine>(
         .clone()
         .ok_or(ConsentError::NothingPending)?;
     let chosen = server.chosen.clone().ok_or(ConsentError::NothingPending)?;
+    let operation = live.the_operation();
 
     let signature = signed_through_the_server(
         &ServerRun {
@@ -75,7 +76,7 @@ pub fn finish_the_server_signature<E: FilterEngine, P: PolicyEngine>(
             from_the_site: &pending.from_the_site,
         },
     )
-    .map_err(|refusal| ConsentError::Refused(told_to_the_site(live, refusal)))?;
+    .map_err(|refusal| shown_or_told_to_the_site(live, operation, refusal))?;
 
     live.remember_signature(PendingSignature {
         through_the_server: Some(ServerSignature {

@@ -101,7 +101,10 @@ export type SiteStageView =
   | { kind: "saving"; filename: string | null }
   | { kind: "loading"; multiple: boolean }
   | { kind: "noChannel"; reason: "channelNotOpened" | "localCaMissing" }
-  | { kind: "outcome"; outcome: { kind: "refused"; situation: string; detail: string } }
+  | {
+      kind: "outcome";
+      outcome: { kind: "refused"; situation: string; detail: string; server?: string | null };
+    }
   | { kind: "noCertificate"; reason: "none" | "excluded"; owned: number }
   | { kind: "unreachable" }
   | { kind: "oldWebClient" };

@@ -1,7 +1,8 @@
 use super::super::*;
 use super::fixtures::{
     a_signature_of_a_url, an_operation, dat, gzipped, read_downloading, read_operation,
-    the_signed_document, ADownload, ADownloadThatFails, A_REMOTE_DOCUMENT,
+    the_signed_document, ADownload, ADownloadFromAnUntrustedServer, ADownloadThatFails,
+    A_REMOTE_DOCUMENT,
 };
 
 #[test]
@@ -209,6 +210,30 @@ fn a_download_that_fails_names_the_data_parameter() {
 
     assert_eq!(refusal.code(), SafCode::Params);
     assert_eq!(refusal.blame(), Some(Parameter::Data));
+}
+
+#[test]
+fn a_download_from_an_untrusted_server_names_it_and_is_shown_before_it_is_answered() {
+    let url = a_signature_of_a_url(SIGN, A_REMOTE_DOCUMENT, "");
+
+    let refusal = read_downloading(&url, &ADownloadFromAnUntrustedServer)
+        .expect_err("la descarga no ha salido");
+
+    assert_eq!(refusal.code(), SafCode::Params);
+    assert_eq!(refusal.blame(), Some(Parameter::Data));
+    assert_eq!(refusal.untrusted_server(), Some("sede.example"));
+    assert!(refusal.is_shown_before_it_is_answered());
+}
+
+#[test]
+fn a_download_that_fails_for_any_other_cause_is_answered_at_once() {
+    let url = a_signature_of_a_url(SIGN, A_REMOTE_DOCUMENT, "");
+
+    let refusal =
+        read_downloading(&url, &ADownloadThatFails).expect_err("la descarga no ha salido");
+
+    assert_eq!(refusal.untrusted_server(), None);
+    assert!(!refusal.is_shown_before_it_is_answered());
 }
 
 #[test]
