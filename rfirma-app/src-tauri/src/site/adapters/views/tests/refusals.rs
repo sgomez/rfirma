@@ -4,6 +4,7 @@ use super::super::{Moment, RefusalSituationView, SiteErrandView};
 use crate::site::application::errand::ServiceRefusal;
 use crate::site::domain::batch_error::{BatchError, Situation as BatchSituation};
 use crate::site::domain::protocol::RefusalSituation;
+use crate::site::domain::triphase_server::TriphaseServerError;
 
 #[test]
 fn a_refusal_without_a_channel_crosses_with_its_situation_and_its_detail_led_by_its_code() {
@@ -64,6 +65,29 @@ fn a_service_with_an_untrusted_certificate_crosses_with_its_own_situation_and_it
                 },
             },
         })
+    );
+}
+
+#[test]
+fn a_triphase_server_with_an_untrusted_certificate_crosses_with_its_situation_and_its_server() {
+    let refused = ServiceRefusal::Triphase(TriphaseServerError::untrusted(
+        "sede.example",
+        "el certificado del servidor sede.example no es de confianza",
+    ));
+
+    let view = serde_json::to_value(SiteErrandView::from(&Moment::ShowingTheServiceRefusal(
+        refused,
+    )))
+    .expect("el rechazo cruza");
+
+    assert_eq!(
+        view["stage"]["outcome"]["situation"],
+        "untrustedServerCertificate"
+    );
+    assert_eq!(view["stage"]["outcome"]["server"], "sede.example");
+    assert_eq!(
+        view["stage"]["outcome"]["detail"],
+        "SAF_09: el certificado del servidor sede.example no es de confianza"
     );
 }
 

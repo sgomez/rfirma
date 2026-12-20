@@ -161,6 +161,29 @@ fn an_unreachable_servlet_refuses_with_saf_16_without_delivering_anything() {
 }
 
 #[test]
+fn a_servlet_with_an_untrusted_certificate_refuses_with_saf_16_naming_the_server() {
+    let servlets = Arc::new(OrderedSpy {
+        body: InMemoryServlets::untrusted(),
+        ..OrderedSpy::default()
+    });
+    let (relay, spy) = a_relay(Arc::clone(&servlets));
+    let info = ChannelLocation::Relay(a_fileid_info(RETRIEVE_SERVLET, Some(a_key()), false));
+
+    let error = relay
+        .open(&info, duty())
+        .expect_err("un certificado no reconocido no abre");
+
+    let refusal = error.refusal().expect("trae su propio rechazo clasificado");
+    assert_eq!(refusal.code(), SafCode::RecoveringData);
+    assert_eq!(
+        refusal.situation(),
+        RefusalSituation::UntrustedServerCertificate
+    );
+    assert_eq!(refusal.untrusted_server(), Some(UNTRUSTED_SERVLET));
+    assert!(spy.delivered.lock().expect("el candado").is_none());
+}
+
+#[test]
 fn undecipherable_content_refuses_with_saf_15() {
     let key = a_key();
     let servlets = Arc::new(OrderedSpy::default());

@@ -76,6 +76,7 @@ impl SiteErrandView {
         let (failure, code) = frontier::told(&refused.refusal());
         let situation = match refused {
             ServiceRefusal::Batch(error) => error.situation().into(),
+            ServiceRefusal::Triphase(_) => RefusalSituationView::UntrustedServerCertificate,
         };
         Self::at(SiteStageView::Outcome {
             outcome: SiteOutcomeView::Refused {
