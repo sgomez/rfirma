@@ -87,15 +87,19 @@ pub fn read_document(
 ///
 /// Bandeja de documentos recientes (ADR-0010).
 #[tauri::command(async)]
-pub fn list_recents(documents: State<'_, DocumentsRoot>) -> Vec<RecentDocumentView> {
-    crate::documents::application::recents::listed_rows(
-        documents.memory.as_ref(),
-        documents.files.as_ref(),
-        &documents.opened,
-    )
-    .into_iter()
-    .map(RecentDocumentView::from)
-    .collect()
+pub fn list_recents(
+    documents: State<'_, DocumentsRoot>,
+) -> Result<Vec<RecentDocumentView>, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        Ok(crate::documents::application::recents::listed_rows(
+            documents.memory.as_ref(),
+            documents.files.as_ref(),
+            &documents.opened,
+        )
+        .into_iter()
+        .map(RecentDocumentView::from)
+        .collect())
+    })
 }
 
 /// Anota en la bandeja el documento abierto y su recuadro.
@@ -132,18 +136,25 @@ pub fn forget_recent(id: String, documents: State<'_, DocumentsRoot>) -> Result<
 
 /// Abre el diálogo del portal y adopta la imagen elegida como rúbrica (ADR-0012).
 #[tauri::command(async)]
-pub fn choose_rubric(documents: State<'_, DocumentsRoot>) -> Option<RubricChoiceView> {
-    let clues =
-        crate::documents::ports::DialogClues::new().with_filter("Imagen", &["png", "jpg", "jpeg"]);
-    let chosen = documents
-        .portal
-        .pick_file(&clues)
-        .map_err(|error| RubricError::new(Situation::SourceUnreadable, error))
-        .transpose()?;
-    let adopted = chosen.and_then(|path| documents.rubric.adopt(&path));
-    Some(match adopted {
-        Ok(normalized) => RubricChoiceView::adopted(&normalized),
-        Err(error) => RubricChoiceView::refused(&error),
+pub fn choose_rubric(
+    documents: State<'_, DocumentsRoot>,
+) -> Result<Option<RubricChoiceView>, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let clues = crate::documents::ports::DialogClues::new()
+            .with_filter("Imagen", &["png", "jpg", "jpeg"]);
+        let Some(chosen) = documents
+            .portal
+            .pick_file(&clues)
+            .map_err(|error| RubricError::new(Situation::SourceUnreadable, error))
+            .transpose()
+        else {
+            return Ok(None);
+        };
+        let adopted = chosen.and_then(|path| documents.rubric.adopt(&path));
+        Ok(Some(match adopted {
+            Ok(normalized) => RubricChoiceView::adopted(&normalized),
+            Err(error) => RubricChoiceView::refused(&error),
+        }))
     })
 }
 

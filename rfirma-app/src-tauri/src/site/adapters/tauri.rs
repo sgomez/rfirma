@@ -16,12 +16,15 @@ use crate::signing::SigningRoot;
 
 /// Cierra la ventana del trámite de sede.
 #[tauri::command(async)]
-pub fn close_site_window(app: tauri::AppHandle) {
-    use tauri::Manager as _;
+pub fn close_site_window(app: tauri::AppHandle) -> Result<(), Failure> {
+    crate::site::adapters::panic::unless_it_panics_in(&app, || {
+        use tauri::Manager as _;
 
-    if let Some(window) = app.get_webview_window(SITE_WINDOW) {
-        let _ = window.close();
-    }
+        if let Some(window) = app.get_webview_window(SITE_WINDOW) {
+            let _ = window.close();
+        }
+        Ok(())
+    })
 }
 
 /// Identifica a la persona ante la sede con el certificado elegido.
@@ -37,8 +40,11 @@ pub fn site_identify(certificate: String, app_handle: tauri::AppHandle) -> Resul
 
 /// Cancela el trámite ante la sede.
 #[tauri::command(async)]
-pub fn site_decline(site: State<'_, SiteRoot>) {
-    crate::site::application::errand::decline(&site.errand);
+pub fn site_decline(site: State<'_, SiteRoot>) -> Result<(), Failure> {
+    crate::site::adapters::panic::unless_it_panics(&site.errand, || {
+        crate::site::application::errand::decline(&site.errand);
+        Ok(())
+    })
 }
 
 /// Inicia la firma del trámite de sede con el certificado elegido (ADR-0001).
@@ -97,8 +103,11 @@ pub fn site_mark_area(
 
 /// Amplía la ventana del consentimiento a la forma de ver los documentos, o la devuelve a su tamaño.
 #[tauri::command(async)]
-pub fn site_expand_window(expanded: bool, app_handle: tauri::AppHandle) {
-    site_window::expand_the_window(&app_handle, expanded);
+pub fn site_expand_window(expanded: bool, app_handle: tauri::AppHandle) -> Result<(), Failure> {
+    crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
+        site_window::expand_the_window(&app_handle, expanded);
+        Ok(())
+    })
 }
 
 /// Abre con la aplicación del sistema una copia temporal del documento de la sede, según el tipo que rFirma detecta en sus bytes (ADR-0050).
@@ -131,17 +140,19 @@ pub fn site_prepare_invoice_view(
     document: String,
     site: State<'_, SiteRoot>,
     documents: State<'_, crate::documents::DocumentsRoot>,
-) -> bool {
-    crate::site::application::errand::prepare_the_invoice_view(
-        &site.errand,
-        &document,
-        &|handle| {
-            documents
-                .bytes_of(handle)
-                .map_err(|error| error.to_string())
-        },
-        &super::invoice_view::invoice_html,
-    )
+) -> Result<bool, Failure> {
+    crate::site::adapters::panic::unless_it_panics(&site.errand, || {
+        Ok(crate::site::application::errand::prepare_the_invoice_view(
+            &site.errand,
+            &document,
+            &|handle| {
+                documents
+                    .bytes_of(handle)
+                    .map_err(|error| error.to_string())
+            },
+            &super::invoice_view::invoice_html,
+        ))
+    })
 }
 
 /// Postfirma del trámite de sede y entrega del resultado a la sede, o el paso al guardado
@@ -171,31 +182,41 @@ pub fn site_install_certificate(
 
 /// Descarta el aviso del cliente web antiguo y sigue con el arranque que retenía.
 #[tauri::command(async)]
-pub fn site_dismiss_the_warning(app_handle: tauri::AppHandle) {
-    use tauri::Manager as _;
+pub fn site_dismiss_the_warning(app_handle: tauri::AppHandle) -> Result<(), Failure> {
+    let on_panic = app_handle.clone();
+    crate::site::adapters::panic::unless_it_panics_in(&on_panic, || {
+        use tauri::Manager as _;
 
-    // El canal se abre con `block_on`, que no cabe en un hilo del runtime asíncrono.
-    std::thread::spawn(move || {
-        crate::site::application::errand::dismiss_the_warning(
-            &app_handle.state::<SiteRoot>().errand,
-        );
-        site_window::publish_the_moment(&app_handle);
-    });
+        // El canal se abre con `block_on`, que no cabe en un hilo del runtime asíncrono.
+        std::thread::spawn(move || {
+            crate::site::application::errand::dismiss_the_warning(
+                &app_handle.state::<SiteRoot>().errand,
+            );
+            site_window::publish_the_moment(&app_handle);
+        });
+        Ok(())
+    })
 }
 
 /// Vuelve a consultar los certificados disponibles en el trámite de sede.
 #[tauri::command(async)]
-pub fn site_look_again(app_handle: tauri::AppHandle) {
-    let looked = site_window::with_the_desk(&app_handle, |desk, live| {
-        crate::site::application::errand::look_again(desk, live)
-    });
-    site_window::publish_what_moved(&app_handle, looked);
+pub fn site_look_again(app_handle: tauri::AppHandle) -> Result<(), Failure> {
+    crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
+        let looked = site_window::with_the_desk(&app_handle, |desk, live| {
+            crate::site::application::errand::look_again(desk, live)
+        });
+        site_window::publish_what_moved(&app_handle, looked);
+        Ok(())
+    })
 }
 
 /// Permite SHA-1 solo en la operación en curso, antes de consentir la firma (ADR-0023).
 #[tauri::command(async)]
-pub fn site_allow_sha1_once(site: State<'_, SiteRoot>) {
-    site.errand.allow_sha1_once();
+pub fn site_allow_sha1_once(site: State<'_, SiteRoot>) -> Result<(), Failure> {
+    crate::site::adapters::panic::unless_it_panics(&site.errand, || {
+        site.errand.allow_sha1_once();
+        Ok(())
+    })
 }
 
 /// El nombre base y la ruta de cada fichero que la persona eligió.
@@ -476,13 +497,19 @@ pub fn site_download_all(
 
 /// Instala la CA local en los almacenes NSS del usuario (ADR-0005).
 #[tauri::command(async)]
-pub fn install_local_ca(app_handle: tauri::AppHandle, site: State<'_, SiteRoot>) {
-    crate::site::application::startup::repair_the_local_ca(
-        &site.trust,
-        &site.held_channel,
-        &site.errand,
-    );
-    site_window::publish_the_moment(&app_handle);
+pub fn install_local_ca(
+    app_handle: tauri::AppHandle,
+    site: State<'_, SiteRoot>,
+) -> Result<(), Failure> {
+    crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
+        crate::site::application::startup::repair_the_local_ca(
+            &site.trust,
+            &site.held_channel,
+            &site.errand,
+        );
+        site_window::publish_the_moment(&app_handle);
+        Ok(())
+    })
 }
 
 /// Consulta el momento actual del trámite de sede.

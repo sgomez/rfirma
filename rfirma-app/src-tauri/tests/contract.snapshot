@@ -2,26 +2,26 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   Sin el estado inyectado (State<...>, AppHandle): no cruza.
 
         read_invocation() -> Option<InvokedDocumentView>
-  async apply_titlebar_state(state: TitlebarStateView)
-  async check_for_new_version() -> Option<NewVersionView>
-  async install_new_version() -> InstallationView
-  async measure_version() -> SignalRowView
+  async apply_titlebar_state(state: TitlebarStateView) -> Result<(), Failure>
+  async check_for_new_version() -> Result<Option<NewVersionView>, Failure>
+  async install_new_version() -> Result<InstallationView, Failure>
+  async measure_version() -> Result<SignalRowView, Failure>
   async open_external_destination(target: String) -> Result<(), Failure>
-  async measure_local_ca_certificate() -> SignalRowView
-  async install_local_ca_certificate() -> SignalRowView
+  async measure_local_ca_certificate() -> Result<SignalRowView, Failure>
+  async install_local_ca_certificate() -> Result<SignalRowView, Failure>
   async choose_site_signature_handler(handler: String) -> Result<Vec<SignalRowView>, Failure>
-  async read_status(recheck: bool) -> Vec<SignalRowView>
-  async withdraw_rfirma(previous: Option<WithdrawalReportView>) -> WithdrawalReportView
+  async read_status(recheck: bool) -> Result<Vec<SignalRowView>, Failure>
+  async withdraw_rfirma(previous: Option<WithdrawalReportView>) -> Result<WithdrawalReportView, Failure>
         read_terminal_configuration() -> ConfigurationView
-  async read_terminal_choice() -> TerminalChoiceView
+  async read_terminal_choice() -> Result<TerminalChoiceView, Failure>
   async terminal_choose_certificate(certificate: String) -> Result<SecretView, Failure>
-  async terminal_cancel()
+  async terminal_cancel() -> Result<(), Failure>
   async open_document() -> Result<Option<OpenedDocumentView>, Failure>
   async read_document(id: String) -> Result<tauri::ipc::Response, Failure>
-  async list_recents() -> Vec<RecentDocumentView>
+  async list_recents() -> Result<Vec<RecentDocumentView>, Failure>
   async record_recent(id: String, placement: Option<PlacementView>) -> Result<RecentDocumentView, Failure>
   async forget_recent(id: String) -> Result<(), Failure>
-  async choose_rubric() -> Option<RubricChoiceView>
+  async choose_rubric() -> Result<Option<RubricChoiceView>, Failure>
   async read_rubric() -> Result<Option<RubricView>, Failure>
   async preview_destination(id: String, destination: Option<String>) -> Result<DestinationView, Failure>
   async choose_single_destination(id: String) -> Result<Option<SingleDestinationView>, Failure>
@@ -51,33 +51,33 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async choose_mass_signing_files() -> Result<Option<MassSigningListView>, Failure>
   async choose_mass_signing_folder() -> Result<Option<MassSigningListView>, Failure>
   async add_dropped_to_mass_signing() -> Result<MassSigningListView, Failure>
-  async review_mass_signing(pages: Option<PageSet>) -> MassSigningListView
+  async review_mass_signing(pages: Option<PageSet>) -> Result<MassSigningListView, Failure>
   async mark_mass_signing(ids: Vec<String>, included: bool, pages: Option<PageSet>) -> Result<MassSigningListView, Failure>
   async retry_mass_signing(pages: Option<PageSet>) -> Result<MassSigningListView, Failure>
   async choose_mass_signing_destination(pages: Option<PageSet>) -> Result<Option<MassSigningListView>, Failure>
   async sign_mass_signing(order: SigningOrder) -> Result<MassSigningReportView, Failure>
-  async stop_mass_signing()
-  async restart_mass_signing() -> MassSigningListView
+  async stop_mass_signing() -> Result<(), Failure>
+  async restart_mass_signing() -> Result<MassSigningListView, Failure>
   async open_mass_signing_destination() -> Result<(), Failure>
-  async close_site_window()
+  async close_site_window() -> Result<(), Failure>
   async site_identify(certificate: String) -> Result<(), Failure>
-  async site_decline()
+  async site_decline() -> Result<(), Failure>
   async site_begin_signing(certificate: String) -> Result<SecretView, Failure>
   async site_confirm_signatures() -> Result<(), Failure>
   async site_mark_area(area: Option<PlacementOrder>) -> Result<bool, Failure>
-  async site_expand_window(expanded: bool)
+  async site_expand_window(expanded: bool) -> Result<(), Failure>
   async site_open_with(document: String) -> Result<(), Failure>
-  async site_prepare_invoice_view(document: String) -> bool
+  async site_prepare_invoice_view(document: String) -> Result<bool, Failure>
   async site_finish_signing() -> Result<(), Failure>
   async site_install_certificate() -> Result<bool, Failure>
-  async site_dismiss_the_warning()
-  async site_look_again()
-  async site_allow_sha1_once()
+  async site_dismiss_the_warning() -> Result<(), Failure>
+  async site_look_again() -> Result<(), Failure>
+  async site_allow_sha1_once() -> Result<(), Failure>
   async site_save_file() -> Result<bool, Failure>
   async site_load_files() -> Result<Option<u32>, Failure>
   async site_download_document(document: String) -> Result<bool, Failure>
   async site_download_all() -> Result<bool, Failure>
-  async install_local_ca()
+  async install_local_ca() -> Result<(), Failure>
         read_site_errand() -> Option<SiteErrandView>
 
 TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y orders.rs)
