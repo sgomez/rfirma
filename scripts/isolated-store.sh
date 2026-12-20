@@ -129,8 +129,9 @@ if $with_token; then
     fi
 
     token_label="rfirma-conformance"
+    pin=1234
     softhsm2-util --init-token --free --label "$token_label" \
-        --so-pin 3737 --pin 1234 >/dev/null
+        --so-pin 3737 --pin "$pin" >/dev/null
     slot="$(softhsm_slot_of "$token_label")"
 
     # import_token_object <ruta del .p12> <contrasena> <id> <etiqueta>
@@ -138,13 +139,11 @@ if $with_token; then
         local p12="$1" password="$2" id="$3" label="$4"
         openssl pkcs12 -in "$p12" -passin "pass:$password" -clcerts -nokeys -legacy \
             | openssl x509 -outform DER -out "$profile/softhsm/cert-$id.der"
-        pkcs11-tool --module "$module" --slot "$slot" --login --pin 1234 \
-            --write-object "$profile/softhsm/cert-$id.der" --type cert --id "$id" --label "$label" \
+        softhsm_tool --write-object "$profile/softhsm/cert-$id.der" --type cert --id "$id" --label "$label" \
             >/dev/null
         openssl pkcs12 -in "$p12" -passin "pass:$password" -nocerts -nodes -legacy \
             | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$profile/softhsm/key-$id.der"
-        pkcs11-tool --module "$module" --slot "$slot" --login --pin 1234 \
-            --write-object "$profile/softhsm/key-$id.der" --type privkey --id "$id" --label "$label" \
+        softhsm_tool --write-object "$profile/softhsm/key-$id.der" --type privkey --id "$id" --label "$label" \
             >/dev/null
     }
 

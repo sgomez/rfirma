@@ -5,6 +5,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 certs="$root/testdata/softhsm/certs.sh"
 fnmt="$root/testdata/fnmt"
 source "$root/testdata/softhsm/platform.sh"
+source "$root/testdata/softhsm/token.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -47,28 +48,28 @@ ids_of() {
 }
 
 expect_ids() {
-    local case="$1" label="$2" type="$3" expected="$4" slot actual
-    slot="$(slot_of "$label" "$case")"
+    local scenario="$1" label="$2" type="$3" expected="$4" slot actual
+    slot="$(slot_of "$label" "$scenario")"
     actual="$(ids_of "$slot" "$type")"
-    [ "$actual" = "$expected" ] || fail "$case" "$label tiene $type [$actual] y esperaba [$expected]"
+    [ "$actual" = "$expected" ] || fail "$scenario" "$label tiene $type [$actual] y esperaba [$expected]"
 }
 
 expect_kit() {
-    local case="$1"
-    expect_ids "$case" rfirma-test cert "01 02 03 04 05 06"
-    expect_ids "$case" rfirma-test privkey "01 02 03 04 05"
-    expect_ids "$case" rfirma-test-ecc cert "01"
-    expect_ids "$case" rfirma-test-ecc privkey "01"
-    expect_ids "$case" rfirma-test-rsa-large cert "01 02"
-    expect_ids "$case" rfirma-test-rsa-large privkey "01 02"
-    expect_ids "$case" rfirma-test-2027 cert "01 02 03"
-    expect_ids "$case" rfirma-test-2027 privkey "01 02 03"
-    expect_ids "$case" rfirma-test-representative cert "01 02 03 04 05 06"
-    expect_ids "$case" rfirma-test-representative privkey "01 02 03 04 05 06"
-    expect_ids "$case" rfirma-test-representative-2 cert "01"
-    expect_ids "$case" rfirma-test-representative-2 privkey "01"
-    expect_ids "$case" rfirma-kit cert "01 02"
-    expect_ids "$case" rfirma-kit privkey "01 02"
+    local scenario="$1"
+    expect_ids "$scenario" rfirma-test cert "01 02 03 04 05 06"
+    expect_ids "$scenario" rfirma-test privkey "01 02 03 04 05"
+    expect_ids "$scenario" rfirma-test-ecc cert "01"
+    expect_ids "$scenario" rfirma-test-ecc privkey "01"
+    expect_ids "$scenario" rfirma-test-rsa-large cert "01 02"
+    expect_ids "$scenario" rfirma-test-rsa-large privkey "01 02"
+    expect_ids "$scenario" rfirma-test-2027 cert "01 02 03"
+    expect_ids "$scenario" rfirma-test-2027 privkey "01 02 03"
+    expect_ids "$scenario" rfirma-test-representative cert "01 02 03 04 05 06"
+    expect_ids "$scenario" rfirma-test-representative privkey "01 02 03 04 05 06"
+    expect_ids "$scenario" rfirma-test-representative-2 cert "01"
+    expect_ids "$scenario" rfirma-test-representative-2 privkey "01"
+    expect_ids "$scenario" rfirma-kit cert "01 02"
+    expect_ids "$scenario" rfirma-kit privkey "01 02"
 }
 
 store_snapshot() {
@@ -76,16 +77,16 @@ store_snapshot() {
 }
 
 expect_no_writes() {
-    local case="$1" before
+    local scenario="$1" before
     before="$(store_snapshot)"
     "$certs" install >/dev/null
-    [ "$before" = "$(store_snapshot)" ] || fail "$case" "la pasada ha escrito en el almacen"
+    [ "$before" = "$(store_snapshot)" ] || fail "$scenario" "la pasada ha escrito en el almacén"
 }
 
 foreign_token_before() {
-    local target label="$2" slot _
+    local target label="$2" slot max_attempts=64 _
     target="$(slot_of "$1" "token ajeno")"
-    for _ in $(seq 64); do
+    for _ in $(seq "$max_attempts"); do
         softhsm2-util --init-token --free --label "$label" --so-pin 3737 --pin 1234 >/dev/null
         slot="$(slot_of "$label" "token ajeno")"
         [ "$((slot))" -lt "$((target))" ] && return 0
@@ -95,10 +96,9 @@ foreign_token_before() {
 }
 
 delete_object() {
-    local slot
+    local slot pin=1234
     slot="$(slot_of "$1" "objeto borrado")"
-    pkcs11-tool --module "$module" --slot "$slot" --login --pin 1234 \
-        --delete-object --type "$2" --id "$3" >/dev/null
+    softhsm_delete_object "$2" "$3"
 }
 
 expect_pair_signs() {
@@ -114,8 +114,18 @@ expect_pair_signs() {
         fail "$1" "la clave $2 no firma lo que verifica su certificado"
 }
 
+slot_without_serial="$(
+    softhsm2-util() {
+        printf '%s\n' 'Slot 7' '        Serial number:    0123abcd' '        Label:            otro' \
+            'Slot 9' '        Label:            rfirma-test'
+    }
+    softhsm_tokens_labelled rfirma-test
+)"
+[ "$slot_without_serial" = "9 " ] ||
+    fail "ranura sin serie" "esperaba [9 ] y sale [$slot_without_serial]"
+
 "$certs" install >/dev/null
-expect_kit "instalacion desde cero"
+expect_kit "instalación desde cero"
 expect_no_writes "segunda pasada"
 expect_kit "segunda pasada"
 
@@ -135,17 +145,23 @@ expect_kit "par incompleto"
 expect_pair_signs "par incompleto" 01
 expect_pair_signs "par incompleto" 02
 
+softhsm2-util --init-token --free --label rfirma-kit --so-pin 3737 --pin 1234 >/dev/null
+if "$certs" install >"$work/out" 2>&1; then
+    fail "kit repetido" "install no falla con dos tokens rfirma-kit"
+fi
+grep -q 'rfirma-kit.*just certs reinstall' "$work/out" || fail "kit repetido" "el error no apunta a just certs reinstall: $(cat "$work/out")"
+
 softhsm2-util --init-token --free --label rfirma-test-ecc --so-pin 3737 --pin 1234 >/dev/null
 if "$certs" install >"$work/out" 2>&1; then
     fail "token repetido" "install no falla con dos tokens rfirma-test-ecc"
 fi
 grep -q 'rfirma-test-ecc' "$work/out" || fail "token repetido" "el error no nombra el token: $(cat "$work/out")"
 "$certs" reinstall >/dev/null
-expect_kit "reinstalacion"
+expect_kit "reinstalación"
 
 "$certs" uninstall >/dev/null
 remaining="$(pkcs11-tool --module "$module" -L | sed -n 's/^  token label *: //p' | sort | paste -sd' ')"
 [ "$remaining" = "rfirma-test-ajeno rfirma-test-representative-ajeno" ] ||
-    fail "desinstalacion" "quedan los tokens [$remaining]"
+    fail "desinstalación" "quedan los tokens [$remaining]"
 
 echo "softhsm_kit_test: correcto"

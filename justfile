@@ -146,7 +146,7 @@ check-java: test-java
 [group('ci')]
 check-ts: check-po lint-ts lint-i18n knip build-ts test-ts test-site-driver
 
-# lint-rust + machete + crap, sin `cargo build --release` ni `cargo test` sueltos; la instantanea del
+# Sin `cargo build --release` ni `cargo test` sueltos; la instantanea del
 # contrato la compara `tests/contract_discovers_adapters.rs` dentro de la pasada instrumentada.
 [linux]
 [group('ci')]
@@ -224,7 +224,7 @@ knip: po-import
 certs action:
     ./testdata/softhsm/certs.sh {{ action }}
 
-# El kit de SoftHSM en un almacen privado: cada token por su etiqueta exacta, sin escribir dos veces.
+# El kit de SoftHSM en un almacén privado: cada token por su etiqueta exacta, sin escribir dos veces.
 [private]
 test-softhsm-kit:
     {{ root }}/scripts/tests/softhsm_kit_test.sh

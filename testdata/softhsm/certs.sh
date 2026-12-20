@@ -51,8 +51,7 @@ uninstall() {
 }
 
 write_object() {
-    pkcs11-tool --module "$module" --slot "$slot" --login --pin "$pin" \
-        --write-object "$1" --type "$2" --id "$3" --label "$4" >/dev/null
+    softhsm_tool --write-object "$1" --type "$2" --id "$3" --label "$4" >/dev/null
 }
 
 lock_store() {
@@ -64,8 +63,7 @@ lock_store() {
 
 has_object() {
     local objects
-    objects="$(pkcs11-tool --module "$module" --slot "$slot" --login --pin "$pin" \
-        --list-objects --type "$1")"
+    objects="$(softhsm_tool --list-objects --type "$1")"
     awk -v id="$2" -v label="$3" '
         /^[A-Za-z]/ { if (found_id && found_label) ok = 1; found_id = found_label = 0 }
         $1 == "label:" { sub(/^[[:space:]]*label:[[:space:]]*/, ""); found_label = ($0 == label) }
@@ -74,9 +72,10 @@ has_object() {
 }
 
 kit_is_complete() {
-    [ -n "$(softhsm_serials_of "$token_label")" ] || return 1
-    slot="$(softhsm_slot_of "$token_label")"
-    local entry label id index=0
+    local tokens entry label id index=0
+    tokens="$(softhsm_tokens_labelled "$token_label")"
+    [ -n "$tokens" ] || return 1
+    slot="$(softhsm_single_slot "$tokens" "$token_label")" || exit 1
     for entry in "${selection[@]}"; do
         IFS='|' read -r label _ _ <<<"$entry"
         index=$((index + 1))
