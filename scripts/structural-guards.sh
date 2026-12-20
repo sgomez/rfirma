@@ -16,6 +16,11 @@ guards=(
     typography_stays_in_the_tokens
 )
 
+if [ "${1:-}" = "--list" ]; then
+    printf '%s\n' "${guards[@]}"
+    exit 0
+fi
+
 PATH="$HOME/.cargo/bin:$PATH"
 root=$(git rev-parse --show-toplevel)
 # Un hook de git exporta GIT_DIR, y el git ls-files de cada guarda se resolvería desde ahí y no desde su directorio.
