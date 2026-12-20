@@ -9,8 +9,8 @@
 # ~/.local/share/rfirma-test-certs (docs/research/token-pkcs11-pruebas.md).
 #
 # `install` es idempotente: si `rfirma-kit` ya tiene la clave y el certificado de
-# cada entrada, no escribe nada y la ranura no cambia. `reinstall` borra el token
-# y lo vuelve a crear. Ambos toman el cerrojo `$SOFTHSM2_CONF.lock`, que espera
+# cada entrada, no escribe nada y la ranura no cambia. `reinstall` borra todos los
+# tokens y los vuelve a crear. Ambos toman el cerrojo `$SOFTHSM2_CONF.lock`, que espera
 # `scripts/token-per-test.sh` antes de copiar el almacen.
 
 set -euo pipefail
@@ -31,18 +31,15 @@ selection=(
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/platform.sh"
-
-has_token() {
-    local slots
-    slots="$(softhsm2-util --show-slots)"
-    grep -q "Label:[[:space:]]*$1[[:space:]]*$" <<<"$slots"
-}
+source "$here/token.sh"
 
 delete_token() {
-    if has_token "$1"; then
-        softhsm2-util --delete-token --token "$1" >/dev/null
+    local serials serial
+    serials="$(softhsm_serials_of "$1")"
+    for serial in $serials; do
+        softhsm2-util --delete-token --serial "$serial" >/dev/null
         echo "token $1 borrado"
-    fi
+    done
 }
 
 uninstall() {
@@ -54,7 +51,7 @@ uninstall() {
 }
 
 write_object() {
-    pkcs11-tool --module "$module" --token-label "$token_label" --login --pin "$pin" \
+    pkcs11-tool --module "$module" --slot "$slot" --login --pin "$pin" \
         --write-object "$1" --type "$2" --id "$3" --label "$4" >/dev/null
 }
 
@@ -66,17 +63,19 @@ lock_store() {
 }
 
 has_object() {
-    pkcs11-tool --module "$module" --token-label "$token_label" --login --pin "$pin" \
-        --list-objects --type "$1" 2>/dev/null \
-        | awk -v id="$2" -v label="$3" '
-            /^[A-Za-z]/ { if (found_id && found_label) ok = 1; found_id = found_label = 0 }
-            $1 == "label:" { sub(/^[[:space:]]*label:[[:space:]]*/, ""); found_label = ($0 == label) }
-            $1 == "ID:" { found_id = ($2 == id) }
-            END { if (found_id && found_label) ok = 1; exit !ok }'
+    local objects
+    objects="$(pkcs11-tool --module "$module" --slot "$slot" --login --pin "$pin" \
+        --list-objects --type "$1")"
+    awk -v id="$2" -v label="$3" '
+        /^[A-Za-z]/ { if (found_id && found_label) ok = 1; found_id = found_label = 0 }
+        $1 == "label:" { sub(/^[[:space:]]*label:[[:space:]]*/, ""); found_label = ($0 == label) }
+        $1 == "ID:" { found_id = ($2 == id) }
+        END { if (found_id && found_label) ok = 1; exit !ok }' <<<"$objects"
 }
 
 kit_is_complete() {
-    has_token "$token_label" || return 1
+    [ -n "$(softhsm_serials_of "$token_label")" ] || return 1
+    slot="$(softhsm_slot_of "$token_label")"
     local entry label id index=0
     for entry in "${selection[@]}"; do
         IFS='|' read -r label _ _ <<<"$entry"
@@ -88,19 +87,19 @@ kit_is_complete() {
 }
 
 install() {
-    lock_store
     "$here/provision-token.sh"
     [ -d "$kit" ] || {
         echo "sin kit de la FNMT en $kit: no se instala $token_label"
         return 0
     }
-    if [ "${1:-}" != force ] && kit_is_complete; then
+    if kit_is_complete; then
         echo "token $token_label ya completo: nada que instalar"
         return 0
     fi
     delete_token "$token_label"
     softhsm2-util --init-token --free --label "$token_label" \
         --so-pin "$so_pin" --pin "$pin" >/dev/null
+    slot="$(softhsm_slot_of "$token_label")"
 
     local workdir index=0 entry label password p12 id
     workdir="$(mktemp -d)"
@@ -121,8 +120,15 @@ install() {
 }
 
 case "${1:-}" in
-    install) install ;;
-    reinstall) install force ;;
+    install)
+        lock_store
+        install
+        ;;
+    reinstall)
+        lock_store
+        uninstall
+        install
+        ;;
     uninstall)
         lock_store
         uninstall

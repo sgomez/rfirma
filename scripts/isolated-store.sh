@@ -36,6 +36,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 fnmt="$here/../testdata/fnmt"
 site_driver="$here/../testdata/site-driver"
 source "$here/../testdata/softhsm/platform.sh"
+source "$here/../testdata/softhsm/token.sh"
 
 store="${1:-rsa}"
 
@@ -130,18 +131,19 @@ if $with_token; then
     token_label="rfirma-conformance"
     softhsm2-util --init-token --free --label "$token_label" \
         --so-pin 3737 --pin 1234 >/dev/null
+    slot="$(softhsm_slot_of "$token_label")"
 
     # import_token_object <ruta del .p12> <contrasena> <id> <etiqueta>
     import_token_object() {
         local p12="$1" password="$2" id="$3" label="$4"
         openssl pkcs12 -in "$p12" -passin "pass:$password" -clcerts -nokeys -legacy \
             | openssl x509 -outform DER -out "$profile/softhsm/cert-$id.der"
-        pkcs11-tool --module "$module" --token-label "$token_label" --login --pin 1234 \
+        pkcs11-tool --module "$module" --slot "$slot" --login --pin 1234 \
             --write-object "$profile/softhsm/cert-$id.der" --type cert --id "$id" --label "$label" \
             >/dev/null
         openssl pkcs12 -in "$p12" -passin "pass:$password" -nocerts -nodes -legacy \
             | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$profile/softhsm/key-$id.der"
-        pkcs11-tool --module "$module" --token-label "$token_label" --login --pin 1234 \
+        pkcs11-tool --module "$module" --slot "$slot" --login --pin 1234 \
             --write-object "$profile/softhsm/key-$id.der" --type privkey --id "$id" --label "$label" \
             >/dev/null
     }

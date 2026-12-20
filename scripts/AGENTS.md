@@ -31,3 +31,4 @@ Los arneses que llaman las recetas del `justfile` (ADR-0013).
 | `tests/test_app_version.py` | Prueba los verbos de `app_version.py` sobre un árbol temporal con su propio git. |
 | `tests/test_design_sync_selection.py` | Prueba la selección sobre árboles de historias temporales: capas publicables, pantallas, errores de título y componentes de `testing/`. |
 | `tests/check_workflows_test.sh` | Prueba la guarda de workflows sobre copias de `.github/`: rompe cada invariante de una forma y espera el mensaje. |
+| `tests/softhsm_kit_test.sh` | Prueba `testdata/softhsm/certs.sh` en un SoftHSM privado con tokens ajenos de nombre parecido. La llama `check-rust` en Linux, que tiene SoftHSM. |

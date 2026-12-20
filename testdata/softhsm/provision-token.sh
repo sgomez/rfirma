@@ -82,6 +82,7 @@ so_pin="3737"
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$here/platform.sh"
+source "$here/token.sh"
 kit="$here/../fnmt"
 
 for tool in softhsm2-util pkcs11-tool openssl; do
@@ -118,20 +119,21 @@ export SOFTHSM2_CONF="$conf"
 # Se listan por tipo para no tener que adivinar a que objeto pertenece cada
 # linea «label:» de la salida de pkcs11-tool.
 list_objects() {
-    pkcs11-tool --module "$module" --token-label "$token_label" \
-        --login --pin "$pin" --list-objects --type "$1" 2>/dev/null || true
+    pkcs11-tool --module "$module" --slot "$slot" \
+        --login --pin "$pin" --list-objects --type "$1"
 }
 
 # Deja inicializado el token indicado y apunta a el las importaciones que sigan.
 use_token() {
     token_label="$1"
-    local slots
-    slots="$(softhsm2-util --show-slots)"
-    if ! grep -q "$token_label" <<<"$slots"; then
+    local serials
+    serials="$(softhsm_serials_of "$token_label")"
+    if [ -z "$serials" ]; then
         softhsm2-util --init-token --free --label "$token_label" \
             --so-pin "$so_pin" --pin "$pin" >/dev/null
         echo "token $token_label inicializado"
     fi
+    slot="$(softhsm_slot_of "$token_label")"
     certificates="$(list_objects cert)"
     private_keys="$(list_objects privkey)"
 }
@@ -152,7 +154,7 @@ import_certificate() {
     has_id "$certificates" "$id" && return 0
     openssl pkcs12 -in "$p12" -passin "pass:$password" -clcerts -nokeys -legacy \
         | openssl x509 -outform DER -out "$workdir/cert.der"
-    pkcs11-tool --module "$module" --token-label "$token_label" --login --pin "$pin" \
+    pkcs11-tool --module "$module" --slot "$slot" --login --pin "$pin" \
         --write-object "$workdir/cert.der" --type cert --id "$id" --label "$label" \
         >/dev/null
     echo "importado el certificado $label (id $id)"
@@ -166,7 +168,7 @@ import_ca_certificate() {
     has_id "$certificates" "$id" && return 0
     openssl pkcs12 -in "$p12" -passin "pass:$password" -cacerts -nokeys -legacy \
         | openssl x509 -outform DER -out "$workdir/cert.der"
-    pkcs11-tool --module "$module" --token-label "$token_label" --login --pin "$pin" \
+    pkcs11-tool --module "$module" --slot "$slot" --login --pin "$pin" \
         --write-object "$workdir/cert.der" --type cert --id "$id" --label "$label" \
         >/dev/null
     echo "importado el certificado de CA $label (id $id)"
@@ -178,7 +180,7 @@ import_private_key() {
     has_id "$private_keys" "$id" && return 0
     openssl pkcs12 -in "$p12" -passin "pass:$password" -nocerts -nodes -legacy \
         | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$workdir/key.der"
-    pkcs11-tool --module "$module" --token-label "$token_label" --login --pin "$pin" \
+    pkcs11-tool --module "$module" --slot "$slot" --login --pin "$pin" \
         --write-object "$workdir/key.der" --type privkey --id "$id" --label "$label" \
         >/dev/null
     echo "importada la clave privada $label (id $id)"
@@ -210,17 +212,24 @@ import_certificate "$kit/active-ecc.p12"  "1234"         "01" "FNMT-ACTIVO-ECC-9
 
 echo "token $token_label listo en $module"
 
+delete_object() {
+    pkcs11-tool --module "$module" --slot "$slot" --login --pin "$pin" \
+        --delete-object --type "$1" --id "$2" >/dev/null
+}
+
 # import_self_signed_rsa <bits> <id> <etiqueta>
 import_self_signed_rsa() {
     local bits="$1" id="$2" label="$3"
     has_id "$certificates" "$id" && has_id "$private_keys" "$id" && return 0
+    has_id "$certificates" "$id" && delete_object cert "$id"
+    has_id "$private_keys" "$id" && delete_object privkey "$id"
     openssl req -x509 -newkey "rsa:$bits" -nodes -days 3650 -sha256 \
         -subj "/C=ES/CN=$label" -addext "basicConstraints=critical,CA:FALSE" -addext "keyUsage=critical,digitalSignature" \
         -keyout "$workdir/large-key.pem" -outform DER -out "$workdir/large-cert.der" 2>/dev/null
     openssl pkcs8 -topk8 -nocrypt -in "$workdir/large-key.pem" -outform DER -out "$workdir/large-key.der"
-    pkcs11-tool --module "$module" --token-label "$token_label" --login --pin "$pin" \
+    pkcs11-tool --module "$module" --slot "$slot" --login --pin "$pin" \
         --write-object "$workdir/large-key.der" --type privkey --id "$id" --label "$label" >/dev/null
-    pkcs11-tool --module "$module" --token-label "$token_label" --login --pin "$pin" \
+    pkcs11-tool --module "$module" --slot "$slot" --login --pin "$pin" \
         --write-object "$workdir/large-cert.der" --type cert --id "$id" --label "$label" >/dev/null
     echo "generado $label (id $id, RSA $bits)"
 }
