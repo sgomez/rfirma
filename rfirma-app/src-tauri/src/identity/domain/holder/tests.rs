@@ -1,6 +1,7 @@
 use super::{
-    attribute, common_name_of, given_name_and_surname, holder_of, is_entity_seal, is_pseudonym,
-    is_representative, organization_identifier_of, without_semantics_prefix,
+    attribute, capacity_of, common_name_of, given_name_and_surname, holder_of, is_entity_seal,
+    is_pseudonym, is_representative, organization_identifier_of, without_semantics_prefix,
+    Capacity,
 };
 
 #[test]
@@ -193,4 +194,21 @@ fn the_identifier_loses_its_semantics_prefix_and_nothing_else() {
     assert_eq!(without_semantics_prefix("VATES-B00000000"), "B00000000");
     assert_eq!(without_semantics_prefix("00000000T"), "00000000T");
     assert_eq!(without_semantics_prefix("ab-cdefg"), "ab-cdefg");
+}
+
+#[test]
+fn each_certificate_of_the_kit_signs_in_its_own_capacity() {
+    for (file, capacity) in [
+        ("seal-ecc.p12", Capacity::EntitySeal),
+        (
+            "representative-legal-entity-rsa.p12",
+            Capacity::Representative,
+        ),
+        ("nie-ecc.p12", Capacity::Personal),
+        ("active-rsa.p12", Capacity::Personal),
+        ("pseudonym-rsa.p12", Capacity::Personal),
+    ] {
+        let certificate = crate::identity::application::tests::a_kit_certificate(file);
+        assert_eq!(capacity_of(&certificate), capacity, "{file}");
+    }
 }

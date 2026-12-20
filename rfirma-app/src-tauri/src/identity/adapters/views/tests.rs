@@ -1,7 +1,8 @@
-use super::{CertificateView, ReaderNewsView, SecretView, StatusView, StoreMarkView};
+use super::{CapacityView, CertificateView, ReaderNewsView, SecretView, StatusView, StoreMarkView};
 use crate::identity::application::readers::ReaderNews;
 use crate::identity::domain::browsers::{browser_named, BrowserChannel, NssOwner};
 use crate::identity::domain::certificate::{CertificateStatus, ListedCertificate};
+use crate::identity::domain::holder::Capacity;
 use crate::identity::domain::readers::{ReaderStatus, ReadyCard};
 use crate::identity::domain::secret::StoreSecret;
 use crate::identity::domain::store::StoreClass;
@@ -52,6 +53,22 @@ fn a_representative_certificate_crosses_with_its_entity_name() {
     assert!(json.contains(r#""entityName":"ENTIDAD DE PRUEBAS""#));
 }
 
+#[test]
+fn each_capacity_crosses_with_its_own_name() {
+    for (capacity, name) in [
+        (Capacity::Personal, "personal"),
+        (Capacity::Representative, "representative"),
+        (Capacity::EntitySeal, "entitySeal"),
+    ] {
+        let mut row = a_row_in(vec![StoreClass::Installed], false);
+        row.capacity = capacity;
+
+        let json = serde_json::to_string(&CertificateView::from(row)).expect("serializa");
+
+        assert!(json.contains(&format!(r#""capacity":"{name}""#)), "{json}");
+    }
+}
+
 fn a_view() -> CertificateView {
     CertificateView {
         id: "0123456789abcdef0123456789abcdef".to_owned(),
@@ -63,6 +80,7 @@ fn a_view() -> CertificateView {
         id_number: "IDCES-00000000T".to_owned(),
         organization_identifier: None,
         entity_name: None,
+        capacity: CapacityView::Personal,
         issuer: "FNMT-RCM".to_owned(),
         certificate_serial_number: "1234567890".to_owned(),
         stores: vec![StoreMarkView::Installed],
@@ -85,6 +103,7 @@ fn a_row_in(stores: Vec<StoreClass>, from_a_dnie: bool) -> ListedCertificate {
         id_number: String::new(),
         organization_identifier: None,
         entity_name: None,
+        capacity: Capacity::Personal,
         issuer: String::new(),
         certificate_serial_number: String::new(),
         store: stores[0],

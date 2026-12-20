@@ -108,18 +108,13 @@ fn the_listing_includes_a_representative_certificate_of_the_kit() {
 
 #[test]
 fn the_representative_certificate_of_the_kit_carries_its_real_entity_name() {
-    use rfirma_lib::identity::domain::holder::{given_name_and_surname, is_representative};
+    use rfirma_lib::identity::domain::holder::{capacity_of, Capacity};
 
     let certificate = certificate_labelled(REPRESENTATIVE_LEGAL_ENTITY);
-    let subject = certificate.subject();
-    let (given_name, surname) = given_name_and_surname(subject.as_deref());
 
-    assert!(
-        is_representative(
-            certificate.organization_identifier().as_deref(),
-            &given_name,
-            &surname,
-        ),
+    assert_eq!(
+        capacity_of(&certificate),
+        Capacity::Representative,
         "el certificado {REPRESENTATIVE_LEGAL_ENTITY} tenia que ser de representante"
     );
     assert_eq!(

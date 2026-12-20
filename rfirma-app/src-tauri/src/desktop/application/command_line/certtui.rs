@@ -9,8 +9,8 @@ use crate::desktop::ports::OfferedCertificate;
 use crate::identity::domain::certificate::{CertificateRef, CertificateStatus, TokenCertificate};
 use crate::identity::domain::copies::{copies_of_each_certificate, ChosenCopy};
 use crate::identity::domain::holder::{
-    common_name_of, given_name_and_surname, holder_of, is_entity_seal, is_representative,
-    without_semantics_prefix,
+    capacity_of, common_name_of, given_name_and_surname, holder_of, without_semantics_prefix,
+    Capacity,
 };
 use crate::identity::domain::store::StoreClass;
 
@@ -118,19 +118,16 @@ fn offered(certificate: &TokenCertificate, stores: Vec<String>) -> OfferedCertif
     let (holder_name, id_number) = holder_of(subject.as_deref());
     let (given_name, surname) = given_name_and_surname(subject.as_deref());
     let bare_id_number = without_semantics_prefix(&id_number);
-    let organization_identifier = certificate.organization_identifier();
-    let entity_name = is_representative(organization_identifier.as_deref(), &given_name, &surname)
-        .then(|| certificate.organization_name())
-        .flatten();
-    let (headline, capacity) = match entity_name {
-        Some(entity) => {
+    let (headline, capacity) = match capacity_of(certificate) {
+        Capacity::Representative => {
+            let entity = certificate.organization_name().unwrap_or_default();
             let representative = [given_name.as_str(), surname.as_str()]
                 .into_iter()
                 .filter(|part| !part.is_empty())
                 .collect::<Vec<_>>()
                 .join(" ");
-            let headline = match organization_identifier.as_deref() {
-                Some(identifier) => format!("{entity} · {}", without_semantics_prefix(identifier)),
+            let headline = match certificate.organization_identifier() {
+                Some(identifier) => format!("{entity} · {}", without_semantics_prefix(&identifier)),
                 None => entity,
             };
             (
@@ -138,16 +135,8 @@ fn offered(certificate: &TokenCertificate, stores: Vec<String>) -> OfferedCertif
                 joined(&["Representante", &representative, bare_id_number]),
             )
         }
-        None if is_entity_seal(
-            organization_identifier.as_deref(),
-            &given_name,
-            &surname,
-            &id_number,
-        ) =>
-        {
-            (holder_name, joined(&["Sello de entidad", bare_id_number]))
-        }
-        None => (holder_name, joined(&["A título personal", bare_id_number])),
+        Capacity::EntitySeal => (holder_name, joined(&["Sello de entidad", bare_id_number])),
+        Capacity::Personal => (holder_name, joined(&["A título personal", bare_id_number])),
     };
     OfferedCertificate {
         headline,

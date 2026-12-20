@@ -67,5 +67,9 @@ fn an_entity_seal_is_neither_a_representative_nor_a_natural_person() {
         Some("VATES-Q0000000J")
     );
     assert_eq!(row.entity_name, None);
+    assert_eq!(
+        row.capacity,
+        rfirma_lib::identity::domain::holder::Capacity::EntitySeal
+    );
     assert_eq!((row.given_name.as_str(), row.surname.as_str()), ("", ""));
 }

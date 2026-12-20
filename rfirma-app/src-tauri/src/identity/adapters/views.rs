@@ -6,6 +6,7 @@ use crate::crossing::crossing;
 
 use crate::identity::application::readers::ReaderNews;
 use crate::identity::domain::certificate::{CertificateStatus, ListedCertificate};
+use crate::identity::domain::holder::Capacity;
 use crate::identity::domain::readers::{ReaderStatus, ReadyCard};
 use crate::identity::domain::secret::StoreSecret;
 use crate::identity::domain::store::StoreClass;
@@ -130,6 +131,8 @@ crossing! {
         pub organization_identifier: Option<String>,
         /// El nombre de la entidad representada, o nada si el certificado no es de representante.
         pub entity_name: Option<String>,
+        /// En calidad de qué firma su titular.
+        pub capacity: CapacityView,
         pub issuer: String,
         /// Número de serie del certificado, en base diez.
         pub certificate_serial_number: String,
@@ -140,6 +143,27 @@ crossing! {
         pub remembered: bool,
         /// Si rFirma lo instaló desde un `.p12`: Preferencias solo enseña y quita estos.
         pub installed: bool,
+    }
+}
+
+crossing! {
+    /// En calidad de qué firma el titular de un certificado, tal como cruza a la ventana.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub enum CapacityView {
+        Personal,
+        Representative,
+        EntitySeal,
+    }
+}
+
+impl From<Capacity> for CapacityView {
+    fn from(capacity: Capacity) -> Self {
+        match capacity {
+            Capacity::Personal => Self::Personal,
+            Capacity::Representative => Self::Representative,
+            Capacity::EntitySeal => Self::EntitySeal,
+        }
     }
 }
 
@@ -155,6 +179,7 @@ impl From<ListedCertificate> for CertificateView {
             id_number: certificate.id_number,
             organization_identifier: certificate.organization_identifier,
             entity_name: certificate.entity_name,
+            capacity: certificate.capacity.into(),
             issuer: certificate.issuer,
             certificate_serial_number: certificate.certificate_serial_number,
             stores: certificate

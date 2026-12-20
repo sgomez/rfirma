@@ -135,6 +135,22 @@ pub(crate) fn a_certificate_with_id(label: &str, cka_id: u8, der: &[u8]) -> Toke
     )
 }
 
+/// El certificado de titular de un `.p12` del kit FNMT de `testdata/fnmt/`, todos con contraseña `1234`.
+pub(crate) fn a_kit_certificate(file: &str) -> TokenCertificate {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../testdata/fnmt")
+        .join(file);
+    let p12 = std::fs::read(&path).expect("el .p12 del kit deberia leerse");
+    let der = openssl::pkcs12::Pkcs12::from_der(&p12)
+        .and_then(|p12| p12.parse2("1234"))
+        .expect("el .p12 del kit deberia abrirse con 1234")
+        .cert
+        .expect("el .p12 del kit deberia traer su certificado")
+        .to_der()
+        .expect("el certificado deberia poder salir en DER");
+    a_certificate(file, &der)
+}
+
 /// Construye un certificado X.509 válido generado con la CA local de pruebas.
 pub(crate) fn a_usable_certificate(label: &str) -> TokenCertificate {
     let ca = LocalCa::unmarked_for_test().expect("la CA local deberia generarse");
@@ -233,25 +249,6 @@ pub(crate) fn a_representative_certificate(
     let mut name = X509Name::builder().expect("deberia poder construirse un nombre");
     name.append_entry_by_nid(Nid::COMMONNAME, common_name)
         .expect("el nombre comun deberia entrar");
-    name.append_entry_by_text("organizationIdentifier", organization_identifier)
-        .expect("el organizationIdentifier deberia entrar");
-    certificate_with_subject(label, name.build())
-}
-
-/// Construye un sello de entidad: `serialNumber`, `organizationName` y `organizationIdentifier`, sin `GN` ni `SN`.
-pub(crate) fn an_entity_seal_certificate(
-    label: &str,
-    common_name: &str,
-    id_number: &str,
-    organization_identifier: &str,
-) -> TokenCertificate {
-    let mut name = X509Name::builder().expect("deberia poder construirse un nombre");
-    name.append_entry_by_nid(Nid::COMMONNAME, common_name)
-        .expect("el nombre comun deberia entrar");
-    name.append_entry_by_nid(Nid::SERIALNUMBER, id_number)
-        .expect("el numero de serie deberia entrar");
-    name.append_entry_by_nid(Nid::ORGANIZATIONNAME, common_name)
-        .expect("el nombre de la entidad deberia entrar");
     name.append_entry_by_text("organizationIdentifier", organization_identifier)
         .expect("el organizationIdentifier deberia entrar");
     certificate_with_subject(label, name.build())
