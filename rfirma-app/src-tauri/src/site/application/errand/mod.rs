@@ -55,7 +55,8 @@ pub use open_with::{copy_to_open, CopyToOpenError};
 pub use outcome::{
     BatchConsent, ConfirmationConsent, ErrandStep, ForTheSiteServer, LoadCompletion,
     LoadingConsent, LocalBatchConsent, LocalBatchItem, Moment, NoCertificate, NoChannel,
-    PendingSignature, ProtocolCodec, ReceivedDocument, SavingConsent, SigningConsent, SiteOutcome,
+    PendingSignature, ProtocolCodec, ReceivedDocument, SavingConsent, ServiceRefusal,
+    SigningConsent, SiteOutcome,
 };
 pub use readers::{after_the_readers, AfterTheReaders};
 pub use replies::{
@@ -178,6 +179,8 @@ pub enum ConsentError {
     NothingPending,
     /// El trámite se ha rechazado, y la sede ya lo sabe.
     Refused(SiteRefusal),
+    /// El trámite se ha rechazado y la ventana lo enseña; la sede lo recibe al cerrarla.
+    Shown(SiteRefusal),
     /// La persona no dio lo que se le pidió, y la sede ya ha recibido la cancelación.
     Declined,
 }
@@ -368,7 +371,7 @@ pub fn finish_the_batch<E: FilterEngine, P: PolicyEngine>(
         },
         &request,
     )
-    .map_err(|refusal| ConsentError::Refused(told_to_the_site(live, refusal)))?;
+    .map_err(|refusal| replies::shown_or_told_to_the_site(live, refusal))?;
 
     let signer_der = request.needcert().then(|| chosen.der().to_vec());
     batch_handed_over(live, result, signer_der);

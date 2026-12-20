@@ -45,7 +45,7 @@ impl RelayBatchServices {
                 )
                 .body(body)
                 .send()
-                .map_err(|error| BatchError::new(unreachable, super::send_failure(&error)))?;
+                .map_err(|error| failed_to_send(unreachable, &error))?;
             let status = response.status();
             if super::is_rejection(status) {
                 return Err(BatchError::answered(
@@ -60,6 +60,14 @@ impl RelayBatchServices {
                 .map(|bytes| bytes.to_vec())
                 .map_err(|error| BatchError::new(invalid, error.to_string()))
         })
+    }
+}
+
+fn failed_to_send(unreachable: Situation, error: &reqwest::Error) -> BatchError {
+    let detail = super::send_failure(error);
+    match super::untrusted_server(error) {
+        Some(server) => BatchError::untrusted(server, detail),
+        None => BatchError::new(unreachable, detail),
     }
 }
 

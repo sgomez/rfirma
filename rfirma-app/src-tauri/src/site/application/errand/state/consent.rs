@@ -13,7 +13,7 @@ use crate::site::domain::signing::SiteSignature;
 use crate::site::domain::triphase_server::ServerFormat;
 
 use crate::site::application::errand::outcome::{
-    ConfirmationConsent, LoadingConsent, SavingConsent, SavingHints,
+    ConfirmationConsent, LoadingConsent, SavingConsent, SavingHints, ServiceRefusal, SiteOutcome,
 };
 
 use super::{AreaToMark, LiveErrand};
@@ -28,6 +28,7 @@ pub(super) enum PendingConsent {
     Saving(SavingConsent),
     Loading(LoadingConsent),
     ShownRefusal(Refusal),
+    ShownServiceRefusal(ServiceRefusal),
 }
 
 /// Lo que el lote remoto necesita entre el consentimiento y la postfirma.
@@ -275,18 +276,31 @@ impl LiveErrand {
         *crate::lock(&self.consent) = Some(PendingConsent::ShownRefusal(refusal));
     }
 
-    /// El rechazo que la ventana enseña y la sede aún no ha recibido, si lo hay.
-    pub(in crate::site::application::errand) fn the_shown_refusal(&self) -> Option<Refusal> {
+    /// Registra el fallo de un servicio de la sede que la ventana enseña antes de contestarlo.
+    pub(in crate::site::application::errand) fn remember_the_service_refusal(
+        &self,
+        refusal: ServiceRefusal,
+    ) {
+        *crate::lock(&self.consent) = Some(PendingConsent::ShownServiceRefusal(refusal));
+    }
+
+    /// Lo que la sede recibe por el rechazo que la ventana enseña, si enseña alguno.
+    pub(in crate::site::application::errand) fn the_shown_refusal(&self) -> Option<SiteOutcome> {
         match &*crate::lock(&self.consent) {
-            Some(PendingConsent::ShownRefusal(refusal)) => Some(refusal.clone()),
+            Some(PendingConsent::ShownRefusal(refusal)) => {
+                Some(SiteOutcome::RefusedByTheProtocol(refusal.clone()))
+            }
+            Some(PendingConsent::ShownServiceRefusal(refusal)) => {
+                Some(SiteOutcome::Refused(refusal.refusal()))
+            }
             _ => None,
         }
     }
 
-    /// La fase que espera a la persona, o el rechazo que ya enseña; nada si no espera ninguna.
+    /// La fase que espera a la persona, o lo que la sede recibe por el rechazo que ya enseña; nada si no espera ninguna.
     pub(in crate::site::application::errand) fn the_phase(
         &self,
-    ) -> Option<Result<ErrandPhase, Refusal>> {
+    ) -> Option<Result<ErrandPhase, SiteOutcome>> {
         Some(match crate::lock(&self.consent).as_ref()? {
             PendingConsent::Identity(..) => Ok(ErrandPhase::Identification),
             PendingConsent::Signature(_) | PendingConsent::Confirmation(_) => {
@@ -296,7 +310,12 @@ impl LiveErrand {
             PendingConsent::LocalBatch(_) => Ok(ErrandPhase::LocalBatch),
             PendingConsent::Saving(_) => Ok(ErrandPhase::Saving),
             PendingConsent::Loading(_) => Ok(ErrandPhase::Loading),
-            PendingConsent::ShownRefusal(refusal) => Err(refusal.clone()),
+            PendingConsent::ShownRefusal(refusal) => {
+                Err(SiteOutcome::RefusedByTheProtocol(refusal.clone()))
+            }
+            PendingConsent::ShownServiceRefusal(refusal) => {
+                Err(SiteOutcome::Refused(refusal.refusal()))
+            }
         })
     }
 

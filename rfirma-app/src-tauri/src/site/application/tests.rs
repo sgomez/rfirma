@@ -172,6 +172,9 @@ pub(crate) enum ReceivedBatchCall {
     },
 }
 
+/// El servidor del servlet doblado que presenta un certificado que no se reconoce.
+pub(crate) const UNTRUSTED_SERVLET: &str = "servlet.example";
+
 /// Los servlets del lote remoto en memoria: guardan lo recibido y devuelven lo configurado.
 #[derive(Default)]
 pub(crate) struct InMemoryBatchServices {
@@ -179,6 +182,7 @@ pub(crate) struct InMemoryBatchServices {
     postsign_response: Mutex<Option<Vec<u8>>>,
     received: Mutex<Vec<ReceivedBatchCall>>,
     unreachable: bool,
+    untrusted_in: Option<BatchSituation>,
     hanging_postsign: Option<HangingPostsign>,
 }
 
@@ -240,6 +244,23 @@ impl InMemoryBatchServices {
         }
     }
 
+    /// Unos servlets cuyo prefirmador presenta un certificado TLS que el sistema no reconoce.
+    pub(crate) fn untrusted_in_presign() -> Self {
+        Self {
+            untrusted_in: Some(BatchSituation::PresignerUnreachable),
+            ..Self::default()
+        }
+    }
+
+    /// Unos servlets que prefirman y cuyo postfirmador presenta un certificado que no se reconoce.
+    pub(crate) fn untrusted_in_postsign(presign: Vec<u8>) -> Self {
+        Self {
+            presign_response: Mutex::new(Some(presign)),
+            untrusted_in: Some(BatchSituation::PostsignerUnreachable),
+            ..Self::default()
+        }
+    }
+
     /// Las llamadas recibidas, en el orden en que llegaron.
     pub(crate) fn received(&self) -> std::sync::MutexGuard<'_, Vec<ReceivedBatchCall>> {
         crate::lock(&self.received)
@@ -248,6 +269,12 @@ impl InMemoryBatchServices {
     fn reaching(&self, unreachable: BatchSituation) -> Result<(), BatchError> {
         if self.unreachable {
             return Err(BatchError::new(unreachable, "este servlet no responde"));
+        }
+        if self.untrusted_in == Some(unreachable) {
+            return Err(BatchError::untrusted(
+                UNTRUSTED_SERVLET,
+                "certificate verify failed",
+            ));
         }
         Ok(())
     }

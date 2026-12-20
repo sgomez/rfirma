@@ -18,6 +18,8 @@ crossing! {
             situation: RefusalSituationView,
             /// Detalle descriptivo del rechazo.
             detail: String,
+            /// El servidor de la sede cuyo certificado no se reconoce, si es eso.
+            server: Option<String>,
         },
     }
 }
@@ -57,6 +59,8 @@ crossing! {
         BatchInvalidPostsignResponse,
         /// La firma del `PRE` de una firma del lote remoto ha fallado.
         BatchSigningFailed,
+        /// Un servicio de la sede presenta un certificado TLS que el sistema no reconoce (ADR-0039).
+        UntrustedServerCertificate,
         /// Situación de rechazo no clasificada.
         Unknown,
     }
@@ -87,6 +91,7 @@ impl From<BatchSituation> for RefusalSituationView {
             BatchSituation::PostsignerUnreachable => Self::BatchPostsignerUnreachable,
             BatchSituation::InvalidPresignResponse => Self::BatchInvalidPresignResponse,
             BatchSituation::InvalidPostsignResponse => Self::BatchInvalidPostsignResponse,
+            BatchSituation::UntrustedServerCertificate => Self::UntrustedServerCertificate,
         }
     }
 }

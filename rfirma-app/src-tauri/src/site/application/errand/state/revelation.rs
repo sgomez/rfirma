@@ -3,7 +3,7 @@
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
-use crate::site::application::errand::outcome::Moment;
+use crate::site::application::errand::outcome::{Moment, ServiceRefusal};
 use crate::site::application::startup::SiteWindow;
 use crate::site::domain::channel::ArrivalMode;
 use crate::site::domain::protocol::Refusal;
@@ -135,6 +135,18 @@ impl LiveErrand {
     /// Enseña a la persona el rechazo con el que la respuesta no llegó a la sede.
     pub fn the_site_did_not_get_the_answer(&self, refusal: Refusal) {
         self.note(Moment::RefusedWithoutChannel(refusal));
+        if let Some(window) = self.the_window() {
+            window.show();
+        }
+    }
+
+    /// Enseña el fallo de un servicio de la sede, que la sede no recibe hasta que se cierre la ventana.
+    pub(in crate::site::application::errand) fn show_the_service_refusal(
+        &self,
+        refusal: ServiceRefusal,
+    ) {
+        self.remember_the_service_refusal(refusal.clone());
+        self.note(Moment::ShowingTheServiceRefusal(refusal));
         if let Some(window) = self.the_window() {
             window.show();
         }

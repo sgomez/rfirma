@@ -168,14 +168,21 @@ fn rejection_detail(response: reqwest::blocking::Response) -> String {
 
 /// El detalle de una petición que no llegó: dice que el certificado del servidor no es de confianza cuando fue eso (ADR-0039).
 fn send_failure(error: &reqwest::Error) -> String {
-    if !is_untrusted_certificate(error) {
-        return error.to_string();
+    match untrusted_server(error) {
+        Some(server) => format!("el certificado del servidor {server} no es de confianza: {error}"),
+        None => error.to_string(),
     }
-    let server = error
-        .url()
-        .and_then(|url| url.host_str())
-        .unwrap_or("desconocido");
-    format!("el certificado del servidor {server} no es de confianza: {error}")
+}
+
+/// El servidor cuyo certificado TLS el sistema no reconoce, si eso impidió la petición (ADR-0039).
+fn untrusted_server(error: &reqwest::Error) -> Option<String> {
+    is_untrusted_certificate(error).then(|| {
+        error
+            .url()
+            .and_then(|url| url.host_str())
+            .unwrap_or("desconocido")
+            .to_owned()
+    })
 }
 
 /// Los códigos con que Schannel rechaza una cadena que no llega a una raíz de confianza, que en

@@ -37,9 +37,9 @@ pub(super) fn answer_before_closing_within(
     let outcome = match cancel_the_pending_area(live) {
         PendingAreaCancelled::Consenting => return WindowAfterClosing::StaysOpen,
         PendingAreaCancelled::Refused(refusal) => refusal,
-        PendingAreaCancelled::NoneWasPending => live
-            .the_shown_refusal()
-            .map_or(SiteOutcome::Cancelled, SiteOutcome::RefusedByTheProtocol),
+        PendingAreaCancelled::NoneWasPending => {
+            live.the_shown_refusal().unwrap_or(SiteOutcome::Cancelled)
+        }
     };
     if live.keeps_serving() {
         live.answer_once_put_away(&outcome);
