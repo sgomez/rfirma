@@ -20,6 +20,7 @@ function aCertificate(overrides: Partial<Certificate> = {}): Certificate {
     idNumber: "IDCES-00000000T",
     organizationIdentifier: null,
     entityName: null,
+    capacity: "personal",
     issuer: "FNMT-RCM",
     certificateSerialNumber: "1234567890",
     stores: ["card"],
@@ -55,6 +56,7 @@ export const OnBehalfOfAnEntity: StoryObj<typeof meta> = {
   args: {
     certificate: aCertificate({
       entityName: "Analytical Engines S.L.",
+      capacity: "representative",
       organizationIdentifier: "VATES-B00000000",
     }),
   },

@@ -22,6 +22,7 @@ export function certificate(overrides: Partial<Certificate> = {}): Certificate {
     idNumber: "99999999R",
     organizationIdentifier: null,
     entityName: null,
+    capacity: "personal",
     issuer: "FNMT-RCM",
     certificateSerialNumber: "1234567890",
     stores: ["installed"],

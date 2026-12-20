@@ -13,6 +13,7 @@ function withStatus(status: Certificate["status"]): Certificate {
     idNumber: "99999999R",
     organizationIdentifier: null,
     entityName: null,
+    capacity: "personal",
     issuer: "AC FNMT Usuarios",
     certificateSerialNumber: "1234567890",
     stores: ["card"],

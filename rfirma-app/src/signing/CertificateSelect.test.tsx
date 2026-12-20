@@ -21,6 +21,7 @@ function aCertificate(overrides: Partial<Certificate> = {}): Certificate {
     idNumber: "99999999R",
     organizationIdentifier: null,
     entityName: null,
+    capacity: "personal",
     issuer: "AC FNMT Usuarios",
     certificateSerialNumber: "1234567890",
     stores: ["card"],
@@ -38,9 +39,19 @@ const personal = aCertificate({
 const representative = aCertificate({
   id: "representative",
   entityName: "Reformas Martín SL",
+  capacity: "representative",
   organizationIdentifier: "B12345678",
   issuer: "AC Representación",
   stores: ["installed"],
+});
+const seal = aCertificate({
+  id: "seal",
+  holderName: "SERVICIO DE PRUEBAS",
+  givenName: "",
+  surname: "",
+  idNumber: "Q0000000J",
+  organizationIdentifier: "VATES-Q0000000J",
+  capacity: "entitySeal",
 });
 const expired = aCertificate({
   id: "expired",
@@ -400,6 +411,16 @@ describe("CertificateSelect", () => {
 
       expect(rows()).toHaveLength(3);
       expect(screen.queryByText("Reformas Martín SL")).not.toBeInTheDocument();
+    });
+
+    it("offers neither entity seals nor representative certificates for the word «personal»", async () => {
+      renderSelect({ certificates: [seal, representative, personal] });
+      await userEvent.click(box());
+
+      await userEvent.keyboard("personal");
+
+      expect(rows()).toHaveLength(1);
+      expect(row(0)).toHaveTextContent("A título personal · 99999999R");
     });
 
     it("says «Ningún certificado coincide» when nothing matches", async () => {
