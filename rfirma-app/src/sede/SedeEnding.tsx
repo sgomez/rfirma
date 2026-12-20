@@ -36,7 +36,9 @@ export function SedeEnding({ origin, outcome, onClose, onOpenHelp }: SedeEndingP
     outcome.kind === "refused" &&
     isSedeRefusal(outcome.situation) &&
     REFUSAL_ACTION_OF[outcome.situation] === "closeOther";
-  const staysOpen = carriesHelp || asksToAct;
+  const staysOpenForCause =
+    outcome.kind === "refused" && outcome.situation === "untrustedServerCertificate";
+  const staysOpen = carriesHelp || asksToAct || staysOpenForCause;
   useOutcomeClock(onClose, !staysOpen);
   const seconds = useClosingSeconds(!staysOpen);
   const closeButton = useDefaultButton();
@@ -69,7 +71,7 @@ export function SedeEnding({ origin, outcome, onClose, onOpenHelp }: SedeEndingP
           </Row>
           {outcome.kind === "refused" && (
             <p className="rf-prose sede-ending__statement">
-              <RefusalStatement situation={outcome.situation} />
+              <RefusalStatement situation={outcome.situation} server={outcome.server ?? null} />
             </p>
           )}
           {outcome.kind === "refused" && (
@@ -161,7 +163,13 @@ function RefusalSentence({ situation }: { situation: RefusalSituation }) {
 }
 
 /** Por qué rFirma no hace una firma que la sede pide de forma insegura o imposible; en otro rechazo, qué hacer. */
-function RefusalStatement({ situation }: { situation: RefusalSituation }) {
+function RefusalStatement({
+  situation,
+  server,
+}: {
+  situation: RefusalSituation;
+  server: string | null;
+}) {
   const { t } = useTranslation();
 
   switch (situation) {
@@ -171,6 +179,8 @@ function RefusalStatement({ situation }: { situation: RefusalSituation }) {
       return <>{t("sede.refusalCauses.invoiceMultisignature")}</>;
     case "unsupportedCountersignature":
       return <>{t("sede.refusalCauses.unsupportedCountersignature")}</>;
+    case "untrustedServerCertificate":
+      return <>{t("sede.refusalCauses.untrustedServerCertificate", { server: server ?? "" })}</>;
     default:
       return <RefusalSentence situation={situation} />;
   }
