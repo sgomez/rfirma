@@ -116,7 +116,7 @@ persona si confía en él y, si acepta, reintenta y completa el lote. rFirma no 
 [check.drive]
 mode = "v4"
 script = "batchuntrustedcertificate"
-act.consent = "Cuando aparezca el diálogo de confianza del certificado del servidor, acéptalo."
+act.consent = "AutoFirma pregunta si confía en el certificado del servidor: acéptalo. rFirma enseña una ventana con el rechazo, sin ofrecer confiar: ciérrala para que llegue la respuesta."
 expects.completes.conditions = ["through-both-servlets"]
 
 [[check]]
