@@ -400,46 +400,16 @@ fn an_async_command_that_returns_a_result_outside_the_wrapper_is_caught() {
     assert_eq!(returning_a_bare_value(bait), ["bare"]);
 }
 
-/// Las órdenes `async` sin `Result`, pendientes de poder rechazar ante un pánico.
-const PENDING_UNTIL_THEY_CAN_REFUSE: [&str; 23] = [
-    "apply_titlebar_state",
-    "check_for_new_version",
-    "choose_rubric",
-    "close_site_window",
-    "install_local_ca",
-    "install_local_ca_certificate",
-    "install_new_version",
-    "list_recents",
-    "measure_local_ca_certificate",
-    "measure_version",
-    "read_status",
-    "read_terminal_choice",
-    "restart_mass_signing",
-    "review_mass_signing",
-    "site_allow_sha1_once",
-    "site_decline",
-    "site_dismiss_the_warning",
-    "site_expand_window",
-    "site_look_again",
-    "site_prepare_invoice_view",
-    "stop_mass_signing",
-    "terminal_cancel",
-    "withdraw_rfirma",
-];
-
 #[test]
-fn the_async_commands_that_return_a_bare_value_are_the_pending_ones() {
-    let mut bare: Vec<String> = sources()
+fn no_async_command_returns_a_bare_value() {
+    let bare: Vec<String> = sources()
         .iter()
         .flat_map(|(_, source)| returning_a_bare_value(production_half(source)))
         .collect();
-    bare.sort();
-    let mut pending = PENDING_UNTIL_THEY_CAN_REFUSE.map(str::to_owned).to_vec();
-    pending.sort();
 
-    assert_eq!(
-        bare, pending,
+    assert!(
+        bare.is_empty(),
         "una orden async sin Result no puede rechazar ante un panico: devuelve Result y pasa por \
-         unless_it_panics"
+         unless_it_panics: {bare:?}"
     );
 }

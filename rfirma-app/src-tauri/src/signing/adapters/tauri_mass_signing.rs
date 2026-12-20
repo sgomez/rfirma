@@ -71,8 +71,14 @@ pub fn add_dropped_to_mass_signing(
 pub fn review_mass_signing(
     pages: Option<PageSet>,
     documents: State<'_, DocumentsRoot>,
-) -> MassSigningListView {
-    list_view(&documents, &documents.mass_signing_listed(), pages.as_ref())
+) -> Result<MassSigningListView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        Ok(list_view(
+            &documents,
+            &documents.mass_signing_listed(),
+            pages.as_ref(),
+        ))
+    })
 }
 
 /// Marca o desmarca esos documentos de la lista y la devuelve revisada contra las páginas escritas.
@@ -220,15 +226,26 @@ impl MassRun<'_> {
 
 /// Pide detener la Firma masiva: el documento en curso termina y los pendientes quedan sin firmar.
 #[tauri::command(async)]
-pub fn stop_mass_signing(signing: State<'_, SigningRoot>) {
-    signing.stop_the_mass_signing.store(true, Ordering::SeqCst);
+pub fn stop_mass_signing(signing: State<'_, SigningRoot>) -> Result<(), Failure> {
+    crate::crossing::unless_it_panics(|| {
+        signing.stop_the_mass_signing.store(true, Ordering::SeqCst);
+        Ok(())
+    })
 }
 
 /// Vacía la lista para firmar otros documentos, con la configuración conservada.
 #[tauri::command(async)]
-pub fn restart_mass_signing(documents: State<'_, DocumentsRoot>) -> MassSigningListView {
-    documents.mass_signing_restarted();
-    list_view(&documents, &documents.mass_signing_listed(), None)
+pub fn restart_mass_signing(
+    documents: State<'_, DocumentsRoot>,
+) -> Result<MassSigningListView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        documents.mass_signing_restarted();
+        Ok(list_view(
+            &documents,
+            &documents.mass_signing_listed(),
+            None,
+        ))
+    })
 }
 
 /// Abre la carpeta de destino de la Firma masiva (ADR-0011).
