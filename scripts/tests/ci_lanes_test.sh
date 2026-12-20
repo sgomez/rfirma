@@ -73,6 +73,7 @@ expect "su lockfile" "java=true web=true rust=true native=true landing=true wind
 expect "las propias reglas" "$linux windows=false macos=false" "scripts/ci-lanes.sh"
 expect "la lista de plataforma" "java=false web=true rust=false native=true landing=false windows=false macos=false" "scripts/platform-files.sh"
 expect "otro script" "java=false web=true rust=false native=true landing=false windows=false macos=false" "scripts/token-per-test.sh"
+expect "prueba del kit de softhsm" "java=false web=true rust=true native=true landing=false windows=false macos=false" "scripts/tests/softhsm_kit_test.sh"
 expect "site-driver" "java=false web=true rust=true native=true landing=false windows=false macos=false" "testdata/site-driver/driver.mjs"
 expect "kit fnmt" "java=true web=false rust=true native=true landing=false windows=false macos=false" "testdata/fnmt/README.md"
 expect "landing" "java=false web=false rust=false native=false landing=true windows=false macos=false" "packaging/repo/site/src/pages/index.astro"

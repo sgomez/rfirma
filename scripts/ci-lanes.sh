@@ -78,7 +78,7 @@ web_ignores() {
 rust_ignores() {
     storybook_only "$1" && return 0
     case "$1" in
-        rfirma-native-bridge/testbench/* | scripts/ci-lanes.sh) return 1 ;;
+        rfirma-native-bridge/testbench/* | scripts/ci-lanes.sh | scripts/tests/softhsm_kit_test.sh) return 1 ;;
         docs/design/* | rfirma-conformance/* | packaging/* | scripts/* | rfirma-native-bridge/* | pnpm-lock.yaml) return 0 ;;
     esac
     return 1

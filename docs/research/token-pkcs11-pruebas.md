@@ -16,7 +16,7 @@ no interviene en ningún punto del proyecto.**
 | Configuración SoftHSM | `~/.config/softhsm2/softhsm2.conf` (ruta por defecto: **no hace falta `SOFTHSM2_CONF`**) |
 | Almacén de tokens | `~/.local/share/softhsm/tokens`, compartido por todos los worktrees. `just coverage` (y con ella `crap`, `check-rust` y el pre-push) corre los tests sobre una copia privada en un directorio temporal con su `SOFTHSM2_CONF`, que `scripts/token-per-test.sh` borra al terminar; la copia espera al cerrojo `$SOFTHSM2_CONF.lock` que toma `certs.sh` al instalar |
 | Etiqueta del token | `rfirma-test` |
-| Token de desarrollo | `rfirma-kit`: los dos casos del kit que no traen los tokens de las pruebas, un seudónimo y un representante con CN largo, para verlos en la ventana. Lo instala `just certs install` si el kit está en el equipo, y solo si falta el token o alguno de sus objetos (clave y certificado por entrada): con el kit completo no escribe y la ranura no cambia. `just certs reinstall` lo borra y lo vuelve a crear; `just certs uninstall` lo quita, junto con los de las pruebas. Ninguna prueba depende de él, pero su certificado de representante es el mismo que el de `rfirma-test-representative`, así que las pruebas no pueden suponer qué etiqueta tendrá la fila de ese certificado |
+| Token de desarrollo | `rfirma-kit`: los dos casos del kit que no traen los tokens de las pruebas, un seudónimo y un representante con CN largo, para verlos en la ventana. Lo instala `just certs install` si el kit está en el equipo, y solo si falta el token o alguno de sus objetos (clave y certificado por entrada): con el kit completo no escribe y la ranura no cambia. `just certs reinstall` borra y vuelve a crear todos los tokens del kit, este incluido; `just certs uninstall` lo quita, junto con los de las pruebas. Ninguna prueba depende de él, pero su certificado de representante es el mismo que el de `rfirma-test-representative`, así que las pruebas no pueden suponer qué etiqueta tendrá la fila de ese certificado |
 | Tokens de representante | `rfirma-test-representative` (los tres perfiles del kit, cada uno con su revocado) y `rfirma-test-representative-2` (el mismo activo de persona jurídica, en un segundo almacén). Los monta `provision-token.sh` desde `testdata/fnmt/`, así que sí los usan las pruebas de grada B (#1090) |
 | PIN de usuario | `1234` |
 | PIN de SO | `3737` |
@@ -54,9 +54,11 @@ openssl pkcs12 -in "$P12" -passin pass:1234 -clcerts -nokeys -legacy \
   | openssl x509 -outform DER -out cert.der
 
 M=/usr/lib/softhsm/libsofthsm2.so
-pkcs11-tool --module $M --token-label rfirma-test --login --pin 1234 \
+source testdata/softhsm/token.sh
+SLOT="$(softhsm_slot_of rfirma-test)"
+pkcs11-tool --module $M --slot "$SLOT" --login --pin 1234 \
   --write-object key.der  --type privkey --id 01 --label FNMT-ACTIVO-99999999R
-pkcs11-tool --module $M --token-label rfirma-test --login --pin 1234 \
+pkcs11-tool --module $M --slot "$SLOT" --login --pin 1234 \
   --write-object cert.der --type cert    --id 01 --label FNMT-ACTIVO-99999999R
 ```
 
@@ -68,12 +70,13 @@ Con el mecanismo que fijó
 
 ```bash
 echo -n "datos de prueba rfirma" > data.bin
-pkcs11-tool --module /usr/lib/softhsm/libsofthsm2.so --token-label rfirma-test \
+SLOT="$(softhsm_slot_of rfirma-test)"
+pkcs11-tool --module /usr/lib/softhsm/libsofthsm2.so --slot "$SLOT" \
   --login --pin 1234 --sign --mechanism SHA256-RSA-PKCS \
   --input-file data.bin --output-file sig.bin
 # → 256 bytes (RSA 2048)
 
-pkcs11-tool --module /usr/lib/softhsm/libsofthsm2.so --token-label rfirma-test \
+pkcs11-tool --module /usr/lib/softhsm/libsofthsm2.so --slot "$SLOT" \
   --read-object --type cert --id 01 --output-file cert.der
 openssl x509 -inform DER -in cert.der -pubkey -noout > pub.pem
 openssl dgst -sha256 -verify pub.pem -signature sig.bin data.bin
