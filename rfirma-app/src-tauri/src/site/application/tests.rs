@@ -14,7 +14,7 @@ use crate::signing::domain::bridge::{BridgeError, Format, SignatureVerdict};
 use crate::site::domain::batch::{BatchFormat, TriphaseData};
 use crate::site::domain::batch_error::{BatchError, Situation as BatchSituation};
 use crate::site::domain::local_ca::LocalCa;
-use crate::site::domain::protocol::{DataSource, Refusal, SiteOperation};
+use crate::site::domain::protocol::{DataSource, DownloadError, Refusal, SiteOperation};
 use crate::site::domain::relay_error::{RelayError, Situation as RelaySituation};
 use crate::site::domain::signing::{SigningRefusal, SiteSignature};
 use crate::site::domain::tls_error::{Situation as TlsSituation, TlsError};
@@ -538,7 +538,7 @@ impl Neighbours for Directory<'_> {
 struct NoDownloads;
 
 impl DataSource for NoDownloads {
-    fn download(&self, _url: &str) -> Result<Vec<u8>, String> {
+    fn download(&self, _url: &str) -> Result<Vec<u8>, DownloadError> {
         panic!("ninguna prueba de la grada A baja nada de la red")
     }
 }

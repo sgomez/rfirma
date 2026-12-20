@@ -139,3 +139,18 @@ fn each_refusal_situation_crosses_as_its_own_view() {
         assert_eq!(RefusalSituationView::from(situation), expected);
     }
 }
+
+#[test]
+fn a_dat_refused_for_an_untrusted_server_crosses_with_its_situation_and_its_server() {
+    use crate::site::domain::protocol::{Parameter, Refusal};
+    let refusal =
+        Refusal::untrusted_download(Parameter::Data, "sede.example", "no es de confianza");
+
+    let view = serde_json::to_value(SiteErrandView::refused(&refusal)).expect("el rechazo cruza");
+
+    assert_eq!(
+        view["stage"]["outcome"]["situation"],
+        "untrustedServerCertificate"
+    );
+    assert_eq!(view["stage"]["outcome"]["server"], "sede.example");
+}

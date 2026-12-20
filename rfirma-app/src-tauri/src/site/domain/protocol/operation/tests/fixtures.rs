@@ -99,7 +99,10 @@ pub(super) fn the_signed_document(dat: &str, extra: &str) -> Vec<u8> {
 pub(super) struct NoDownloads;
 
 impl DataSource for NoDownloads {
-    fn download(&self, _url: &str) -> Result<Vec<u8>, String> {
+    fn download(
+        &self,
+        _url: &str,
+    ) -> Result<Vec<u8>, crate::site::domain::protocol::DownloadError> {
         panic!("ninguna prueba de la grada A baja nada de la red")
     }
 }
@@ -111,7 +114,7 @@ pub(super) struct ADownload {
 }
 
 impl DataSource for ADownload {
-    fn download(&self, url: &str) -> Result<Vec<u8>, String> {
+    fn download(&self, url: &str) -> Result<Vec<u8>, crate::site::domain::protocol::DownloadError> {
         assert_eq!(url, self.from, "se baja la URL que mando la sede");
         Ok(self.content.clone())
     }
@@ -121,8 +124,28 @@ impl DataSource for ADownload {
 pub(super) struct ADownloadThatFails;
 
 impl DataSource for ADownloadThatFails {
-    fn download(&self, _url: &str) -> Result<Vec<u8>, String> {
-        Err("la sede no responde".to_owned())
+    fn download(
+        &self,
+        _url: &str,
+    ) -> Result<Vec<u8>, crate::site::domain::protocol::DownloadError> {
+        Err(crate::site::domain::protocol::DownloadError::failed(
+            "la sede no responde",
+        ))
+    }
+}
+
+/// La descarga cuyo servidor presenta un certificado TLS que el sistema no reconoce.
+pub(super) struct ADownloadFromAnUntrustedServer;
+
+impl DataSource for ADownloadFromAnUntrustedServer {
+    fn download(
+        &self,
+        _url: &str,
+    ) -> Result<Vec<u8>, crate::site::domain::protocol::DownloadError> {
+        Err(crate::site::domain::protocol::DownloadError::untrusted(
+            "sede.example",
+            "el certificado del servidor sede.example no es de confianza",
+        ))
     }
 }
 

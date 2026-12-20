@@ -65,7 +65,7 @@ impl SiteErrandView {
                 outcome: SiteOutcomeView::Refused {
                     situation: refusal.situation().into(),
                     detail: format!("{}: {}", refusal.code(), refusal.detail()),
-                    server: None,
+                    server: refusal.untrusted_server().map(str::to_owned),
                 },
             },
         }
