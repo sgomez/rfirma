@@ -136,6 +136,18 @@ impl Refusal {
         }
     }
 
+    /// El rechazo de un servicio del servidor intermedio cuyo certificado no se reconoce.
+    pub fn untrusted_service(
+        code: SafCode,
+        server: impl Into<String>,
+        detail: impl Into<String>,
+    ) -> Self {
+        Self {
+            server: Some(server.into()),
+            ..Self::new(code, detail).because(RefusalSituation::UntrustedServerCertificate)
+        }
+    }
+
     /// El detalle técnico crudo.
     pub fn detail(&self) -> &str {
         &self.detail

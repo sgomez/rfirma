@@ -124,6 +124,7 @@ fn label_of_triphase(situation: TriphaseSituation) -> &'static str {
         TriphaseSituation::ServerException => "triphaseServerException",
         TriphaseSituation::ServerUnreachable => "triphaseServerUnreachable",
         TriphaseSituation::UnexpectedAnswer => "triphaseServerUnexpectedAnswer",
+        TriphaseSituation::UntrustedServerCertificate => "untrustedServerCertificate",
     }
 }
 
@@ -132,9 +133,9 @@ pub fn code_of_triphase(situation: TriphaseSituation) -> SafCode {
     match situation {
         TriphaseSituation::ServerUrlMissing => SafCode::Params,
         TriphaseSituation::ServerException => SafCode::RecoverServerDocument,
-        TriphaseSituation::ServerUnreachable | TriphaseSituation::UnexpectedAnswer => {
-            SafCode::SignatureFailed
-        }
+        TriphaseSituation::ServerUnreachable
+        | TriphaseSituation::UnexpectedAnswer
+        | TriphaseSituation::UntrustedServerCertificate => SafCode::SignatureFailed,
     }
 }
 
@@ -251,7 +252,9 @@ pub fn code_of_channel(situation: ChannelSituation) -> SafCode {
 /// Código de protocolo de una situación del servidor intermedio, calcados del original.
 pub fn code_of_relay(situation: RelaySituation) -> SafCode {
     match situation {
-        RelaySituation::ServletUnreachable => SafCode::RecoveringData,
+        RelaySituation::ServletUnreachable | RelaySituation::UntrustedServerCertificate => {
+            SafCode::RecoveringData
+        }
         RelaySituation::DecryptionFailed => SafCode::DecryptingData,
         RelaySituation::UploadRejected => SafCode::SendingResult,
     }

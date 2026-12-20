@@ -57,7 +57,11 @@ impl TriphaseServer for HttpTriphaseServer {
 }
 
 fn unreachable(error: &reqwest::Error) -> TriphaseServerError {
-    TriphaseServerError::new(Situation::ServerUnreachable, super::send_failure(error))
+    let detail = super::send_failure(error);
+    match super::untrusted_server(error) {
+        Some(server) => TriphaseServerError::untrusted(server, detail),
+        None => TriphaseServerError::new(Situation::ServerUnreachable, detail),
+    }
 }
 
 fn outside_tokio<T: Send + 'static>(action: impl FnOnce() -> T + Send + 'static) -> T {

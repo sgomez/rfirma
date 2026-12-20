@@ -437,7 +437,11 @@ fn declared(operation: &AfirmaUrl, name: &str) -> Result<String, Refusal> {
 }
 
 fn refusal_of(error: RelayError) -> Refusal {
-    Refusal::new(code_of_relay(error.situation()), error.detail().to_owned())
+    let code = code_of_relay(error.situation());
+    match error.untrusted_server() {
+        Some(server) => Refusal::untrusted_service(code, server, error.detail()),
+        None => Refusal::new(code, error.detail().to_owned()),
+    }
 }
 
 #[cfg(test)]
