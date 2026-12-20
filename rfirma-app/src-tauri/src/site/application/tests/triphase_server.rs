@@ -57,6 +57,19 @@ impl InMemoryTriphaseServer {
     }
 }
 
+impl FailingServer {
+    fn error(self) -> TriphaseServerError {
+        match self {
+            Self::Unreachable => {
+                TriphaseServerError::new(TriphaseSituation::ServerUnreachable, "connection refused")
+            }
+            Self::Untrusted => {
+                TriphaseServerError::untrusted(UNTRUSTED_SERVLET, "certificate verify failed")
+            }
+        }
+    }
+}
+
 impl TriphaseServer for InMemoryTriphaseServer {
     fn post(
         &self,
@@ -64,24 +77,10 @@ impl TriphaseServer for InMemoryTriphaseServer {
         form: &[(&'static str, String)],
     ) -> Result<Vec<u8>, TriphaseServerError> {
         crate::lock(&self.received).push((server_url.to_owned(), form.to_vec()));
-        match self.failing {
-            Some(FailingServer::Unreachable) => {
-                return Err(TriphaseServerError::new(
-                    TriphaseSituation::ServerUnreachable,
-                    "connection refused",
-                ))
-            }
-            Some(FailingServer::Untrusted) => {
-                return Err(TriphaseServerError::untrusted(
-                    UNTRUSTED_SERVLET,
-                    "certificate verify failed",
-                ))
-            }
-            None => {}
+        if let Some(failing) = self.failing {
+            return Err(failing.error());
         }
-        let asked_for_the_presign = form
-            .iter()
-            .any(|(key, value)| *key == "op" && value == "pre");
+        let asked_for_the_presign = form.contains(&("op", "pre".to_owned()));
         Ok(match asked_for_the_presign {
             true => self.presign.clone(),
             false => self.postsign.clone(),
