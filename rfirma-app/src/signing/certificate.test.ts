@@ -114,8 +114,10 @@ describe("an entity seal", () => {
     expect(certificateSubtitle(seal, t)).toBe("Sello de entidad · Q0000000J");
     expect(certificateCompactSubtitle(seal, t)).toBe("Sello de entidad · Q0000000J");
   });
+});
 
-  it("is told apart from a pseudonym certificate, which signs in a personal capacity", () => {
+describe("a pseudonym certificate", () => {
+  it("is named by its pseudonym and signs in a personal capacity", () => {
     const pseudonym = aCertificate({
       holderName: "PUESTO TEST - TEST-0000 - FNMT-RCM PRUEBAS",
       givenName: "",

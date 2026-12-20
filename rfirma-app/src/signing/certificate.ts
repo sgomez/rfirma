@@ -57,7 +57,6 @@ type CertificateStoreClass =
   | "macos"
   | BrowserStoreMark;
 
-/** En calidad de qué firma el titular: a título personal, como representante o como sello de entidad. */
 type CertificateCapacity = "personal" | "representative" | "entitySeal";
 
 /** Un certificado elegible, con lo justo para pintarlo y para firmar con él. */
