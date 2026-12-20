@@ -158,6 +158,7 @@ export const NAMED_BY_THE_DESK = [
   "pageOutOfDocument",
   "sealMismatch",
   "bridgeFailed",
+  "internalFailure",
   "notAFolder",
   "folderUnreadable",
   "folderUnwritable",

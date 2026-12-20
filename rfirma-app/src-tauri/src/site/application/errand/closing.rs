@@ -31,6 +31,9 @@ pub(super) fn answer_before_closing_within(
     if dismiss_the_warning(live) {
         return WindowAfterClosing::StaysHidden;
     }
+    if live.deliver_the_held_answer() {
+        return WindowAfterClosing::Closes;
+    }
     if live.current().is_none() {
         return WindowAfterClosing::Closes;
     }

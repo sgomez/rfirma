@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use crate::identity::domain::certificate::CertificateRef;
-use crate::site::domain::channel::{ArrivalMode, ChannelTenure};
+use crate::site::domain::channel::{ArrivalMode, ChannelTenure, Delivery};
 use crate::site::domain::protocol::{AfirmaUrl, NegotiatedCredential};
 use crate::site::domain::site_origin::SiteOrigin;
 
@@ -46,12 +46,18 @@ pub struct LiveErrand {
     stuck: Mutex<Option<CertificateRef>>,
     arrived: std::sync::atomic::AtomicBool,
     held_launch: Mutex<Option<HeldLaunch>>,
+    held_answer: Mutex<Option<Delivery>>,
     chosen_document: Mutex<Option<String>>,
     origin: Mutex<SiteOrigin>,
     sha1_once: std::sync::atomic::AtomicBool,
     expanded: std::sync::atomic::AtomicBool,
     invoice_views: Mutex<std::collections::HashMap<String, String>>,
+    operations_ended: std::sync::atomic::AtomicU64,
 }
+
+/// La operación que atendía el trámite en un instante dado.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Operation(u64);
 
 /// Datos identificativos y de conexión de un trámite en curso.
 #[derive(Clone)]
@@ -241,6 +247,8 @@ impl LiveErrand {
     }
 
     fn end_the_operation(&self) {
+        self.operations_ended
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         drop(crate::lock(&self.reply).take());
         for scratch in std::mem::take(&mut *crate::lock(&self.scratch)) {
             scratch.files.erase(&scratch.path);
@@ -252,6 +260,19 @@ impl LiveErrand {
             .store(false, std::sync::atomic::Ordering::SeqCst);
         self.expand_the_window(false);
         self.forget_the_consent();
+    }
+
+    /// La operación en curso, para saber después si lo sigue siendo.
+    pub(super) fn the_operation(&self) -> Operation {
+        Operation(
+            self.operations_ended
+                .load(std::sync::atomic::Ordering::SeqCst),
+        )
+    }
+
+    /// Si `operation` sigue sin contestar: ni se ha cerrado su ventana ni ha llegado otra.
+    pub(super) fn still_attends(&self, operation: Operation) -> bool {
+        self.the_operation() == operation
     }
 
     /// Permite SHA-1 solo en la operación en curso, sin tocar la preferencia (ADR-0023).
@@ -348,6 +369,25 @@ impl LiveErrand {
 
     pub(super) fn take_the_held_launch(&self) -> Option<HeldLaunch> {
         crate::lock(&self.held_launch).take()
+    }
+
+    /// Retiene la entrega del rechazo que la ventana enseña hasta que se cierre.
+    pub fn hold_the_answer(&self, delivery: Delivery) {
+        *crate::lock(&self.held_answer) = Some(delivery);
+    }
+
+    /// Si hay una entrega retenida hasta que se cierre la ventana.
+    pub fn holds_an_answer(&self) -> bool {
+        crate::lock(&self.held_answer).is_some()
+    }
+
+    /// Dispara la entrega retenida; `false` si no había ninguna.
+    pub(super) fn deliver_the_held_answer(&self) -> bool {
+        let Some(delivery) = crate::lock(&self.held_answer).take() else {
+            return false;
+        };
+        delivery.now();
+        true
     }
 
     /// Oculta la ventana de una operación contestada sin nada que enseñar.

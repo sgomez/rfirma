@@ -91,6 +91,7 @@ const DESK_TITLE: Record<(typeof NAMED_BY_THE_DESK)[number], string> = {
   pageOutOfDocument: "La firma visible se sale del documento",
   sealMismatch: "Algo ha fallado",
   bridgeFailed: "Algo ha fallado",
+  internalFailure: "Algo ha fallado",
   notAFolder: "La carpeta de destino no está disponible",
   folderUnreadable: "La carpeta de destino no está disponible",
   folderUnwritable: "La carpeta de destino no está disponible",

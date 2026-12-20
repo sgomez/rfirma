@@ -256,6 +256,14 @@ fn the_window_and_the_site_hear_about_each_refusal_from_the_same_match() {
             "unknown",
             SafCode::SignatureFailed,
         ),
+    ] {
+        assert_told(&refusal, name, code);
+    }
+}
+
+#[test]
+fn the_window_and_the_site_hear_about_each_batch_refusal_from_the_same_match() {
+    for (refusal, name, code) in [
         (
             SiteRefusal::Batch(BatchError::new(
                 BatchSituation::PresignerUnreachable,
@@ -304,10 +312,14 @@ fn the_window_and_the_site_hear_about_each_refusal_from_the_same_match() {
             SafCode::BatchSignature,
         ),
     ] {
-        let (failure, told_code) = told(&refusal);
-        assert_eq!(failure.situation, name, "{refusal:?}");
-        assert_eq!(told_code, code, "{refusal:?}");
+        assert_told(&refusal, name, code);
     }
+}
+
+fn assert_told(refusal: &SiteRefusal, name: &str, code: SafCode) {
+    let (failure, told_code) = told(refusal);
+    assert_eq!(failure.situation, name, "{refusal:?}");
+    assert_eq!(told_code, code, "{refusal:?}");
 }
 
 #[test]

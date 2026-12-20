@@ -257,6 +257,18 @@ impl InMemoryBatchServices {
         }
     }
 
+    /// Unos servlets que prefirman y cuyo postfirmador se cuelga hasta que se suelte y luego no se reconoce.
+    pub(crate) fn hanging_then_untrusted_in_postsign(presign: Vec<u8>) -> (Self, PostsignHang) {
+        let (services, hang) = Self::hanging_in_postsign(presign);
+        (
+            Self {
+                untrusted_in: Some(BatchSituation::PostsignerUnreachable),
+                ..services
+            },
+            hang,
+        )
+    }
+
     /// Unos servlets cuyo prefirmador presenta un certificado TLS que el sistema no reconoce.
     pub(crate) fn untrusted_in_presign() -> Self {
         Self {
@@ -324,11 +336,11 @@ impl BatchServices for InMemoryBatchServices {
         certs: &[Vec<u8>],
         tridata: &TriphaseData,
     ) -> Result<Vec<u8>, BatchError> {
-        self.reaching(BatchSituation::PostsignerUnreachable)?;
         if let Some(hanging) = &self.hanging_postsign {
             let _ = crate::lock(&hanging.reached).send(());
             let _ = crate::lock(&hanging.release).recv();
         }
+        self.reaching(BatchSituation::PostsignerUnreachable)?;
         crate::lock(&self.received).push(ReceivedBatchCall::Postsign {
             url: url.to_owned(),
             format,

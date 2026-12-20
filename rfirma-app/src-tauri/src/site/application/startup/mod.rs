@@ -266,7 +266,14 @@ pub fn attend_site_launch_with_threshold(
                     }
                 }
                 ArrivalMode::Immediate => {
-                    deliver(channel.take_delivery());
+                    let delivery = channel.take_delivery();
+                    if no_errand_in_flight && refusal.untrusted_server().is_some() {
+                        if let Some(delivery) = delivery {
+                            live.hold_the_answer(delivery);
+                        }
+                    } else {
+                        deliver(delivery);
+                    }
                     if no_errand_in_flight {
                         window.show();
                     }

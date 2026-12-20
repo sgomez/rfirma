@@ -90,6 +90,7 @@ const SITUATION_LABELS: Record<RefusalSituation, string> = {
   pageOutOfDocument: "Escritorio: página fuera del documento",
   sealMismatch: "Escritorio: el sello no coincide",
   bridgeFailed: "Escritorio: falló el puente",
+  internalFailure: "Escritorio: fallo interno",
   notAFolder: "Escritorio: no es una carpeta",
   folderUnreadable: "Escritorio: carpeta ilegible",
   folderUnwritable: "Escritorio: carpeta sin escritura",

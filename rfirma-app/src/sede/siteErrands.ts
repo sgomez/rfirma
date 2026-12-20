@@ -318,7 +318,10 @@ export function siteErrands(commands: SiteCommands): SiteErrandPort {
     const held = signing;
     if (held === null) return;
 
+    const arrival = arrivals;
     const signed = await commands.signWithPin(secret);
+    // El rechazo que el backend enseña antes de contestar ya llegó como momento.
+    if (arrival !== arrivals) return;
     if (!signed.ok) {
       const batch = held.signs !== null;
       finish(batch ? refusedByTheBatch(signed.failure) : refusedBy(signed.failure));

@@ -127,6 +127,43 @@ describe("el lote remoto", () => {
     });
   });
 
+  it("keeps the refusal the backend showed while the batch was failing", async () => {
+    const shown: SiteErrandView = {
+      origin: "sede.ejemplo.gob.es",
+      stage: {
+        kind: "outcome",
+        outcome: {
+          kind: "refused",
+          situation: "untrustedServerCertificate",
+          detail: "SAF_26: certificado no reconocido",
+          server: "lote.ejemplo.gob.es",
+        },
+      },
+    };
+    const { push, port, last } = watched({
+      signWithPin: async () => {
+        push(shown);
+        await vi.waitFor(() => expect(last()?.stage.kind).toBe("outcome"));
+        return {
+          ok: false,
+          failure: {
+            situation: "presignerUnreachable",
+            detail: "certificado no reconocido",
+            attemptsLeft: null,
+          },
+        };
+      },
+    });
+    push(ASKING_TO_SIGN_THE_BATCH);
+    await vi.waitFor(() => expect(last()?.stage.kind).toBe("consent"));
+
+    await port.consent("handle-1");
+
+    expect(last()?.stage).toMatchObject({
+      outcome: { server: "lote.ejemplo.gob.es", detail: "SAF_26: certificado no reconocido" },
+    });
+  });
+
   it("ends the errand on a wrong pin instead of asking for it again", async () => {
     const { push, port, last } = watched({
       signWithPin: async () => ({

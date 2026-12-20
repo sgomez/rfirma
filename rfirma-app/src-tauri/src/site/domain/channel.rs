@@ -67,7 +67,7 @@ pub enum Situation {
 pub struct ChannelError {
     situation: Situation,
     detail: String,
-    refusal: Option<Refusal>,
+    refusal: Option<Box<Refusal>>,
     destination: Option<(String, String)>,
 }
 
@@ -87,7 +87,7 @@ impl ChannelError {
         Self {
             situation: Situation::Relay,
             detail: refusal.detail().to_owned(),
-            refusal: Some(refusal),
+            refusal: Some(Box::new(refusal)),
             destination: None,
         }
     }
@@ -101,7 +101,7 @@ impl ChannelError {
         Self {
             situation: Situation::Relay,
             detail: refusal.detail().to_owned(),
-            refusal: Some(refusal),
+            refusal: Some(Box::new(refusal)),
             destination: Some((store_servlet.into(), id.into())),
         }
     }
@@ -118,7 +118,7 @@ impl ChannelError {
 
     /// El rechazo ya clasificado, cuando este error lo trae (servidor intermedio).
     pub fn refusal(&self) -> Option<&Refusal> {
-        self.refusal.as_ref()
+        self.refusal.as_deref()
     }
 
     /// El destino de subida ya conocido cuando este fallo ocurrió (servidor intermedio).

@@ -360,6 +360,7 @@ pub fn finish_the_batch<E: FilterEngine, P: PolicyEngine>(
         .ok_or(ConsentError::NothingPending)?;
     let chosen = pending.chosen.ok_or(ConsentError::NothingPending)?;
     let request = pending.request;
+    let operation = live.the_operation();
 
     let result = batch::signed_batch(
         &batch::BatchRun {
@@ -371,7 +372,7 @@ pub fn finish_the_batch<E: FilterEngine, P: PolicyEngine>(
         },
         &request,
     )
-    .map_err(|refusal| replies::shown_or_told_to_the_site(live, refusal))?;
+    .map_err(|refusal| replies::shown_or_told_to_the_site(live, operation, refusal))?;
 
     let signer_der = request.needcert().then(|| chosen.der().to_vec());
     batch_handed_over(live, result, signer_der);

@@ -64,7 +64,7 @@ fn handle_close_requested(app: &tauri::AppHandle, event: &tauri::WindowEvent) {
         return;
     };
     let live = &app.state::<SiteRoot>().errand;
-    if live.current().is_none() && !live.holds_back_a_launch() {
+    if live.current().is_none() && !live.holds_back_a_launch() && !live.holds_an_answer() {
         return;
     }
     api.prevent_close();
