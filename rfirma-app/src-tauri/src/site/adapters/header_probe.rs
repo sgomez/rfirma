@@ -130,9 +130,9 @@ pub(in crate::site::adapters) fn slow_server(
     url
 }
 
-/// Más que los 30 s que el cliente conserva para conectar.
+/// Más que el límite que el cliente conserva para conectar.
 pub(in crate::site::adapters) const BEYOND_CONNECT_LIMIT: std::time::Duration =
-    std::time::Duration::from_secs(31);
+    super::CONNECT_TIMEOUT.saturating_add(std::time::Duration::from_millis(500));
 
 /// Sirve una petición que pone `set_cookie`; devuelve la URL y el receptor de la cabecera `Cookie` que llegó.
 pub(in crate::site::adapters) fn cookie_probe(
