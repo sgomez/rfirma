@@ -545,7 +545,7 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       precalculatedHash: bool
 
   pub enum SiteOutcomeView   (serde: etiqueta "kind")
-      Refused { situation: RefusalSituationView, detail: String }
+      Refused { situation: RefusalSituationView, detail: String, server: Option<String> }
 
   pub enum RefusalSituationView
       AppendedSignaturePage
@@ -563,6 +563,7 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       BatchInvalidPresignResponse
       BatchInvalidPostsignResponse
       BatchSigningFailed
+      UntrustedServerCertificate
       Unknown
 
   pub enum NoCertificateView

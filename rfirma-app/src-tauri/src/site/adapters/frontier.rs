@@ -145,6 +145,7 @@ fn label_of_batch(situation: BatchSituation) -> &'static str {
         BatchSituation::PostsignerUnreachable => "postsignerUnreachable",
         BatchSituation::InvalidPresignResponse => "invalidPresignResponse",
         BatchSituation::InvalidPostsignResponse => "invalidPostsignResponse",
+        BatchSituation::UntrustedServerCertificate => "untrustedServerCertificate",
     }
 }
 
@@ -153,9 +154,12 @@ pub fn code_of_batch(error: &BatchError) -> SafCode {
     match (error.situation(), error.http_status()) {
         (_, Some(400)) => SafCode::Params,
         (_, Some(400..=499)) => SafCode::ContactBatchService,
-        (BatchSituation::PresignerUnreachable | BatchSituation::PostsignerUnreachable, _) => {
-            SafCode::ContactBatchService
-        }
+        (
+            BatchSituation::PresignerUnreachable
+            | BatchSituation::PostsignerUnreachable
+            | BatchSituation::UntrustedServerCertificate,
+            _,
+        ) => SafCode::ContactBatchService,
         (BatchSituation::InvalidPresignResponse | BatchSituation::InvalidPostsignResponse, _) => {
             SafCode::BatchSignature
         }
@@ -186,7 +190,7 @@ impl From<ConsentError> for Failure {
                 "siteErrandNotLive",
                 "no hay ninguna identificacion ni firma pendiente que contestar",
             ),
-            ConsentError::Refused(refusal) => refusal.into(),
+            ConsentError::Refused(refusal) | ConsentError::Shown(refusal) => refusal.into(),
             ConsentError::Declined => Self::new(
                 "userCancelled",
                 "la persona no ha dado la contraseña del PDF",

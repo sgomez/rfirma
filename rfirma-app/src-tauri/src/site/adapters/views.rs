@@ -5,7 +5,8 @@ use serde::Serialize;
 use crate::crossing::crossing;
 
 use crate::signing::domain::bridge::Format;
-use crate::site::application::errand::{LocalBatchItem, Moment, NoChannel};
+use crate::site::adapters::frontier;
+use crate::site::application::errand::{LocalBatchItem, Moment, NoChannel, ServiceRefusal};
 use crate::site::domain::protocol::{CounterTarget, Refusal, SignatureRound};
 use crate::site::domain::site_origin::SiteOrigin;
 
@@ -64,9 +65,25 @@ impl SiteErrandView {
                 outcome: SiteOutcomeView::Refused {
                     situation: refusal.situation().into(),
                     detail: format!("{}: {}", refusal.code(), refusal.detail()),
+                    server: None,
                 },
             },
         }
+    }
+
+    /// Estado de rechazo por un servicio de la sede cuyo certificado no se reconoce.
+    pub fn refused_by_a_service(refused: &ServiceRefusal) -> Self {
+        let (failure, code) = frontier::told(&refused.refusal());
+        let situation = match refused {
+            ServiceRefusal::Batch(error) => error.situation().into(),
+        };
+        Self::at(SiteStageView::Outcome {
+            outcome: SiteOutcomeView::Refused {
+                situation,
+                detail: format!("{code}: {}", failure.detail),
+                server: Some(refused.server().to_owned()),
+            },
+        })
     }
 
     /// Estado cuando no hay certificados disponibles para la operación.
@@ -276,6 +293,7 @@ impl From<&Moment> for SiteErrandView {
             Moment::RefusedWithoutChannel(refusal) | Moment::ShowingTheRefusal(refusal) => {
                 Self::refused(refusal)
             }
+            Moment::ShowingTheServiceRefusal(refused) => Self::refused_by_a_service(refused),
             Moment::Unreachable => Self::unreachable(),
             Moment::OldWebClient => Self::at(SiteStageView::OldWebClient),
         }

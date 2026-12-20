@@ -59,6 +59,10 @@ fn every_refusal_of_the_errand() -> Vec<SiteRefusal> {
             BatchSituation::InvalidPostsignResponse,
             "no es JSON",
         )),
+        SiteRefusal::Batch(BatchError::untrusted(
+            "presigner.example",
+            "certificate verify failed",
+        )),
         SiteRefusal::BatchSigningFailed(signing_refusal_of(told_of_cycle(
             &CycleFailure::NoOpenCycle,
         ))),
@@ -283,6 +287,14 @@ fn the_window_and_the_site_hear_about_each_refusal_from_the_same_match() {
             )),
             "invalidPostsignResponse",
             SafCode::BatchSignature,
+        ),
+        (
+            SiteRefusal::Batch(BatchError::untrusted(
+                "presigner.example",
+                "certificate verify failed",
+            )),
+            "untrustedServerCertificate",
+            SafCode::ContactBatchService,
         ),
         (
             SiteRefusal::BatchSigningFailed(signing_refusal_of(told_of_cycle(

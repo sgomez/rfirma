@@ -19,7 +19,7 @@ pub fn broke_down(live: &LiveErrand) -> Option<SiteOutcome> {
     };
     let outcome = match phase {
         Ok(phase) => SiteOutcome::Refused(SiteRefusal::BrokeDown(phase)),
-        Err(shown) => SiteOutcome::RefusedByTheProtocol(shown),
+        Err(shown) => shown,
     };
     Some(replies::over(live, outcome))
 }

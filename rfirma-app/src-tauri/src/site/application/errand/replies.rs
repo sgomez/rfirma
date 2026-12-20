@@ -6,8 +6,9 @@ use crate::identity::domain::certificate::TokenCertificate;
 use crate::site::domain::protocol::SiteFilter;
 use crate::site::domain::signing::SiteSignature;
 
-use super::outcome::{ErrandStep, NoCertificate, SiteOutcome};
+use super::outcome::{ErrandStep, NoCertificate, ServiceRefusal, SiteOutcome};
 use super::state::LiveErrand;
+use super::ConsentError;
 use crate::site::application::filtering;
 use crate::site::application::session::SiteRefusal;
 use crate::site::ports::{FilterEngine, Neighbours, Scratch};
@@ -178,4 +179,16 @@ pub(super) fn over(live: &LiveErrand, reply: SiteOutcome) -> SiteOutcome {
     live.answer_the_site(&reply);
     live.end();
     reply
+}
+
+/// Enseña el rechazo si es de los que se enseñan antes de contestar; si no, lo contesta en el acto.
+pub(super) fn shown_or_told_to_the_site(live: &LiveErrand, refusal: SiteRefusal) -> ConsentError {
+    match ServiceRefusal::shown_of(refusal) {
+        Ok(shown) => {
+            let refusal = shown.refusal();
+            live.show_the_service_refusal(shown);
+            ConsentError::Shown(refusal)
+        }
+        Err(refusal) => ConsentError::Refused(super::told_to_the_site(live, refusal)),
+    }
 }
