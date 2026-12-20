@@ -1,7 +1,7 @@
-use super::{CertificateView, ReaderNewsView, SecretView, StatusView, StoreMarkView};
+use super::{CapacityView, CertificateView, ReaderNewsView, SecretView, StatusView, StoreMarkView};
 use crate::identity::application::readers::ReaderNews;
 use crate::identity::domain::browsers::{browser_named, BrowserChannel, NssOwner};
-use crate::identity::domain::certificate::{CertificateStatus, ListedCertificate};
+use crate::identity::domain::certificate::{Capacity, CertificateStatus, ListedCertificate};
 use crate::identity::domain::readers::{ReaderStatus, ReadyCard};
 use crate::identity::domain::secret::StoreSecret;
 use crate::identity::domain::store::StoreClass;
@@ -44,12 +44,34 @@ fn a_certificate_crosses_without_its_der_and_without_its_module() {
 
 #[test]
 fn a_representative_certificate_crosses_with_its_entity_name() {
-    let mut view = a_view();
-    view.entity_name = Some("ENTIDAD DE PRUEBAS".to_owned());
+    let mut row = a_row_in(vec![StoreClass::Installed], false);
+    row.capacity = Capacity::Representative {
+        entity: "ENTIDAD DE PRUEBAS".to_owned(),
+    };
 
-    let json = serde_json::to_string(&view).expect("serializa");
+    let json = serde_json::to_string(&CertificateView::from(row)).expect("serializa");
 
-    assert!(json.contains(r#""entityName":"ENTIDAD DE PRUEBAS""#));
+    assert!(json.contains(r#""capacity":"representative""#), "{json}");
+    assert!(
+        json.contains(r#""entityName":"ENTIDAD DE PRUEBAS""#),
+        "{json}"
+    );
+}
+
+#[test]
+fn a_certificate_that_represents_no_entity_crosses_without_an_entity_name() {
+    for (capacity, name) in [
+        (Capacity::Personal, "personal"),
+        (Capacity::EntitySeal, "entitySeal"),
+    ] {
+        let mut row = a_row_in(vec![StoreClass::Installed], false);
+        row.capacity = capacity;
+
+        let json = serde_json::to_string(&CertificateView::from(row)).expect("serializa");
+
+        assert!(json.contains(&format!(r#""capacity":"{name}""#)), "{json}");
+        assert!(json.contains(r#""entityName":null"#), "{json}");
+    }
 }
 
 fn a_view() -> CertificateView {
@@ -63,6 +85,7 @@ fn a_view() -> CertificateView {
         id_number: "IDCES-00000000T".to_owned(),
         organization_identifier: None,
         entity_name: None,
+        capacity: CapacityView::Personal,
         issuer: "FNMT-RCM".to_owned(),
         certificate_serial_number: "1234567890".to_owned(),
         stores: vec![StoreMarkView::Installed],
@@ -84,7 +107,7 @@ fn a_row_in(stores: Vec<StoreClass>, from_a_dnie: bool) -> ListedCertificate {
         surname: String::new(),
         id_number: String::new(),
         organization_identifier: None,
-        entity_name: None,
+        capacity: Capacity::Personal,
         issuer: String::new(),
         certificate_serial_number: String::new(),
         store: stores[0],

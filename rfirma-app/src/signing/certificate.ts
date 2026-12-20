@@ -57,6 +57,8 @@ type CertificateStoreClass =
   | "macos"
   | BrowserStoreMark;
 
+type CertificateCapacity = "personal" | "representative" | "entitySeal";
+
 /** Un certificado elegible, con lo justo para pintarlo y para firmar con él. */
 export interface Certificate {
   /**
@@ -94,6 +96,8 @@ export interface Certificate {
   organizationIdentifier: string | null;
   /** El nombre de la entidad representada, o nada si el certificado no es de representante. */
   entityName: string | null;
+  /** En calidad de qué firma su titular, decidido por el backend. */
+  capacity: CertificateCapacity;
   /** La autoridad emisora. */
   issuer: string;
   /** Número de serie del certificado. */
@@ -132,39 +136,35 @@ export function isUsable(status: CertificateStatus): boolean {
   return status.kind === "valid";
 }
 
-/** Primera línea de la fila: la entidad y su NIF si es de representante, el titular si es personal. */
+/** Primera línea de la fila: la entidad y su NIF si es de representante, el titular si no. */
 export function certificateHeadline(certificate: Certificate): string {
-  if (certificate.entityName == null) return certificate.holderName;
+  if (certificate.capacity !== "representative" || certificate.entityName == null) {
+    return certificate.holderName;
+  }
   return certificate.organizationIdentifier == null
     ? certificate.entityName
     : `${certificate.entityName} · ${withoutSemanticsPrefix(certificate.organizationIdentifier)}`;
 }
 
-/** Si es un sello de entidad: lleva NIF de la entidad y número de serie, y ningún titular persona física. */
-export function isEntitySeal(certificate: Certificate): boolean {
-  return (
-    certificate.entityName == null &&
-    certificate.organizationIdentifier != null &&
-    certificate.givenName === "" &&
-    certificate.surname === "" &&
-    certificate.idNumber !== ""
-  );
-}
-
 /** Segunda línea de la fila, completa. */
 export function certificateSubtitle(certificate: Certificate, t: TFunction): string {
   const idNumber = withoutSemanticsPrefix(certificate.idNumber);
-  if (certificate.entityName != null) {
-    return t("panel.certificate.onBehalfOf", { holder: representativeName(certificate), idNumber });
+  switch (certificate.capacity) {
+    case "representative":
+      return t("panel.certificate.onBehalfOf", {
+        holder: representativeName(certificate),
+        idNumber,
+      });
+    case "entitySeal":
+      return t("panel.certificate.entitySeal", { idNumber });
+    case "personal":
+      return t("panel.certificate.personalCapacity", { idNumber });
   }
-  return isEntitySeal(certificate)
-    ? t("panel.certificate.entitySeal", { idNumber })
-    : t("panel.certificate.personalCapacity", { idNumber });
 }
 
 /** Versión corta de la segunda línea, para la caja cerrada. */
 export function certificateCompactSubtitle(certificate: Certificate, t: TFunction): string {
-  return certificate.entityName != null
+  return certificate.capacity === "representative"
     ? t("panel.certificate.onBehalfOfShort", { holder: representativeName(certificate) })
     : certificateSubtitle(certificate, t);
 }

@@ -1,7 +1,9 @@
 use super::super::certtui::store_of;
 use super::*;
 use crate::desktop::domain::platform::Platform;
-use crate::identity::application::tests::{a_usable_certificate, an_expired_certificate};
+use crate::identity::application::tests::{
+    a_kit_certificate, a_usable_certificate, an_expired_certificate,
+};
 use crate::identity::domain::browsers::{browser_named, BrowserChannel, NssOwner};
 use crate::identity::domain::store::StoreClass;
 
@@ -449,21 +451,67 @@ fn certtui_says_a_personal_certificate_signs_in_a_personal_capacity() {
 }
 
 #[test]
-fn certtui_says_an_entity_seal_signs_as_a_seal_and_not_in_a_personal_capacity() {
-    let seal = crate::identity::application::tests::an_entity_seal_certificate(
-        "sello",
-        "SERVICIO DE PRUEBAS",
-        "VATES-Q0000000J",
-        "VATES-Q0000000J",
+fn certtui_says_in_what_capacity_each_certificate_of_the_kit_signs_in_one_list() {
+    let kit = [
+        (
+            "seal-ecc.p12",
+            "SERVICIO DE PRUEBAS",
+            "Sello de entidad · Q0000000J",
+        ),
+        (
+            "representative-legal-entity-rsa.p12",
+            "ENTIDAD DE PRUEBAS · Q0000000J",
+            "Representante · NOMBRE APELLIDOUNO APELLIDODOS · 00000000T",
+        ),
+        (
+            "nie-ecc.p12",
+            "APELLIDOUNOÑ APELLIDODOS NOMBRE - X0000000T",
+            "A título personal · X0000000T",
+        ),
+        (
+            "active-rsa.p12",
+            "EIDAS CERTIFICADO PRUEBAS - 99999999R",
+            "A título personal · 99999999R",
+        ),
+        (
+            "pseudonym-rsa.p12",
+            "PUESTO TEST - TEST-0000 - FNMT-RCM PRUEBAS",
+            "A título personal",
+        ),
+    ];
+    let certificates: Vec<TokenCertificate> = kit
+        .iter()
+        .map(|(file, ..)| a_kit_certificate(file))
+        .collect();
+    let mut expected = offered_while_still_valid(&kit, &certificates);
+    assert!(
+        !expected.is_empty(),
+        "todo el kit ha caducado: renuévalo para que la prueba siga cubriendo algo"
     );
-    let stores = StoresHolding::these(vec![seal]);
+    let stores = StoresHolding::these(certificates);
     let terminal = ChoosingTerminal::taking(Some(0));
 
     chosen_among(&stores, &terminal, &RecordingSigner::default());
 
-    let shown = terminal.shown.borrow();
-    assert_eq!(shown[0].0[0].headline, "SERVICIO DE PRUEBAS");
-    assert_eq!(shown[0].0[0].capacity, "Sello de entidad · Q0000000J");
+    let mut shown: Vec<(String, String)> = terminal.shown.borrow()[0]
+        .0
+        .iter()
+        .map(|offered| (offered.headline.clone(), offered.capacity.clone()))
+        .collect();
+    shown.sort();
+    expected.sort();
+    assert_eq!(shown, expected);
+}
+
+fn offered_while_still_valid(
+    kit: &[(&str, &str, &str)],
+    certificates: &[TokenCertificate],
+) -> Vec<(String, String)> {
+    kit.iter()
+        .zip(certificates)
+        .filter(|(_, certificate)| certificate.status().is_usable())
+        .map(|((_, headline, capacity), _)| ((*headline).to_owned(), (*capacity).to_owned()))
+        .collect()
 }
 
 fn a_browser_class(name: &str, channel: BrowserChannel) -> StoreClass {

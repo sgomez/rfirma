@@ -24,6 +24,7 @@ function aCertificate(overrides: Partial<Certificate> = {}): Certificate {
     idNumber: "99999999R",
     organizationIdentifier: null,
     entityName: null,
+    capacity: "personal",
     issuer: "AC FNMT Usuarios",
     certificateSerialNumber: "1234567890",
     stores: ["card"],
@@ -38,6 +39,7 @@ describe("certificateHeadline", () => {
   it("puts the entity and its tax id first for a representative certificate", () => {
     const certificate = aCertificate({
       entityName: "Acme S.L.",
+      capacity: "representative",
       organizationIdentifier: "VATES-A12345674",
     });
 
@@ -55,6 +57,7 @@ describe("certificateSubtitle", () => {
   it("names the representative by given name, surnames and id number, for a representative certificate", () => {
     const certificate = aCertificate({
       entityName: "Acme S.L.",
+      capacity: "representative",
       holderName: "IDCES-99999999R ADA LOVELACE (R: A12345674)",
       givenName: "Ada",
       surname: "Lovelace Byron",
@@ -70,6 +73,7 @@ describe("certificateSubtitle", () => {
   it("falls back to the common name when a representative certificate carries no given name or surname", () => {
     const certificate = aCertificate({
       entityName: "Acme S.L.",
+      capacity: "representative",
       holderName: "Ada Lovelace Byron",
       givenName: "",
       surname: "",
@@ -102,6 +106,7 @@ describe("an entity seal", () => {
     idNumber: "Q0000000J",
     organizationIdentifier: "VATES-Q0000000J",
     entityName: null,
+    capacity: "entitySeal",
   });
 
   it("is named by its common name and its tax id, never as a personal certificate", () => {
@@ -109,10 +114,20 @@ describe("an entity seal", () => {
     expect(certificateSubtitle(seal, t)).toBe("Sello de entidad · Q0000000J");
     expect(certificateCompactSubtitle(seal, t)).toBe("Sello de entidad · Q0000000J");
   });
+});
 
-  it("is told apart from a pseudonym certificate, which carries no id number", () => {
-    const pseudonym = aCertificate({ ...seal, idNumber: "" });
+describe("a pseudonym certificate", () => {
+  it("is named by its pseudonym and signs in a personal capacity", () => {
+    const pseudonym = aCertificate({
+      holderName: "PUESTO TEST - TEST-0000 - FNMT-RCM PRUEBAS",
+      givenName: "",
+      surname: "",
+      idNumber: "",
+      organizationIdentifier: null,
+      capacity: "personal",
+    });
 
+    expect(certificateHeadline(pseudonym)).toBe("PUESTO TEST - TEST-0000 - FNMT-RCM PRUEBAS");
     expect(certificateSubtitle(pseudonym, t)).toBe("A título personal · ");
   });
 });
@@ -121,6 +136,7 @@ describe("certificateCompactSubtitle", () => {
   it("drops the representative's id number for a representative certificate", () => {
     const certificate = aCertificate({
       entityName: "Acme S.L.",
+      capacity: "representative",
       organizationIdentifier: "A12345674",
     });
 
@@ -244,6 +260,7 @@ describe("groupCertificates", () => {
       id: "a",
       holderName: "Zutano García",
       entityName: "Acme S.L.",
+      capacity: "representative",
     });
     const bautistaPersonal = aCertificate({ id: "b", holderName: "Bautista Ruiz" });
 

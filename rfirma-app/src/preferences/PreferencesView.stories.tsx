@@ -101,6 +101,7 @@ export const CertificatesInstalled: Story = {
       anInstalledCertificate({
         id: "2a01",
         entityName: "Analytical Engines S.L.",
+        capacity: "representative",
         organizationIdentifier: "VATES-B00000000",
       }),
       anInstalledCertificate({

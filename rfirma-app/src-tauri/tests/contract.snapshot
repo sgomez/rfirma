@@ -281,12 +281,18 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       idNumber: String
       organizationIdentifier: Option<String>
       entityName: Option<String>
+      capacity: CapacityView
       issuer: String
       certificateSerialNumber: String
       stores: Vec<StoreMarkView>
       status: StatusView
       remembered: bool
       installed: bool
+
+  pub enum CapacityView
+      Personal
+      Representative
+      EntitySeal
 
   pub enum ReaderStatusView   (serde: etiqueta "kind")
       Unavailable

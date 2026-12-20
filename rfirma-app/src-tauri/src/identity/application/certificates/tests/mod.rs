@@ -12,7 +12,7 @@ use crate::identity::application::tests::{
     a_usable_certificate, listed_from, NoToken, TestAuthority,
 };
 use crate::identity::domain::algorithm::SignatureAlgorithm;
-use crate::identity::domain::certificate::{CertificateRef, TokenCertificate};
+use crate::identity::domain::certificate::{Capacity, CertificateRef, TokenCertificate};
 use crate::identity::domain::error::{Situation, TokenError};
 use crate::identity::domain::secret::StoreSecret;
 use crate::identity::domain::store::{Store, StoreClass};
@@ -604,7 +604,12 @@ fn a_row_carries_the_entity_name_of_a_representative_certificate_with_a_natural_
         &a_memory(home.path()),
     );
 
-    assert_eq!(rows[0].entity_name, Some("ENTIDAD DE PRUEBAS".to_owned()));
+    assert_eq!(
+        rows[0].capacity,
+        Capacity::Representative {
+            entity: "ENTIDAD DE PRUEBAS".to_owned()
+        }
+    );
     assert_eq!(
         rows[0].organization_identifier,
         Some("VATES-Q0000000J".to_owned())
@@ -628,7 +633,11 @@ fn an_entity_certificate_without_a_natural_person_holder_carries_no_entity_name(
         &a_memory(home.path()),
     );
 
-    assert_eq!(rows[0].entity_name, None);
+    assert!(
+        !matches!(rows[0].capacity, Capacity::Representative { .. }),
+        "{:?}",
+        rows[0].capacity
+    );
 }
 
 mod copies;

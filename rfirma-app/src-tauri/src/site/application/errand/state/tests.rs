@@ -29,7 +29,7 @@ fn asking_with(label: &str) -> Moment {
             surname: String::new(),
             id_number: String::new(),
             organization_identifier: None,
-            entity_name: None,
+            capacity: crate::identity::domain::certificate::Capacity::Personal,
             issuer: String::new(),
             certificate_serial_number: String::new(),
             store: StoreClass::Card,

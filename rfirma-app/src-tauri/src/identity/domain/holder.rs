@@ -3,7 +3,7 @@
 use x509_cert::der::Decode;
 use x509_cert::Certificate;
 
-use crate::identity::domain::certificate::TokenCertificate;
+use crate::identity::domain::certificate::{Capacity, TokenCertificate};
 
 /// Pares atributo=valor de un nombre distinguido respetando comas escapadas (RFC 4514).
 fn attribute_pairs(distinguished_name: &str) -> Vec<String> {
@@ -123,8 +123,26 @@ pub fn organization_identifier_of(subject: Option<&str>) -> Option<String> {
     (!value.is_empty()).then_some(value)
 }
 
-/// Si el certificado es de representante: trae identificador de organización y un titular persona física.
-pub fn is_representative(
+/// En calidad de qué firma el titular del certificado.
+pub fn capacity_of(certificate: &TokenCertificate) -> Capacity {
+    let subject = certificate.subject();
+    let (_, id_number) = holder_of(subject.as_deref());
+    let (given_name, surname) = given_name_and_surname(subject.as_deref());
+    let organization_identifier = certificate.organization_identifier();
+    let organization_identifier = organization_identifier.as_deref();
+    let entity = is_representative(organization_identifier, &given_name, &surname)
+        .then(|| certificate.organization_name())
+        .flatten();
+    match entity {
+        Some(entity) => Capacity::Representative { entity },
+        None if is_entity_seal(organization_identifier, &given_name, &surname, &id_number) => {
+            Capacity::EntitySeal
+        }
+        None => Capacity::Personal,
+    }
+}
+
+fn is_representative(
     organization_identifier: Option<&str>,
     given_name: &str,
     surname: &str,
@@ -132,8 +150,7 @@ pub fn is_representative(
     organization_identifier.is_some() && (!given_name.is_empty() || !surname.is_empty())
 }
 
-/// Si el certificado es un sello de entidad: trae identificador de organización y número de serie, y ningún titular persona física.
-pub fn is_entity_seal(
+fn is_entity_seal(
     organization_identifier: Option<&str>,
     given_name: &str,
     surname: &str,

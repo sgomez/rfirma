@@ -461,6 +461,7 @@ export const DESIGN_CERTIFICATES: readonly Certificate[] = [
     id: "representative",
     label: "FNMT-REPRESENTANTE",
     entityName: "Ayuntamiento de Villaejemplo",
+    capacity: "representative",
     organizationIdentifier: "VATES-P0000000J",
     stores: ["sharedChromium"],
   }),
