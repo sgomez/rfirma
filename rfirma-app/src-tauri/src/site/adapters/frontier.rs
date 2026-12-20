@@ -5,6 +5,7 @@ use crate::identity::adapters::failures::code_of_token;
 use crate::signing::adapters::failures::{code_of_bridge, code_of_inadmissible};
 use crate::site::application::errand::{ConsentError, CopyToOpenError, DownloadError, SiteRefusal};
 use crate::site::application::filtering::FilteringError;
+use crate::site::application::session::ErrandPhase;
 use crate::site::domain::batch_error::{BatchError, Situation as BatchSituation};
 use crate::site::domain::channel::Situation as ChannelSituation;
 use crate::site::domain::protocol::{SafCode, WireAnswer};
@@ -92,6 +93,22 @@ pub fn told(refusal: &SiteRefusal) -> (Failure, SafCode) {
             ),
             code_of_triphase(error.situation()),
         ),
+        SiteRefusal::BrokeDown(phase) => (
+            Failure::new("internalFailure", refusal.description()),
+            code_of_a_phase_that_broke_down(*phase),
+        ),
+    }
+}
+
+/// El código que el trámite ya contesta cuando esa fase falla por otra causa: el catálogo no tiene uno genérico.
+fn code_of_a_phase_that_broke_down(phase: ErrandPhase) -> SafCode {
+    match phase {
+        ErrandPhase::Identification => SafCode::CannotAccessKeystore,
+        ErrandPhase::Signature => SafCode::SignatureFailed,
+        ErrandPhase::Batch => SafCode::BatchSignature,
+        ErrandPhase::LocalBatch => SafCode::LocalBatchSign,
+        ErrandPhase::Saving => SafCode::CannotSaveData,
+        ErrandPhase::Loading => SafCode::CannotLoadData,
     }
 }
 

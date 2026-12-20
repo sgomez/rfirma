@@ -23,9 +23,11 @@ pub fn open_document(
     app_handle: tauri::AppHandle,
     documents: State<'_, DocumentsRoot>,
 ) -> Result<Option<OpenedDocumentView>, Failure> {
-    let chosen = chosen_to_open(documents.portal.as_ref(), &dialog_clues(&documents))
-        .map_err(|error| Failure::new("documentUnreadable", error))?;
-    Ok(opened_or_held(&app_handle, &documents, chosen))
+    crate::crossing::unless_it_panics(|| {
+        let chosen = chosen_to_open(documents.portal.as_ref(), &dialog_clues(&documents))
+            .map_err(|error| Failure::new("documentUnreadable", error))?;
+        Ok(opened_or_held(&app_handle, &documents, chosen))
+    })
 }
 
 fn opened_or_held(
@@ -70,13 +72,15 @@ pub fn read_document(
     id: String,
     documents: State<'_, DocumentsRoot>,
 ) -> Result<tauri::ipc::Response, Failure> {
-    Ok(tauri::ipc::Response::new(
-        crate::documents::application::documents::bytes_of(
-            documents.files.as_ref(),
-            &documents.opened,
-            &id,
-        )?,
-    ))
+    crate::crossing::unless_it_panics(|| {
+        Ok(tauri::ipc::Response::new(
+            crate::documents::application::documents::bytes_of(
+                documents.files.as_ref(),
+                &documents.opened,
+                &id,
+            )?,
+        ))
+    })
 }
 
 /// **Orden 11.** La bandeja entera, la más reciente primero.
@@ -101,25 +105,29 @@ pub fn record_recent(
     placement: Option<PlacementView>,
     documents: State<'_, DocumentsRoot>,
 ) -> Result<RecentDocumentView, Failure> {
-    Ok(crate::documents::application::recents::take(
-        documents.memory.as_ref(),
-        documents.files.as_ref(),
-        &documents.opened,
-        &id,
-        placement.map(VisibleBox::from),
-    )?
-    .into())
+    crate::crossing::unless_it_panics(|| {
+        Ok(crate::documents::application::recents::take(
+            documents.memory.as_ref(),
+            documents.files.as_ref(),
+            &documents.opened,
+            &id,
+            placement.map(VisibleBox::from),
+        )?
+        .into())
+    })
 }
 
 /// Quita una fila de la bandeja de recientes.
 #[tauri::command(async)]
 pub fn forget_recent(id: String, documents: State<'_, DocumentsRoot>) -> Result<(), Failure> {
-    Ok(crate::documents::application::recents::forget(
-        documents.memory.as_ref(),
-        documents.files.as_ref(),
-        &documents.opened,
-        &id,
-    )?)
+    crate::crossing::unless_it_panics(|| {
+        Ok(crate::documents::application::recents::forget(
+            documents.memory.as_ref(),
+            documents.files.as_ref(),
+            &documents.opened,
+            &id,
+        )?)
+    })
 }
 
 /// Abre el diálogo del portal y adopta la imagen elegida como rúbrica (ADR-0012).
@@ -142,8 +150,10 @@ pub fn choose_rubric(documents: State<'_, DocumentsRoot>) -> Option<RubricChoice
 /// La rúbrica adoptada si la hay (ADR-0012).
 #[tauri::command(async)]
 pub fn read_rubric(documents: State<'_, DocumentsRoot>) -> Result<Option<RubricView>, Failure> {
-    let stored = documents.rubric.stored()?;
-    Ok(stored.map(|bytes| RubricView::from_bytes(&bytes)))
+    crate::crossing::unless_it_panics(|| {
+        let stored = documents.rubric.stored()?;
+        Ok(stored.map(|bytes| RubricView::from_bytes(&bytes)))
+    })
 }
 
 /// Destino previsto para el documento antes de firmar: el de esta firma si se eligió uno.
@@ -153,10 +163,12 @@ pub fn preview_destination(
     destination: Option<String>,
     documents: State<'_, DocumentsRoot>,
 ) -> Result<DestinationView, Failure> {
-    let document = documents.opened_document(&id)?;
-    Ok(documents
-        .where_it_lands(&document, destination.as_deref())?
-        .into())
+    crate::crossing::unless_it_panics(|| {
+        let document = documents.opened_document(&id)?;
+        Ok(documents
+            .where_it_lands(&document, destination.as_deref())?
+            .into())
+    })
 }
 
 /// Abre el diálogo de guardar y apunta el destino de una sola firma (ADR-0011).
@@ -165,11 +177,13 @@ pub fn choose_single_destination(
     id: String,
     documents: State<'_, DocumentsRoot>,
 ) -> Result<Option<SingleDestinationView>, Failure> {
-    let document = documents.opened_document(&id)?;
-    let chosen = documents
-        .choose_single_destination(&document)
-        .map_err(|error| Failure::new("folderUnwritable", error))?;
-    Ok(chosen.map(SingleDestinationView::from))
+    crate::crossing::unless_it_panics(|| {
+        let document = documents.opened_document(&id)?;
+        let chosen = documents
+            .choose_single_destination(&document)
+            .map_err(|error| Failure::new("folderUnwritable", error))?;
+        Ok(chosen.map(SingleDestinationView::from))
+    })
 }
 
 /// Abre el selector de directorio y guarda la carpeta de destino elegida (ADR-0011).
@@ -178,20 +192,22 @@ pub fn choose_destination(
     app_handle: tauri::AppHandle,
     signing: State<'_, SigningRoot>,
 ) -> Result<Option<String>, Failure> {
-    use tauri_plugin_dialog::DialogExt;
+    crate::crossing::unless_it_panics(|| {
+        use tauri_plugin_dialog::DialogExt;
 
-    let Some(chosen) = app_handle.dialog().file().blocking_pick_folder() else {
-        return Ok(None);
-    };
-    let folder = chosen
-        .into_path()
-        .map_err(|error| Failure::new("folderMissing", error.to_string()))?;
-    let (next, name) = crate::signing::application::configuration::with_destination(
-        &signing.configuration(),
-        crate::documents::domain::destination::DestinationFolder::at(folder),
-    );
-    signing.memory.remember_configuration(&next)?;
-    Ok(Some(name))
+        let Some(chosen) = app_handle.dialog().file().blocking_pick_folder() else {
+            return Ok(None);
+        };
+        let folder = chosen
+            .into_path()
+            .map_err(|error| Failure::new("folderMissing", error.to_string()))?;
+        let (next, name) = crate::signing::application::configuration::with_destination(
+            &signing.configuration(),
+            crate::documents::domain::destination::DestinationFolder::at(folder),
+        );
+        signing.memory.remember_configuration(&next)?;
+        Ok(Some(name))
+    })
 }
 
 /// Abre el PDF firmado con el visor del sistema (ADR-0011).
@@ -200,13 +216,15 @@ pub fn open_signed_document(
     app_handle: tauri::AppHandle,
     signing: State<'_, SigningRoot>,
 ) -> Result<(), Failure> {
-    use tauri_plugin_opener::OpenerExt;
+    crate::crossing::unless_it_panics(|| {
+        use tauri_plugin_opener::OpenerExt;
 
-    let landing = signing.signed_document()?;
-    app_handle
-        .opener()
-        .open_path(landing.to_string_lossy(), None::<&str>)
-        .map_err(|error| Failure::new("unknown", error.to_string()))
+        let landing = signing.signed_document()?;
+        app_handle
+            .opener()
+            .open_path(landing.to_string_lossy(), None::<&str>)
+            .map_err(|error| Failure::new("unknown", error.to_string()))
+    })
 }
 
 /// Abre con el visor del sistema el documento abierto tras el asa (ADR-0011).
@@ -216,13 +234,15 @@ pub fn open_opened_document(
     app_handle: tauri::AppHandle,
     documents: State<'_, DocumentsRoot>,
 ) -> Result<(), Failure> {
-    use tauri_plugin_opener::OpenerExt;
+    crate::crossing::unless_it_panics(|| {
+        use tauri_plugin_opener::OpenerExt;
 
-    let document = documents.opened_document(&document)?;
-    app_handle
-        .opener()
-        .open_path(document.reading_path().to_string_lossy(), None::<&str>)
-        .map_err(|error| Failure::new("unknown", error.to_string()))
+        let document = documents.opened_document(&document)?;
+        app_handle
+            .opener()
+            .open_path(document.reading_path().to_string_lossy(), None::<&str>)
+            .map_err(|error| Failure::new("unknown", error.to_string()))
+    })
 }
 
 /// Abre la carpeta del documento abierto tras el asa (ADR-0011).
@@ -232,17 +252,19 @@ pub fn open_opened_folder(
     app_handle: tauri::AppHandle,
     documents: State<'_, DocumentsRoot>,
 ) -> Result<(), Failure> {
-    use tauri_plugin_opener::OpenerExt;
+    crate::crossing::unless_it_panics(|| {
+        use tauri_plugin_opener::OpenerExt;
 
-    let document = documents.opened_document(&document)?;
-    let folder = document
-        .reading_path()
-        .parent()
-        .ok_or_else(|| Failure::new("folderMissing", document.name().to_string()))?;
-    app_handle
-        .opener()
-        .open_path(folder.to_string_lossy(), None::<&str>)
-        .map_err(|error| Failure::new("unknown", error.to_string()))
+        let document = documents.opened_document(&document)?;
+        let folder = document
+            .reading_path()
+            .parent()
+            .ok_or_else(|| Failure::new("folderMissing", document.name().to_string()))?;
+        app_handle
+            .opener()
+            .open_path(folder.to_string_lossy(), None::<&str>)
+            .map_err(|error| Failure::new("unknown", error.to_string()))
+    })
 }
 
 /// Abre la carpeta donde quedó el PDF firmado (ADR-0011).
@@ -251,11 +273,13 @@ pub fn open_signed_folder(
     app_handle: tauri::AppHandle,
     signing: State<'_, SigningRoot>,
 ) -> Result<(), Failure> {
-    use tauri_plugin_opener::OpenerExt;
+    crate::crossing::unless_it_panics(|| {
+        use tauri_plugin_opener::OpenerExt;
 
-    let folder = signing.signed_folder()?;
-    app_handle
-        .opener()
-        .open_path(folder.to_string_lossy(), None::<&str>)
-        .map_err(|error| Failure::new("unknown", error.to_string()))
+        let folder = signing.signed_folder()?;
+        app_handle
+            .opener()
+            .open_path(folder.to_string_lossy(), None::<&str>)
+            .map_err(|error| Failure::new("unknown", error.to_string()))
+    })
 }

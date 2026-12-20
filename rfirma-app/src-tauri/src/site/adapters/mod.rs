@@ -17,6 +17,7 @@ pub mod invoice_view;
 #[cfg(target_os = "macos")]
 pub mod macos_trust;
 pub mod nss;
+pub mod panic;
 pub mod readers;
 pub mod relay;
 pub mod scratch;

@@ -362,7 +362,9 @@ pub(crate) use {crossing, payload, register, wild};
 pub mod failure;
 #[cfg(test)]
 mod guards;
+pub mod panic;
 #[cfg(test)]
 mod tests;
 
 pub use failure::Failure;
+pub use panic::unless_it_panics;

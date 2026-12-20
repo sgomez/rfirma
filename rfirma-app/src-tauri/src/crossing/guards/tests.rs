@@ -372,3 +372,74 @@ fn the_pin_is_taken_by_a_single_command() {
          diálogo del sistema y no cruza la webview"
     );
 }
+
+#[test]
+fn every_async_command_that_returns_a_result_is_answered_even_if_it_panics() {
+    let unanswered: Vec<String> = sources()
+        .iter()
+        .flat_map(|(_, source)| left_unanswered_by_a_panic(production_half(source)))
+        .collect();
+
+    assert!(
+        unanswered.is_empty(),
+        "estas ordenes async no pasan por unless_it_panics, y un panico deja su llamada sin \
+         respuesta: {unanswered:?}"
+    );
+}
+
+#[test]
+fn an_async_command_that_returns_a_result_outside_the_wrapper_is_caught() {
+    let bait =
+        "/// Cebo.\n#[tauri::command(async)]\npub fn bait(\n    site: State<'_, SiteRoot>,\n\
+                ) -> Result<bool, Failure> {\n    Ok(true)\n}\n\n/// Envuelta.\n\
+                #[tauri::command(async)]\npub fn wrapped() -> Result<(), Failure> {\n    \
+                crate::crossing::unless_it_panics(|| Ok(()))\n}\n\n/// Sin Result.\n\
+                #[tauri::command(async)]\npub fn bare() -> bool {\n    true\n}\n";
+
+    assert_eq!(left_unanswered_by_a_panic(bait), ["bait"]);
+    assert_eq!(returning_a_bare_value(bait), ["bare"]);
+}
+
+/// Las órdenes `async` sin `Result`, pendientes de poder rechazar ante un pánico.
+const PENDING_UNTIL_THEY_CAN_REFUSE: [&str; 23] = [
+    "apply_titlebar_state",
+    "check_for_new_version",
+    "choose_rubric",
+    "close_site_window",
+    "install_local_ca",
+    "install_local_ca_certificate",
+    "install_new_version",
+    "list_recents",
+    "measure_local_ca_certificate",
+    "measure_version",
+    "read_status",
+    "read_terminal_choice",
+    "restart_mass_signing",
+    "review_mass_signing",
+    "site_allow_sha1_once",
+    "site_decline",
+    "site_dismiss_the_warning",
+    "site_expand_window",
+    "site_look_again",
+    "site_prepare_invoice_view",
+    "stop_mass_signing",
+    "terminal_cancel",
+    "withdraw_rfirma",
+];
+
+#[test]
+fn the_async_commands_that_return_a_bare_value_are_the_pending_ones() {
+    let mut bare: Vec<String> = sources()
+        .iter()
+        .flat_map(|(_, source)| returning_a_bare_value(production_half(source)))
+        .collect();
+    bare.sort();
+    let mut pending = PENDING_UNTIL_THEY_CAN_REFUSE.map(str::to_owned).to_vec();
+    pending.sort();
+
+    assert_eq!(
+        bare, pending,
+        "una orden async sin Result no puede rechazar ante un panico: devuelve Result y pasa por \
+         unless_it_panics"
+    );
+}

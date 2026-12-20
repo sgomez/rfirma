@@ -54,6 +54,25 @@ pub enum SiteRefusal {
     CouldNotValidate(BridgeError),
     /// La firma contra el servidor trifásico de la sede no ha salido.
     Triphase(TriphaseServerError),
+    /// Una orden de la ventana entró en pánico a mitad de esta fase del trámite.
+    BrokeDown(ErrandPhase),
+}
+
+/// La fase del trámite que espera a la persona, que decide con qué código se contesta si se rompe.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ErrandPhase {
+    /// La elección del certificado con el que identificarse.
+    Identification,
+    /// Una firma, desde el consentimiento hasta la entrega.
+    Signature,
+    /// Un lote remoto.
+    Batch,
+    /// Un lote local.
+    LocalBatch,
+    /// El diálogo de guardado.
+    Saving,
+    /// El selector de carga.
+    Loading,
 }
 
 impl From<SigningRefusal> for SiteRefusal {
@@ -85,6 +104,7 @@ impl SiteRefusal {
             Self::Signing(refusal) | Self::BatchSigningFailed(refusal) => refusal.detail.clone(),
             Self::Batch(error) => error.detail().to_owned(),
             Self::Triphase(error) => error.detail().to_owned(),
+            Self::BrokeDown(_) => "una orden de la ventana ha entrado en panico".to_owned(),
         }
     }
 }

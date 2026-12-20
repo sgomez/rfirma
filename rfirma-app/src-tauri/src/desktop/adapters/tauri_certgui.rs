@@ -38,11 +38,13 @@ pub fn terminal_choose_certificate(
     dialog: State<'_, SecretDialog>,
     app_handle: tauri::AppHandle,
 ) -> Result<SecretView, Failure> {
-    let settled = choice.settle(&certificate, &dialog);
-    if choice.is_decided() {
-        close_the_window(&app_handle);
-    }
-    settled.map(Into::into)
+    crate::crossing::unless_it_panics(|| {
+        let settled = choice.settle(&certificate, &dialog);
+        if choice.is_decided() {
+            close_the_window(&app_handle);
+        }
+        settled.map(Into::into)
+    })
 }
 
 /// Cancela la elección y cierra la ventana.
