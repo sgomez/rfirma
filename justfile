@@ -137,6 +137,7 @@ check-repo: check-version fmt-check
     {{ root }}/scripts/tests/preview_comment_test.sh
     {{ root }}/scripts/tests/check_versions_test.sh
     {{ root }}/scripts/tests/check_workflows_test.sh
+    {{ root }}/scripts/tests/check_glibc_test.sh
 
 # Una sola invocacion de Maven: compila con -Xlint:all, prueba y empaqueta.
 [group('ci')]
@@ -519,10 +520,11 @@ packages-manifest dir:
 verify-packages dir *options:
     {{ root }}/packaging/verify-packages.sh {{ dir }} {{ options }}
 
-# Comprueba el suelo de glibc de la libreria nativa (docs/research/glibc-libreria-nativa.md).
+# Comprueba el suelo de glibc de la libreria nativa (2.34) y, con exe, el del ejecutable de los paquetes nativos (2.39), solo en referencias obligatorias.
 [group('ci')]
-check-glibc lib=native_lib:
-    {{ root }}/scripts/check-glibc.sh {{ lib }}
+check-glibc lib=native_lib exe="":
+    {{ root }}/scripts/check-glibc.sh {{ lib }} 2.34
+    {{ if exe == "" { "true" } else { root / "scripts/check-glibc.sh " + exe + " 2.39 obligatorias" } }}
 
 # Construye el flatpak, uno de los tres canales junto al .deb y el .rpm (ADR-0015); install="true" lo instala ademas en el usuario.
 [group('ci')]

@@ -9,7 +9,7 @@ trap 'rm -rf "$work"' EXIT
 tree() {
     local dir="$work/$1"
     mkdir -p "$dir/.github/workflows" "$dir/scripts" "$dir/rfirma-native-bridge/testbench/reference-signer"
-    printf '%s\n' '[tools]' 'java = "graalvm-community-innovation-25.0.4.1"' 'node = "24"' \
+    printf '%s\n' '[tools]' 'java = "graalvm-community-innovation-25.0.4.1"' 'node = "24.22.2"' 'maven = "3.9.12"' \
         'rust = { version = "1.99.0", components = "clippy" }' 'ruff = "0.16.6"' \
         '"cargo:cargo-llvm-cov" = "latest"' '' '[settings]' 'lockfile = true' >"$dir/mise.toml"
     printf 'autofirma_version := `sed -n p rfirma-native-bridge/pom.xml`\n' >"$dir/justfile"
@@ -69,6 +69,10 @@ fails_naming "version de una herramienta con prefijo de distribucion" "$dir" "li
 dir="$(tree tabla)"
 printf '        toolchain: 1.99.0\n' >>"$dir/.github/workflows/ci.yml"
 fails_naming "version dentro de una tabla de mise.toml" "$dir" "literal de rust"
+
+dir="$(tree maven)"
+printf 'maven := "mvn 3.9.12"\n' >>"$dir/justfile"
+fails_naming "version de Maven fuera de mise.toml" "$dir" "literal de maven"
 
 dir="$(tree otro-gestor)"
 printf 'ruff 0.16.6\n' >"$dir/.tool-versions"

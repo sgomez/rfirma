@@ -4,7 +4,8 @@ min_version = "2026.10.20"
 [tools]
 # graal-25.3.4.1 de graalvm-ce-builds: mise la nombra por su JDK.
 java = "graalvm-community-innovation-25.0.4.1"
-node = "24"
+node = "24.22.2"
+maven = "3.9.12"
 pnpm = "11.25.0"
 rust = { version = "1.99.0", components = "clippy,rustfmt,llvm-tools-preview" }
 just = "1.45.0"
