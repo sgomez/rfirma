@@ -13,6 +13,7 @@ use crate::site::domain::relay_error::Situation as RelaySituation;
 use crate::site::domain::triphase_server::Situation as TriphaseSituation;
 
 /// La vista para la ventana y el código para la sede de un rechazo, decididos juntos.
+#[expect(clippy::too_many_lines)]
 pub fn told(refusal: &SiteRefusal) -> (Failure, SafCode) {
     match refusal {
         SiteRefusal::Token(error) => (
