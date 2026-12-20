@@ -13,7 +13,10 @@ fn a_command_that_panics_is_refused_with_an_internal_failure_without_the_message
         failure.detail
     );
     assert!(
-        failure.detail.contains("crossing/panic/tests.rs:"),
+        failure
+            .detail
+            .replace('\\', "/")
+            .contains("crossing/panic/tests.rs:"),
         "cruzan el fichero y la linea del panico: {}",
         failure.detail
     );

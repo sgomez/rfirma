@@ -413,3 +413,29 @@ fn no_async_command_returns_a_bare_value() {
          unless_it_panics: {bare:?}"
     );
 }
+
+#[test]
+fn every_command_the_site_window_calls_closes_the_errand_if_it_panics() {
+    let sede =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/tauriSede.ts"))
+            .expect("se lee la ventana de sede");
+    let called: Vec<&str> = sede
+        .split("invoke<")
+        .skip(1)
+        .filter_map(|call| call.split_once(">(\"")?.1.split_once('"'))
+        .map(|(name, _)| name)
+        .collect();
+    let left_open: Vec<String> = sources()
+        .iter()
+        // La elección de certificado por terminal comparte ventana, pero no es un trámite de sede.
+        .filter(|(file, _)| !file.ends_with("tauri_certgui.rs"))
+        .flat_map(|(_, source)| left_open_by_a_panic(production_half(source)))
+        .filter(|name| called.contains(&name.as_str()))
+        .collect();
+
+    assert!(
+        left_open.is_empty(),
+        "la ventana de sede llama a estas ordenes, y un panico en ellas no cierra el tramite: \
+         {left_open:?}"
+    );
+}

@@ -1,6 +1,7 @@
 //! Trámite de sede: atención de la operación del canal, consentimiento y entrega de respuesta; sus verbos son lo único que llama una orden.
 
 mod area;
+mod broke_down;
 mod closing;
 pub mod desk;
 mod download;
@@ -37,6 +38,7 @@ pub use crate::site::ports::{
     Acknowledged, Acknowledgement, ChannelTransport, Inbox, ReplyHandle, Transport,
 };
 pub use area::{area_marked, AfterTheArea};
+pub use broke_down::broke_down;
 #[cfg(test)]
 use closing::answer_before_closing_within;
 pub use closing::{
@@ -517,15 +519,6 @@ fn refused_by_the_protocol(live: &LiveErrand, refusal: Refusal) -> ConsentError 
     let detail = refusal.detail().to_owned();
     replies::over(live, SiteOutcome::RefusedByTheProtocol(refusal));
     ConsentError::Refused(SiteRefusal::Sha1NotAllowed(detail))
-}
-
-/// Una orden entró en pánico: el trámite que esperaba a la persona se cierra con el código de su fase, o con el rechazo que ya enseñaba.
-pub fn broke_down(live: &LiveErrand) -> Option<SiteOutcome> {
-    let outcome = match live.the_phase()? {
-        Ok(phase) => SiteOutcome::Refused(SiteRefusal::BrokeDown(phase)),
-        Err(shown) => SiteOutcome::RefusedByTheProtocol(shown),
-    };
-    Some(replies::over(live, outcome))
 }
 
 /// Cancela el trámite de sede notificando cancelación a la sede.

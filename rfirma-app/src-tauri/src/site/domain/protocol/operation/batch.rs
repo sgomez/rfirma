@@ -96,15 +96,19 @@ impl BatchRequest {
     }
 }
 
+/// Si la sede pide firmar el lote aquí, sin leer el lote.
+pub fn asks_for_a_local_batch(url: &AfirmaUrl) -> bool {
+    url.parameter(LOCAL_BATCH_PROCESS)
+        .is_some_and(|value| value.eq_ignore_ascii_case("true"))
+}
+
 /// La petición del lote: las dos URL de servlet del remoto y el lote sin leer
 /// (`ProtocolInvocationLauncherBatch`, 1.9.2).
 pub(super) fn batch_request(
     url: &AfirmaUrl,
     data: &dyn DataSource,
 ) -> Result<SiteOperation, Refusal> {
-    let local = url
-        .parameter(LOCAL_BATCH_PROCESS)
-        .is_some_and(|value| value.eq_ignore_ascii_case("true"));
+    let local = asks_for_a_local_batch(url);
     let json = url
         .parameter("jsonbatch")
         .is_some_and(|value| value.eq_ignore_ascii_case("true"));

@@ -471,6 +471,17 @@ fn left_unanswered_by_a_panic(source: &str) -> Vec<String> {
         .collect()
 }
 
+/// Las órdenes `async` con `Result` que, ante un pánico, no cierran el trámite de sede.
+fn left_open_by_a_panic(source: &str) -> Vec<String> {
+    async_commands_of(source)
+        .into_iter()
+        .filter(|(_, signature, body)| {
+            signature.contains("-> Result<") && !body.contains("crate::site::adapters::panic::")
+        })
+        .map(|(name, _, _)| name)
+        .collect()
+}
+
 /// Las órdenes `async` que devuelven un valor directo, sin `Result` con el que rechazar.
 fn returning_a_bare_value(source: &str) -> Vec<String> {
     async_commands_of(source)

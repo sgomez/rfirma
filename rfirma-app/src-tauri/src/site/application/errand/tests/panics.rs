@@ -15,12 +15,20 @@ use crate::site::domain::protocol::{
 
 /// Lo que recibe la sede y lo que recibe la ventana cuando la orden entra en pánico con el trámite en `url`.
 fn a_panic_while_attending(url: AfirmaUrl) -> (Option<String>, Result<(), Failure>, LiveErrand) {
+    a_panic_while_attending_with(url, &[0])
+}
+
+/// Lo mismo, con el filtro de la sede dejando pasar solo los certificados `passing`.
+fn a_panic_while_attending_with(
+    url: AfirmaUrl,
+    passing: &[usize],
+) -> (Option<String>, Result<(), Failure>, LiveErrand) {
     let home = tempfile::tempdir().expect("hay directorio temporal");
     let memory = a_memory(home.path());
     let ours = vec![a_usable_certificate("FIRMA")];
     let (listed, _) = listed_from(&ours);
     let opened = OpenedDocuments::new();
-    let engine = AnEngine::answering(&[&[0]]);
+    let engine = AnEngine::answering(&[passing]);
     let policies = APolicyEngine::answering("");
     let scratch = home.path().join("errand");
     let mut neighbours = a_neighbourhood(home.path(), &listed, &opened, &memory);
@@ -115,5 +123,31 @@ fn a_panic_with_no_errand_waiting_answers_nobody_and_still_refuses_the_call() {
     assert_eq!(
         refused.map_err(|failure| failure.situation),
         Err("internalFailure".to_owned())
+    );
+}
+
+#[test]
+fn a_panic_with_no_certificate_the_site_accepts_closes_the_errand_with_the_code_of_its_operation() {
+    let (received, _, live) = a_panic_while_attending_with(an_operation(""), &[]);
+
+    assert_eq!(
+        received,
+        Some(WireAnswer::refused(SafCode::CannotAccessKeystore).on_the_wire())
+    );
+    assert!(live.current().is_none(), "el tramite queda cerrado");
+}
+
+#[test]
+fn a_panic_with_no_certificate_for_a_local_batch_answers_the_code_of_a_local_batch() {
+    let (received, _, _) = a_panic_while_attending_with(
+        an_operation_of(&format!(
+            "afirma://batch?op=batch&idsession={CREDENTIAL}&localBatchProcess=true&jsonbatch=true&dat=e30="
+        )),
+        &[],
+    );
+
+    assert_eq!(
+        received,
+        Some(WireAnswer::refused(SafCode::LocalBatchSign).on_the_wire())
     );
 }

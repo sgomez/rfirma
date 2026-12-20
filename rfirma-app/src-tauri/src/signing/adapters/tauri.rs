@@ -224,8 +224,9 @@ pub fn previous_signatures(
     document: String,
     documents: State<'_, DocumentsRoot>,
     signing: State<'_, SigningRoot>,
+    app_handle: tauri::AppHandle,
 ) -> Result<PreviousSignaturesReportView, Failure> {
-    crate::crossing::unless_it_panics(|| {
+    crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
         let document = documents.opened_document(&document)?;
         Ok(
             crate::signing::application::session::previous_signatures_in(

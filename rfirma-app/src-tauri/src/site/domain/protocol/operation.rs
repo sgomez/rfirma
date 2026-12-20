@@ -34,7 +34,7 @@ use save_load::{load_request, save_request};
 use sign::{counter_round, sign_request};
 use sign_and_save::sign_and_save_request;
 
-pub use batch::BatchRequest;
+pub use batch::{asks_for_a_local_batch, BatchRequest};
 pub use guards::{
     refuse_a_countersignature_outside_cades_and_xades, refuse_a_multisignature_of_an_invoice,
     refuse_sha1_unless_allowed, sha1_of_the_data, signs_the_sha1_of_the_data,
@@ -154,6 +154,11 @@ pub fn read_operation_within_the_protocol(
         check_protocol_version_bounds(minimum_protocol_version(url))?;
     }
     read_operation(url, data)
+}
+
+/// El verbo que pide la sede, sin leer el resto de la petición.
+pub fn verb_asked_in(url: &AfirmaUrl) -> String {
+    verb_of(url)
 }
 
 /// Lee la operación que llegó por el canal, o por qué se rechaza.

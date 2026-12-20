@@ -71,8 +71,9 @@ fn dialog_clues(documents: &DocumentsRoot) -> crate::documents::ports::DialogClu
 pub fn read_document(
     id: String,
     documents: State<'_, DocumentsRoot>,
+    app_handle: tauri::AppHandle,
 ) -> Result<tauri::ipc::Response, Failure> {
-    crate::crossing::unless_it_panics(|| {
+    crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
         Ok(tauri::ipc::Response::new(
             crate::documents::application::documents::bytes_of(
                 documents.files.as_ref(),
