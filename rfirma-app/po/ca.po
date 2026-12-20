@@ -1729,6 +1729,9 @@ msgstr ""
 "La seu ha demanat signar sobre la signatura d'una altra persona en un tipus "
 "de document que no ho permet."
 
+msgid "sede.refusalCauses.untrustedServerCertificate"
+msgstr "El certificat de {{server}} no és de confiança per a aquest sistema. L'error és de la seu o del sistema, no teu."
+
 msgid "sede.siteNotes.sha1"
 msgstr "Demaneu SHA256withRSA o superior."
 

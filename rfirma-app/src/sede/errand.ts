@@ -105,6 +105,7 @@ export const REFUSAL_ACTION_OF = {
   batchInvalidPresignResponse: "retry",
   batchInvalidPostsignResponse: "retry",
   batchSigningFailed: "retry",
+  untrustedServerCertificate: "contactSite",
   triphaseServerUrlMissing: "contactSite",
   triphaseServerException: "retry",
   triphaseServerUnreachable: "retry",
@@ -196,6 +197,8 @@ export type SiteOutcome =
   | {
       kind: "refused";
       situation: RefusalSituation;
+      /** El servidor de la sede cuyo certificado TLS no se reconoce, si ese es el rechazo. */
+      server?: string | null;
       /**
        * El texto crudo, sin traducir ni recortar: es lo único accionable que
        * hay en la pantalla, para llevárselo a quien mantiene la sede.

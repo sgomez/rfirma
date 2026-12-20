@@ -26,6 +26,8 @@ const DETAILS: Partial<Record<RefusalSituation, string>> = {
   invoiceMultisignature: "SAF_05: multifirma de factura",
   unsupportedCountersignature: "SAF_06: contrafirma no admitida",
   portsTaken: "SAF_09: puertos ocupados",
+  untrustedServerCertificate:
+    "SAF_09: el certificado del servidor sede.villaejemplo.es no es de confianza",
   saveCancelled: "SAF_12: guardado cancelado",
   certificateNotFound: "SAF_13: certificado no encontrado",
   unknown: "error inesperado",
@@ -52,6 +54,7 @@ const SITUATION_LABELS: Record<RefusalSituation, string> = {
   batchInvalidPresignResponse: "Lote: respuesta de prefirma no válida",
   batchInvalidPostsignResponse: "Lote: respuesta de postfirma no válida",
   batchSigningFailed: "Lote: la firma falló",
+  untrustedServerCertificate: "Certificado de la sede no reconocido",
   triphaseServerUrlMissing: "Trifásica: falta la URL del servidor",
   triphaseServerException: "Trifásica: excepción del servidor",
   triphaseServerUnreachable: "Trifásica: servidor inalcanzable",
@@ -113,7 +116,12 @@ function EndingDesign({ ending, kind, situation, withOrigin }: EndingDesignProps
   const outcome: SiteOutcome =
     ending === "outcome"
       ? ENDINGS[kind]
-      : { kind: "refused", situation, detail: DETAILS[situation] ?? situation };
+      : {
+          kind: "refused",
+          situation,
+          detail: DETAILS[situation] ?? situation,
+          server: situation === "untrustedServerCertificate" ? "sede.villaejemplo.es" : null,
+        };
 
   return (
     <SedeEnding
@@ -193,4 +201,7 @@ export const Refused: Story = {
   },
 };
 
+export const RefusedUntrustedCertificate: Story = {
+  args: { ending: "refused", situation: "untrustedServerCertificate" },
+};
 export const RefusedUnknown: Story = { args: { ending: "refused", situation: "unknown" } };
