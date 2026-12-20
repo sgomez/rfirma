@@ -19,6 +19,7 @@ mod download;
 mod headless;
 mod invoice_view;
 mod open_with;
+mod panics;
 mod pdf_awaiting_the_person;
 mod pdf_password;
 mod precalculated_hash;

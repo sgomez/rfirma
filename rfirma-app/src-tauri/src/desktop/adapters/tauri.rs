@@ -50,51 +50,65 @@ pub fn invoked_document(
 
 /// Aplica en el hilo principal el estado de la barra de título nativa que manda la ventana.
 #[tauri::command(async)]
-pub fn apply_titlebar_state(app_handle: tauri::AppHandle, state: TitlebarStateView) {
-    let _ = app_handle.run_on_main_thread(move || super::titlebar::apply(&state));
+pub fn apply_titlebar_state(
+    app_handle: tauri::AppHandle,
+    state: TitlebarStateView,
+) -> Result<(), Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let _ = app_handle.run_on_main_thread(move || super::titlebar::apply(&state));
+        Ok(())
+    })
 }
 
 /// Comprueba si hay una versión nueva publicada.
 #[tauri::command(async)]
-pub fn check_for_new_version(desktop: State<'_, DesktopRoot>) -> Option<NewVersionView> {
-    let channel = crate::desktop::adapters::channel::Channel::detected();
-    let announced = crate::desktop::application::version::new_version(
-        crate::desktop::application::version::Version::running(),
-        desktop.memory.as_ref(),
-        &|| crate::desktop::adapters::releases::latest_release(channel),
-        channel,
-        std::time::SystemTime::now(),
-    )?;
+pub fn check_for_new_version(
+    desktop: State<'_, DesktopRoot>,
+) -> Result<Option<NewVersionView>, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let channel = crate::desktop::adapters::channel::Channel::detected();
+        let announced = crate::desktop::application::version::new_version(
+            crate::desktop::application::version::Version::running(),
+            desktop.memory.as_ref(),
+            &|| crate::desktop::adapters::releases::latest_release(channel),
+            channel,
+            std::time::SystemTime::now(),
+        );
 
-    Some(NewVersionView {
-        version: announced.version.to_string(),
-        installable: announced.installable,
+        Ok(announced.map(|announced| NewVersionView {
+            version: announced.version.to_string(),
+            installable: announced.installable,
+        }))
     })
 }
 
 /// Instala la versión anunciada: la descarga, verifica su firma, cierra la aplicación y lanza el instalador.
 #[tauri::command(async)]
-pub fn install_new_version(app_handle: tauri::AppHandle) -> InstallationView {
-    let installer = crate::desktop::adapters::installer::this_desktop(app_handle);
-    crate::desktop::application::version::install_new_version(
-        crate::desktop::application::version::Version::running(),
-        installer.as_ref(),
-    )
-    .into()
+pub fn install_new_version(app_handle: tauri::AppHandle) -> Result<InstallationView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let installer = crate::desktop::adapters::installer::this_desktop(app_handle);
+        Ok(crate::desktop::application::version::install_new_version(
+            crate::desktop::application::version::Version::running(),
+            installer.as_ref(),
+        )
+        .into())
+    })
 }
 
 /// Mide la señal de versión consultando GitHub.
 #[tauri::command(async)]
-pub fn measure_version(desktop: State<'_, DesktopRoot>) -> SignalRowView {
-    let channel = crate::desktop::adapters::channel::Channel::detected();
-    crate::desktop::application::status::measure_version_signal(
-        crate::desktop::application::version::Version::running(),
-        desktop.memory.as_ref(),
-        &|| crate::desktop::adapters::releases::latest_release(channel),
-        channel,
-        std::time::SystemTime::now(),
-    )
-    .into()
+pub fn measure_version(desktop: State<'_, DesktopRoot>) -> Result<SignalRowView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let channel = crate::desktop::adapters::channel::Channel::detected();
+        Ok(crate::desktop::application::status::measure_version_signal(
+            crate::desktop::application::version::Version::running(),
+            desktop.memory.as_ref(),
+            &|| crate::desktop::adapters::releases::latest_release(channel),
+            channel,
+            std::time::SystemTime::now(),
+        )
+        .into())
+    })
 }
 
 /// Abre un destino externo por identificador en el navegador del sistema (ADR-0011).
@@ -103,15 +117,17 @@ pub fn open_external_destination(
     app_handle: tauri::AppHandle,
     target: String,
 ) -> Result<(), Failure> {
-    use tauri_plugin_opener::OpenerExt;
+    crate::crossing::unless_it_panics(|| {
+        use tauri_plugin_opener::OpenerExt;
 
-    crate::desktop::application::destination::open_destination(&target, |url| {
-        app_handle
-            .opener()
-            .open_url(url, None::<&str>)
-            .map_err(|error| error.to_string())
+        crate::desktop::application::destination::open_destination(&target, |url| {
+            app_handle
+                .opener()
+                .open_url(url, None::<&str>)
+                .map_err(|error| error.to_string())
+        })
+        .map_err(|error| Failure::new("unknownDestination", error.to_string()))
     })
-    .map_err(|error| Failure::new("unknownDestination", error.to_string()))
 }
 
 /// Marca del almacén de confianza de un perfil, para el detalle de la señal del certificado de rFirma.
@@ -198,26 +214,30 @@ fn firefox_local_ca_trust(site: &SiteRoot) -> Vec<bool> {
 
 /// Mide la señal del certificado de rFirma, que nace en «Comprobando» al leer el estado.
 #[tauri::command(async)]
-pub fn measure_local_ca_certificate(site: State<'_, SiteRoot>) -> SignalRowView {
-    measured_local_ca_certificate_signal(&site, false).into()
+pub fn measure_local_ca_certificate(site: State<'_, SiteRoot>) -> Result<SignalRowView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        Ok(measured_local_ca_certificate_signal(&site, false).into())
+    })
 }
 
 /// Instala el certificado de rFirma donde falte y vuelve a medir la señal.
 #[tauri::command(async)]
-pub fn install_local_ca_certificate(site: State<'_, SiteRoot>) -> SignalRowView {
-    let firefox_was_running = firefox_is_running(&site);
-    let firefox_trusted_before = firefox_local_ca_trust(&site);
-    let the_local_ca_changed = site
-        .install_local_ca_trust()
-        .is_ok_and(|outcome| outcome.replaced_the_local_ca());
-    let firefox_trusted_after = firefox_local_ca_trust(&site);
-    let restart_firefox_notice = crate::desktop::application::status::firefox_restart_notice(
-        firefox_was_running,
-        the_local_ca_changed,
-        &firefox_trusted_before,
-        &firefox_trusted_after,
-    );
-    measured_local_ca_certificate_signal(&site, restart_firefox_notice).into()
+pub fn install_local_ca_certificate(site: State<'_, SiteRoot>) -> Result<SignalRowView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let firefox_was_running = firefox_is_running(&site);
+        let firefox_trusted_before = firefox_local_ca_trust(&site);
+        let the_local_ca_changed = site
+            .install_local_ca_trust()
+            .is_ok_and(|outcome| outcome.replaced_the_local_ca());
+        let firefox_trusted_after = firefox_local_ca_trust(&site);
+        let restart_firefox_notice = crate::desktop::application::status::firefox_restart_notice(
+            firefox_was_running,
+            the_local_ca_changed,
+            &firefox_trusted_before,
+            &firefox_trusted_after,
+        );
+        Ok(measured_local_ca_certificate_signal(&site, restart_firefox_notice).into())
+    })
 }
 
 /// Elige quién abre las sedes; si es rFirma, instala también su certificado (ADR-0009).
@@ -226,32 +246,34 @@ pub fn choose_site_signature_handler(
     handler: String,
     site: State<'_, SiteRoot>,
 ) -> Result<Vec<SignalRowView>, Failure> {
-    let registry = crate::desktop::adapters::registry::this_desktop_to_write()?;
-    crate::desktop::application::handlers::chosen(registry.as_ref(), &handler)?;
+    crate::crossing::unless_it_panics(|| {
+        let registry = crate::desktop::adapters::registry::this_desktop_to_write()?;
+        crate::desktop::application::handlers::chosen(registry.as_ref(), &handler)?;
 
-    let firefox_was_running = firefox_is_running(&site);
-    let firefox_trusted_before = firefox_local_ca_trust(&site);
-    let the_local_ca_changed = handler == crate::desktop::domain::handlers::OUR_DESKTOP_FILE
-        && site
-            .install_local_ca_trust()
-            .is_ok_and(|outcome| outcome.replaced_the_local_ca());
-    let firefox_trusted_after = firefox_local_ca_trust(&site);
-    let restart_firefox_notice = crate::desktop::application::status::firefox_restart_notice(
-        firefox_was_running,
-        the_local_ca_changed,
-        &firefox_trusted_before,
-        &firefox_trusted_after,
-    );
+        let firefox_was_running = firefox_is_running(&site);
+        let firefox_trusted_before = firefox_local_ca_trust(&site);
+        let the_local_ca_changed = handler == crate::desktop::domain::handlers::OUR_DESKTOP_FILE
+            && site
+                .install_local_ca_trust()
+                .is_ok_and(|outcome| outcome.replaced_the_local_ca());
+        let firefox_trusted_after = firefox_local_ca_trust(&site);
+        let restart_firefox_notice = crate::desktop::application::status::firefox_restart_notice(
+            firefox_was_running,
+            the_local_ca_changed,
+            &firefox_trusted_before,
+            &firefox_trusted_after,
+        );
 
-    let handlers = crate::desktop::application::handlers::who_handles(registry.as_ref());
-    Ok(vec![
-        crate::desktop::application::status::evaluate_site_signature_signal(
-            handlers,
-            crate::desktop::adapters::channel::Channel::detected(),
-        )
-        .into(),
-        measured_local_ca_certificate_signal(&site, restart_firefox_notice).into(),
-    ])
+        let handlers = crate::desktop::application::handlers::who_handles(registry.as_ref());
+        Ok(vec![
+            crate::desktop::application::status::evaluate_site_signature_signal(
+                handlers,
+                crate::desktop::adapters::channel::Channel::detected(),
+            )
+            .into(),
+            measured_local_ca_certificate_signal(&site, restart_firefox_notice).into(),
+        ])
+    })
 }
 
 /// Consulta el estado de las señales de la instalación para el panel de estado.
@@ -260,30 +282,32 @@ pub fn read_status(
     identity: State<'_, IdentityRoot>,
     site: State<'_, SiteRoot>,
     recheck: bool,
-) -> Vec<SignalRowView> {
-    let handlers = crate::desktop::application::handlers::who_handles(
-        crate::desktop::adapters::registry::this_desktop().as_ref(),
-    );
-    vec![
-        crate::desktop::application::status::checking_version_signal().into(),
-        crate::desktop::application::status::evaluate_site_signature_signal(
-            handlers,
-            crate::desktop::adapters::channel::Channel::detected(),
-        )
-        .into(),
-        local_ca_certificate_signal(&site, recheck).into(),
-        crate::desktop::application::status::evaluate_user_certificates_signal(
-            identity
-                .certificates_by_class()
-                .into_iter()
-                .map(|(class, certificates)| StoreCertificates {
-                    brand: brand_of_class(class),
-                    certificates,
-                })
-                .collect(),
-        )
-        .into(),
-    ]
+) -> Result<Vec<SignalRowView>, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let handlers = crate::desktop::application::handlers::who_handles(
+            crate::desktop::adapters::registry::this_desktop().as_ref(),
+        );
+        Ok(vec![
+            crate::desktop::application::status::checking_version_signal().into(),
+            crate::desktop::application::status::evaluate_site_signature_signal(
+                handlers,
+                crate::desktop::adapters::channel::Channel::detected(),
+            )
+            .into(),
+            local_ca_certificate_signal(&site, recheck).into(),
+            crate::desktop::application::status::evaluate_user_certificates_signal(
+                identity
+                    .certificates_by_class()
+                    .into_iter()
+                    .map(|(class, certificates)| StoreCertificates {
+                        brand: brand_of_class(class),
+                        certificates,
+                    })
+                    .collect(),
+            )
+            .into(),
+        ])
+    })
 }
 
 /// Retira lo que rFirma dejó fuera de sus carpetas: el manejador de sedes y la CA local de cada
@@ -292,55 +316,57 @@ pub fn read_status(
 pub fn withdraw_rfirma(
     previous: Option<WithdrawalReportView>,
     site: State<'_, SiteRoot>,
-) -> WithdrawalReportView {
-    use crate::desktop::application::withdrawal::{
-        handler_needs_retry, merged_report, profiles_to_retry,
-    };
-    use crate::desktop::domain::withdrawal::{Withdrawal, WithdrawalReport};
+) -> Result<WithdrawalReportView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        use crate::desktop::application::withdrawal::{
+            handler_needs_retry, merged_report, profiles_to_retry,
+        };
+        use crate::desktop::domain::withdrawal::{Withdrawal, WithdrawalReport};
 
-    let registry = crate::desktop::adapters::registry::this_desktop();
-    let previous = previous.map(WithdrawalReport::from);
+        let registry = crate::desktop::adapters::registry::this_desktop();
+        let previous = previous.map(WithdrawalReport::from);
 
-    let profiles: Vec<(std::path::PathBuf, StoreBrand)> = site
-        .nss_profiles()
-        .iter()
-        .map(|profile| {
-            (
-                profile.clone(),
-                brand_of(profile, site.trust.owner_of(profile)),
-            )
-        })
-        .collect();
+        let profiles: Vec<(std::path::PathBuf, StoreBrand)> = site
+            .nss_profiles()
+            .iter()
+            .map(|profile| {
+                (
+                    profile.clone(),
+                    brand_of(profile, site.trust.owner_of(profile)),
+                )
+            })
+            .collect();
 
-    let handler = if handler_needs_retry(previous.as_ref()) {
-        crate::desktop::application::handlers::withdrawn(registry.as_ref())
-    } else {
-        previous
-            .as_ref()
-            .map(|report| report.handler.clone())
-            .unwrap_or(Withdrawal::WasNotThere)
-    };
+        let handler = if handler_needs_retry(previous.as_ref()) {
+            crate::desktop::application::handlers::withdrawn(registry.as_ref())
+        } else {
+            previous
+                .as_ref()
+                .map(|report| report.handler.clone())
+                .unwrap_or(Withdrawal::WasNotThere)
+        };
 
-    let retry = profiles_to_retry(&profiles, previous.as_ref());
-    let retried = site
-        .withdraw_local_ca_trust(&retry)
-        .map(|outcome| {
-            outcome
-                .results
-                .into_iter()
-                .map(|(profile, outcome)| {
-                    let outcome = match outcome.failure() {
-                        Some(reason) => Withdrawal::Failed(reason),
-                        None if outcome.withdrawn() => Withdrawal::Withdrawn,
-                        None => Withdrawal::WasNotThere,
-                    };
-                    (profile, outcome)
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+        let retry = profiles_to_retry(&profiles, previous.as_ref());
+        let retried = site
+            .withdraw_local_ca_trust(&retry)
+            .map(|outcome| {
+                outcome
+                    .results
+                    .into_iter()
+                    .map(|(profile, outcome)| {
+                        let outcome = match outcome.failure() {
+                            Some(reason) => Withdrawal::Failed(reason),
+                            None if outcome.withdrawn() => Withdrawal::Withdrawn,
+                            None => Withdrawal::WasNotThere,
+                        };
+                        (profile, outcome)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
 
-    merged_report(handler, &profiles, retried, previous.as_ref()).into()
+        Ok(merged_report(handler, &profiles, retried, previous.as_ref()).into())
+    })
 }
 
 #[cfg(test)]

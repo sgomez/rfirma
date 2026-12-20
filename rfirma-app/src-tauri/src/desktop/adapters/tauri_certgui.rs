@@ -26,8 +26,10 @@ pub fn read_terminal_configuration(
 
 /// El documento de la orden y lo que la ventana enseña.
 #[tauri::command(async)]
-pub fn read_terminal_choice(choice: State<'_, Arc<TerminalChoice>>) -> TerminalChoiceView {
-    choice.view()
+pub fn read_terminal_choice(
+    choice: State<'_, Arc<TerminalChoice>>,
+) -> Result<TerminalChoiceView, Failure> {
+    crate::crossing::unless_it_panics(|| Ok(choice.view()))
 }
 
 /// Elige el certificado del asa y, si pide PIN, lo pide con el diálogo del sistema; con la elección hecha o fallida, cierra la ventana.
@@ -38,18 +40,26 @@ pub fn terminal_choose_certificate(
     dialog: State<'_, SecretDialog>,
     app_handle: tauri::AppHandle,
 ) -> Result<SecretView, Failure> {
-    let settled = choice.settle(&certificate, &dialog);
-    if choice.is_decided() {
-        close_the_window(&app_handle);
-    }
-    settled.map(Into::into)
+    crate::crossing::unless_it_panics(|| {
+        let settled = choice.settle(&certificate, &dialog);
+        if choice.is_decided() {
+            close_the_window(&app_handle);
+        }
+        settled.map(Into::into)
+    })
 }
 
 /// Cancela la elección y cierra la ventana.
 #[tauri::command(async)]
-pub fn terminal_cancel(choice: State<'_, Arc<TerminalChoice>>, app_handle: tauri::AppHandle) {
-    choice.cancel();
-    close_the_window(&app_handle);
+pub fn terminal_cancel(
+    choice: State<'_, Arc<TerminalChoice>>,
+    app_handle: tauri::AppHandle,
+) -> Result<(), Failure> {
+    crate::crossing::unless_it_panics(|| {
+        choice.cancel();
+        close_the_window(&app_handle);
+        Ok(())
+    })
 }
 
 fn close_the_window(app: &tauri::AppHandle) {

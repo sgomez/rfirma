@@ -1,6 +1,7 @@
 //! Trámite de sede: atención de la operación del canal, consentimiento y entrega de respuesta; sus verbos son lo único que llama una orden.
 
 mod area;
+mod broke_down;
 mod closing;
 pub mod desk;
 mod download;
@@ -37,6 +38,7 @@ pub use crate::site::ports::{
     Acknowledged, Acknowledgement, ChannelTransport, Inbox, ReplyHandle, Transport,
 };
 pub use area::{area_marked, AfterTheArea};
+pub use broke_down::broke_down;
 #[cfg(test)]
 use closing::answer_before_closing_within;
 pub use closing::{

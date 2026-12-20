@@ -75,9 +75,9 @@ pub use launch::{
 };
 pub use message::ChannelMessage;
 pub use operation::{
-    pairs_of, read_operation, read_operation_within_the_protocol,
+    asks_for_a_local_batch, pairs_of, read_operation, read_operation_within_the_protocol,
     refuse_a_countersignature_outside_cades_and_xades, refuse_a_multisignature_of_an_invoice,
-    refuse_sha1_unless_allowed, sha1_of_the_data, signs_the_sha1_of_the_data,
+    refuse_sha1_unless_allowed, sha1_of_the_data, signs_the_sha1_of_the_data, verb_asked_in,
     without_the_launcher_keys, BatchRequest, CounterTarget, LoadRequest, PendingSignRequest,
     SaveRequest, SelectCertificate, SignAndSaveRequest, SignRequest, SignatureRound, SiteOperation,
     AUTO, BATCH, COSIGN, COUNTERSIGN, LOAD, SAVE, SELECT_CERTIFICATE, SIGN, SIGN_AND_SAVE,

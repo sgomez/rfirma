@@ -372,3 +372,70 @@ fn the_pin_is_taken_by_a_single_command() {
          diálogo del sistema y no cruza la webview"
     );
 }
+
+#[test]
+fn every_async_command_that_returns_a_result_is_answered_even_if_it_panics() {
+    let unanswered: Vec<String> = sources()
+        .iter()
+        .flat_map(|(_, source)| left_unanswered_by_a_panic(production_half(source)))
+        .collect();
+
+    assert!(
+        unanswered.is_empty(),
+        "estas ordenes async no pasan por unless_it_panics, y un panico deja su llamada sin \
+         respuesta: {unanswered:?}"
+    );
+}
+
+#[test]
+fn an_async_command_that_returns_a_result_outside_the_wrapper_is_caught() {
+    let bait =
+        "/// Cebo.\n#[tauri::command(async)]\npub fn bait(\n    site: State<'_, SiteRoot>,\n\
+                ) -> Result<bool, Failure> {\n    Ok(true)\n}\n\n/// Envuelta.\n\
+                #[tauri::command(async)]\npub fn wrapped() -> Result<(), Failure> {\n    \
+                crate::crossing::unless_it_panics(|| Ok(()))\n}\n\n/// Sin Result.\n\
+                #[tauri::command(async)]\npub fn bare() -> bool {\n    true\n}\n";
+
+    assert_eq!(left_unanswered_by_a_panic(bait), ["bait"]);
+    assert_eq!(returning_a_bare_value(bait), ["bare"]);
+}
+
+#[test]
+fn no_async_command_returns_a_bare_value() {
+    let bare: Vec<String> = sources()
+        .iter()
+        .flat_map(|(_, source)| returning_a_bare_value(production_half(source)))
+        .collect();
+
+    assert!(
+        bare.is_empty(),
+        "una orden async sin Result no puede rechazar ante un panico: devuelve Result y pasa por \
+         unless_it_panics: {bare:?}"
+    );
+}
+
+#[test]
+fn every_command_the_site_window_calls_closes_the_errand_if_it_panics() {
+    let sede =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/tauriSede.ts"))
+            .expect("se lee la ventana de sede");
+    let called: Vec<&str> = sede
+        .split("invoke<")
+        .skip(1)
+        .filter_map(|call| call.split_once(">(\"")?.1.split_once('"'))
+        .map(|(name, _)| name)
+        .collect();
+    let left_open: Vec<String> = sources()
+        .iter()
+        // La elección de certificado por terminal comparte ventana, pero no es un trámite de sede.
+        .filter(|(file, _)| !file.ends_with("tauri_certgui.rs"))
+        .flat_map(|(_, source)| left_open_by_a_panic(production_half(source)))
+        .filter(|name| called.contains(&name.as_str()))
+        .collect();
+
+    assert!(
+        left_open.is_empty(),
+        "la ventana de sede llama a estas ordenes, y un panico en ellas no cierra el tramite: \
+         {left_open:?}"
+    );
+}

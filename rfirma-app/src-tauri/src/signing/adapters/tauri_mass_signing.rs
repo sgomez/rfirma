@@ -33,9 +33,11 @@ pub fn choose_mass_signing_files(
     documents: State<'_, DocumentsRoot>,
     signing: State<'_, SigningRoot>,
 ) -> Result<Option<MassSigningListView>, Failure> {
-    let listed =
-        documents.mass_signing_with_chosen_files(&|bytes| inspected(bytes, &signing.isolate))?;
-    Ok(listed.map(|listed| list_view(&documents, &listed, None)))
+    crate::crossing::unless_it_panics(|| {
+        let listed = documents
+            .mass_signing_with_chosen_files(&|bytes| inspected(bytes, &signing.isolate))?;
+        Ok(listed.map(|listed| list_view(&documents, &listed, None)))
+    })
 }
 
 /// Añade a la Firma masiva los PDF de la carpeta elegida, con sus subcarpetas; nada si se cerró.
@@ -44,9 +46,11 @@ pub fn choose_mass_signing_folder(
     documents: State<'_, DocumentsRoot>,
     signing: State<'_, SigningRoot>,
 ) -> Result<Option<MassSigningListView>, Failure> {
-    let listed =
-        documents.mass_signing_with_a_chosen_folder(&|bytes| inspected(bytes, &signing.isolate))?;
-    Ok(listed.map(|listed| list_view(&documents, &listed, None)))
+    crate::crossing::unless_it_panics(|| {
+        let listed = documents
+            .mass_signing_with_a_chosen_folder(&|bytes| inspected(bytes, &signing.isolate))?;
+        Ok(listed.map(|listed| list_view(&documents, &listed, None)))
+    })
 }
 
 /// Añade a la Firma masiva lo último soltado en la ventana, ficheros y carpetas mezclados.
@@ -55,9 +59,11 @@ pub fn add_dropped_to_mass_signing(
     documents: State<'_, DocumentsRoot>,
     signing: State<'_, SigningRoot>,
 ) -> Result<MassSigningListView, Failure> {
-    let listed =
-        documents.mass_signing_with_the_dropped(&|bytes| inspected(bytes, &signing.isolate))?;
-    Ok(list_view(&documents, &listed, None))
+    crate::crossing::unless_it_panics(|| {
+        let listed =
+            documents.mass_signing_with_the_dropped(&|bytes| inspected(bytes, &signing.isolate))?;
+        Ok(list_view(&documents, &listed, None))
+    })
 }
 
 /// La lista revisada contra las páginas escritas de la firma visible, si las hay.
@@ -65,8 +71,14 @@ pub fn add_dropped_to_mass_signing(
 pub fn review_mass_signing(
     pages: Option<PageSet>,
     documents: State<'_, DocumentsRoot>,
-) -> MassSigningListView {
-    list_view(&documents, &documents.mass_signing_listed(), pages.as_ref())
+) -> Result<MassSigningListView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        Ok(list_view(
+            &documents,
+            &documents.mass_signing_listed(),
+            pages.as_ref(),
+        ))
+    })
 }
 
 /// Marca o desmarca esos documentos de la lista y la devuelve revisada contra las páginas escritas.
@@ -77,8 +89,10 @@ pub fn mark_mass_signing(
     pages: Option<PageSet>,
     documents: State<'_, DocumentsRoot>,
 ) -> Result<MassSigningListView, Failure> {
-    let listed = documents.mass_signing_marked(&ids, included)?;
-    Ok(list_view(&documents, &listed, pages.as_ref()))
+    crate::crossing::unless_it_panics(|| {
+        let listed = documents.mass_signing_marked(&ids, included)?;
+        Ok(list_view(&documents, &listed, pages.as_ref()))
+    })
 }
 
 /// Vuelve a revisar la misma lista con solo lo que quedó sin firmar marcado, con la configuración, la colocación y el destino conservados.
@@ -87,8 +101,10 @@ pub fn retry_mass_signing(
     pages: Option<PageSet>,
     documents: State<'_, DocumentsRoot>,
 ) -> Result<MassSigningListView, Failure> {
-    let listed = documents.mass_signing_retried()?;
-    Ok(list_view(&documents, &listed, pages.as_ref()))
+    crate::crossing::unless_it_panics(|| {
+        let listed = documents.mass_signing_retried()?;
+        Ok(list_view(&documents, &listed, pages.as_ref()))
+    })
 }
 
 /// Elige con el selector de carpeta del sistema la carpeta de salida de esta Firma masiva, sin tocar la preferencia; nada si se cerró (ADR-0011).
@@ -97,8 +113,10 @@ pub fn choose_mass_signing_destination(
     pages: Option<PageSet>,
     documents: State<'_, DocumentsRoot>,
 ) -> Result<Option<MassSigningListView>, Failure> {
-    let listed = documents.mass_signing_with_a_chosen_destination()?;
-    Ok(listed.map(|listed| list_view(&documents, &listed, pages.as_ref())))
+    crate::crossing::unless_it_panics(|| {
+        let listed = documents.mass_signing_with_a_chosen_destination()?;
+        Ok(listed.map(|listed| list_view(&documents, &listed, pages.as_ref())))
+    })
 }
 
 /// Firma la lista con un solo PIN, de uno en uno, y cuenta cada documento por `mass-signing-progress` en cuanto sale.
@@ -107,20 +125,22 @@ pub fn sign_mass_signing(
     order: SigningOrder,
     app_handle: tauri::AppHandle,
 ) -> Result<MassSigningReportView, Failure> {
-    let documents = app_handle.state::<DocumentsRoot>();
-    let batch = batch_choice_of(&order)?;
-    let certificate = app_handle
-        .state::<IdentityRoot>()
-        .chosen(&order.certificate)?;
-    let (listed, plan, destination) = documents.mass_signing_begun()?;
-    let run = MassRun {
-        app_handle: &app_handle,
-        certificate: &certificate,
-        listed: &listed,
-        destination: destination.path(),
-    };
-    let reported = run.in_one_login(&batch, &plan);
-    run.settled(reported)
+    crate::crossing::unless_it_panics(|| {
+        let documents = app_handle.state::<DocumentsRoot>();
+        let batch = batch_choice_of(&order)?;
+        let certificate = app_handle
+            .state::<IdentityRoot>()
+            .chosen(&order.certificate)?;
+        let (listed, plan, destination) = documents.mass_signing_begun()?;
+        let run = MassRun {
+            app_handle: &app_handle,
+            certificate: &certificate,
+            listed: &listed,
+            destination: destination.path(),
+        };
+        let reported = run.in_one_login(&batch, &plan);
+        run.settled(reported)
+    })
 }
 
 struct MassRun<'a> {
@@ -206,15 +226,26 @@ impl MassRun<'_> {
 
 /// Pide detener la Firma masiva: el documento en curso termina y los pendientes quedan sin firmar.
 #[tauri::command(async)]
-pub fn stop_mass_signing(signing: State<'_, SigningRoot>) {
-    signing.stop_the_mass_signing.store(true, Ordering::SeqCst);
+pub fn stop_mass_signing(signing: State<'_, SigningRoot>) -> Result<(), Failure> {
+    crate::crossing::unless_it_panics(|| {
+        signing.stop_the_mass_signing.store(true, Ordering::SeqCst);
+        Ok(())
+    })
 }
 
 /// Vacía la lista para firmar otros documentos, con la configuración conservada.
 #[tauri::command(async)]
-pub fn restart_mass_signing(documents: State<'_, DocumentsRoot>) -> MassSigningListView {
-    documents.mass_signing_restarted();
-    list_view(&documents, &documents.mass_signing_listed(), None)
+pub fn restart_mass_signing(
+    documents: State<'_, DocumentsRoot>,
+) -> Result<MassSigningListView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        documents.mass_signing_restarted();
+        Ok(list_view(
+            &documents,
+            &documents.mass_signing_listed(),
+            None,
+        ))
+    })
 }
 
 /// Abre la carpeta de destino de la Firma masiva (ADR-0011).
@@ -223,13 +254,15 @@ pub fn open_mass_signing_destination(
     app_handle: tauri::AppHandle,
     documents: State<'_, DocumentsRoot>,
 ) -> Result<(), Failure> {
-    use tauri_plugin_opener::OpenerExt;
+    crate::crossing::unless_it_panics(|| {
+        use tauri_plugin_opener::OpenerExt;
 
-    let destination = documents.mass_signing_destination()?;
-    app_handle
-        .opener()
-        .open_path(destination.path().to_string_lossy(), None::<&str>)
-        .map_err(|error| Failure::new("unknown", error.to_string()))
+        let destination = documents.mass_signing_destination()?;
+        app_handle
+            .opener()
+            .open_path(destination.path().to_string_lossy(), None::<&str>)
+            .map_err(|error| Failure::new("unknown", error.to_string()))
+    })
 }
 
 fn batch_choice_of(order: &SigningOrder) -> Result<BatchChoice, Failure> {

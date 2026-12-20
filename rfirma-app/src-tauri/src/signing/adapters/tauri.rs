@@ -51,10 +51,12 @@ fn remember_the_visible_signature_ordered(order: &SigningOrder, memory: &Memory)
 /// Firma en el token con la clave privada (ADR-0001).
 #[tauri::command(async)]
 pub fn sign_with_pin(pin: String, app_handle: tauri::AppHandle) -> Result<(), Failure> {
-    let identity = app_handle.state::<IdentityRoot>();
-    let signing = app_handle.state::<SigningRoot>();
-    crate::site::adapters::window::with_the_desk(&app_handle, |desk, live| {
-        signed_with_the_secret(&identity, &signing, desk, live, &pin)
+    crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
+        let identity = app_handle.state::<IdentityRoot>();
+        let signing = app_handle.state::<SigningRoot>();
+        crate::site::adapters::window::with_the_desk(&app_handle, |desk, live| {
+            signed_with_the_secret(&identity, &signing, desk, live, &pin)
+        })
     })
 }
 
@@ -136,16 +138,18 @@ pub fn preview_signature(
     documents: State<'_, DocumentsRoot>,
     signing: State<'_, SigningRoot>,
 ) -> Result<tauri::ipc::Response, Failure> {
-    let (document, chosen, choice) = what_is_ordered(&order, &identity, &documents)?;
-    Ok(tauri::ipc::Response::new(
-        crate::signing::application::preview::compose(
-            signing.files.as_ref(),
-            &document.document,
-            &chosen,
-            &choice,
-            &signing.isolate,
-        )?,
-    ))
+    crate::crossing::unless_it_panics(|| {
+        let (document, chosen, choice) = what_is_ordered(&order, &identity, &documents)?;
+        Ok(tauri::ipc::Response::new(
+            crate::signing::application::preview::compose(
+                signing.files.as_ref(),
+                &document.document,
+                &chosen,
+                &choice,
+                &signing.isolate,
+            )?,
+        ))
+    })
 }
 
 fn what_is_ordered(
@@ -199,17 +203,19 @@ pub fn write_configuration(
     configuration: ConfigurationView,
     signing: State<'_, SigningRoot>,
 ) -> Result<(), Failure> {
-    let next = crate::signing::application::configuration::merged(
-        &signing.configuration(),
-        &configuration.into(),
-    );
-    Ok(signing.memory.remember_configuration(&next)?)
+    crate::crossing::unless_it_panics(|| {
+        let next = crate::signing::application::configuration::merged(
+            &signing.configuration(),
+            &configuration.into(),
+        );
+        Ok(signing.memory.remember_configuration(&next)?)
+    })
 }
 
 /// Olvida los documentos recientes y el certificado usado.
 #[tauri::command(async)]
 pub fn forget_activity(signing: State<'_, SigningRoot>) -> Result<(), Failure> {
-    Ok(signing.memory.forget_activity()?)
+    crate::crossing::unless_it_panics(|| Ok(signing.memory.forget_activity()?))
 }
 
 /// Firmas que ya trae el documento, con quién firmó y cuándo.
@@ -218,16 +224,19 @@ pub fn previous_signatures(
     document: String,
     documents: State<'_, DocumentsRoot>,
     signing: State<'_, SigningRoot>,
+    app_handle: tauri::AppHandle,
 ) -> Result<PreviousSignaturesReportView, Failure> {
-    let document = documents.opened_document(&document)?;
-    Ok(
-        crate::signing::application::session::previous_signatures_in(
-            signing.files.as_ref(),
-            &signing.isolate,
-            &document,
-        )?
-        .into(),
-    )
+    crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
+        let document = documents.opened_document(&document)?;
+        Ok(
+            crate::signing::application::session::previous_signatures_in(
+                signing.files.as_ref(),
+                &signing.isolate,
+                &document,
+            )?
+            .into(),
+        )
+    })
 }
 
 /// Firmas del documento que se acaba de firmar, la propia incluida.
@@ -235,14 +244,16 @@ pub fn previous_signatures(
 pub fn signed_document_signatures(
     signing: State<'_, SigningRoot>,
 ) -> Result<PreviousSignaturesReportView, Failure> {
-    Ok(
-        crate::signing::application::session::signed_document_signatures_in(
-            signing.files.as_ref(),
-            &signing.isolate,
-            &signing.session,
-        )?
-        .into(),
-    )
+    crate::crossing::unless_it_panics(|| {
+        Ok(
+            crate::signing::application::session::signed_document_signatures_in(
+                signing.files.as_ref(),
+                &signing.isolate,
+                &signing.session,
+            )?
+            .into(),
+        )
+    })
 }
 
 #[cfg(test)]
