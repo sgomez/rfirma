@@ -145,7 +145,12 @@ pub fn show_in_the_dock(app: &::tauri::AppHandle, visible: bool) {
 #[cfg(not(target_os = "macos"))]
 pub fn show_in_the_dock(_: &::tauri::AppHandle, _: bool) {}
 
+#[cfg(not(test))]
 const CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+
+/// Corto en las pruebas, para que las que esperan a que se pase no tarden lo que el de verdad.
+#[cfg(test)]
+const CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// El cliente de los servicios de la sede: límite al conectar, ninguno a la respuesta (ADR-0037) y las cookies de la operación (ADR-0038).
 fn service_client(cookies: std::sync::Arc<cookies::OperationCookies>) -> reqwest::blocking::Client {

@@ -664,15 +664,15 @@ build-design-system: po-import
 # Mutation testing incremental, a mano antes de publicar una version: no bloquea (ADR-0014).
 [group('release')]
 [script('bash')]
-mutants:
+mutants *args:
     set -euo pipefail
     cd {{ tauri }}
     tag="$(git describe --tags --abbrev=0 --match 'v*')"
     diff="$(mktemp)"
     trap 'rm -f "$diff"' EXIT
     git diff --relative "$tag" -- . > "$diff"
-    cargo mutants --in-place --in-diff "$diff" \
-        --exclude 'adapters/tauri.rs' --exclude 'main.rs' --exclude '{{ ffi_allow }}'
+    {{ no_debuginfo }} cargo mutants --in-place --in-diff "$diff" \
+        --exclude '**/adapters/tauri.rs' --exclude 'main.rs' --exclude '{{ ffi_allow }}' {{ args }}
 
 # Lint, construccion y pruebas de la landing de rfirma.com; las pruebas leen la salida de dist/.
 [group('ci')]
