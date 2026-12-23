@@ -124,6 +124,22 @@ if [ -n "$sobra" ]; then
 fi
 echo "OK  $AWT no aparece en ninguna parte"
 
+case "$PAQUETE" in
+    *.dmg)
+        RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+        suelo="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bundle"]["macOS"]["minimumSystemVersion"])' \
+            "$RAIZ/packaging/macos/tauri.macos.json")"
+        ejecutables="$(find -L "$LAB/contenido" -path '*.app/Contents/MacOS/*' -type f)"
+        if [ -z "$ejecutables" ]; then
+            echo "FALTA el ejecutable en Contents/MacOS del .dmg" >&2
+            exit 1
+        fi
+        while read -r macho; do
+            "$RAIZ/scripts/check-macos-floor.sh" "$macho" "$suelo"
+        done <<< "$encontrados"$'\n'"$ejecutables"
+        ;;
+esac
+
 # Las dependencias del .deb y del .rpm (ID-463): el vigilante enlaza libpcsclite,
 # el visor de facturas carga libxslt, y OpenSC y pcscd van recomendados. Se leen del paquete con las herramientas de
 # cada formato; el .rpm, sin `rpm`, por los nombres de su cabecera, que no va comprimida.
