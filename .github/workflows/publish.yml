@@ -22,7 +22,8 @@ jobs:
   publish:
     name: Reconstruye y publica
     if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
-    runs-on: ubuntu-latest
+    # Fijado: en ubuntu-26.04 el rpm nuevo rompe la orden de firma de rpmsign.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: release
     permissions:
