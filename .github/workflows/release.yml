@@ -23,7 +23,8 @@ jobs:
   release:
     name: Firma y deja la Release en borrador
     needs: build
-    runs-on: ubuntu-latest
+    # Fijado: en ubuntu-26.04 el rpm nuevo rompe la orden de firma de rpmsign.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: release
     permissions:
