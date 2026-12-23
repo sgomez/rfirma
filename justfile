@@ -477,7 +477,8 @@ native: build-java
         MACOSX_DEPLOYMENT_TARGET="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bundle"]["macOS"]["minimumSystemVersion"])' "{{ root }}/packaging/macos/tauri.macos.json")"
         export MACOSX_DEPLOYMENT_TARGET
     fi
-    "$graal/bin/{{ native_image }}" --shared \
+    # native-image limpia el entorno del enlazador; -E deja pasar el destino.
+    "$graal/bin/{{ native_image }}" --shared ${MACOSX_DEPLOYMENT_TARGET:+-EMACOSX_DEPLOYMENT_TARGET} \
         -cp "{{ bridge }}/target/rfirma-native-bridge-0.1.0.jar{{ classpath_separator }}$(cat {{ bridge }}/target/cp.txt)"
     rm -rf "$dest"
     mkdir -p "$dest"
