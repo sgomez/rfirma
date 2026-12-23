@@ -8,6 +8,21 @@ Desde la v0.11.2 cada sección la genera `just release <version>` a partir de
 los títulos de las PR fusionadas en `main` desde la etiqueta anterior: los
 `feat`, `fix` y `perf` que no son de ámbito interno.
 
+## [0.18.0] - 2026-12-23
+
+### Added
+- La web y las actualizaciones pasan a rfirma.com (#2237).
+- Firmar con tokens PKCS#11 que solo firman RSA en crudo o no piden PIN (#2239).
+
+### Fixed
+- El botón de descarga de la web da el instalador de rfirma.com en vez del de GitHub (#2238).
+- Se puede firmar con la firma visible vacía, con «Solo rúbrica» y sin imagen (#2279).
+- La lista de la Firma masiva se ve como un árbol de carpetas, con los nombres enteros (#2352).
+- El documento firmado ya no queda a medias si la escritura se interrumpe, en sign y en la firma suelta (#2370).
+- Flatpak: sin llavero «login» (autologin) o al cancelar el desbloqueo, el aviso dice qué ha pasado en vez de «no hay llavero» (#2371).
+- La ventana principal baja su ancho mínimo a 800 px para caber en media pantalla (#2372).
+- La ventana y la terminal leen del backend si un certificado es personal, de representante o un sello de entidad (#2386).
+
 ## [0.17.0] - 2026-10-27
 
 ### Added
