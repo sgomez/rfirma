@@ -246,7 +246,7 @@ jobs:
   # El .dmg de Apple Silicon compila su propia .dylib, como el instalador de Windows (ADR-0040).
   macos:
     name: DMG de macOS
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -283,7 +283,7 @@ jobs:
   verify-cask:
     name: Cask de macOS
     needs: macos
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
