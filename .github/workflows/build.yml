@@ -279,28 +279,13 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # El cask pide macOS 15 (Sequoia) y la app 15.4 (ADR-0040): no se prueba en el runner de compilacion.
-  verify-cask:
-    name: Cask de macOS
-    needs: macos
-    runs-on: macos-26
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.ref }}
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: bundle-macos
-          path: dmg
-
+      # El runner ya pasa del 15.4 de la app (ADR-0040); si el .dmg vuelve a una imagen anterior, el cask necesita runner aparte.
       - name: Instala y desinstala el cask con ese .dmg
-        run: packaging/macos/verify-cask.sh dmg/*.dmg
+        run: packaging/macos/verify-cask.sh rfirma-app/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
 
   collect-packages:
     name: Reune y verifica paquetes
-    needs: [native-bridge, test-native, flatpak, bundle, windows, macos, verify-cask]
+    needs: [native-bridge, test-native, flatpak, bundle, windows, macos]
     if: |
       always() &&
       !cancelled() &&
@@ -309,7 +294,6 @@ jobs:
       needs.flatpak.result == 'success' &&
       needs.windows.result == 'success' &&
       needs.macos.result == 'success' &&
-      needs.verify-cask.result == 'success' &&
       (needs.bundle.result == 'success' || needs.bundle.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 10
