@@ -138,6 +138,7 @@ check-repo: check-version fmt-check
     {{ root }}/scripts/tests/check_versions_test.sh
     {{ root }}/scripts/tests/check_workflows_test.sh
     {{ root }}/scripts/tests/check_glibc_test.sh
+    {{ root }}/scripts/tests/check_macos_floor_test.sh
 
 # Una sola invocacion de Maven: compila con -Xlint:all, prueba y empaqueta.
 [group('ci')]
@@ -471,6 +472,11 @@ native: build-java
     build_dir="{{ bridge }}/target/native"
     dest="$(dirname "{{ native_lib }}")"
     mkdir -p "$build_dir" && cd "$build_dir"
+    if [ "{{ macos }}" = true ]; then
+        # Sin destino, el enlazador de native-image toma la versión del SDK del runner como mínimo.
+        MACOSX_DEPLOYMENT_TARGET="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["bundle"]["macOS"]["minimumSystemVersion"])' "{{ root }}/packaging/macos/tauri.macos.json")"
+        export MACOSX_DEPLOYMENT_TARGET
+    fi
     "$graal/bin/{{ native_image }}" --shared \
         -cp "{{ bridge }}/target/rfirma-native-bridge-0.1.0.jar{{ classpath_separator }}$(cat {{ bridge }}/target/cp.txt)"
     rm -rf "$dest"
@@ -479,6 +485,7 @@ native: build-java
     if [ "{{ macos }}" = true ]; then
         install_name_tool -id "@rpath/{{ native_lib_name }}" "$dest/{{ native_lib_name }}"
         codesign --force --sign - "$dest/{{ native_lib_name }}"
+        {{ root }}/scripts/check-macos-floor.sh "$dest/{{ native_lib_name }}" "$MACOSX_DEPLOYMENT_TARGET"
     fi
     sobran="$(ls -1 "$dest" | grep -vxF '{{ native_lib_name }}' || true)"
     if [ -n "$sobran" ]; then

@@ -13,6 +13,7 @@ Los arneses que llaman las recetas del `justfile` (ADR-0013).
 | `dev-handler.sh` | Registra o quita el binario de desarrollo como manejador de `afirma://`: por `xdg-mime` en Linux y, en macOS, por LaunchServices con un `.app` de desarrollo. |
 | `isolated-store.sh` | Monta el almacén de un perfil de usar y tirar de la suite de conformidad, igual para cualquier cliente: la NSS, SoftHSM y OpenSC. Lo llama la consola web de la suite la primera vez que una tanda pide ese almacén, no una receta. |
 | `check-glibc.sh` | Comprueba el suelo de glibc de la librería nativa y del ejecutable de los paquetes. |
+| `check-macos-floor.sh` | Comprueba que el `minos` de un Mach-O no pasa del suelo de macOS prometido. Lo llaman la receta `native` en macOS y la puerta del contenido del `.dmg`. |
 | `flatpak-sources.sh` | Regenera las fuentes de cargo vendorizadas del manifiesto flatpak y el sello de `Cargo.lock`. |
 | `design_sync_selection.py` | Deriva de los títulos y del `parameters.designSync` de las historias la entrada de design-sync, el `titleMap`, los `overrides`, la tabla de catálogo de `conventions.md` (entre marcadores) (`just design-sync-selection`, antes de cada `/design-sync`; el CI no la verifica). Falla nombrando la historia con capa desconocida, título fuera de convención o componente sin mapear. |
 | `token-per-test.sh` | Ejecuta el comando que recibe con una copia privada del almacén de SoftHSM (directorio temporal con su `SOFTHSM2_CONF`, borrado al salir aunque falle), copiada bajo el cerrojo que toma `testdata/softhsm/certs.sh`. Lo llama la receta `coverage` y, como envoltorio de nextest, `.config/nextest.toml` de `rfirma-app/src-tauri`. |
@@ -31,4 +32,5 @@ Los arneses que llaman las recetas del `justfile` (ADR-0013).
 | `tests/test_app_version.py` | Prueba los verbos de `app_version.py` sobre un árbol temporal con su propio git. |
 | `tests/test_design_sync_selection.py` | Prueba la selección sobre árboles de historias temporales: capas publicables, pantallas, errores de título y componentes de `testing/`. |
 | `tests/check_workflows_test.sh` | Prueba la guarda de workflows sobre copias de `.github/`: rompe cada invariante de una forma y espera el mensaje. |
+| `tests/check_macos_floor_test.sh` | Prueba la puerta del suelo de macOS sobre Mach-O hechos a mano: en el suelo, por debajo, por encima, con `LC_VERSION_MIN_MACOSX` y un fichero que no es Mach-O. |
 | `tests/softhsm_kit_test.sh` | Prueba `testdata/softhsm/certs.sh` en un SoftHSM privado con tokens ajenos de nombre parecido. La llama `check-rust` en Linux, que tiene SoftHSM. |
