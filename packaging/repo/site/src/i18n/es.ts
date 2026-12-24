@@ -32,13 +32,14 @@ export const es = {
   "hero.title.line1": "rFirma: firma electrónica nativa,",
   "hero.title.line2": "sin Java.",
   "hero.body":
-    "Sin esperas. Aplicación de escritorio en Rust y React que sustituye la interfaz Swing y los servidores locales de AutoFirma, con la criptografía oficial de la Administración.",
+    "Una aplicación de escritorio hecha en Rust y React que sustituye las ventanas de Java y los servidores locales de AutoFirma y conserva la criptografía oficial de la Administración. Sin esperas.",
   "hero.cta.primary": "Instalar rFirma",
   "hero.cta.secondary": "Ver cómo se firma",
   "hero.trust.oss": "Código abierto, EUPL 1.2",
   "hero.trust.keys": "La clave privada no sale de tu equipo",
   "hero.trust.formats": "CAdES, PAdES, XAdES y FacturaE",
   "hero.trust.langs": "En cinco idiomas",
+  "hero.trust.mass": "Firma en lote",
   "hero.window.title": "rFirma — Solicitud-subvencion.pdf",
   "hero.screenshot.alt":
     "Ventana principal de rFirma: visor del documento, colocación de la firma visible y panel lateral de firma",
@@ -56,17 +57,18 @@ export const es = {
   "how.kicker": "Paso a paso",
   "how.title": "Así se firma un documento",
   "how.tablist.aria": "Pasos de la firma",
-  "how.step1.title": "Documento cargado",
+  "how.step1.title": "Abre el documento",
   "how.step1.body":
-    "rFirma abre el PDF y muestra lo que contiene: páginas, tamaño y las firmas que ya lleva. Si hay una previa, la tuya será una cofirma.",
-  "how.step2.title": "Elegir certificado",
+    "rFirma abre el PDF y te enseña cuántas páginas tiene, cuánto ocupa y qué firmas lleva ya. Si alguien lo ha firmado antes, la tuya se añade como cofirma.",
+  "how.step2.title": "Elige el certificado",
   "how.step2.body":
-    "La lista se compone con los almacenes del sistema, los perfiles del navegador y los módulos PKCS#11. Los caducados y revocados se muestran, pero no se pueden usar.",
-  "how.step3.title": "Introducir el PIN",
+    "En una misma lista tienes los certificados del sistema, los de tus navegadores y los de tus módulos PKCS#11. De cada uno verás si es personal, de representante o un sello de entidad. Los caducados también salen, pero no se pueden elegir.",
+  "how.step3.title": "Escribe el PIN",
   "how.step3.body":
-    "El PIN se pide en un diálogo nativo, no en una ventana web, y se borra de la memoria en cuanto termina la firma.",
-  "how.step4.title": "Firma completada",
-  "how.step4.body": "El PDF firmado se guarda junto al original, y el resumen indica su formato.",
+    "Si el certificado lleva PIN, te lo pide una ventana del sistema, no una página web, y se borra de la memoria en cuanto termina la firma.",
+  "how.step4.title": "Listo, ya está firmado",
+  "how.step4.body":
+    "El PDF firmado se guarda junto al original y el resumen te dice en qué formato está la firma.",
   "how.step1.alt": "rFirma con un PDF abierto que ya lleva una firma válida",
   "how.step2.alt":
     "Selector de certificado abierto, con el buscador y los certificados disponibles",
@@ -74,21 +76,21 @@ export const es = {
   "how.step4.alt": "PDF firmado en PAdES, con el resumen de la firma",
 
   "pillars.kicker": "Por qué rFirma",
-  "pillars.title": "Cuatro decisiones de diseño",
+  "pillars.title": "En qué se diferencia",
   "pillars.body":
-    "Sustituye la interfaz Swing y los servidores locales de AutoFirma; el motor criptográfico es el mismo, el de clienteafirma.",
+    "rFirma cambia las ventanas de Java y los servidores locales de AutoFirma, pero no el motor criptográfico: sigue siendo el de clienteafirma.",
   "pillars.native.title": "Rendimiento nativo",
   "pillars.native.body":
-    "Escritorio en Tauri v2, Rust y React. Sin JVM y sin servidores locales a la escucha.",
-  "pillars.keys.title": "La clave privada no sale del sistema",
+    "Una aplicación de escritorio hecha con Tauri v2, Rust y React, sin máquina virtual de Java.",
+  "pillars.keys.title": "Tu clave privada no sale del sistema",
   "pillars.keys.body":
-    "La firma se hace en tu equipo, a través de los almacenes del sistema y de los módulos PKCS#11. Java nunca la ve.",
+    "Se firma en tu equipo, con los almacenes del sistema y los módulos PKCS#11. La parte que viene de Java nunca ve la clave.",
   "pillars.crypto.title": "Criptografía oficial",
   "pillars.crypto.body":
-    "CAdES, PAdES, XAdES y FacturaE salen del código de <code>clienteafirma</code>, compilado a binario nativo con GraalVM.",
-  "pillars.stamp.title": "Firma visible arrastrable",
+    "Las firmas CAdES, PAdES, XAdES y FacturaE se generan con el código de <code>clienteafirma</code>, compilado a binario nativo con GraalVM.",
+  "pillars.stamp.title": "Coloca la firma con el ratón",
   "pillars.stamp.body":
-    "Coloca y dimensiona la rúbrica sobre la página, con previsualización fiel. Sin coordenadas a ciegas.",
+    "Arrastra la rúbrica por la página y ajusta su tamaño viendo cómo va a quedar, sin andar probando coordenadas a ciegas.",
 
   "comparison.kicker": "Comparativa",
   "comparison.title": "AutoFirma frente a rFirma",
@@ -102,17 +104,17 @@ export const es = {
   "comparison.pin.rfirma": "Diálogo nativo y memoria protegida",
   "comparison.dnie.label": "Detección del DNIe",
   "comparison.dnie.autofirma": "Al arrancar",
-  "comparison.dnie.rfirma": "En caliente",
+  "comparison.dnie.rfirma": "En cualquier momento",
   "comparison.store.label": "Certificados <code>.p12</code>",
   "comparison.store.autofirma": "Eliges el fichero en un diálogo",
   "comparison.store.rfirma": "Almacén cifrado propio",
   "comparison.stores.label": "Búsqueda de certificados",
-  "comparison.stores.autofirma": "Por almacenes, solo uno activo a la vez",
-  "comparison.stores.rfirma": "Todos a la vez, con buscador",
+  "comparison.stores.autofirma": "En un solo almacén cada vez",
+  "comparison.stores.rfirma": "En todos a la vez, con buscador",
   "comparison.browsers.label": "Navegadores en Linux",
-  "comparison.browsers.autofirma": "Un almacén: el primero que exista. Sin Flatpak ni LibreWolf",
+  "comparison.browsers.autofirma": "Solo el primer almacén que encuentra. Sin Flatpak ni LibreWolf",
   "comparison.browsers.rfirma":
-    "Los de las familias Firefox y Chromium, nativos, Snap y Flatpak, a la vez",
+    "Todos a la vez: familias Firefox y Chromium, ya sean nativos, Snap o Flatpak",
   "comparison.stamp.label": "Firma visible",
   "comparison.stamp.autofirma": "Por coordenadas",
   "comparison.stamp.rfirma": "Arrastrándola sobre la página",
@@ -122,6 +124,10 @@ export const es = {
   "comparison.os.label": "Sistemas operativos",
   "comparison.os.autofirma": "Windows, macOS, Linux, Android e iOS",
   "comparison.os.rfirma": "Linux, macOS y Windows",
+  "comparison.cli.label": "Línea de órdenes",
+  "comparison.cli.autofirma":
+    "<code>sign</code>, <code>cosign</code>, <code>listaliases</code> y <code>verify</code>",
+  "comparison.cli.rfirma": "Las mismas y, además, <code>masssign</code> para firmar en lote",
   "comparison.updates.label": "Actualizaciones",
   "comparison.updates.autofirma": "Descarga manual",
   "comparison.updates.rfirma": "Automáticas",
@@ -130,9 +136,9 @@ export const es = {
   "comparison.desktop.rfirma": "Las de tu escritorio, con tema claro y oscuro",
 
   "install.kicker": "Instalación",
-  "install.title": "Un repositorio para tu sistema operativo",
+  "install.title": "Elige tu sistema operativo",
   "install.body":
-    "Los canales de rFirma son repositorios nativos. Una vez añadido el de tu sistema, los parches de seguridad se instalan con el gestor de paquetes.",
+    "En Linux, añades el repositorio de rFirma una vez y las actualizaciones te llegan con las del resto del sistema. En Windows y macOS, rFirma se actualiza sola.",
   "install.tablist.aria": "Canales de distribución",
   "install.copy": "Copiar",
   "install.copied": "Copiado",
@@ -141,43 +147,44 @@ export const es = {
   "install.copy.dnf.aria": "Copiar órdenes para DNF",
   "install.copy.macos.aria": "Copiar orden de Homebrew",
   "install.flatpak.body":
-    "Recomendada para las distribuciones de Linux que no usan APT ni DNF. Das de alta Flathub, de donde sale el runtime <code>org.gnome.Platform</code>, y el remoto de rFirma, como un repositorio más: así rFirma aparece también al buscar en GNOME Software. Solo necesitas tener instalados <code>flatpak</code> y <code>xdg-desktop-portal</code>.",
+    "La opción recomendada si tu distribución de Linux no usa APT ni DNF. Se añaden dos repositorios: Flathub, de donde sale el runtime <code>org.gnome.Platform</code>, y el de rFirma, que así aparece también al buscar en GNOME Software. Solo necesitas tener instalados <code>flatpak</code> y <code>xdg-desktop-portal</code>.",
   "install.apt.body":
-    "Para Debian, Ubuntu y distribuciones derivadas. Configura el repositorio mediante el formato moderno <code>deb822</code> con la clave GPG verificada en <code>/usr/share/keyrings/</code>.",
+    "Para Debian, Ubuntu y derivadas. Estas órdenes guardan la clave GPG en <code>/usr/share/keyrings/</code> y añaden el repositorio en el formato actual de APT, <code>deb822</code>.",
   "install.dnf.body":
-    "Para Fedora y derivadas basadas en paquetes RPM. Configura el repositorio con comprobación criptográfica estricta de metadatos y paquetes (<code>gpgcheck=1</code> y <code>repo_gpgcheck=1</code>).",
-  "install.manual": "Instrucciones detalladas, huella de la clave y verificación, en el manual",
+    "Para Fedora y otras distribuciones con paquetes RPM. DNF comprobará siempre la firma de los paquetes y la de los metadatos del repositorio (<code>gpgcheck=1</code> y <code>repo_gpgcheck=1</code>).",
+  "install.manual":
+    "En el manual tienes las instrucciones detalladas, la huella de la clave y cómo verificar las descargas",
   "install.uninstall":
-    "Para no dejar el certificado de rFirma en el navegador, pulsa <em>Retirar certificado</em> en el panel de estado antes de desinstalar.",
+    "Antes de desinstalar rFirma, pulsa <em>Retirar certificado</em> en el panel de estado para que su certificado no se quede en el navegador.",
   "install.windows.title": "rFirma para Windows",
   "install.windows.body":
     "Se instala solo para tu usuario, sin permisos de administrador. Usa los certificados que ya tienes en Windows y se actualiza sola.",
   "install.windows.download": "Descargar el instalador de Windows",
   "install.windows.note":
-    'Windows avisará de que el instalador no está firmado: pulsa «Más información» y «Ejecutar de todas formas». Si quieres comprobar la descarga, compara su hash con el de <code>SHA256SUMS</code>, en la <a href="https://github.com/sgomez/rfirma/releases/latest" target="_blank" rel="noopener noreferrer">Release</a>:',
+    'Windows te avisará de que el instalador no está firmado: pulsa «Más información» y luego «Ejecutar de todas formas». Si quieres comprobar la descarga, compara su hash con el que aparece en <code>SHA256SUMS</code>, en la <a href="https://github.com/sgomez/rfirma/releases/latest" target="_blank" rel="noopener noreferrer">Release</a>:',
   "install.macos.title": "rFirma para macOS",
   "install.macos.body":
-    "Para Mac con Apple Silicon y macOS 15.4 o posterior. Instálala con Homebrew o con el .dmg. Después se actualiza sola.",
+    "Para Mac con Apple Silicon y macOS 15.4 o posterior. Puedes instalarla con Homebrew o con el .dmg; después se actualiza sola.",
   "install.macos.download": "Descargar el .dmg de macOS",
   "install.macos.note":
-    "La primera vez, macOS no la deja abrir porque no está firmada por Apple. Para permitirlo, ejecuta esto en el Terminal:",
+    "La primera vez, macOS no te dejará abrirla porque no está firmada por Apple. Para permitirlo, ejecuta esto en el Terminal:",
 
   "transparency.kicker": "Transparencia",
   "transparency.title": "Todo el código, a la vista",
   "transparency.body":
-    "rFirma es software libre y auditable bajo licencia <strong>EUPL 1.2</strong>. El código y el motor criptográfico viven en dos repositorios públicos.",
+    "rFirma es software libre con licencia <strong>EUPL 1.2</strong> y cualquiera puede auditarla. Tanto la aplicación como el motor criptográfico están en repositorios públicos.",
   "transparency.repo1.title": "Aplicación y puente FFI",
   "transparency.repo1.body":
     'En <a href="https://github.com/sgomez/rfirma" target="_blank" rel="noopener noreferrer">sgomez/rfirma</a> están la interfaz en Tauri (Rust + React), el puente FFI (<code>rfirma-native-bridge</code>) y el empaquetado.',
   "transparency.repo2.title": "Motor criptográfico original",
   "transparency.repo2.body":
-    'La lógica de firma consume los artefactos de <a href="https://github.com/ctt-gob-es/clienteafirma" target="_blank" rel="noopener noreferrer">ctt-gob-es/clienteafirma</a>, compilados en una biblioteca nativa con GraalVM Native Image.',
+    'El código que construye las firmas es el de <a href="https://github.com/ctt-gob-es/clienteafirma" target="_blank" rel="noopener noreferrer">ctt-gob-es/clienteafirma</a>, compilado como biblioteca nativa con GraalVM Native Image.',
   "transparency.key.title": "Clave de firma de paquetes",
   "transparency.key.body":
-    'Clave pública en <a href="https://rfirma.com/rfirma.asc">rfirma.asc</a>. Comprueba su huella tras descargarla con <code>gpg --show-keys rfirma.asc</code>:',
+    'Descarga la clave pública, <a href="https://rfirma.com/rfirma.asc">rfirma.asc</a>, y comprueba su huella con <code>gpg --show-keys rfirma.asc</code>:',
 
   "footer.tagline":
-    "Firma electrónica nativa para el escritorio, con el motor criptográfico oficial y sin Java en tu equipo.",
+    "Firma electrónica nativa para tu escritorio, con el motor criptográfico oficial y sin instalar Java.",
   "footer.license": "Licencia EUPL 1.2",
   "footer.col.project": "Proyecto",
   "footer.repo": "Repositorio en GitHub",

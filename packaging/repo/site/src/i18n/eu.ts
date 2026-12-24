@@ -34,16 +34,17 @@ export const eu: Dictionary = {
   "hero.title.line1": "rFirma: jatorrizko sinadura elektronikoa,",
   "hero.title.line2": "Javarik gabe.",
   "hero.body":
-    "Itxaronaldirik gabe. AutoFirmaren Swing interfazea eta tokiko zerbitzariak ordezten dituen Rust eta React aplikazioa, Administrazioaren kriptografia ofizialarekin.",
+    "Rust eta React erabiliz egindako mahaigaineko aplikazioa: AutoFirmaren Java leihoak eta tokiko zerbitzariak ordezten ditu, eta Administrazioaren kriptografia ofizialari eusten dio. Itxaronaldirik gabe.",
   "hero.cta.primary": "Instalatu rFirma",
   "hero.cta.secondary": "Ikusi nola sinatzen den",
   "hero.trust.oss": "Kode irekia, EUPL 1.2",
-  "hero.trust.keys": "Zure gakoa ez da zure ordenagailutik ateratzen",
+  "hero.trust.keys": "Gako pribatua ez da zure ordenagailutik ateratzen",
   "hero.trust.formats": "CAdES, PAdES, XAdES eta FacturaE",
   "hero.trust.langs": "Bost hizkuntzatan",
+  "hero.trust.mass": "Dokumentuen sinadura masiboa",
   "hero.window.title": "rFirma — Solicitud-subvencion.pdf",
   "hero.screenshot.alt":
-    "rFirmaren leiho nagusia: dokumentuaren ikustailea, sinadura ikusgaiaren kokapena eta sinadura-panel alboragarria",
+    "rFirmaren leiho nagusia: dokumentuaren ikustailea, sinadura ikusgaiaren kokapena eta alboko sinadura-panela",
   "hero.card.cert.label": "Ziurtagiria",
   "hero.card.cert.value": "ADA LOVELACE BYRON",
   "hero.card.cert.issuer": "AC FNMT Usuarios",
@@ -58,18 +59,18 @@ export const eu: Dictionary = {
   "how.kicker": "Urratsez urrats",
   "how.title": "Horrela sinatzen da dokumentu bat",
   "how.tablist.aria": "Sinaduraren urratsak",
-  "how.step1.title": "Dokumentua kargatuta",
+  "how.step1.title": "Ireki dokumentua",
   "how.step1.body":
-    "rFirmak PDFa irekitzen du eta duena erakusten du: orrialdeak, tamaina eta dagoeneko dituen sinadurak. Aurretiko bat badago, zurea kosinadura izango da.",
+    "rFirmak PDFa irekitzen du, eta zenbat orrialde dituen, zenbat okupatzen duen eta dagoeneko zein sinadura dituen erakusten dizu. Norbaitek lehenago sinatu badu, zurea kosinadura gisa gehitzen da.",
   "how.step2.title": "Aukeratu ziurtagiria",
   "how.step2.body":
-    "Zerrenda sistemaren biltegiekin, nabigatzailearen profilekin eta PKCS#11 moduluekin osatzen da. Iraungitakoak eta errebokatutakoak erakusten dira, baina ezin dira erabili.",
-  "how.step3.title": "Sartu PINa",
+    "Zerrenda bakarrean dituzu sistemaren ziurtagiriak, zure nabigatzaileenak eta zure PKCS#11 moduluenak. Bakoitzean ikusiko duzu pertsonala, ordezkariarena edo erakunde-zigilua den. Iraungitakoak ere agertzen dira, baina ezin dira aukeratu.",
+  "how.step3.title": "Idatzi PINa",
   "how.step3.body":
-    "PINa elkarrizketa-koadro natibo batean eskatzen da, ez web-leiho batean, eta sinadura amaitu bezain laster memoriatik ezabatzen da.",
-  "how.step4.title": "Sinadura osatuta",
+    "Ziurtagiriak PINa badu, sistemaren leiho batek eskatzen dizu, ez web-orri batek, eta sinadura amaitu bezain laster memoriatik ezabatzen da.",
+  "how.step4.title": "Eginda, sinatuta dago",
   "how.step4.body":
-    "Sinatutako PDFa jatorrizkoaren ondoan gordetzen da, eta laburpenak bere formatua adierazten du.",
+    "Sinatutako PDFa jatorrizkoaren ondoan gordetzen da, eta laburpenak sinadura zein formatutan dagoen esaten dizu.",
   "how.step1.alt": "rFirma, baliozko sinadura bat duen PDF bat irekita duela",
   "how.step2.alt":
     "Ziurtagiri-hautatzailea irekita, bilatzailearekin eta ziurtagiri erabilgarriekin",
@@ -77,21 +78,21 @@ export const eu: Dictionary = {
   "how.step4.alt": "PAdES formatuan sinatutako PDFa, sinaduraren laburpenarekin",
 
   "pillars.kicker": "Zergatik rFirma",
-  "pillars.title": "Lau diseinu-erabaki",
+  "pillars.title": "Zertan den desberdina",
   "pillars.body":
-    "AutoFirmaren Swing interfazea eta tokiko zerbitzariak ordezten ditu; motor kriptografikoa berdina da, clienteafirmarena.",
-  "pillars.native.title": "Errendimendu nagusia",
+    "rFirmak AutoFirmaren Java leihoak eta tokiko zerbitzariak aldatzen ditu, baina ez motor kriptografikoa: clienteafirmarena da oraindik ere.",
+  "pillars.native.title": "Errendimendu natiboa",
   "pillars.native.body":
-    "Mahaigainerako aplikazioa Tauri v2, Rust eta React erabiliz. JVMrik gabe eta entzuten dagoen tokiko zerbitzaririk gabe.",
-  "pillars.keys.title": "Gakoa ez da sistematik ateratzen",
+    "Tauri v2, Rust eta React erabiliz egindako mahaigaineko aplikazioa, Javaren makina birtualik gabe.",
+  "pillars.keys.title": "Zure gako pribatua ez da sistematik ateratzen",
   "pillars.keys.body":
-    "Sinadura zure ordenagailuan egiten da, sistemaren biltegien eta PKCS#11 moduluen bidez. Javak ez du inoiz ikusten.",
+    "Zure ordenagailuan sinatzen da, sistemaren biltegiekin eta PKCS#11 moduluekin. Javatik datorren zatiak ez du inoiz gakoa ikusten.",
   "pillars.crypto.title": "Kriptografia ofiziala",
   "pillars.crypto.body":
-    "CAdES, PAdES, XAdES eta FacturaE <code>clienteafirma</code>ren kodetik ateratzen dira, GraalVMrekin bitarra natibora konpilatuta.",
-  "pillars.stamp.title": "Sinadura ikusgai arrastagarria",
+    "CAdES, PAdES, XAdES eta FacturaE sinadurak <code>clienteafirma</code>ren kodearekin sortzen dira, GraalVMrekin bitar natibo gisa konpilatuta.",
+  "pillars.stamp.title": "Kokatu sinadura saguarekin",
   "pillars.stamp.body":
-    "Kokatu eta neurtu errubrika orrialdearen gainean, aurrebista fidagarriarekin. Koordenatu itsurik gabe.",
+    "Arrastatu errubrika orrialdean zehar eta doitu haren tamaina, nola geratuko den ikusiz, koordenatuak itsu-itsuan probatzen ibili gabe.",
 
   "comparison.kicker": "Konparaketa",
   "comparison.title": "AutoFirma eta rFirma, aurrez aurre",
@@ -105,18 +106,18 @@ export const eu: Dictionary = {
   "comparison.pin.rfirma": "Sistemaren leihoa eta memoria babestua",
   "comparison.dnie.label": "DNIe-aren detekzioa",
   "comparison.dnie.autofirma": "Abiaraztean",
-  "comparison.dnie.rfirma": "Beroan",
+  "comparison.dnie.rfirma": "Edozein unetan",
   "comparison.store.label": "<code>.p12</code> ziurtagiriak",
   "comparison.store.autofirma": "Fitxategia leiho batean aukeratzen duzu",
   "comparison.store.rfirma": "Biltegi zifratu propioa",
   "comparison.stores.label": "Ziurtagirien bilaketa",
-  "comparison.stores.autofirma": "Biltegika, bakarra aldi berean",
-  "comparison.stores.rfirma": "Guztiak batera, bilatzailearekin",
+  "comparison.stores.autofirma": "Biltegi bakar batean aldi bakoitzean",
+  "comparison.stores.rfirma": "Guztietan batera, bilatzailearekin",
   "comparison.browsers.label": "Nabigatzaileak Linuxen",
   "comparison.browsers.autofirma":
-    "Biltegi bat: aurkitzen den lehenengoa. Flatpak eta LibreWolf gabe",
+    "Aurkitzen duen lehen biltegia bakarrik. Flatpak eta LibreWolf gabe",
   "comparison.browsers.rfirma":
-    "Firefox eta Chromium familietakoak, natiboak, Snap eta Flatpak, batera",
+    "Guztiak batera: Firefox eta Chromium familiak, natiboak, Snap zein Flatpak izan",
   "comparison.stamp.label": "Sinadura ikusgaia",
   "comparison.stamp.autofirma": "Koordenatuen bidez",
   "comparison.stamp.rfirma": "Orrira arrastatuta",
@@ -126,6 +127,11 @@ export const eu: Dictionary = {
   "comparison.os.label": "Sistema eragileak",
   "comparison.os.autofirma": "Windows, macOS, Linux, Android eta iOS",
   "comparison.os.rfirma": "Linux, macOS eta Windows",
+  "comparison.cli.label": "Agindu-lerroa",
+  "comparison.cli.autofirma":
+    "<code>sign</code>, <code>cosign</code>, <code>listaliases</code> eta <code>verify</code>",
+  "comparison.cli.rfirma":
+    "Berberak eta, gainera, <code>masssign</code>, dokumentu asko batera sinatzeko",
   "comparison.updates.label": "Eguneraketak",
   "comparison.updates.autofirma": "Eskuz deskargatuta",
   "comparison.updates.rfirma": "Automatikoak",
@@ -134,9 +140,9 @@ export const eu: Dictionary = {
   "comparison.desktop.rfirma": "Zure mahaigainekoak, gai argi eta ilunarekin",
 
   "install.kicker": "Instalazioa",
-  "install.title": "Zure sistema eragilearentzako biltegia",
+  "install.title": "Aukeratu zure sistema eragilea",
   "install.body":
-    "rFirmaren bideak jatorrizko biltegiak dira. Zure sistemarena gehitu ondoren, segurtasun-adabakiak paketeen kudeatzailearekin instalatzen dira.",
+    "Linuxen, rFirmaren biltegia behin gehitzen duzu, eta eguneraketak sistemaren gainerakoekin batera iristen zaizkizu. Windowsen eta macOSen, rFirma bere kabuz eguneratzen da.",
   "install.tablist.aria": "Banaketa-bideak",
   "install.copy": "Kopiatu",
   "install.copied": "Kopiatuta",
@@ -145,44 +151,44 @@ export const eu: Dictionary = {
   "install.copy.dnf.aria": "Kopiatu DNFrako aginduak",
   "install.copy.macos.aria": "Kopiatu Homebrewen agindua",
   "install.flatpak.body":
-    "APT edo DNF erabiltzen ez duten Linux banaketentzat gomendatua. Flathub gehitzen duzu, <code>org.gnome.Platform</code> runtimea handik datorrelako, eta rFirmaren urruneko biltegia, beste edozein biltegi bezala: horrela rFirma GNOME Software-n bilatzean ere agertzen da. <code>flatpak</code> eta <code>xdg-desktop-portal</code> instalatuta izatea besterik ez duzu behar.",
+    "Zure Linux banaketak APT edo DNF erabiltzen ez badu, hau da gomendatutako aukera. Bi biltegi gehitzen dira: Flathub, <code>org.gnome.Platform</code> runtimea handik baitator, eta rFirmarena, horrela GNOME Software-n bilatzean ere ager dadin. <code>flatpak</code> eta <code>xdg-desktop-portal</code> instalatuta izatea besterik ez duzu behar.",
   "install.apt.body":
-    "Debian, Ubuntu eta eratorritako banaketentzat. Biltegia <code>deb822</code> formatu modernoarekin konfiguratzen du, GPG gakoa <code>/usr/share/keyrings/</code> gunean egiaztatuta.",
+    "Debian, Ubuntu eta eratorrientzat. Agindu hauek GPG gakoa <code>/usr/share/keyrings/</code> karpetan gordetzen dute, eta biltegia APTren egungo formatuan gehitzen dute: <code>deb822</code>.",
   "install.dnf.body":
-    "Fedora eta RPM paketeetan oinarritutako eratorrientzat. Biltegia metadatuen eta paketeen egiaztapen kriptografiko zorrotzarekin konfiguratzen du (<code>gpgcheck=1</code> eta <code>repo_gpgcheck=1</code>).",
+    "Fedorarentzat eta RPM paketeak erabiltzen dituzten beste banaketentzat. DNFk beti egiaztatuko ditu paketeen sinadura eta biltegiaren metadatuena (<code>gpgcheck=1</code> eta <code>repo_gpgcheck=1</code>).",
   "install.manual":
-    "Argibide zehatzak, gakoaren hatz-marka eta egiaztapena eskuliburuan (gaztelaniaz)",
+    "Eskuliburuan (gaztelaniaz) dituzu argibide zehatzak, gakoaren hatz-marka eta deskargak egiaztatzeko modua",
   "install.uninstall":
-    "rFirma-ren ziurtagiria nabigatzailean ez uzteko, sakatu <em>Ziurtagiria kendu</em> egoera-panelean, desinstalatu aurretik.",
+    "rFirma desinstalatu aurretik, sakatu <em>Ziurtagiria kendu</em> egoera-panelean, haren ziurtagiria nabigatzailean gera ez dadin.",
   "install.windows.title": "rFirma Windowsentzat",
   "install.windows.body":
     "Zure erabiltzailearentzat bakarrik instalatzen da, administratzaile-baimenik gabe. Windowsen dituzun ziurtagiriak erabiltzen ditu eta bere kabuz eguneratzen da.",
   "install.windows.download": "Deskargatu Windowseko instalatzailea",
   "install.windows.note":
-    'Windowsek abisatuko dizu instalatzailea ez dagoela sinatuta: sakatu «Informazio gehiago» eta «Exekutatu hala ere». Deskarga egiaztatu nahi baduzu, alderatu bere hash-a <a href="https://github.com/sgomez/rfirma/releases/latest" target="_blank" rel="noopener noreferrer">Release</a>-ko <code>SHA256SUMS</code>-ekoarekin:',
+    'Windowsek abisatuko dizu instalatzailea ez dagoela sinatuta: sakatu «Informazio gehiago» eta gero «Exekutatu hala ere». Deskarga egiaztatu nahi baduzu, alderatu haren hash-a <a href="https://github.com/sgomez/rfirma/releases/latest" target="_blank" rel="noopener noreferrer">Release</a>-ko <code>SHA256SUMS</code> fitxategian agertzen denarekin:',
   "install.macos.title": "rFirma macOSentzat",
   "install.macos.body":
-    "macOS 15.4 edo berriagoa duten Apple Silicon Mac-entzat. Instalatu Homebrew-rekin edo .dmg-arekin. Gero bere kabuz eguneratzen da.",
+    "macOS 15.4 edo berriagoa duten Apple Silicon Mac-entzat. Homebrew-rekin edo .dmg-arekin instala dezakezu; gero bere kabuz eguneratzen da.",
   "install.macos.download": "Deskargatu macOSeko .dmg-a",
   "install.macos.note":
-    "Lehen aldian, macOSek ez du irekitzen uzten, Applek ez duelako sinatu. Baimentzeko, exekutatu hau Terminalean:",
+    "Lehen aldian, macOSek ez dizu irekitzen utziko, Applek ez duelako sinatu. Baimentzeko, exekutatu hau Terminalean:",
 
   "transparency.kicker": "Gardentasuna",
   "transparency.title": "Kode osoa, ikusgai",
   "transparency.body":
-    "rFirma software librea eta auditagarria da, <strong>EUPL 1.2</strong> lizentziapean. Kodea eta motor kriptografikoa bi biltegi publikotan bizi dira.",
+    "rFirma software librea da, <strong>EUPL 1.2</strong> lizentziarekin, eta edonork audita dezake. Bai aplikazioa bai motor kriptografikoa biltegi publikoetan daude.",
   "transparency.repo1.title": "Aplikazioa eta FFI zubia",
   "transparency.repo1.body":
     '<a href="https://github.com/sgomez/rfirma" target="_blank" rel="noopener noreferrer">sgomez/rfirma</a>n daude Tauriko interfazea (Rust + React), FFI zubia (<code>rfirma-native-bridge</code>) eta enpaketatzea.',
   "transparency.repo2.title": "Jatorrizko motor kriptografikoa",
   "transparency.repo2.body":
-    'Sinadura-logikak <a href="https://github.com/ctt-gob-es/clienteafirma" target="_blank" rel="noopener noreferrer">ctt-gob-es/clienteafirma</a>ren artefaktuak erabiltzen ditu, GraalVM Native Image bidez jatorrizko liburutegi batean konpilatuta.',
+    'Sinadurak eraikitzen dituen kodea <a href="https://github.com/ctt-gob-es/clienteafirma" target="_blank" rel="noopener noreferrer">ctt-gob-es/clienteafirma</a>rena da, GraalVM Native Image bidez liburutegi natibo gisa konpilatuta.',
   "transparency.key.title": "Paketeak sinatzeko gakoa",
   "transparency.key.body":
-    'Gako publikoa <a href="https://rfirma.com/rfirma.asc">rfirma.asc</a>en. Egiaztatu bere hatz-marka deskargatu ondoren, <code>gpg --show-keys rfirma.asc</code> erabiliz:',
+    'Deskargatu gako publikoa, <a href="https://rfirma.com/rfirma.asc">rfirma.asc</a>, eta egiaztatu haren hatz-marka <code>gpg --show-keys rfirma.asc</code> erabiliz:',
 
   "footer.tagline":
-    "Mahaigainerako jatorrizko sinadura elektronikoa, motor kriptografiko ofizialarekin eta zure ordenagailuan Javarik gabe.",
+    "Zure mahaigainerako sinadura elektroniko natiboa, motor kriptografiko ofizialarekin eta Java instalatu gabe.",
   "footer.license": "EUPL 1.2 lizentzia",
   "footer.col.project": "Proiektua",
   "footer.repo": "Biltegia GitHuben",
