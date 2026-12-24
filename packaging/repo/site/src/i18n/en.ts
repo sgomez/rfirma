@@ -64,7 +64,7 @@ export const en: Dictionary = {
     "rFirma opens the PDF and shows what it contains: pages, size and the signatures it already carries. If there's an earlier one, yours will be a co-signature.",
   "how.step2.title": "Choose certificate",
   "how.step2.body":
-    "The list is built from the system stores, the browser profiles and the PKCS#11 modules. Each one says whether it is personal, a representative's or an organisation seal; expired and revoked ones are shown, but can't be used.",
+    "The list is built from the system stores, the browser profiles and the PKCS#11 modules. Each one says whether it is personal, a representative's or an organisation seal; expired ones are shown, but can't be used.",
   "how.step3.title": "Enter the PIN",
   "how.step3.body":
     "If the certificate needs one, the PIN is requested in a native dialogue, not a web window, and is wiped from memory as soon as the signature is done.",
@@ -81,8 +81,7 @@ export const en: Dictionary = {
   "pillars.body":
     "It replaces AutoFirma's Swing interface and local servers; the cryptographic engine is the same one, from clienteafirma.",
   "pillars.native.title": "Native performance",
-  "pillars.native.body":
-    "Desktop app in Tauri v2, Rust and React. No JVM and no local servers listening.",
+  "pillars.native.body": "Desktop app in Tauri v2, Rust and React. No JVM.",
   "pillars.keys.title": "The private key never leaves the system",
   "pillars.keys.body":
     "Signing happens on your computer, through the system stores and the PKCS#11 modules. Java never sees it.",

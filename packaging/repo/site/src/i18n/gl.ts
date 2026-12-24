@@ -64,7 +64,7 @@ export const gl: Dictionary = {
     "rFirma abre o PDF e mostra o que contén: páxinas, tamaño e as sinaturas que xa leva. Se hai unha previa, a túa será unha cosinatura.",
   "how.step2.title": "Escoller certificado",
   "how.step2.body":
-    "A lista compóñese cos almacéns do sistema, os perfís do navegador e os módulos PKCS#11. Cada un indica se é persoal, de representante ou un selo de entidade; os caducados e revogados amósanse, pero non se poden usar.",
+    "A lista compóñese cos almacéns do sistema, os perfís do navegador e os módulos PKCS#11. Cada un indica se é persoal, de representante ou un selo de entidade; os caducados amósanse, pero non se poden usar.",
   "how.step3.title": "Introducir o PIN",
   "how.step3.body":
     "Se o certificado o pide, o PIN pídese nun diálogo nativo, non nunha xanela web, e bórrase da memoria en canto remata a sinatura.",
@@ -80,8 +80,7 @@ export const gl: Dictionary = {
   "pillars.body":
     "Substitúe a interface Swing e os servidores locais de AutoFirma; o motor criptográfico é o mesmo, o de clienteafirma.",
   "pillars.native.title": "Rendemento nativo",
-  "pillars.native.body":
-    "Escritorio en Tauri v2, Rust e React. Sen JVM e sen servidores locais á escoita.",
+  "pillars.native.body": "Escritorio en Tauri v2, Rust e React. Sen JVM.",
   "pillars.keys.title": "A clave privada non sae do sistema",
   "pillars.keys.body":
     "A sinatura faise no teu equipo, a través dos almacéns do sistema e dos módulos PKCS#11. Java nunca a ve.",

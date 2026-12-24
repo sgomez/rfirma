@@ -64,7 +64,7 @@ export const eu: Dictionary = {
     "rFirmak PDFa irekitzen du eta duena erakusten du: orrialdeak, tamaina eta dagoeneko dituen sinadurak. Aurretiko bat badago, zurea kosinadura izango da.",
   "how.step2.title": "Aukeratu ziurtagiria",
   "how.step2.body":
-    "Zerrenda sistemaren biltegiekin, nabigatzailearen profilekin eta PKCS#11 moduluekin osatzen da. Bakoitzak adierazten du pertsonala, ordezkariarena edo erakunde-zigilua den; iraungitakoak eta errebokatutakoak erakusten dira, baina ezin dira erabili.",
+    "Zerrenda sistemaren biltegiekin, nabigatzailearen profilekin eta PKCS#11 moduluekin osatzen da. Bakoitzak adierazten du pertsonala, ordezkariarena edo erakunde-zigilua den; iraungitakoak erakusten dira, baina ezin dira erabili.",
   "how.step3.title": "Sartu PINa",
   "how.step3.body":
     "Ziurtagiriak eskatzen badu, PINa elkarrizketa-koadro natibo batean eskatzen da, ez web-leiho batean, eta sinadura amaitu bezain laster memoriatik ezabatzen da.",
@@ -83,7 +83,7 @@ export const eu: Dictionary = {
     "AutoFirmaren Swing interfazea eta tokiko zerbitzariak ordezten ditu; motor kriptografikoa berdina da, clienteafirmarena.",
   "pillars.native.title": "Errendimendu nagusia",
   "pillars.native.body":
-    "Mahaigainerako aplikazioa Tauri v2, Rust eta React erabiliz. JVMrik gabe eta entzuten dagoen tokiko zerbitzaririk gabe.",
+    "Mahaigainerako aplikazioa Tauri v2, Rust eta React erabiliz. JVMrik gabe.",
   "pillars.keys.title": "Gakoa ez da sistematik ateratzen",
   "pillars.keys.body":
     "Sinadura zure ordenagailuan egiten da, sistemaren biltegien eta PKCS#11 moduluen bidez. Javak ez du inoiz ikusten.",

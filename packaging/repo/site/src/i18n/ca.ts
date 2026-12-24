@@ -64,7 +64,7 @@ export const ca: Dictionary = {
     "rFirma obre el PDF i mostra el que conté: pàgines, mida i les signatures que ja porta. Si n'hi ha una de prèvia, la teva serà una cosignatura.",
   "how.step2.title": "Triar certificat",
   "how.step2.body":
-    "La llista es compon amb els magatzems del sistema, els perfils del navegador i els mòduls PKCS#11. Cadascun indica si és personal, de representant o un segell d'entitat; els caducats i revocats es mostren, però no es poden fer servir.",
+    "La llista es compon amb els magatzems del sistema, els perfils del navegador i els mòduls PKCS#11. Cadascun indica si és personal, de representant o un segell d'entitat; els caducats es mostren, però no es poden fer servir.",
   "how.step3.title": "Introduir el PIN",
   "how.step3.body":
     "Si el certificat el demana, el PIN es demana en un diàleg natiu, no en una finestra web, i s'esborra de la memòria en acabar la signatura.",
@@ -80,8 +80,7 @@ export const ca: Dictionary = {
   "pillars.body":
     "Substitueix la interfície Swing i els servidors locals d'AutoFirma; el motor criptogràfic és el mateix, el de clienteafirma.",
   "pillars.native.title": "Rendiment natiu",
-  "pillars.native.body":
-    "Escriptori en Tauri v2, Rust i React. Sense JVM i sense servidors locals a l'escolta.",
+  "pillars.native.body": "Escriptori en Tauri v2, Rust i React. Sense JVM.",
   "pillars.keys.title": "La clau privada no surt del sistema",
   "pillars.keys.body":
     "La signatura es fa al teu equip, a través dels magatzems del sistema i dels mòduls PKCS#11. Java no la veu mai.",
