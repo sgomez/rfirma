@@ -41,6 +41,7 @@ export const en: Dictionary = {
   "hero.trust.keys": "The private key never leaves your computer",
   "hero.trust.formats": "CAdES, PAdES, XAdES and FacturaE",
   "hero.trust.langs": "In five languages",
+  "hero.trust.mass": "Batch signing of documents",
   "hero.window.title": "rFirma — Solicitud-subvencion.pdf",
   "hero.screenshot.alt":
     "rFirma main window: document viewer, visible signature placement and side signature panel",
@@ -63,10 +64,10 @@ export const en: Dictionary = {
     "rFirma opens the PDF and shows what it contains: pages, size and the signatures it already carries. If there's an earlier one, yours will be a co-signature.",
   "how.step2.title": "Choose certificate",
   "how.step2.body":
-    "The list is built from the system stores, the browser profiles and the PKCS#11 modules. Expired and revoked ones are shown, but can't be used.",
+    "The list is built from the system stores, the browser profiles and the PKCS#11 modules. Each one says whether it is personal, a representative's or an organisation seal; expired and revoked ones are shown, but can't be used.",
   "how.step3.title": "Enter the PIN",
   "how.step3.body":
-    "The PIN is requested in a native dialogue, not a web window, and is wiped from memory as soon as the signature is done.",
+    "If the certificate needs one, the PIN is requested in a native dialogue, not a web window, and is wiped from memory as soon as the signature is done.",
   "how.step4.title": "Signature complete",
   "how.step4.body":
     "The signed PDF is saved next to the original, and the summary shows its format.",
@@ -124,6 +125,10 @@ export const en: Dictionary = {
   "comparison.os.label": "Operating systems",
   "comparison.os.autofirma": "Windows, macOS, Linux, Android and iOS",
   "comparison.os.rfirma": "Linux, macOS and Windows",
+  "comparison.cli.label": "Command line",
+  "comparison.cli.autofirma":
+    "<code>sign</code>, <code>cosign</code>, <code>listaliases</code> and <code>verify</code>",
+  "comparison.cli.rfirma": "The same, plus <code>masssign</code> to sign many documents at once",
   "comparison.updates.label": "Updates",
   "comparison.updates.autofirma": "Manual download",
   "comparison.updates.rfirma": "Automatic",

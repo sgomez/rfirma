@@ -39,6 +39,7 @@ export const es = {
   "hero.trust.keys": "La clave privada no sale de tu equipo",
   "hero.trust.formats": "CAdES, PAdES, XAdES y FacturaE",
   "hero.trust.langs": "En cinco idiomas",
+  "hero.trust.mass": "Firma en lote",
   "hero.window.title": "rFirma — Solicitud-subvencion.pdf",
   "hero.screenshot.alt":
     "Ventana principal de rFirma: visor del documento, colocación de la firma visible y panel lateral de firma",
@@ -61,10 +62,10 @@ export const es = {
     "rFirma abre el PDF y muestra lo que contiene: páginas, tamaño y las firmas que ya lleva. Si hay una previa, la tuya será una cofirma.",
   "how.step2.title": "Elegir certificado",
   "how.step2.body":
-    "La lista se compone con los almacenes del sistema, los perfiles del navegador y los módulos PKCS#11. Los caducados y revocados se muestran, pero no se pueden usar.",
+    "La lista se compone con los almacenes del sistema, los perfiles del navegador y los módulos PKCS#11. Cada uno dice si es personal, de representante o un sello de entidad; los caducados y revocados se muestran, pero no se pueden usar.",
   "how.step3.title": "Introducir el PIN",
   "how.step3.body":
-    "El PIN se pide en un diálogo nativo, no en una ventana web, y se borra de la memoria en cuanto termina la firma.",
+    "Si el certificado lo pide, el PIN se pide en un diálogo nativo, no en una ventana web, y se borra de la memoria en cuanto termina la firma.",
   "how.step4.title": "Firma completada",
   "how.step4.body": "El PDF firmado se guarda junto al original, y el resumen indica su formato.",
   "how.step1.alt": "rFirma con un PDF abierto que ya lleva una firma válida",
@@ -122,6 +123,10 @@ export const es = {
   "comparison.os.label": "Sistemas operativos",
   "comparison.os.autofirma": "Windows, macOS, Linux, Android e iOS",
   "comparison.os.rfirma": "Linux, macOS y Windows",
+  "comparison.cli.label": "Línea de órdenes",
+  "comparison.cli.autofirma":
+    "<code>sign</code>, <code>cosign</code>, <code>listaliases</code> y <code>verify</code>",
+  "comparison.cli.rfirma": "Las mismas, y <code>masssign</code> para firmar en lote",
   "comparison.updates.label": "Actualizaciones",
   "comparison.updates.autofirma": "Descarga manual",
   "comparison.updates.rfirma": "Automáticas",

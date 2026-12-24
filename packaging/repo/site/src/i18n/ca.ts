@@ -41,6 +41,7 @@ export const ca: Dictionary = {
   "hero.trust.keys": "La clau privada no surt del teu equip",
   "hero.trust.formats": "CAdES, PAdES, XAdES i FacturaE",
   "hero.trust.langs": "En cinc idiomes",
+  "hero.trust.mass": "Signatura en lot",
   "hero.window.title": "rFirma — Solicitud-subvencion.pdf",
   "hero.screenshot.alt":
     "Finestra principal de rFirma: visor del document, col·locació de la signatura visible i tauler lateral de signatura",
@@ -63,10 +64,10 @@ export const ca: Dictionary = {
     "rFirma obre el PDF i mostra el que conté: pàgines, mida i les signatures que ja porta. Si n'hi ha una de prèvia, la teva serà una cosignatura.",
   "how.step2.title": "Triar certificat",
   "how.step2.body":
-    "La llista es compon amb els magatzems del sistema, els perfils del navegador i els mòduls PKCS#11. Els caducats i revocats es mostren, però no es poden fer servir.",
+    "La llista es compon amb els magatzems del sistema, els perfils del navegador i els mòduls PKCS#11. Cadascun indica si és personal, de representant o un segell d'entitat; els caducats i revocats es mostren, però no es poden fer servir.",
   "how.step3.title": "Introduir el PIN",
   "how.step3.body":
-    "El PIN es demana en un diàleg natiu, no en una finestra web, i s'esborra de la memòria en acabar la signatura.",
+    "Si el certificat el demana, el PIN es demana en un diàleg natiu, no en una finestra web, i s'esborra de la memòria en acabar la signatura.",
   "how.step4.title": "Signatura completada",
   "how.step4.body": "El PDF signat es desa al costat de l'original, i el resum n'indica el format.",
   "how.step1.alt": "rFirma amb un PDF obert que ja porta una signatura vàlida",
@@ -124,6 +125,10 @@ export const ca: Dictionary = {
   "comparison.os.label": "Sistemes operatius",
   "comparison.os.autofirma": "Windows, macOS, Linux, Android i iOS",
   "comparison.os.rfirma": "Linux, macOS i Windows",
+  "comparison.cli.label": "Línia d'ordres",
+  "comparison.cli.autofirma":
+    "<code>sign</code>, <code>cosign</code>, <code>listaliases</code> i <code>verify</code>",
+  "comparison.cli.rfirma": "Les mateixes, i <code>masssign</code> per signar en lot",
   "comparison.updates.label": "Actualitzacions",
   "comparison.updates.autofirma": "Descàrrega manual",
   "comparison.updates.rfirma": "Automàtiques",

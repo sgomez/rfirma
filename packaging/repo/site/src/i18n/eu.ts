@@ -41,6 +41,7 @@ export const eu: Dictionary = {
   "hero.trust.keys": "Zure gakoa ez da zure ordenagailutik ateratzen",
   "hero.trust.formats": "CAdES, PAdES, XAdES eta FacturaE",
   "hero.trust.langs": "Bost hizkuntzatan",
+  "hero.trust.mass": "Dokumentuen sinadura masiboa",
   "hero.window.title": "rFirma — Solicitud-subvencion.pdf",
   "hero.screenshot.alt":
     "rFirmaren leiho nagusia: dokumentuaren ikustailea, sinadura ikusgaiaren kokapena eta sinadura-panel alboragarria",
@@ -63,10 +64,10 @@ export const eu: Dictionary = {
     "rFirmak PDFa irekitzen du eta duena erakusten du: orrialdeak, tamaina eta dagoeneko dituen sinadurak. Aurretiko bat badago, zurea kosinadura izango da.",
   "how.step2.title": "Aukeratu ziurtagiria",
   "how.step2.body":
-    "Zerrenda sistemaren biltegiekin, nabigatzailearen profilekin eta PKCS#11 moduluekin osatzen da. Iraungitakoak eta errebokatutakoak erakusten dira, baina ezin dira erabili.",
+    "Zerrenda sistemaren biltegiekin, nabigatzailearen profilekin eta PKCS#11 moduluekin osatzen da. Bakoitzak adierazten du pertsonala, ordezkariarena edo erakunde-zigilua den; iraungitakoak eta errebokatutakoak erakusten dira, baina ezin dira erabili.",
   "how.step3.title": "Sartu PINa",
   "how.step3.body":
-    "PINa elkarrizketa-koadro natibo batean eskatzen da, ez web-leiho batean, eta sinadura amaitu bezain laster memoriatik ezabatzen da.",
+    "Ziurtagiriak eskatzen badu, PINa elkarrizketa-koadro natibo batean eskatzen da, ez web-leiho batean, eta sinadura amaitu bezain laster memoriatik ezabatzen da.",
   "how.step4.title": "Sinadura osatuta",
   "how.step4.body":
     "Sinatutako PDFa jatorrizkoaren ondoan gordetzen da, eta laburpenak bere formatua adierazten du.",
@@ -126,6 +127,10 @@ export const eu: Dictionary = {
   "comparison.os.label": "Sistema eragileak",
   "comparison.os.autofirma": "Windows, macOS, Linux, Android eta iOS",
   "comparison.os.rfirma": "Linux, macOS eta Windows",
+  "comparison.cli.label": "Agindu-lerroa",
+  "comparison.cli.autofirma":
+    "<code>sign</code>, <code>cosign</code>, <code>listaliases</code> eta <code>verify</code>",
+  "comparison.cli.rfirma": "Berberak, eta <code>masssign</code> dokumentu asko batera sinatzeko",
   "comparison.updates.label": "Eguneraketak",
   "comparison.updates.autofirma": "Eskuz deskargatuta",
   "comparison.updates.rfirma": "Automatikoak",

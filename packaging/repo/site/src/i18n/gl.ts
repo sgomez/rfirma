@@ -41,6 +41,7 @@ export const gl: Dictionary = {
   "hero.trust.keys": "A clave privada non sae do teu equipo",
   "hero.trust.formats": "CAdES, PAdES, XAdES e FacturaE",
   "hero.trust.langs": "En cinco idiomas",
+  "hero.trust.mass": "Sinatura en lote",
   "hero.window.title": "rFirma — Solicitud-subvencion.pdf",
   "hero.screenshot.alt":
     "Xanela principal de rFirma: visor do documento, colocación da sinatura visible e panel lateral de sinatura",
@@ -63,10 +64,10 @@ export const gl: Dictionary = {
     "rFirma abre o PDF e mostra o que contén: páxinas, tamaño e as sinaturas que xa leva. Se hai unha previa, a túa será unha cosinatura.",
   "how.step2.title": "Escoller certificado",
   "how.step2.body":
-    "A lista compóñese cos almacéns do sistema, os perfís do navegador e os módulos PKCS#11. Os caducados e revogados amósanse, pero non se poden usar.",
+    "A lista compóñese cos almacéns do sistema, os perfís do navegador e os módulos PKCS#11. Cada un indica se é persoal, de representante ou un selo de entidade; os caducados e revogados amósanse, pero non se poden usar.",
   "how.step3.title": "Introducir o PIN",
   "how.step3.body":
-    "O PIN pídese nun diálogo nativo, non nunha xanela web, e bórrase da memoria en canto remata a sinatura.",
+    "Se o certificado o pide, o PIN pídese nun diálogo nativo, non nunha xanela web, e bórrase da memoria en canto remata a sinatura.",
   "how.step4.title": "Sinatura completada",
   "how.step4.body": "O PDF asinado gárdase xunto ao orixinal, e o resumo indica o seu formato.",
   "how.step1.alt": "rFirma cun PDF aberto que xa leva unha sinatura válida",
@@ -123,6 +124,10 @@ export const gl: Dictionary = {
   "comparison.os.label": "Sistemas operativos",
   "comparison.os.autofirma": "Windows, macOS, Linux, Android e iOS",
   "comparison.os.rfirma": "Linux, macOS e Windows",
+  "comparison.cli.label": "Liña de ordes",
+  "comparison.cli.autofirma":
+    "<code>sign</code>, <code>cosign</code>, <code>listaliases</code> e <code>verify</code>",
+  "comparison.cli.rfirma": "As mesmas, e <code>masssign</code> para asinar en lote",
   "comparison.updates.label": "Actualizacións",
   "comparison.updates.autofirma": "Descarga a man",
   "comparison.updates.rfirma": "Automáticas",
