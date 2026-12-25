@@ -46,9 +46,10 @@ impl AChannel {
         let listener = std::net::TcpListener::bind("127.0.0.1:0")
             .expect("el sistema deberia dar un puerto efimero");
 
-        let channel = serve(listener.into(), &certificate, duty, operations)
+        let mut channel = serve(listener.into(), &certificate, duty, operations)
             .await
             .expect("el canal deberia levantarse");
+        channel.start();
 
         Self {
             channel,

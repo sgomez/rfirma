@@ -25,7 +25,7 @@ use crate::site::adapters::codec::SAVE_OK;
 use crate::site::adapters::cookies::OperationCookies;
 use crate::site::adapters::tls::{LocalCaStore, LocalServerCertificate};
 use crate::site::domain::channel::{
-    ChannelDuty, ChannelError, ChannelLocation, OpenChannel, Shutdown, Situation,
+    ChannelDuty, ChannelError, ChannelLocation, Delivery, OpenChannel, Shutdown, Situation,
 };
 use crate::site::domain::protocol::{
     credential_matches, http_response, read_request, request_credential, split_response, AfirmaUrl,
@@ -112,19 +112,23 @@ async fn serve(
     let port = listener.port().map_err(not_listening)?;
     let acceptor = Arc::new(acceptor_for(certificate)?);
     let listener = listener.into_async().map_err(not_listening)?;
+    let runtime = tokio::runtime::Handle::current();
 
     let (stop, stopped) = oneshot::channel();
     let state = Arc::new(Mutex::new(ServiceState::default()));
-    let clock = IdleClock::started(SOCKET_TIMEOUT);
-    tokio::spawn(accept_until_stopped(
-        listener, acceptor, duty, inbox, state, clock, stopped,
-    ));
+    let start = Delivery::of(move || {
+        runtime.spawn(async move {
+            let clock = IdleClock::started(SOCKET_TIMEOUT);
+            accept_until_stopped(listener, acceptor, duty, inbox, state, clock, stopped).await;
+        });
+    });
 
-    Ok(OpenChannel::new(
+    Ok(OpenChannel::awaiting(
         port,
         Shutdown::of(move || {
             let _ = stop.send(());
         }),
+        start,
     ))
 }
 

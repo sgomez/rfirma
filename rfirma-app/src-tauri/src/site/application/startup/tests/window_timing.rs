@@ -334,3 +334,256 @@ fn browser_arrival_before_timeout_reveals_and_disarms_the_backup_timer() {
     );
     assert_eq!(live.moment(), Some(Moment::Waiting));
 }
+
+#[test]
+fn a_websocket_launch_opens_the_window_and_arms_the_timer_before_accepting_connections() {
+    let world = Arc::new(World::default());
+    let live = Arc::new(LiveErrand::default());
+    let delivered_moment = Moment::AskingForConsent {
+        certificates: Vec::new(),
+        not_accepted: 0,
+    };
+
+    let transport = {
+        let world = Arc::clone(&world);
+        let live = Arc::clone(&live);
+        let moment = delivered_moment.clone();
+        move |_location: &ChannelLocation, _duty: ChannelDuty| {
+            world.note("canal");
+            let world = Arc::clone(&world);
+            let live = Arc::clone(&live);
+            let moment = moment.clone();
+            Ok(OpenChannel::awaiting(
+                51001,
+                Shutdown::of(|| {}),
+                Delivery::of(move || {
+                    world.note("escucha");
+                    live.browser_arrived();
+                    live.note(moment);
+                }),
+            ))
+        }
+    };
+
+    let attendance = attend_site_launch_with_threshold(
+        &a_launch(&format!("v=4&idsession={CREDENTIAL}")),
+        &a_codec_table(),
+        &transport,
+        Arc::clone(&world) as Arc<dyn SiteWindow>,
+        &live,
+        LocalCaReach::NotAnObstacle,
+        Duration::from_millis(40),
+    );
+    std::thread::sleep(Duration::from_millis(80));
+
+    assert!(matches!(attendance, Attendance::Serving { .. }));
+    assert!(live.is_revealed());
+    assert_eq!(
+        world.steps(),
+        [
+            "canal",
+            "ventana:creada:Awaited",
+            "escucha",
+            "ventana:enseñada"
+        ],
+        "el canal solo empieza a aceptar conexiones cuando la ventana y el temporizador ya están listos"
+    );
+    assert_eq!(live.moment(), Some(delivered_moment));
+}
+
+#[test]
+fn a_service_launch_opens_the_window_and_arms_the_timer_before_accepting_connections() {
+    let world = Arc::new(World::default());
+    let live = Arc::new(LiveErrand::default());
+    let delivered_moment = Moment::AskingForConsent {
+        certificates: Vec::new(),
+        not_accepted: 0,
+    };
+
+    let transport = {
+        let world = Arc::clone(&world);
+        let live = Arc::clone(&live);
+        let moment = delivered_moment.clone();
+        move |_location: &ChannelLocation, _duty: ChannelDuty| {
+            world.note("canal");
+            let world = Arc::clone(&world);
+            let live = Arc::clone(&live);
+            let moment = moment.clone();
+            Ok(OpenChannel::awaiting(
+                51001,
+                Shutdown::of(|| {}),
+                Delivery::of(move || {
+                    world.note("escucha");
+                    live.browser_arrived();
+                    live.note(moment);
+                }),
+            ))
+        }
+    };
+
+    let service_url =
+        format!("afirma://service?ports=51001,51002,51003&v=1&idsession={CREDENTIAL}");
+    let attendance = attend_site_launch_with_threshold(
+        &service_url,
+        &a_codec_table(),
+        &transport,
+        Arc::clone(&world) as Arc<dyn SiteWindow>,
+        &live,
+        LocalCaReach::NotAnObstacle,
+        Duration::from_millis(40),
+    );
+    std::thread::sleep(Duration::from_millis(80));
+
+    assert!(matches!(attendance, Attendance::Serving { .. }));
+    assert!(live.is_revealed());
+    assert_eq!(
+        world.steps(),
+        [
+            "canal",
+            "ventana:creada:Awaited",
+            "escucha",
+            "ventana:enseñada"
+        ],
+        "service también empieza a aceptar solo tras abrir la ventana y armar el temporizador"
+    );
+    assert_eq!(live.moment(), Some(delivered_moment));
+}
+
+#[test]
+fn a_channel_refusal_arms_its_wait_before_accepting_connections() {
+    let world = Arc::new(World::default());
+    let live = Arc::new(LiveErrand::default());
+
+    let transport = {
+        let world = Arc::clone(&world);
+        let live = Arc::clone(&live);
+        move |_location: &ChannelLocation, duty: ChannelDuty| {
+            assert!(matches!(duty, ChannelDuty::Refuse(_)));
+            world.note("canal");
+            let world = Arc::clone(&world);
+            let live = Arc::clone(&live);
+            Ok(OpenChannel::awaiting(
+                51001,
+                Shutdown::of(|| {}),
+                Delivery::of(move || {
+                    world.note("escucha");
+                    live.browser_arrived();
+                }),
+            ))
+        }
+    };
+
+    let attendance = attend_site_launch_with_threshold(
+        &a_launch("v=4&idsession=abc-def"),
+        &a_codec_table(),
+        &transport,
+        Arc::clone(&world) as Arc<dyn SiteWindow>,
+        &live,
+        LocalCaReach::NotAnObstacle,
+        Duration::from_millis(200),
+    );
+
+    assert!(matches!(
+        attendance,
+        Attendance::RefusingOverTheChannel { .. }
+    ));
+    assert!(live.is_revealed());
+    assert_eq!(
+        world.steps(),
+        [
+            "canal",
+            "ventana:rechazo:SAF_03",
+            "escucha",
+            "ventana:enseñada"
+        ],
+        "el canal de rechazo solo empieza a aceptar tras abrir la ventana y armar su espera"
+    );
+}
+
+#[test]
+fn a_websocket_launch_without_local_ca_shows_the_dead_end_before_accepting_connections() {
+    let world = Arc::new(World::default());
+    let live = LiveErrand::default();
+
+    let transport = {
+        let world = Arc::clone(&world);
+        move |_location: &ChannelLocation, _duty: ChannelDuty| {
+            world.note("canal");
+            let world = Arc::clone(&world);
+            Ok(OpenChannel::awaiting(
+                51001,
+                Shutdown::of(|| {}),
+                Delivery::of(move || world.note("escucha")),
+            ))
+        }
+    };
+
+    let attendance = attend_site_launch_with_threshold(
+        &a_launch(&format!("v=4&idsession={CREDENTIAL}")),
+        &a_codec_table(),
+        &transport,
+        Arc::clone(&world) as Arc<dyn SiteWindow>,
+        &live,
+        LocalCaReach::Nowhere,
+        Duration::from_millis(40),
+    );
+
+    assert!(matches!(attendance, Attendance::Serving { .. }));
+    assert_eq!(
+        world.steps(),
+        ["canal", "ventana:sin-ca", "ventana:enseñada", "escucha"],
+        "sin CA local, el callejón se enseña antes de abrir la escucha del canal"
+    );
+}
+
+#[test]
+fn a_websocket_refusal_by_an_errand_in_flight_still_starts_accepting_without_touching_the_window() {
+    let world = Arc::new(World::default());
+    let live = LiveErrand::default();
+    assert!(live.begin(Errand::of(
+        crate::site::domain::protocol::NegotiatedCredential::Required(
+            crate::site::domain::protocol::ChannelCredential::parse(CREDENTIAL)
+                .expect("la credencial es buena"),
+        ),
+        ArrivalMode::Awaited,
+        Arc::new(crate::site::adapters::codec::V4Codec),
+    )));
+
+    let transport = {
+        let world = Arc::clone(&world);
+        move |_location: &ChannelLocation, duty: ChannelDuty| {
+            world.note("canal");
+            match duty {
+                ChannelDuty::Serve(_) => Ok(OpenChannel::new(51001, Shutdown::of(|| {}))),
+                ChannelDuty::Refuse(_) => {
+                    let world = Arc::clone(&world);
+                    Ok(OpenChannel::awaiting(
+                        51001,
+                        Shutdown::of(|| {}),
+                        Delivery::of(move || world.note("escucha")),
+                    ))
+                }
+            }
+        }
+    };
+
+    let attendance = attend_site_launch_with_threshold(
+        &a_launch(&format!("v=4&idsession={CREDENTIAL}")),
+        &a_codec_table(),
+        &transport,
+        Arc::clone(&world) as Arc<dyn SiteWindow>,
+        &live,
+        LocalCaReach::NotAnObstacle,
+        Duration::from_millis(200),
+    );
+
+    assert!(matches!(
+        attendance,
+        Attendance::RefusingOverTheChannel { .. }
+    ));
+    assert_eq!(
+        world.steps(),
+        ["canal", "canal", "escucha"],
+        "el canal de rechazo por trámite en curso arranca su escucha sin tocar la ventana ajena"
+    );
+}
