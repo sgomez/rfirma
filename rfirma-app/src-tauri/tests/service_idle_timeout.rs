@@ -55,12 +55,13 @@ async fn a_silent_service_connection_survives_longer_than_the_original_batch_all
     ));
     // `RawTlsService::open` bloquea su propio hilo con `block_on`: no cabe en el runtime de
     // este test, igual que `attend_site_launch` lo aisla en las pruebas del canal wss.
-    let channel = tokio::task::spawn_blocking(move || {
+    let mut channel = tokio::task::spawn_blocking(move || {
         transport.open(&ChannelLocation::Service(vec![0]), duty)
     })
     .await
     .expect("el hilo bloqueante deberia terminar")
     .expect("el transporte service deberia levantarse");
+    channel.start();
 
     let mut builder = TlsConnector::builder();
     builder.add_root_certificate(Certificate::from_pem(&ca_pem).expect("la CA local en PEM"));

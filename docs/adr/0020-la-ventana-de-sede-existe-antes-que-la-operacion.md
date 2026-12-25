@@ -7,14 +7,17 @@ registrada en el trámite cuando este termina. Y la ventana solo debe verse si
 la persona tiene algo que leer o decidir. Dos reglas lo sostienen, sin que
 importe en qué orden lleguen las cosas:
 
-1. **La ventana existe, oculta y registrada en el trámite, antes de que se
-   entregue ninguna operación.** `site::attend_launch` negocia, abre el canal y
-   registra el trámite, pero **no dispara** la entrega inmediata del servidor
-   intermedio: la deja en el canal (`OpenChannel::take_delivery`). El arranque
-   (`startup::attend_site_launch_with_threshold`) guarda la ventana en el
-   trámite (`keep_the_window`), la abre oculta con «esperando» y solo entonces
-   dispara la entrega. Así `site::attend_launch` sigue sin conocer el puerto
-   `SiteWindow`, y el fin del trámite siempre encuentra la ventana.
+1. **La ventana existe, oculta y registrada en el trámite, y el temporizador
+   está armado, antes de que el canal entregue ninguna operación ni acepte
+   conexiones.** `site::attend_launch` negocia, enlaza el canal y registra el
+   trámite, pero **no dispara** ni la entrega inmediata del servidor intermedio
+   ni el bucle de aceptación de WebSocket y `service`: ambos quedan diferidos
+   en el canal (`OpenChannel::start` / `OpenChannel::take_delivery`). El
+   arranque (`startup::attend_site_launch_with_threshold`) guarda la ventana en
+   el trámite (`keep_the_window`), la abre oculta, arma el temporizador cuando
+   corresponde y solo entonces arranca el canal. Así `site::attend_launch` sigue
+   sin conocer el puerto `SiteWindow`, y ninguna operación ni llegada del
+   navegador encuentra la ventana o el temporizador sin preparar.
 2. **La ventana solo se enseña cuando el trámite tiene algo que decir a la
    persona.** Por servidor intermedio (llegada inmediata) no se enseña nunca
    «Conectando con la sede»: la operación la enseña si su paso deja algo
@@ -75,6 +78,7 @@ tampoco mira su certificado local en ese transporte.
   el verbo de arranque no habla no va por el canal: se enseña en la ventana
   sin ligar ningún puerto, como hace AutoFirma. El de un trámite ya en curso
   no toca la ventana de ese trámite.
-- Con WebSocket queda una carrera que esta regla no cubre: el canal escucha
-  desde que se abre en `attend_launch`, y un navegador muy rápido podría
-  entregar su operación antes de que el arranque abra la ventana.
+- La misma regla cubre también WebSocket y `service`: el puerto queda enlazado
+  al negociar, pero el canal no empieza a aceptar conexiones (ni arranca el
+  reloj de inactividad de `service`) hasta que el arranque ha registrado y
+  abierto la ventana y armado el temporizador de respaldo o de rechazo.
