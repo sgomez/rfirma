@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
-"""PoC: signing rounds on the organiser's Google Drive, with guests who have no account.
+"""PoC: signing rounds on the organiser's Google Drive. One link for everybody, and the link carries the key.
 
-  poc.py crear contrato.pdf "Ana=ana@example.com" "Luis=luis@example.com"
-  poc.py estado <firmar.rfirma>
-  poc.py firmar <firmar.rfirma>                pregunta quién eres; o <firmar.rfirma>:2 para ir directo
-  poc.py choque <firmar.rfirma>                todos piden el lock a la vez y esperan su turno
-  poc.py abandonar <firmar.rfirma>             coge el lock y desaparece
-  poc.py cancelar <firmar.rfirma>              coge el lock y lo suelta sin firmar
-  poc.py borrar <firmar.rfirma>
+  poc.py crear contrato.pdf "Ana Ruiz" "Luis Gil"
+  poc.py estado <mensaje>
+  poc.py firmar <mensaje> [certificado.p12]    deduce quién eres por el certificado; si no puede, pregunta
+  poc.py guardar <mensaje> [destino.pdf]       el PDF firmado, cuando están todas las firmas
+  poc.py choque <mensaje>                      todos piden el lock a la vez y esperan su turno
+  poc.py abandonar <mensaje>                   coge el lock y desaparece
+  poc.py soltar <mensaje>                      coge el lock y lo suelta sin firmar
+  poc.py cancelar <mensaje>                    borra la ronda del Drive (solo quien organiza)
 
-El correo solo da acceso a esa cuenta de Google; no se envía nada. `crear` muestra un mensaje para cada invitado.
-Quien no lleva correo es quien organiza.
+<mensaje> es el enlace rfirma://ronda/<id>#<clave>, o el texto entero que lo contiene, o - para leerlo de la entrada.
+El enlace seguido de :2 firma como la segunda persona, sin preguntar.
 POC_TTL (al crear), POC_SETTLE y POC_PIN cambian la caducidad, la espera y lo que se tarda en firmar, en segundos.
-POC_P12 elige el certificado (clave en POC_P12_PASSWORD); sin él, cada firmante usa uno de pruebas de la FNMT.
-Only `crear` and `borrar` use the Google account. Needs age, autofirma and pdfsig.
+Sin certificado, cada firmante usa uno de pruebas de la FNMT. POC_P12_PASSWORD es la clave del que se indique.
+Only `crear` and `cancelar` use the Google account. Needs age, autofirma, openssl and pdfsig.
 """
 
 import base64
 import hashlib
+import hmac
 import json
 import os
 import random
@@ -27,6 +29,7 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -46,7 +49,6 @@ DOWNLOAD = os.environ.get("POC_DOWNLOAD", "https://drive.google.com/uc")
 SCOPE = "https://www.googleapis.com/auth/drive.file"
 EMPTY = b"RFIRMA-POC-EMPTY\n"
 TURNS_PER_SIGNER = 4
-FINAL_ATTEMPTS = 3
 MAX_GUESTS = 10
 LOCAL = Path(
     os.environ.get("POC_LOCAL", Path(__file__).resolve().parent / "procedimientos")
@@ -60,6 +62,8 @@ KIT = (
     / "Kit de certificados con datos del Organismo Supervisor"
 )
 OPEN, DEAD = object(), object()
+LINK = r"rfirma://ronda/([\w-]{20,100})#([\w-]{22})(?![\w-])(?::(\d+))?"
+CLOCK_MARGIN = 60
 CHECKED = {}
 PDFS = {}  # uploaded PDFs never change, so each is downloaded once
 CLOCK = {"offset": 0.0}  # Google's clock minus ours
@@ -107,14 +111,40 @@ def age(arguments, content, identity=None):
     return done.stdout if done.returncode == 0 else None
 
 
-def new_key():
-    text = subprocess.run(
-        ["age-keygen"], capture_output=True, text=True, check=True
-    ).stdout
-    return {
-        "identity": re.search("AGE-SECRET-KEY-.+", text)[0],
-        "recipient": re.search("age1.+", text)[0],
-    }
+def bech32(prefix, data):
+    letters = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+    bits = "".join(f"{byte:08b}" for byte in data)
+    words = [int(bits[i : i + 5].ljust(5, "0"), 2) for i in range(0, len(bits), 5)]
+
+    def polymod(values):
+        check = 1
+        for value in values:
+            top, check = check >> 25, (check & 0x1FFFFFF) << 5 ^ value
+            for i, term in enumerate(
+                (0x3B6A57B2, 0x26508E6D, 0x1EA119FA, 0x3D4233DD, 0x2A1462B3)
+            ):
+                check ^= term if top >> i & 1 else 0
+        return check
+
+    head = [ord(c) >> 5 for c in prefix] + [0] + [ord(c) & 31 for c in prefix]
+    check = polymod(head + words + [0] * 6) ^ 1
+    words += [check >> 5 * (5 - i) & 31 for i in range(6)]
+    return prefix + "1" + "".join(letters[word] for word in words)
+
+
+def key_from(secret):
+    """The age key of the round, derived from the 128 random bits that travel in the link."""
+    seed = base64.urlsafe_b64decode(secret + "==")
+    derived = hmac.new(b"rfirma-ronda-v1", seed, hashlib.sha256).digest()
+    identity = bech32("age-secret-key-", derived).upper()
+    recipient = subprocess.run(
+        ["age-keygen", "-y"], input=identity, capture_output=True, text=True, check=True
+    ).stdout.strip()
+    return {"identity": identity, "recipient": recipient}
+
+
+def new_secret():
+    return base64.urlsafe_b64encode(secrets.token_bytes(16)).rstrip(b"=").decode()
 
 
 def encrypt(key, content):
@@ -124,11 +154,6 @@ def encrypt(key, content):
 def decrypt(key, content):
     """None if it was not encrypted with this procedure's key."""
     return age(["-d"], content, key["identity"])
-
-
-def google_link(url, email):
-    """Without authuser the browser uses its first Google account, which may not be the invited one."""
-    return f"{url}{'&' if '?' in url else '?'}authuser={urllib.parse.quote(email, safe='')}"
 
 
 def fail(message):
@@ -265,15 +290,10 @@ class Drive:
             "/drive/v3/files", {**metadata, **({"parents": [parent]} if parent else {})}
         )["id"]
 
-    def share(self, folder, email=None):
-        if not email:
-            return self.json(
-                f"/drive/v3/files/{folder}/permissions",
-                {"type": "anyone", "role": "reader"},
-            )
+    def share_by_link(self, folder):
         return self.json(
-            f"/drive/v3/files/{folder}/permissions?sendNotificationEmail=false",
-            {"type": "user", "role": "reader", "emailAddress": email},
+            f"/drive/v3/files/{folder}/permissions",
+            {"type": "anyone", "role": "reader"},
         )
 
     def create(self, folder, name, content, mime="application/pdf"):
@@ -306,102 +326,76 @@ class Drive:
         )
         return headers["Location"]
 
-    def new_file_url(self, folder, name):
-        """The file does not exist in the folder until somebody completes the upload."""
-        metadata = json.dumps(
-            {"name": name, "parents": [folder], "mimeType": "application/pdf"}
-        ).encode()
-        headers, _ = self.call(
-            "POST",
-            "/upload/drive/v3/files?uploadType=resumable",
-            metadata,
-            {
-                "Content-Type": "application/json",
-                "X-Upload-Content-Type": "application/pdf",
-            },
-        )
-        return headers["Location"]
 
-
-def create(pdf, *guests):
+def create(pdf, *names):
     content = Path(pdf).read_bytes()
     if not content.startswith(b"%PDF"):
         fail(f"{pdf} no es un PDF")
-    people = [guest.partition("=")[::2] for guest in guests]
-    labels, guest_emails = (
-        [label for label, _ in people],
-        [email for _, email in people if email],
-    )
-    if len(labels) > MAX_GUESTS:
+    if len(names) > MAX_GUESTS:
         fail(f"como mucho {MAX_GUESTS} firmantes")
-    drive, key = Drive(), new_key()
-    owner = drive.call("GET", "/drive/v3/about?fields=user(emailAddress)")[1]["user"][
-        "emailAddress"
-    ]
-    emails = [email or owner for _, email in people]
-    folder = drive.new_folder(
-        f"{Path(pdf).stem} · firmas {time.strftime('%Y-%m-%d %H:%M')}"
-    )
-    work = drive.new_folder("en curso (cifrado)", folder)
-    drive.share(work)
+    if len({frozenset(words(name)) for name in names}) != len(names):
+        fail("hay nombres repetidos")
+    drive, secret = Drive(), new_secret()
+    key = key_from(secret)
+    # Google and whoever has the link can read folder and file names, so they say nothing about the document
+    folder = drive.new_folder(f"rFirma · {time.strftime('%Y-%m-%d %H:%M:%S')}")
 
     def single_use(name):
-        file_id = drive.create(work, name, EMPTY, "application/octet-stream")
+        file_id = drive.create(folder, name, EMPTY, "application/octet-stream")
         return {"id": file_id, "upload_url": drive.upload_url(file_id)}
 
-    names = [
+    try:
+        drive.share_by_link(folder)
+        first = single_use("lock-1")
+        download(first["id"])
+    except SystemExit as error:
+        drive.call("DELETE", f"/drive/v3/files/{folder}")
+        fail(f"esta cuenta no deja compartir por enlace; no se ha subido nada\n{error}")
+    slot_names = [
         f"{kind}-{n}"
-        for n in range(1, TURNS_PER_SIGNER * len(labels) + 1)
+        for n in range(1, TURNS_PER_SIGNER * len(names) + 1)
         for kind in ("lock", "firma")
     ]
     with ThreadPoolExecutor(6) as pool:
         original = drive.create(
-            work, "original", encrypt(key, content), "application/octet-stream"
+            folder, "original", encrypt(key, content), "application/octet-stream"
         )
-        slots = list(pool.map(single_use, names))
-    turns = [
-        {"lock": lock, "pdf": pdf_slot}
-        for lock, pdf_slot in zip(slots[::2], slots[1::2])
-    ]
-    final = [
-        drive.new_file_url(folder, f"{Path(pdf).stem}-firmado.pdf")
-        for _ in range(FINAL_ATTEMPTS)
-    ]
+        slots = [first, *pool.map(single_use, slot_names[1:])]
     sheet = {
-        "folder": folder,
-        "key": key,
+        "name": Path(pdf).name,
         "original": original,
         "sha256": sha(content),
-        "signers": labels,
-        "emails": emails,
+        "signers": names,
         "ttl": TTL,
-        "turns": turns,
-        "final": final,
+        "turns": [
+            {"lock": lock, "pdf": pdf_slot}
+            for lock, pdf_slot in zip(slots[::2], slots[1::2])
+        ],
     }
-    data = json.dumps(sheet, ensure_ascii=False).encode()
-    sheet["invitation"] = drive.create(
-        folder, "firmar.rfirma", data, "application/octet-stream"
+    invitation = drive.create(
+        folder,
+        "invitacion",
+        encrypt(key, json.dumps(sheet, ensure_ascii=False).encode()),
+        "application/octet-stream",
     )
-    for email in guest_emails:
-        drive.share(folder, email)
-    local = LOCAL / folder / "firmar.rfirma"
-    save_private(local, sheet)
-    print(f"Copia local: {local}")
-    download_url = (
-        f"https://drive.google.com/uc?export=download&id={sheet['invitation']}"
+    link = f"rfirma://ronda/{invitation}#{secret}"
+    save_private(LOCAL / invitation / "ronda.json", {"folder": folder, "link": link})
+    print(
+        f"Mensaje para todos:\n\nTenemos que firmar «{sheet['name']}».\n"
+        "1. En el ordenador, instala rFirma si no la tienes: https://rfirma.com\n"
+        "2. Copia este mensaje entero y pégalo en rFirma, en «Firma conjunta».\n\n"
+        f"{link}\n\nNo lo reenvíes: quien lo tenga puede leer el documento y firmar."
     )
-    for label, email in people:
-        if email:
-            print(
-                f"\nMensaje para {label}:\n\nTienes un documento para firmar. Descárgalo y ábrelo con rFirma:\n"
-                f"{google_link(download_url, email)}"
-            )
 
 
-def delete(link):
-    sheet, _ = open_link(link)
-    Drive().call("DELETE", f"/drive/v3/files/{sheet['folder']}")
-    print("Borrado del Drive.")
+def cancel_round(message):
+    invitation = parse_link(message)[0]
+    try:
+        folder = json.loads((LOCAL / invitation / "ronda.json").read_text())["folder"]
+    except OSError:
+        fail("esta ronda no se creó en este equipo")
+    Drive().call("DELETE", f"/drive/v3/files/{folder}")
+    print("Borrada del Drive.")
 
 
 # --- Guest: never touches the Google account ---
@@ -418,24 +412,87 @@ def download(file_id):
         if status != 429 and status < 500:
             break
         time.sleep(2**attempt * random.uniform(0.5, 1))
+    if status == 404:
+        fail("la ronda no existe o se ha cancelado")
     fail(f"descarga sin cuenta fallida ({status}, {headers.get_content_type()})")
 
 
-def open_link(link, ask=False):
-    path, number = re.fullmatch(r"(.+?)(?::(\d+))?", link).groups()
+def parse_link(message):
+    """Id, secret and optional signer number, from the link or from any text around it."""
+    if message == "-":
+        message = sys.stdin.read()
+    # Mail programs may wrap the link or quote it with '>'
+    unwrapped = re.sub(r"[\s>]+", "", message)
+    found = re.search(LINK, message) or re.search(
+        LINK.replace(r"(?![\w-])", ""), unwrapped
+    )
+    if not found:
+        fail(
+            "al enlace le falta un trozo; copia el mensaje entero"
+            if "rfirma://" in message
+            else "ahí no hay ningún enlace de rFirma"
+        )
+    return found.groups()
+
+
+def open_link(message):
+    invitation, secret, number = parse_link(message)
+    key, content = key_from(secret), download(invitation)
     try:
-        sheet = json.loads(Path(path).read_bytes())
-    except (OSError, ValueError):
-        fail(f"no se puede abrir {path}")
-    if not number and ask:
-        for index, label in enumerate(sheet["signers"], 1):
-            print(f"  {index}. {label} ({sheet['emails'][index - 1]})")
-        number = input("¿Quién eres? ")
-    if not number:
-        return sheet, None
-    if not number.isdigit() or not 1 <= int(number) <= len(sheet["signers"]):
+        sheet = {**json.loads(decrypt(key, content) or b""), "key": key}
+    except ValueError:
+        fail("la clave del enlace no abre esta ronda; copia el mensaje entero")
+    if number and not 1 <= int(number) <= len(sheet["signers"]):
         fail("no está en la lista de firmantes")
-    return sheet, int(number)
+    return sheet, int(number) if number else None
+
+
+def words(name):
+    plain = unicodedata.normalize("NFD", name.upper())
+    plain = "".join(c for c in plain if not unicodedata.combining(c))
+    return re.findall(r"\w+", plain)
+
+
+def holder_name(p12, password):
+    pem = subprocess.run(
+        ["openssl", "pkcs12", "-in", p12, "-passin", "env:P12_PASSWORD"]
+        + ["-nokeys", "-clcerts", "-legacy"],
+        capture_output=True,
+        env={**os.environ, "P12_PASSWORD": password},
+    ).stdout
+    subject = subprocess.run(
+        ["openssl", "x509", "-noout", "-subject"]
+        + ["-nameopt", "multiline,utf8,-esc_msb"],
+        input=pem,
+        capture_output=True,
+    ).stdout.decode()
+    found = re.search(r"commonName += (.+)", subject)
+    return found[1] if found else fail(f"no se puede abrir el certificado {p12}")
+
+
+def match_signer(holder, signers, pending):
+    """The only pending person whose every written word is in the certificate's name, or None."""
+    owned = set(words(holder))
+    found = [n for n in pending if set(words(signers[n - 1])) <= owned]
+    return found[0] if len(found) == 1 else None
+
+
+def who(sheet, p12):
+    signers = sheet["signers"]
+    if p12:
+        done = read_state(sheet).signers
+        pending = [n for n in range(1, len(signers) + 1) if n not in done]
+        holder = holder_name(*p12)
+        number = match_signer(holder, signers, pending)
+        if number:
+            print(f"Firmas como {signers[number - 1]} (certificado de {holder})")
+            return number
+    for index, label in enumerate(signers, 1):
+        print(f"  {index}. {label}")
+    answer = input("¿Quién eres? ")
+    if not answer.isdigit() or not 1 <= int(answer) <= len(signers):
+        fail("no está en la lista de firmantes")
+    return int(answer)
 
 
 def upload(slot, content, key):
@@ -539,14 +596,13 @@ def read_state(sheet):
     lock, pdf = held[0], read_pdf(held[1], key)
     if extends(pdf, latest):
         return State(pdf, [*signers, lock["signer"]], None, None, turn, burned)
-    expired = google_now() > lock["at"] + sheet["ttl"] * 1.1
+    age_now = google_now() - lock["at"]
+    expired = not -CLOCK_MARGIN <= age_now <= sheet["ttl"] * 1.1
     holder = None if expired or isinstance(pdf, bytes) else lock["signer"]
     return State(latest, signers, holder, lock, turn, burned)
 
 
 def certificate(number):
-    if "POC_P12" in os.environ:
-        return Path(os.environ["POC_P12"]), os.environ.get("POC_P12_PASSWORD", "")
     kit = sorted(KIT.glob("ESPECIMEN*_*.p12"))
     return kit[(number - 1) % len(kit)] if kit else fail(
         f"no está el kit de la FNMT en {KIT}"
@@ -593,20 +649,21 @@ def pades(pdf, p12, password):
         return target.read_bytes() if target.exists() else None
 
 
-def session_status(url):
-    return http("PUT", url, b"", {"Content-Range": "bytes */*"})[0]
-
-
-def publish_final(sheet, pdf):
-    """Whoever signs last leaves the readable PDF in the guests' folder; repeating it is harmless."""
-    for url in sheet["final"]:
-        status = session_status(url)
-        if status == 308:
-            http("PUT", url, pdf, {"Content-Type": "application/pdf"})
-            status = session_status(url)
-        if status in (200, 201):
-            return True
-    return False
+def save(message, target=None):
+    """Rebuilt from the encrypted copy: nobody uploads a readable PDF."""
+    sheet, _ = open_link(message)
+    state = read_state(sheet)
+    if len(state.signers) < len(sheet["signers"]):
+        fail(f"faltan firmas: {len(state.signers)} de {len(sheet['signers'])}")
+    # The name comes from the invitation: never let it choose the folder
+    default = f"{Path(Path(sheet['name']).name).stem}-firmado.pdf"
+    target = Path(target or default)
+    try:
+        with target.open("xb") as file:
+            file.write(state.latest)
+    except FileExistsError:
+        fail(f"{target} ya existe")
+    print(f"Guardado en {target}: " + "; ".join(signatures(state.latest)))
 
 
 def show_state(link):
@@ -623,19 +680,15 @@ def show_state(link):
         )
         print(f"  {mark} {label}")
     if len(state.signers) == len(sheet["signers"]):
-        print("\nCertificados: " + "; ".join(signatures(state.latest)))
-        done = publish_final(sheet, state.latest)
-        print(
-            "\nEl PDF firmado está en la carpeta."
-            if done
-            else "\nNo se ha podido dejar el PDF firmado en la carpeta."
-        )
+        print("\nEstán todas las firmas: ya se puede guardar el PDF.")
     return state
 
 
-def sign(link, wait=False, before_lock=lambda: None, leave=None):
+def sign(link, p12=None, wait=False, before_lock=lambda: None, leave=None):
     """Takes the lock, waits and reads it back; only then signs. Returns True once the signature counts."""
-    sheet, number = open_link(link, ask=True)
+    sheet, number = open_link(link)
+    store = (Path(p12), os.environ.get("POC_P12_PASSWORD", "1234")) if p12 else None
+    number = number or who(sheet, store)
     label, started, checked = sheet["signers"][number - 1], time.time(), set()
 
     def log(message):
@@ -690,7 +743,7 @@ def sign(link, wait=False, before_lock=lambda: None, leave=None):
             return False
 
         time.sleep(PIN)
-        signed = pades(after.latest, *certificate(number))
+        signed = pades(after.latest, *(store or certificate(number)))
         if not signed or not extends(signed, after.latest):
             upload(pdf, b"cancelado", sheet["key"])
             fail("no se ha podido firmar; lock liberado")
@@ -704,25 +757,17 @@ def sign(link, wait=False, before_lock=lambda: None, leave=None):
         if number in final.signers:
             log("FIRMADO")
             if len(final.signers) == len(sheet["signers"]):
-                log(
-                    "es la última firma; PDF final en la carpeta"
-                    if publish_final(sheet, final.latest)
-                    else "no ha podido dejar el PDF final"
-                )
-            folder = google_link(
-                f"https://drive.google.com/drive/folders/{sheet['folder']}",
-                sheet["emails"][number - 1],
-            )
-            log(f"el PDF firmado por todos estará en {folder}")
+                log("es la última firma; ya se puede guardar el PDF")
             return True
         log(f"la firma no cuenta (HTTP {status}), repite")
 
 
-def collide(path):
+def collide(message):
     """Everyone asks for the same lock at once, then checks nobody was told a lie."""
+    invitation, secret, _ = parse_link(message)
     links = [
-        f"{path}:{number}"
-        for number in range(1, len(open_link(path)[0]["signers"]) + 1)
+        f"rfirma://ronda/{invitation}#{secret}:{number}"
+        for number in range(1, len(open_link(message)[0]["signers"]) + 1)
     ]
     barrier = threading.Barrier(len(links))
 
@@ -757,18 +802,19 @@ def abandon(link):
     sign(link, leave="vanish")
 
 
-def cancel(link):
+def release(link):
     sign(link, leave="cancel")
 
 
 COMMANDS = {
     "crear": (create, 2, None),
     "estado": (show_state, 1, 1),
-    "firmar": (sign, 1, 1),
+    "firmar": (sign, 1, 2),
+    "guardar": (save, 1, 2),
     "choque": (collide, 1, 1),
     "abandonar": (abandon, 1, 1),
-    "cancelar": (cancel, 1, 1),
-    "borrar": (delete, 1, 1),
+    "soltar": (release, 1, 1),
+    "cancelar": (cancel_round, 1, 1),
 }
 
 

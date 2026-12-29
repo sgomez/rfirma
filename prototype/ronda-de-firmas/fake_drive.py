@@ -15,11 +15,20 @@ LATE, BURN, PORT = (
     sys.argv[1] in ("burn", "late"),
     int(sys.argv[2]),
 )
-files, sessions, parents, public, lock = {}, {}, {}, set(), threading.Lock()
+files, sessions, parents, public, deleted, lock = (
+    {},
+    {},
+    {},
+    set(),
+    set(),
+    threading.Lock(),
+)
 ids = itertools.count()
 
 
 def is_public(file_id):
+    if file_id in deleted:
+        return False
     return file_id in public or any(
         is_public(parent) for parent in parents.get(file_id, [])
     )
@@ -80,6 +89,8 @@ class Handler(BaseHTTPRequestHandler):
                 Location=f"http://127.0.0.1:{PORT}/session?id={url.path.rsplit('/', 1)[1]}",
             )
         if self.command == "DELETE":
+            target = url.path.rsplit("/", 1)[1]
+            deleted.update({target, *(i for i, up in parents.items() if target in up)})
             return self.reply(204, b"")
         if url.path.endswith("/permissions"):
             if json.loads(body)["type"] == "anyone":
@@ -109,7 +120,7 @@ class Handler(BaseHTTPRequestHandler):
         metadata = json.loads(
             re.search(rb"\r\n\r\n(\{.*?\})\r\n", body)[1] if multipart else body
         )
-        file_id = f"file{next(ids)}"
+        file_id = f"file{next(ids):029d}"
         parents[file_id] = metadata.get("parents", [])
         if query.get("uploadType") == ["resumable"]:
             return self.reply(
