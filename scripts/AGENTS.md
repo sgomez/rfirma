@@ -9,7 +9,7 @@ Los arneses que llaman las recetas del `justfile` (ADR-0013).
 | `outline.sh` | El esqueleto de ficheros `.rs`, `.ts` o `.tsx`, los tramos numerados de cualquier fichero y el índice de los módulos `.rs`, `.ts`, `.tsx` y `.java` de un directorio por su cabecera `//!`, para `just outline`. |
 | `tools.sh` | Comprueba las herramientas del entorno, las de mise y una tabla por plataforma de las del sistema, y falla nombrando la que falte. |
 | `check-versions.sh` | La guarda de versiones: ninguna de `mise.toml` ni la AutoFirma del pom escrita fuera de su sitio, y los pom con la misma AutoFirma. |
-| `app_version.py` | La versión de la aplicación: `bump` la sube en todos sus sitios, `retry` rehace la sección y la fecha de la versión actual, `check` comprueba que cuadran y `changelog` imprime la sección de una versión. No es la guarda de las herramientas fijadas. |
+| `app_version.py` | La versión de la aplicación: `propose` prepara la PR de versión, `bump` la sube a mano en todos sus sitios, `check` comprueba que cuadran, `changelog` imprime la sección de una versión y `title` dice qué línea sale del título de una PR. No es la guarda de las herramientas fijadas. |
 | `dev-handler.sh` | Registra o quita el binario de desarrollo como manejador de `afirma://`: por `xdg-mime` en Linux y, en macOS, por LaunchServices con un `.app` de desarrollo. |
 | `isolated-store.sh` | Monta el almacén de un perfil de usar y tirar de la suite de conformidad, igual para cualquier cliente: la NSS, SoftHSM y OpenSC. Lo llama la consola web de la suite la primera vez que una tanda pide ese almacén, no una receta. |
 | `check-glibc.sh` | Comprueba el suelo de glibc de la librería nativa y del ejecutable de los paquetes. |
