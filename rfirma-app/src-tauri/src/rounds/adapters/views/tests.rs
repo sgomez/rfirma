@@ -1,6 +1,7 @@
 use super::*;
 use crate::identity::application::tests::an_rsa_certificate;
 use crate::rounds::application::participant::tests::a_round_signed_by;
+use crate::rounds::domain::remembered::LastKnown;
 use crate::rounds::domain::reservation::Reservation;
 
 #[test]
@@ -41,4 +42,48 @@ fn the_window_receives_how_each_person_is_doing_and_nothing_that_opens_the_round
     let link = round.link.to_string();
     let key = link.split_once('#').expect("lleva clave").1;
     assert!(!view.to_string().contains(key));
+}
+
+#[test]
+fn the_window_receives_the_list_as_it_is_now_and_who_has_signed() {
+    let round = RememberedRound {
+        id: "asa".to_owned(),
+        document_name: "Contrato.pdf".to_owned(),
+        signers: 3,
+        organizer: 0,
+        person: Some(0),
+        expires_at: 0,
+        last: LastKnown {
+            signed: vec![0, 2],
+            expired: false,
+            shared: true,
+        },
+        news: true,
+    };
+    let news = RoundNews {
+        rounds: vec![round],
+        signed: vec![SomeoneSigned {
+            id: "asa".to_owned(),
+            document_name: "Contrato.pdf".to_owned(),
+            name: "Luis Peña".to_owned(),
+        }],
+    };
+
+    let view = serde_json::to_value(RoundNewsView::from(news)).expect("se escribe");
+
+    assert_eq!(
+        view,
+        serde_json::json!({
+            "rounds": [{
+                "id": "asa",
+                "documentName": "Contrato.pdf",
+                "status": "awaitsOthers",
+                "missing": 1,
+                "news": true,
+                "yours": true,
+                "person": 0,
+            }],
+            "signed": [{ "id": "asa", "documentName": "Contrato.pdf", "name": "Luis Peña" }],
+        })
+    );
 }

@@ -55,7 +55,8 @@ Pie fijo: **el destino** con su `Cambiar` y **el botón de firmar**, a secas.
 - **Zona que se desliza**: relleno `14px 24px 12px`, 12 px entre bloques. Los
   bloques se separan por el aire y su rótulo, sin divisores ni bordes
   decorativos. Si no cabe, se desplaza y el pie no se mueve.
-- **Pie**: **162 px en todos los estados**, relleno `10px 24px 16px`, 10 px
+- **Pie**: **162 px en todos los estados**, salvo con «Iniciar firma conjunta…»
+  ([firma conjunta](firma-conjunta.md)), que lo cierra y lo alarga; relleno `10px 24px 16px`, 10 px
   entre sus dos filas, borde superior de 1 px en `--rf-border-subtle`.
 - **Rótulos**: `.rf-label`.
 - **Segmentado de páginas**: 32 px de alto, 2 px de relleno, borde
@@ -95,7 +96,7 @@ Cada uno tiene su historia en «Flujos/Firma/SigningPanel», salvo que se diga o
 | Error al firmar | `SigningFailed`, `KeyringPinMissing` | La zona que se desliza se sustituye por la tarjeta del fallo; el pie ofrece reintentar y volver |
 
 **El error de firma sustituye a la zona que se desliza** y no se mete en el pie:
-el pie tiene 162 px fijos en todos los estados. La tarjeta es `ErrorNotice` con
+el pie tiene 162 px fijos. La tarjeta es `ErrorNotice` con
 borde de 2 px en `--rf-border-strong` y el documento intacto. Si la causa es que
 el llavero perdió el PIN del Almacén de rFirma, ofrece además vaciarlo, con su
 misma confirmación (ADR-0034).

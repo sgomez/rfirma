@@ -1,0 +1,124 @@
+/* docs/design/firma-conjunta.md */
+
+.round-frame,
+.round-frame > div {
+  display: contents;
+}
+
+.round-column__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 12px 12px 16px;
+  border-bottom: 1px solid var(--rf-border-subtle);
+}
+
+.round-column__head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mass-signing__rows.round-people {
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  border: 0;
+}
+
+.round-people > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.round-person {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--rf-radius-md);
+  color: var(--rf-text);
+}
+
+.round-people > .round-person {
+  margin-bottom: 8px;
+}
+
+.round-person--you {
+  border-color: var(--rf-border-subtle);
+  background: var(--rf-bg);
+}
+
+.round-person__mark {
+  display: flex;
+  justify-content: center;
+  color: var(--rf-text-muted);
+}
+
+.round-person__pending {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--rf-border-strong);
+  border-radius: var(--rf-radius-pill);
+}
+
+.round-person__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.round-person__name {
+  overflow: hidden;
+  font-weight: var(--rf-ui-strong-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.round-name {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.round-name > .rf-input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.round-trouble {
+  font-weight: var(--rf-ui-strong-weight);
+}
+
+.round-column__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--rf-border-subtle);
+}
+
+.round-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.round-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 560px;
+}

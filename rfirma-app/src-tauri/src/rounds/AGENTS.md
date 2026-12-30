@@ -33,6 +33,12 @@ rfirma-app/src-tauri/src/rounds/` las junta en un índice.
 * **Una escritura no dice cómo ha ido** (`LinkWriter::write`): Drive contesta error a
   quien ha guardado y éxito a quien no. Solo cuenta lo que se lee después, y
   «Firmado» solo sale de `Sent::fate_in`.
+* **Lo que se recuerda va a `rounds.json`, y el enlace, solo al llavero.** Un campo
+  nuevo de `RememberedRound` no puede llevar un nombre de otra persona, un
+  identificador de Drive ni una URL. Lo que se lea para la persona pasa por
+  `RoundsRoot::read`, o la lista se queda atrás.
+* **La consulta periódica no baja el documento si nada ha cambiado**
+  (`Checkpoint`), ni insiste a quien ha negado el llavero.
 
 ## Cómo se prueba
 
@@ -48,6 +54,9 @@ firmas. En grada B las versiones del documento son texto y las juzga el
 `VersionReader` de `tests/support/versions_by_hand.rs`; en grada C, el puente con firmas del token.
 `tests/rounds_stay_out_of_the_logs.rs` lee el código del contexto: ni imprime, ni
 registra, ni revienta con un valor dentro.
+
+`tests/support/round_memory.rs` es un equipo: la memoria de verdad en una carpeta
+temporal y un llavero en memoria que se puede quitar, negar o vaciar.
 
 La sesión, igual, contra el servidor de autorización falso de
 `tests/support/fake_google.rs`; solo se doblan el llavero y abrir el navegador.

@@ -228,13 +228,19 @@ msgid "errors.messages.keyringAccessDenied.title"
 msgstr "No has donat accés al clauer"
 
 msgid "errors.messages.keyringAccessDenied.body"
-msgstr "No s'ha fet res perquè no vas donar accés al clauer de l'escriptori. Pots tornar-ho a provar."
+msgstr ""
+"No s'ha fet res perquè no vas donar accés al clauer de l'escriptori. Pots "
+"tornar-ho a provar."
 
 msgid "errors.messages.keyringKeyNotDelivered.title"
 msgstr "El clauer no ha lliurat la clau"
 
 msgid "errors.messages.keyringKeyNotDelivered.body"
-msgstr "Probablement la teva sessió entra sense contrasenya i no té el clauer «login». Crea'l a Contrasenyes i claus, amb un clauer nou anomenat «login», i torna-ho a provar. Mentrestant, pots importar el .p12 a Firefox i signar des del seu Emmagatzematge NSS."
+msgstr ""
+"Probablement la teva sessió entra sense contrasenya i no té el clauer "
+"«login». Crea'l a Contrasenyes i claus, amb un clauer nou anomenat «login», "
+"i torna-ho a provar. Mentrestant, pots importar el .p12 a Firefox i signar "
+"des del seu Emmagatzematge NSS."
 
 msgid "errors.messages.keyringPinMissing.title"
 msgstr "El clauer ha perdut el PIN de l'Emmagatzematge"
@@ -1730,7 +1736,9 @@ msgstr ""
 "de document que no ho permet."
 
 msgid "sede.refusalCauses.untrustedServerCertificate"
-msgstr "El certificat de {{server}} no és de confiança per a aquest sistema. L'error és de la seu o del sistema, no teu."
+msgstr ""
+"El certificat de {{server}} no és de confiança per a aquest sistema. L'error "
+"és de la seu o del sistema, no teu."
 
 msgid "sede.siteNotes.sha1"
 msgstr "Demaneu SHA256withRSA o superior."
@@ -1958,3 +1966,155 @@ msgstr "Amagar"
 #. La página que queda en el navegador tras aceptar o rechazar el inicio de sesión en Google, sin decir cuál de las dos.
 msgid "googleSignIn.backToRfirma"
 msgstr "Ja pots tancar aquesta pàgina i tornar a rFirma."
+
+msgid "errors.messages.driveUnreachable.title"
+msgstr "Sense connexió"
+
+msgid "errors.messages.driveLinkSharingForbidden.title"
+msgstr "El teu compte de Google no deixa compartir enllaços"
+
+#. Se compiló sin cliente de Google: hay que poner uno propio.
+msgid "errors.messages.googleClientMissing.title"
+msgstr "Aquesta versió de rFirma no pot entrar a Google per si sola"
+
+msgid "errors.messages.googleClientMissing.body"
+msgstr "Per crear enllaços, fes servir el teu propi client de Google."
+
+msgid "errors.messages.roundDocumentTooLarge.title"
+msgstr "El PDF és massa gran per compartir-lo"
+
+msgid "errors.messages.roundDocumentTooLarge.body"
+msgstr "Pot ocupar 10 MB com a màxim."
+
+msgid "errors.messages.roundNotReadyToShare.title"
+msgstr "Aquest PDF no es pot compartir"
+
+msgid "errors.messages.roundNotReadyToShare.body"
+msgstr ""
+"Ha de portar la teva signatura i admetre'n més. Si vas signar amb una "
+"targeta, connecta-la."
+
+#. El último botón del panel derecho, tras firmar o al reabrir un PDF ya firmado.
+msgid "rounds.start"
+msgstr "Inicia una signatura conjunta…"
+
+msgid "rounds.whoElse"
+msgstr "Qui més signa?"
+
+#. Distintivo de una función que puede cambiar.
+msgid "rounds.experimental"
+msgstr "Experimental"
+
+#. Nombre accesible de la lista de personas, no un título visible.
+msgid "rounds.signers"
+msgstr "Signants"
+
+msgid "rounds.you"
+msgstr "{{name}} (tu)"
+
+#. {{when}} es la hora si fue hoy y, si no, la fecha.
+msgid "rounds.signedWhen"
+msgstr "Signat, {{when}}"
+
+msgid "rounds.signed"
+msgstr "Signat"
+
+msgid "rounds.unsigned"
+msgstr "Sense signar"
+
+msgid "rounds.name"
+msgstr "Nom i cognoms"
+
+#. Nombre accesible del campo de cada persona.
+msgid "rounds.person"
+msgstr "Persona {{number}}"
+
+msgid "rounds.removePerson"
+msgstr "Treu {{name}}"
+
+msgid "rounds.tooMany"
+msgstr "Màxim, {{max}} persones amb tu."
+
+msgid "rounds.notice"
+msgstr ""
+"Es desa xifrat al teu Google Drive. Qui tingui l'enllaç podrà llegir-lo i "
+"signar-lo."
+
+msgid "rounds.createLink"
+msgstr "Crea l'enllaç"
+
+msgid "rounds.signInToGoogle"
+msgstr "Entra al teu compte de Google al navegador"
+
+msgid "rounds.openAgain"
+msgstr "Torna a obrir"
+
+msgid "rounds.creating"
+msgstr "S'està creant l'enllaç…"
+
+msgid "rounds.notCreated"
+msgstr "No s'ha creat l'enllaç."
+
+msgid "rounds.otherAccount"
+msgstr "Fes servir un altre compte"
+
+#. Abre Preferencias, donde se carga un cliente de Google propio.
+msgid "rounds.ownClient"
+msgstr "Fes servir el meu…"
+
+#. Nombre accesible de la columna, no un título visible.
+msgid "rounds.whoSigns"
+msgstr "Qui signa"
+
+#. {{signed}} son las que van y {{count}}, las que hacen falta; siempre dos o más.
+msgid "rounds.signedCount"
+msgid_plural "rounds.signedCount"
+msgstr[0] "{{signed}} de {{count}} signatura"
+msgstr[1] "{{signed}} de {{count}} signatures"
+msgstr[2] "{{signed}} de {{count}} signatures"
+
+#. {{date}} es el día y el mes, ya con su formato.
+msgid "rounds.until"
+msgstr "Fins al {{date}}"
+
+msgid "rounds.created"
+msgstr "Enllaç creat"
+
+msgid "rounds.sendIt"
+msgstr "Envia'l a qui falta per signar. Tenen fins al {{date}}."
+
+msgid "rounds.copyMessage"
+msgstr "Copia el missatge"
+
+msgid "rounds.copyMessageWithLink"
+msgstr "Copia el missatge amb l'enllaç"
+
+msgid "rounds.copied"
+msgstr "Copiat"
+
+msgid "rounds.sendByMail"
+msgstr "Envia per correu"
+
+msgid "rounds.mailNotOpened"
+msgstr "No s'ha pogut obrir el programa de correu. Copia el missatge."
+
+#. Asunto del correo con el mensaje.
+msgid "rounds.message.subject"
+msgstr "Signatura de «{{name}}»"
+
+#. Primer párrafo del mensaje para todas las personas que firman.
+msgid "rounds.message.what"
+msgstr "Cal signar «{{name}}» abans del {{date}}."
+
+#. Segundo párrafo del mensaje; detrás va el enlace, solo en su línea.
+msgid "rounds.message.how"
+msgstr ""
+"A l'ordinador, obre rFirma, tria «Enllaç…» al menú «Obre» i enganxa aquest "
+"missatge:"
+
+msgid "rounds.message.install"
+msgstr "Si no tens rFirma: {{url}}"
+
+msgid "rounds.message.doNotForward"
+msgstr ""
+"No el reenviïs: amb l'enllaç, qualsevol pot llegir el document i signar-lo."

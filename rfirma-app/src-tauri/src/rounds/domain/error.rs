@@ -29,6 +29,10 @@ pub enum Situation {
     LinkCut,
     /// El enlace no abre nada que valga: equivocado, cancelado o alterado, que desde fuera es lo mismo.
     LinkGone,
+    /// El llavero ya no tiene el enlace de una ronda recordada: hay que volver a pegarlo.
+    LinkLost,
+    /// El llavero no responde o no se deja leer.
+    KeyringClosed,
     /// La ronda ha caducado.
     Expired,
     /// Se han gastado todas las reservas de la ronda.

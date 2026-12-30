@@ -146,7 +146,7 @@ fn windows_without_the_local_profile_is_a_failure_naming_it() {
 }
 
 #[test]
-fn the_three_memories_never_share_a_file() {
+fn the_memories_never_share_a_file() {
     for platform in [Platform::Linux, Platform::Windows, Platform::MacOs] {
         let paths = resolve(
             platform,
@@ -156,7 +156,12 @@ fn the_three_memories_never_share_a_file() {
                 ("LOCALAPPDATA", "/local"),
             ],
         );
-        let files = [paths.config_file(), paths.state_file(), paths.rubric_path()];
+        let files = [
+            paths.config_file(),
+            paths.state_file(),
+            paths.rounds_file(),
+            paths.rubric_path(),
+        ];
         for (index, file) in files.iter().enumerate() {
             assert!(
                 !files[index + 1..].contains(file),

@@ -13,7 +13,11 @@ use rfirma_lib::rounds::domain::version::sha256_of;
 use rfirma_lib::rounds::ports::DriveAccess;
 use rfirma_lib::rounds::{OpenRounds, RoundsRoot};
 
+#[path = "round_memory.rs"]
+pub mod round_memory;
+
 use super::fake_drive::{Behaviour, FakeDrive, GOOGLE_DATE, TOKEN};
+use round_memory::nothing_remembered;
 
 pub const DOCUMENT: &str = "Contrato de alquiler.pdf";
 pub const GUESTS: [&str; 2] = ["Ana Ruiz", "Luis Peña"];
@@ -32,6 +36,7 @@ pub fn rounds_on(drive: &FakeDrive) -> RoundsRoot {
         access: Arc::new(SignedIn),
         drive: drive.service(),
         opened: OpenRounds::default(),
+        remembered: nothing_remembered(),
     }
 }
 

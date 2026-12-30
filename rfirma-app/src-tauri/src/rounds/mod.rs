@@ -1,4 +1,4 @@
-//! Contexto `rounds` (ADR-0017): la raíz de composición, `RoundsRoot`, con el Drive en el que viven las rondas, y `GoogleSession`, la sesión que da acceso a él.
+//! Contexto `rounds` (ADR-0017): la raíz de composición, `RoundsRoot`, con el Drive en el que viven las rondas, las que recuerda este equipo y `GoogleSession`, la sesión que da acceso a él.
 
 pub mod adapters;
 pub mod application;
@@ -13,8 +13,11 @@ use adapters::kept_secret::SecretInKeyring;
 use adapters::way_back::Loopback;
 pub use application::admission::Ownership;
 use application::client::Clients;
+pub use application::following::keep_checking;
+use application::following::{Reading, RoundNews};
 pub use application::opening::{OpenRound, OpenRounds};
 pub use application::participant::{participant_of, Participant};
+pub use application::remembering::Remembered;
 use application::session::Session;
 use application::signing::{Attempt, RoundDesk, SignedVersion};
 pub use application::signing::{Outcome, Step};
@@ -23,9 +26,10 @@ use domain::error::{RoundError, Situation};
 use domain::google::{GoogleClient, SessionState};
 use domain::key::RoundLink;
 use domain::round::{CreatedRound, NewRound, Progress};
-use ports::{DriveAccess, OwnClientMemory, VersionReader};
+use ports::{DriveAccess, OwnClientMemory, RoundsMemory, VersionReader};
 
 use crate::crossing::Failure;
+use crate::identity::domain::certificate::TokenCertificate;
 use crate::identity::ports::NamedSecretsFactory;
 use crate::signing::ports::PreviousSignaturesEngine;
 
@@ -37,19 +41,22 @@ pub struct RoundsRoot {
     pub drive: DriveService,
     /// Las rondas abiertas en esta sesión.
     pub opened: OpenRounds,
+    /// Las que recuerda este equipo.
+    pub remembered: Remembered,
 }
 
 impl RoundsRoot {
-    /// La de producción, sobre el Drive de Google y con esa sesión.
-    pub fn on_google(session: Arc<GoogleSession>) -> Self {
+    /// La de producción, sobre el Drive de Google, con esa sesión y las rondas de este equipo.
+    pub fn on_google(session: Arc<GoogleSession>, remembered: Remembered) -> Self {
         Self {
             access: session,
             drive: DriveService::of_google(),
             opened: OpenRounds::default(),
+            remembered,
         }
     }
 
-    /// Crea la ronda con la cuenta de quien organiza; se puede llamar desde tokio.
+    /// Crea la ronda con la cuenta de quien organiza y la recuerda; se puede llamar desde tokio.
     pub fn create(
         &self,
         round: &NewRound<'_>,
@@ -59,16 +66,73 @@ impl RoundsRoot {
             let reader = LinkDrive::of(self.drive.clone())?;
             application::creation::create(drive, &reader, round, progress)
         })
+        .inspect(|created| self.remembered.created(round, created))
     }
 
-    /// Abre la ronda del enlace que haya en el texto y le da un asa, la misma para el mismo enlace; se puede llamar desde tokio.
+    /// Abre la ronda del enlace que haya en el texto, la recuerda y le da un asa, la misma para el mismo enlace; se puede llamar desde tokio.
     pub fn open(
         &self,
         text: &str,
         versions: &(dyn VersionReader + Sync),
     ) -> Result<(String, Arc<OpenRound>), RoundError> {
-        let link = domain::pasted::link_in(text)?;
-        outside_the_runtime(|| self.read(&LinkDrive::of(self.drive.clone())?, versions, link))
+        self.open_link(domain::pasted::link_in(text)?, versions)
+    }
+
+    /// Vuelve a abrir una ronda recordada, sin su mensaje; se puede llamar desde tokio.
+    pub fn open_again(
+        &self,
+        id: &str,
+        versions: &(dyn VersionReader + Sync),
+    ) -> Result<(String, Arc<OpenRound>), RoundError> {
+        self.open_link(self.remembered.link_of(id)?, versions)
+    }
+
+    fn open_link(
+        &self,
+        link: RoundLink,
+        versions: &(dyn VersionReader + Sync),
+    ) -> Result<(String, Arc<OpenRound>), RoundError> {
+        let (id, round) =
+            outside_the_runtime(|| self.read(&LinkDrive::of(self.drive.clone())?, versions, link))?;
+        self.remembered.opened(&round);
+        Ok((id, round))
+    }
+
+    /// Consulta las rondas recordadas y cuenta lo que ha cambiado, si ha cambiado algo.
+    pub fn check(&self, versions: &(dyn VersionReader + Sync)) -> Option<RoundNews> {
+        outside_the_runtime(|| {
+            let reader = LinkDrive::of(self.drive.clone()).ok()?;
+            self.remembered.check(&Reading {
+                reader: &reader,
+                versions,
+                upload_origin: self.drive.upload_origin(),
+            })
+        })
+    }
+
+    /// Quién es la persona en esa ronda con ese certificado, o quién dijo ser la última vez; se recuerda.
+    pub fn participant(
+        &self,
+        round: &OpenRound,
+        certificate: &TokenCertificate,
+        chosen: Option<usize>,
+    ) -> Participant {
+        let id = round.link.fingerprint();
+        let mut participant = participant_of(round, certificate, chosen);
+        if participant == Participant::Unknown && chosen.is_none() {
+            participant = participant_of(round, certificate, self.remembered.person_in(&id));
+        }
+        if let Participant::AlreadySigned(person) | Participant::ToSign(person) = participant {
+            self.remembered.note_the_person(&id, person);
+        }
+        participant
+    }
+
+    /// Quita de la lista una ronda que organiza otra persona, con su enlace.
+    pub fn forget(&self, id: &str) -> Result<(), RoundError> {
+        self.remembered.forget(id)?;
+        self.opened.close(id);
+        Ok(())
     }
 
     fn read(
@@ -78,7 +142,14 @@ impl RoundsRoot {
         link: RoundLink,
     ) -> Result<(String, Arc<OpenRound>), RoundError> {
         let origin = self.drive.upload_origin();
-        let round = application::opening::open(drive, versions, origin, link)?;
+        let id = link.fingerprint();
+        let round =
+            application::opening::open(drive, versions, origin, link).inspect_err(|error| {
+                if error.situation() == Situation::LinkGone {
+                    self.remembered.is_gone(&id);
+                }
+            })?;
+        self.remembered.is_as_read(&round);
         Ok(self.opened.note(round))
     }
 
@@ -242,6 +313,28 @@ impl DriveAccess for GoogleSession {
     }
 }
 
+/// La sesión de Google y las rondas de este escritorio, sobre esa memoria y ese llavero.
+pub fn of_this_desktop<M>(
+    memory: Arc<M>,
+    secrets: NamedSecretsFactory,
+) -> (Arc<GoogleSession>, RoundsRoot)
+where
+    M: OwnClientMemory + RoundsMemory + Send + Sync + 'static,
+{
+    let google = GoogleSession::of_this_build(secrets.clone(), memory.clone());
+    let google = Arc::new(google);
+    let rounds = RoundsRoot::on_google(google.clone(), remembered_in(memory, secrets));
+    (google, rounds)
+}
+
+/// Las rondas que recuerda este equipo: los enlaces, en ese llavero, y lo demás, en esa memoria.
+pub fn remembered_in(
+    memory: Arc<dyn RoundsMemory + Send + Sync>,
+    secrets: NamedSecretsFactory,
+) -> Remembered {
+    Remembered::of(memory, Arc::new(adapters::links::KeyringLinks(secrets)))
+}
+
 /// El nombre con el que la persona organizaría una ronda de este PDF, o nada si no la puede iniciar.
 pub fn organizer_of(
     pdf: &[u8],
@@ -254,3 +347,6 @@ pub fn organizer_of(
     let signatures = crate::signing::read_signatures(pdf, engine)?;
     Ok(application::admission::organizer_of(&signatures, ownership))
 }
+
+#[cfg(test)]
+mod tests;

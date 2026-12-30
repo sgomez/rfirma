@@ -18,6 +18,7 @@ use rfirma_lib::desktop::adapters::paths::Paths;
 use rfirma_lib::documents::domain::told::OpenedDocument;
 use rfirma_lib::documents::ports::{DialogClues, PortalDialogs};
 use rfirma_lib::Roots;
+use round_on_drive::round_memory::{remembered_in, FakeKeyring};
 use round_on_drive::{rounds_on, RoundOnDrive, DOCUMENT, GUESTS};
 use versions_by_hand::{signed_over, ByHand};
 
@@ -50,7 +51,7 @@ impl PortalDialogs for SavingDialog {
     }
 }
 
-/// Un equipo con rFirma y sin sesión de Google.
+/// Un equipo con rFirma.
 struct Computer {
     home: tempfile::TempDir,
     roots: Roots,
@@ -65,7 +66,7 @@ impl Computer {
             ..SavingDialog::default()
         });
         let mut roots = rfirma_lib::roots(Paths::under(home.path()));
-        roots.rounds.drive = rounds_on(&round.drive).drive;
+        roots.rounds = rounds_on(&round.drive);
         roots.documents.portal = dialog.clone();
         roots.documents.documents_folder = home.path().to_owned();
         Self {
@@ -119,7 +120,7 @@ fn everyone_signs(round: &RoundOnDrive) -> Vec<u8> {
 }
 
 #[test]
-fn everyone_saves_the_same_pdf_with_nobody_signed_in_to_google_and_the_round_expired() {
+fn everyone_saves_the_same_pdf_without_the_account_of_the_organizer_and_with_the_round_expired() {
     let round = a_round();
     let last = everyone_signs(&round);
     round.drive.set_the_clock(GOOGLE_DATE + A_MONTH);
@@ -143,6 +144,27 @@ fn everyone_saves_the_same_pdf_with_nobody_signed_in_to_google_and_the_round_exp
     for asked in &round.drive.received()[before..] {
         assert_eq!(asked.authorization, None);
     }
+}
+
+#[test]
+fn a_round_of_the_list_is_saved_without_pasting_the_message_again() {
+    let round = a_round();
+    let mut computer = Computer::on(&round, Some("contrato.pdf"));
+    let keyring = FakeKeyring::default();
+    computer.roots.rounds.remembered = remembered_in(computer.home.path(), &keyring);
+    computer.opens(&round);
+    let last = everyone_signs(&round);
+    computer.roots.rounds = rounds_on(&round.drive);
+    computer.roots.rounds.remembered = remembered_in(computer.home.path(), &keyring);
+
+    let rounds = &computer.roots.rounds;
+    let id = rounds.remembered.list()[0].id.clone();
+    let (id, _) = rounds
+        .open_again(&id, &ByHand)
+        .unwrap_or_else(|error| panic!("se abre: {error}"));
+
+    assert!(computer.saves(&id).is_ok_and(|saved| saved.is_some()));
+    assert!(computer.file("contrato.pdf") == last);
 }
 
 #[test]

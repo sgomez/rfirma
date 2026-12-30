@@ -1,4 +1,4 @@
-//! Las órdenes de la ronda de firmas: compartir un documento y crear la ronda, el mensaje por correo, la sesión de Google y el cliente propio de quien organiza, abrir una ronda, quién es la persona, firmar en ella, comprobar una firma y guardar el PDF firmado por todos.
+//! Las órdenes de la ronda de firmas: compartir un documento y crear la ronda, el mensaje por correo, la sesión de Google y el cliente propio de quien organiza, abrir una ronda, la lista de las recordadas, quién es la persona, firmar, comprobar una firma y guardar el PDF firmado por todos.
 
 use std::io::Read as _;
 use std::sync::Arc;
@@ -7,8 +7,8 @@ use tauri::{Emitter as _, Manager as _};
 
 use super::versions::BridgeVersions;
 use super::views::{
-    CreatedRoundView, GoogleSessionView, RoundParticipantView, RoundProgressView,
-    RoundSigningProgressView, RoundSigningView, RoundView,
+    CreatedRoundView, GoogleSessionView, RememberedRoundView, RoundParticipantView,
+    RoundProgressView, RoundSigningProgressView, RoundSigningView, RoundView,
 };
 use crate::crossing::Failure;
 use crate::documents::adapters::views::OpenedDocumentView;
@@ -207,10 +207,53 @@ pub fn round_participant(
     app_handle: tauri::AppHandle,
 ) -> Result<RoundParticipantView, Failure> {
     crate::crossing::unless_it_panics(|| {
-        let round = app_handle.state::<RoundsRoot>().opened.get(&id)?;
         let certificate = app_handle.state::<IdentityRoot>().chosen(&certificate)?;
-        Ok(crate::rounds::participant_of(&round, &certificate, chosen).into())
+        let rounds = app_handle.state::<RoundsRoot>();
+        let round = rounds.opened.get(&id)?;
+        Ok(rounds.participant(&round, &certificate, chosen).into())
     })
+}
+
+/// Las firmas conjuntas que recuerda este equipo, primero las que esperan la firma de la persona.
+#[tauri::command(async)]
+pub fn list_rounds(app_handle: tauri::AppHandle) -> Result<Vec<RememberedRoundView>, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let rounds = app_handle.state::<RoundsRoot>().remembered.list();
+        Ok(rounds.into_iter().map(Into::into).collect())
+    })
+}
+
+/// Vuelve a abrir una firma conjunta de la lista, sin su mensaje.
+#[tauri::command(async)]
+pub fn open_remembered_round(
+    id: String,
+    app_handle: tauri::AppHandle,
+) -> Result<RoundView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let signing = app_handle.state::<SigningRoot>();
+        let (id, round) = app_handle
+            .state::<RoundsRoot>()
+            .open_again(&id, &BridgeVersions(&signing.isolate))?;
+        Ok(RoundView::of(id, &round))
+    })
+}
+
+/// Lo que lleva el mensaje de una firma conjunta que organiza la persona, para volver a darlo.
+#[tauri::command(async)]
+pub fn share_round_again(
+    id: String,
+    app_handle: tauri::AppHandle,
+) -> Result<CreatedRoundView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let rounds = app_handle.state::<RoundsRoot>();
+        Ok(rounds.remembered.to_share_again(&id)?.into())
+    })
+}
+
+/// Quita de la lista una firma conjunta que organiza otra persona, con su enlace.
+#[tauri::command(async)]
+pub fn forget_round(id: String, app_handle: tauri::AppHandle) -> Result<(), Failure> {
+    crate::crossing::unless_it_panics(|| Ok(app_handle.state::<RoundsRoot>().forget(&id)?))
 }
 
 /// Firma en una firma conjunta abierta, cuya asa va en `document`, y cuenta cada paso por `round-signing-progress`; el PIN se pide con el turno ya tomado.
@@ -230,10 +273,11 @@ pub fn sign_round(
             Some(&VisibleContent::from(&order.content)),
             order.with_rubric,
         );
-        let outcome = app_handle.state::<RoundsRoot>().sign(
+        let rounds = app_handle.state::<RoundsRoot>();
+        let outcome = rounds.sign(
             id,
             &BridgeVersions(&signing.isolate),
-            &|round| crate::rounds::participant_of(round, &certificate, chosen),
+            &|round| rounds.participant(round, &certificate, chosen),
             &|step| {
                 let step = RoundSigningProgressView {
                     id: id.clone(),
