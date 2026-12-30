@@ -11,13 +11,14 @@ use crate::signing::domain::bridge::{
     PreSignature, SignatureVerdict, ValidationRequest, XadesVariant,
 };
 use crate::signing::domain::document_signatures::DocumentSignatures;
+use crate::signing::domain::VersionExtension;
 
 mod location;
 mod responses;
 pub use location::{candidates, library_file, locate};
 pub use responses::{
     parse_expanded_params, parse_filter_selection, parse_postsign, parse_presign,
-    parse_previous_signatures, parse_validity_results, parse_verdict,
+    parse_previous_signatures, parse_validity_results, parse_verdict, parse_version_extension,
 };
 
 /// Quien sabe liberar una cadena del puente.
@@ -107,6 +108,9 @@ type ValidateSymbol =
 
 type PreviousSignaturesSymbol = unsafe extern "C" fn(*mut c_void, *const c_char) -> *mut c_char;
 
+type VersionExtensionSymbol =
+    unsafe extern "C" fn(*mut c_void, *const c_char, *const c_char) -> *mut c_char;
+
 type VerifySymbol = unsafe extern "C" fn(*mut c_void, *const c_char, *const c_char) -> *mut c_char;
 
 /// La librería nativa cargada, con su isolate de GraalVM ya creado.
@@ -115,9 +119,6 @@ type VerifySymbol = unsafe extern "C" fn(*mut c_void, *const c_char, *const c_ch
 /// al hilo que lo creó. Compartir este valor entre hilos sería el segundo fallo
 /// silencioso de esta frontera, así que el tipo no deja.
 pub struct NativeBridge {
-    /// Nadie la lee, y aun así tiene que estar: es lo que mantiene cargada la
-    /// librería —y por tanto válidos los punteros a función de abajo— mientras
-    /// el puente viva. Soltarla antes sería un `dlclose` con el isolate dentro.
     #[expect(dead_code, reason = "mantiene viva la librería de los punteros")]
     library: libloading::Library,
     isolate: *mut c_void,
@@ -134,12 +135,12 @@ pub struct NativeBridge {
     validate: ValidateSymbol,
     verify: VerifySymbol,
     previous_signatures: PreviousSignaturesSymbol,
+    version_extension: VersionExtensionSymbol,
     free_string: FreeStringSymbol,
     tear_down: TearDownIsolate,
 }
 
-/// Cómo libera las cadenas un puente ya cargado: llamando a
-/// `autofirma_free_string` con su propio `IsolateThread`.
+/// Cómo libera las cadenas un puente ya cargado: con su propio `IsolateThread`.
 struct BridgeDeallocator<'a> {
     bridge: &'a NativeBridge,
 }
@@ -175,11 +176,7 @@ impl NativeBridge {
                 path: path.to_path_buf(),
                 detail: error.to_string(),
             })?;
-        // Los símbolos se resuelven **antes** de crear el isolate, y el orden
-        // importa: si faltara alguno después de `graal_create_isolate`, el `?`
-        // saldría con el isolate vivo y sin `NativeBridge` que lo desmontara en
-        // `Drop`, y además soltaría `library` —un `dlclose` con un isolate
-        // dentro—. Resolviendo primero, ese camino no existe.
+        // Antes de crear el isolate: si falta un símbolo, el `?` no deja uno vivo sin desmontar.
         //
         // SAFETY: las firmas son las que declaran `NativeBridge.java` y el
         // contrato de GraalVM para esas entradas, y los punteros a función
@@ -198,6 +195,7 @@ impl NativeBridge {
             validate,
             verify,
             previous_signatures,
+            version_extension,
             free_string,
             tear_down,
         ) = unsafe {
@@ -214,6 +212,7 @@ impl NativeBridge {
                 resolve::<ValidateSymbol>(&library, b"autofirma_validate_signatures\0")?,
                 resolve::<VerifySymbol>(&library, b"autofirma_verify_signatures\0")?,
                 resolve::<PreviousSignaturesSymbol>(&library, b"autofirma_previous_signatures\0")?,
+                resolve::<VersionExtensionSymbol>(&library, b"autofirma_version_extension\0")?,
                 resolve::<FreeStringSymbol>(&library, b"autofirma_free_string\0")?,
                 resolve::<TearDownIsolate>(&library, b"graal_tear_down_isolate\0")?,
             )
@@ -242,6 +241,7 @@ impl NativeBridge {
             validate,
             verify,
             previous_signatures,
+            version_extension,
             free_string,
             tear_down,
         })
@@ -384,6 +384,20 @@ impl NativeBridge {
         let json =
             self.call(|thread| unsafe { (self.previous_signatures)(thread, document.as_ptr()) })?;
         parse_previous_signatures(&json)
+    }
+
+    /// Si una versión de un PDF extiende a otra, las dos en Base64.
+    pub fn version_extension(
+        &self,
+        previous_b64: &str,
+        next_b64: &str,
+    ) -> Result<VersionExtension, BridgeError> {
+        let previous = c_string(previous_b64, "la versión anterior")?;
+        let next = c_string(next_b64, "la versión nueva")?;
+        let json = self.call(|thread| unsafe {
+            (self.version_extension)(thread, previous.as_ptr(), next.as_ptr())
+        })?;
+        parse_version_extension(&json)
     }
 
     fn call<F>(&self, invoke: F) -> Result<String, BridgeError>

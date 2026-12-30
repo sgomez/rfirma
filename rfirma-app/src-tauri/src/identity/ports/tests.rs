@@ -1,12 +1,13 @@
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::Mutex;
 
 use super::{
-    prompted_until_accepted, Keyring, PromptedError, SecretName, SecretPromptError,
+    prompted_until_accepted, Keyring, NamedSecrets, PromptedError, SecretName, SecretPromptError,
     SecretPromptRequest, SecretPrompter,
 };
 use crate::identity::domain::error::{Situation, TokenError};
-use crate::identity::domain::keyring::{generate_pin, KeyringError};
+use crate::identity::domain::keyring::{KeyringEntry, KeyringError};
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::identity::domain::secret::PinWarning;
 use crate::signing::domain::Language;
@@ -175,50 +176,52 @@ fn a_card_with_no_attempts_left_ends_as_a_locked_pin_without_a_dialog() {
     );
 }
 
-/// Un llavero en memoria: sin llavero, con llavero sin PIN, o con un PIN ya guardado.
+/// Un llavero en memoria: `None` es un equipo sin llavero.
 struct AMemoryKeyring {
-    state: RefCell<Option<Option<String>>>,
+    secrets: Option<RefCell<HashMap<KeyringEntry, String>>>,
 }
 
 impl AMemoryKeyring {
     fn without_a_keyring() -> Self {
-        Self {
-            state: RefCell::new(None),
-        }
+        Self { secrets: None }
     }
 
     fn without_a_pin() -> Self {
         Self {
-            state: RefCell::new(Some(None)),
+            secrets: Some(RefCell::default()),
         }
     }
 
     fn with_pin(pin: &str) -> Self {
-        Self {
-            state: RefCell::new(Some(Some(pin.to_owned()))),
-        }
+        let keyring = Self::without_a_pin();
+        keyring
+            .save(&KeyringEntry::store_pin(), &ProtectedSecret::from_str(pin))
+            .expect("hay llavero");
+        keyring
+    }
+
+    fn secrets(&self) -> Result<&RefCell<HashMap<KeyringEntry, String>>, KeyringError> {
+        self.secrets.as_ref().ok_or(KeyringError::NoKeyring)
     }
 }
 
-impl Keyring for AMemoryKeyring {
-    fn pin(&self) -> Result<ProtectedSecret, KeyringError> {
-        match self.state.borrow().as_ref() {
-            None => Err(KeyringError::NoKeyring),
-            Some(None) => Err(KeyringError::PinMissing),
-            Some(Some(pin)) => Ok(ProtectedSecret::from_str(pin)),
-        }
+impl NamedSecrets for AMemoryKeyring {
+    fn read(&self, entry: &KeyringEntry) -> Result<Option<ProtectedSecret>, KeyringError> {
+        let secrets = self.secrets()?.borrow();
+        Ok(secrets
+            .get(entry)
+            .map(|text| ProtectedSecret::from_str(text)))
     }
 
-    fn create_pin(&self) -> Result<ProtectedSecret, KeyringError> {
-        if self.state.borrow().is_none() {
-            return Err(KeyringError::NoKeyring);
-        }
+    fn save(&self, entry: &KeyringEntry, secret: &ProtectedSecret) -> Result<(), KeyringError> {
+        let text = secret.as_str().expect("es UTF-8").to_owned();
+        self.secrets()?.borrow_mut().insert(entry.clone(), text);
+        Ok(())
+    }
 
-        let pin = generate_pin();
-        *self.state.borrow_mut() = Some(Some(
-            pin.as_str().expect("el PIN generado es UTF-8").to_owned(),
-        ));
-        Ok(pin)
+    fn forget(&self, entry: &KeyringEntry) -> Result<(), KeyringError> {
+        self.secrets()?.borrow_mut().remove(entry);
+        Ok(())
     }
 }
 

@@ -20,7 +20,8 @@ use application::configuration_memory::Configuration;
 use application::session::{CycleFailure, DocumentToSign, Signed, SigningSession};
 
 pub use application::session::DeclaredByTheSite;
-use domain::DocumentSignatures;
+use base64::Engine;
+use domain::{DocumentSignatures, SigningChoice, VersionExtension};
 use ports::Signer;
 
 /// La raíz de `signing`: la memoria entre sesiones, el hilo del aislado y la sesión de firma.
@@ -83,6 +84,25 @@ impl SigningRoot {
         )
     }
 
+    /// Prefirma local como revisión incremental: el PDF firmado empieza por todos los bytes del original.
+    pub fn begin_as_incremental_revision(
+        &self,
+        document: DocumentToSign,
+        chosen: &TokenCertificate,
+        choice: &SigningChoice,
+        signer: &dyn Signer,
+    ) -> Result<StoreSecret, CycleFailure> {
+        application::session::begin_as_incremental_revision(
+            self.files.as_ref(),
+            document,
+            chosen,
+            choice,
+            signer,
+            &self.isolate,
+            &self.session,
+        )
+    }
+
     /// Fase de firma en el token con el secreto ya conocido (ADR-0001).
     pub fn sign_on_token(
         &self,
@@ -104,4 +124,14 @@ pub fn read_signatures(
     engine: &dyn ports::PreviousSignaturesEngine,
 ) -> Result<DocumentSignatures, application::cycle::CycleError> {
     application::reading::signatures_of(document, engine)
+}
+
+/// Si `next` extiende a `previous` con exactamente una firma y sin alterar lo que se ve.
+pub fn version_extension(
+    previous: &[u8],
+    next: &[u8],
+    engine: &dyn ports::VersionExtensionEngine,
+) -> Result<VersionExtension, application::cycle::CycleError> {
+    let encoded = |pdf: &[u8]| base64::engine::general_purpose::STANDARD.encode(pdf);
+    Ok(engine.version_extension(&encoded(previous), &encoded(next))?)
 }

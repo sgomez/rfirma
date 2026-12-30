@@ -1,9 +1,10 @@
 mod engine;
 
 use super::{
-    admitted_bytes, begin, cancel, config_for, finish, is_live, note_delivered,
-    previous_signatures_in, sign_on_token, signed_document, signed_document_signatures_in,
-    signed_folder, take_signed_cycle, CycleFailure, DocumentToSign, SigningSession,
+    admitted_bytes, begin, begin_as_incremental_revision, cancel, config_for, finish, is_live,
+    note_delivered, previous_signatures_in, sign_on_token, signed_document,
+    signed_document_signatures_in, signed_folder, take_signed_cycle, CycleFailure, DocumentToSign,
+    SigningSession,
 };
 use crate::crossing::Failure;
 use crate::documents::domain::document::Document;
@@ -593,6 +594,46 @@ fn begin_with(
         &AnIsolateWith(&bridge),
         &SigningSession::default(),
     )
+}
+
+#[test]
+fn only_the_incremental_signature_asks_the_bridge_to_write_after_the_original() {
+    let order = an_order();
+    let files = DocumentsInMemory::default().with(&order.document, b"%PDF-1.7 contenido");
+    let bridge = ABridgeThatSigns::default();
+    let token = ATokenThatNotesTheAlgorithmOffered(Default::default());
+    let certificate = an_rsa_certificate("FIRMA");
+    let document = || DocumentToSign {
+        handle: order.document.clone(),
+        document: Document::opened(order.document.clone()),
+    };
+
+    begin(
+        &files,
+        document(),
+        &certificate,
+        &chosen(&order),
+        &token,
+        &AnIsolateWith(&bridge),
+        &SigningSession::default(),
+    )
+    .expect("el ciclo se abre");
+    begin_as_incremental_revision(
+        &files,
+        document(),
+        &certificate,
+        &chosen(&order),
+        &token,
+        &AnIsolateWith(&bridge),
+        &SigningSession::default(),
+    )
+    .expect("el ciclo se abre");
+
+    let calls = bridge.calls();
+    assert!(!calls[0].extra_params.contains("alwaysCreateRevision"));
+    assert!(calls[1]
+        .extra_params
+        .contains("alwaysCreateRevision=true\n"));
 }
 
 #[test]

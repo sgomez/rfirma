@@ -35,6 +35,7 @@ fn a_rades_signed_by(
         layer2_text: Some(String::new()),
         rubric_image: None,
         allow_unregistered_signatures: false,
+        always_create_revision: false,
     };
     let from_the_site: BTreeMap<String, String> = declared
         .iter()

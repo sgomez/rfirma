@@ -222,7 +222,7 @@ final class TestFixtures {
         return pades(pdf, chain, key, extraParams);
     }
 
-    private static byte[] pades(final byte[] pdf, final X509Certificate[] chain,
+    static byte[] pades(final byte[] pdf, final X509Certificate[] chain,
             final PrivateKey key, final Properties extraParams) throws Exception {
         final PadesBridge.PreSignResult pre =
                 PadesBridge.preSign(pdf, SIGN_ALGORITHM, chain, extraParams);

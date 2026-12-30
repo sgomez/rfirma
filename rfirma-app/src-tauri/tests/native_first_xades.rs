@@ -47,6 +47,7 @@ fn sign_xades(bridge: &NativeBridge, certificate: &TokenCertificate) {
         layer2_text: Some(String::new()),
         rubric_image: None,
         allow_unregistered_signatures: false,
+        always_create_revision: false,
     };
     let cycle = cycle::presign(
         bridge,
