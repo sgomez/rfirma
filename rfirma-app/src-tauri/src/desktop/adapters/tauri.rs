@@ -8,9 +8,9 @@ use crate::identity::IdentityRoot;
 use crate::site::SiteRoot;
 
 use super::views::{
-    InstallationView, InvokedDocumentView, NewVersionView, SignalRowView, TitlebarStateView,
-    WithdrawalReportView,
+    InstallationView, InvokedDocumentView, NewVersionView, SignalRowView, WithdrawalReportView,
 };
+use super::views_titlebar::TitlebarStateView;
 use crate::crossing::Failure;
 use crate::desktop::application::status::brand_of_class;
 use crate::desktop::domain::command_line::WindowIntent;
