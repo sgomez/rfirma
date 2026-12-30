@@ -56,7 +56,7 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(github.event.schedule == '37 2 * * *' && '[{"runner":"ubuntu-24.04","timeout":60,"apt":"tauri","java":"none","native":false,"recipe":"build-rust"}]' || github.event_name == 'schedule' && '[{"runner":"windows-latest","timeout":90,"apt":"none","java":"graalvm","native":true,"recipe":"bundle"},{"runner":"macos-26","timeout":90,"apt":"none","java":"graalvm","native":true,"recipe":"bundle"}]' || '[{"runner":"ubuntu-24.04","timeout":60,"apt":"tauri","java":"none","native":false,"recipe":"build-rust"},{"runner":"windows-latest","timeout":90,"apt":"none","java":"graalvm","native":true,"recipe":"bundle"},{"runner":"macos-26","timeout":90,"apt":"none","java":"graalvm","native":true,"recipe":"bundle"}]') }}
-    runs-on: ${{ matrix.runner == 'macos-26' && vars.MACOS_RUNNER || matrix.runner }}
+    runs-on: ${{ matrix.runner == 'macos-26' && github.event_name != 'schedule' && vars.MACOS_RUNNER || matrix.runner }}
     timeout-minutes: ${{ matrix.timeout }}
     defaults:
       run:
