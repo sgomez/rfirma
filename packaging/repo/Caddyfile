@@ -6,6 +6,20 @@
     servers {
         trusted_proxies static 10.0.1.0/24 fd8f:711f:6e73::/64
     }
+
+    # Accesos y errores, siempre con la IP recortada: lo promete /privacidad/.
+    log {
+        output stdout
+        format filter {
+            wrap json
+            request>client_ip ip_mask 24 48
+            request>remote_ip ip_mask 24 48
+            request>remote_port delete
+            request>headers>X-Forwarded-For delete
+            request>headers>X-Real-Ip delete
+            request>headers>Forwarded delete
+        }
+    }
 }
 
 # Cabeceras de seguridad y privacidad. Van en un fragmento porque las
@@ -27,9 +41,7 @@
 :3000 {
     encode zstd gzip
 
-    log {
-        output stdout
-    }
+    log
 
     # Endpoint de comprobación de estado para Coolify / Docker
     handle /healthz {
