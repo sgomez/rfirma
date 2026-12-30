@@ -70,7 +70,7 @@ describe("signing a shared document", () => {
     expect(order?.placement).not.toBeNull();
     expect(signer).toBe(ANA_RUIZ);
     const waiting = await column();
-    expect(within(waiting).getByText("Esperando turno…")).toBeInTheDocument();
+    expect(within(waiting).getByText("Preparando la firma…")).toBeInTheDocument();
     expect(within(waiting).getByText("Unos 15 segundos")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Firmando…" })).toBeDisabled();
     expect(screen.queryByRole("application")).not.toBeInTheDocument();

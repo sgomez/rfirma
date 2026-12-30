@@ -22,6 +22,6 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Waiting: Story = { name: "Esperando turno" };
+export const Waiting: Story = { name: "Preparando la firma" };
 
 export const Sending: Story = { name: "Firmando o enviando", args: { step: "sending" } };

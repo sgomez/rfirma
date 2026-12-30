@@ -2218,9 +2218,9 @@ msgstr "Cerca el teu nom"
 msgid "rounds.noNameMatches"
 msgstr "Cap nom no coincideix"
 
-#. Solo firma una persona a la vez.
+#. Mientras se reserva el turno, antes de pedir el PIN.
 msgid "rounds.waitingForTurn"
-msgstr "Esperant torn…"
+msgstr "Preparant la signatura…"
 
 msgid "rounds.cancelling"
 msgstr "Cancel·lant…"
@@ -2228,7 +2228,7 @@ msgstr "Cancel·lant…"
 msgid "rounds.sending"
 msgstr "Enviant la signatura…"
 
-#. Lo que suele tardar «Esperando turno…».
+#. Lo que suele tardar «Preparando la firma…».
 msgid "rounds.usualTurn"
 msgstr "Uns 15 segons"
 
