@@ -94,7 +94,6 @@ export const eu: Dictionary = {
   "pillars.stamp.body":
     "Arrastatu errubrika orrialdean zehar eta doitu haren tamaina, nola geratuko den ikusiz, koordenatuak itsu-itsuan probatzen ibili gabe.",
 
-  "joint.kicker": "Laster",
   "joint.title": "Sinadura bateratua: PDF bat, hainbat sinadura",
   "joint.body":
     "Hainbat pertsonak PDF bera sinatu ahal izango dute, bakoitzak bere rFirmatik eta bere ziurtagiriarekin.",

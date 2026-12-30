@@ -93,7 +93,6 @@ export const gl: Dictionary = {
   "pillars.stamp.body":
     "Arrastra a rúbrica pola páxina e axusta o seu tamaño vendo como vai quedar, sen andar probando coordenadas ás cegas.",
 
-  "joint.kicker": "Proximamente",
   "joint.title": "Sinatura conxunta: un PDF, varias sinaturas",
   "joint.body":
     "Varias persoas poderán asinar o mesmo PDF, cada unha desde o seu rFirma e co seu certificado.",

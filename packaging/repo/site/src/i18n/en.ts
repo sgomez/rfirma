@@ -93,7 +93,6 @@ export const en: Dictionary = {
   "pillars.stamp.body":
     "Drag your signature image around the page and resize it while seeing exactly how it will look, with no guessing at coordinates.",
 
-  "joint.kicker": "Coming soon",
   "joint.title": "Joint signing: one PDF, several signatures",
   "joint.body":
     "Several people will be able to sign the same PDF, each from their own rFirma and with their own certificate.",

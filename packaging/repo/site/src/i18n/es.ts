@@ -92,7 +92,6 @@ export const es = {
   "pillars.stamp.body":
     "Arrastra la rúbrica por la página y ajusta su tamaño viendo cómo va a quedar, sin andar probando coordenadas a ciegas.",
 
-  "joint.kicker": "Próximamente",
   "joint.title": "Firma conjunta: un PDF, varias firmas",
   "joint.body":
     "Varias personas podrán firmar el mismo PDF, cada una desde su rFirma y con su certificado.",

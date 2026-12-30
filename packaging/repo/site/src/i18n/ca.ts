@@ -93,7 +93,6 @@ export const ca: Dictionary = {
   "pillars.stamp.body":
     "Arrossega la rúbrica per la pàgina i ajusta'n la mida veient com quedarà, sense haver de provar coordenades a cegues.",
 
-  "joint.kicker": "Properament",
   "joint.title": "Signatura conjunta: un PDF, diverses signatures",
   "joint.body":
     "Diverses persones podran signar el mateix PDF, cadascuna des del seu rFirma i amb el seu certificat.",
