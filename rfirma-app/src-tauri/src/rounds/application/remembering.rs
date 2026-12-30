@@ -222,6 +222,10 @@ impl Remembered {
     }
 }
 
-fn closed(error: KeyringError) -> RoundError {
-    RoundError::new(Situation::KeyringClosed, error.to_string())
+pub(super) fn closed(error: KeyringError) -> RoundError {
+    let situation = match error {
+        KeyringError::AccessDenied => Situation::KeyringDenied,
+        _ => Situation::KeyringClosed,
+    };
+    RoundError::new(situation, error.to_string())
 }

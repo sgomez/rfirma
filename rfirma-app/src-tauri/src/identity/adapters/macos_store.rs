@@ -189,4 +189,4 @@ impl Token for MacosToken {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

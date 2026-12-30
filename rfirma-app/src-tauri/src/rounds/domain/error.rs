@@ -31,8 +31,10 @@ pub enum Situation {
     LinkGone,
     /// El llavero ya no tiene el enlace de una ronda recordada: hay que volver a pegarlo.
     LinkLost,
-    /// El llavero no responde o no se deja leer.
+    /// El llavero no responde.
     KeyringClosed,
+    /// La persona no ha dado acceso al llavero.
+    KeyringDenied,
     /// La ronda ha caducado.
     Expired,
     /// Se han gastado todas las reservas de la ronda.

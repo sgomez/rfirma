@@ -32,7 +32,6 @@ export function useStopSharing(
       change({ stage: "stopping" });
       return rounds.stopSharing(id);
     };
-    if ((await google.read()) === "signedOut" && !(await signIn())) return false;
     try {
       await erase();
     } catch (thrown) {

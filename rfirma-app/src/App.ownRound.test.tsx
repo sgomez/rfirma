@@ -204,15 +204,35 @@ describe("stopping sharing", () => {
     await waitFor(() => expect(screen.queryByRole("tab")).not.toBeInTheDocument());
   });
 
-  it("signs in first when there is no Google session", async () => {
+  it("signs in when there is no Google session, and then stops", async () => {
     const googleAccount = inMemoryGoogleAccount("signedOut");
     const signIn = vi.spyOn(googleAccount, "signIn");
-    const { user, backend } = await openIt({ options: { googleAccount } });
+    const stopSharing = vi
+      .fn<RoundsBackend["stopSharing"]>()
+      .mockRejectedValueOnce({ situation: "googleSessionNeeded", detail: "no hay sesion" })
+      .mockResolvedValue();
+    const { user } = await openIt({ overrides: { stopSharing }, options: { googleAccount } });
 
     await user.click(within(await ask(user)).getByRole("button", { name: "Dejar de compartir" }));
 
-    await waitFor(() => expect(backend.stopSharing).toHaveBeenCalled());
+    await waitFor(() => expect(stopSharing).toHaveBeenCalledTimes(2));
     expect(signIn).toHaveBeenCalledOnce();
+  });
+
+  it("does not open Google when the person denies the keychain", async () => {
+    const googleAccount = inMemoryGoogleAccount("signedOut");
+    const signIn = vi.spyOn(googleAccount, "signIn");
+    const stopSharing = () =>
+      Promise.reject({ situation: "keyringAccessDenied", detail: "denegado" });
+    const { user } = await openIt({ overrides: { stopSharing }, options: { googleAccount } });
+    const dialog = await ask(user);
+
+    await user.click(within(dialog).getByRole("button", { name: "Dejar de compartir" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "No has dado acceso al llavero",
+    );
+    expect(signIn).not.toHaveBeenCalled();
   });
 
   it("says why it could not stop, and keeps the tab", async () => {

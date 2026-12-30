@@ -13,6 +13,8 @@ use security_framework::os::macos::keychain::{CreateOptions, SecKeychain};
 use security_framework_sys::item::kSecAttrTokenID;
 
 use super::SEARCH_LIST;
+use crate::identity::adapters::keychain_dialogs::DIALOGS;
+use crate::identity::adapters::macos_status::{AUTH_FAILED, ITEM_NOT_FOUND, USER_CANCELED};
 use crate::identity::domain::algorithm::SignatureAlgorithm;
 use crate::identity::domain::certificate::{CertificateRef, TokenCertificate};
 use crate::identity::domain::digest;
@@ -24,11 +26,9 @@ pub const TOKEN_LABEL: &str = "Keychain";
 
 const SYSTEM_ROOTS: &str = "/System/Library/Keychains/SystemRootCertificates.keychain";
 
-const ITEM_NOT_FOUND: i32 = -25300;
-
 /// Las identidades del llavero: los certificados con su clave privada.
 pub fn signable_certificates(store: &Store) -> Result<Vec<TokenCertificate>, TokenError> {
-    let _no_prompt = SecKeychain::disable_user_interaction().map_err(|error| failure(&error))?;
+    let _no_prompt = DIALOGS.turned_off().map_err(|error| failure(&error))?;
     Ok(found(ItemClass::identity(), &scope_of(store)?)?
         .into_iter()
         .filter_map(|reference| match reference {
@@ -40,7 +40,7 @@ pub fn signable_certificates(store: &Store) -> Result<Vec<TokenCertificate>, Tok
 
 /// Todos los certificados del llavero y las raíces del sistema: con ellos se completa la cadena.
 pub fn every_certificate(store: &Store) -> Result<Vec<TokenCertificate>, TokenError> {
-    let _no_prompt = SecKeychain::disable_user_interaction().map_err(|error| failure(&error))?;
+    let _no_prompt = DIALOGS.turned_off().map_err(|error| failure(&error))?;
     let scope = scope_of(store)?;
     let mut certificates = found(ItemClass::certificate(), &scope)?;
     if scope.is_none() {
@@ -162,7 +162,6 @@ fn rejected_pkcs12(error: &security_framework::base::Error) -> TokenError {
 }
 
 const WRONG_PKCS12_PASSWORD: i32 = -25264;
-const AUTH_FAILED: i32 = -25293;
 
 /// Un llavero desechable donde probar un `.p12` sin tocar el de la persona.
 struct ScratchKeychain {
@@ -218,8 +217,8 @@ extern "C" {
 /// La situación del catálogo que corresponde a un error de Security.framework, CryptoTokenKit o PC/SC.
 pub fn situation_of(domain: &str, code: i64) -> Situation {
     match (domain, code as i32) {
-        (OS_STATUS_DOMAIN, -128) | (TOKEN_DOMAIN, -4) => Situation::PinEntryCancelled,
-        (OS_STATUS_DOMAIN, -25293 | WRONG_CHV) | (TOKEN_DOMAIN, -5) => Situation::IncorrectPin,
+        (OS_STATUS_DOMAIN, USER_CANCELED) | (TOKEN_DOMAIN, -4) => Situation::PinEntryCancelled,
+        (OS_STATUS_DOMAIN, AUTH_FAILED | WRONG_CHV) | (TOKEN_DOMAIN, -5) => Situation::IncorrectPin,
         (OS_STATUS_DOMAIN, CHV_BLOCKED) => Situation::PinLocked,
         (OS_STATUS_DOMAIN, NO_SMARTCARD | REMOVED_CARD) | (TOKEN_DOMAIN, -7) => {
             Situation::TokenAbsent
@@ -282,8 +281,7 @@ fn identity_of(reference: &CertificateRef) -> Result<(TokenCertificate, SecIdent
     let thumbprint = reference.cka_id().ok_or_else(not_there)?;
     let store = reference.store();
     let found = {
-        let _no_prompt =
-            SecKeychain::disable_user_interaction().map_err(|error| failure(&error))?;
+        let _no_prompt = DIALOGS.turned_off().map_err(|error| failure(&error))?;
         found(ItemClass::identity(), &scope_of(&store)?)?
     };
     found

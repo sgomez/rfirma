@@ -7,6 +7,7 @@ use crate::identity::domain::keyring::KeyringError;
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::lock;
 use crate::rounds::application::client::Clients;
+use crate::rounds::application::deniable::DeniableSecret;
 use crate::rounds::domain::access::AccessToken;
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::google::{
@@ -21,7 +22,7 @@ const MARGIN: Duration = Duration::from_secs(60);
 pub struct Session {
     clients: Clients,
     google: Box<dyn GoogleAuthorization + Send + Sync>,
-    keyring: Box<dyn KeptSecret + Send + Sync>,
+    keyring: DeniableSecret,
     live: Mutex<Live>,
     waiting: Mutex<Option<Arc<dyn WayBack>>>,
 }
@@ -31,6 +32,13 @@ struct Live {
     refresh: Option<ProtectedSecret>,
     access: Option<(AccessToken, SystemTime)>,
     kept: bool,
+}
+
+impl Live {
+    fn recalled(&mut self, refresh: Option<ProtectedSecret>) {
+        self.kept = refresh.is_some();
+        self.refresh = refresh;
+    }
 }
 
 impl Session {
@@ -43,7 +51,7 @@ impl Session {
         Self {
             clients,
             google,
-            keyring,
+            keyring: DeniableSecret::of(keyring),
             live: Mutex::default(),
             waiting: Mutex::default(),
         }
@@ -51,11 +59,13 @@ impl Session {
 
     /// Cómo está, sin preguntar a Google.
     pub fn state(&self) -> SessionState {
-        if self.clients.in_use().is_none() {
+        if self.clients.in_use_without_insisting().is_none() {
             return SessionState::NoClient;
         }
         let mut live = lock(&self.live);
-        self.recall(&mut live);
+        if live.refresh.is_none() {
+            live.recalled(self.keyring.read_without_insisting());
+        }
         match (&live.refresh, live.kept) {
             (None, _) => SessionState::SignedOut,
             (Some(_), true) => SessionState::SignedIn,
@@ -121,7 +131,8 @@ impl Session {
     pub fn sign_out(&self) -> Result<SessionState, RoundError> {
         self.cancel_sign_in();
         let mut live = lock(&self.live);
-        self.recall(&mut live);
+        // Sin poder leerla no se puede revocar, pero sí borrar.
+        let _ = self.recall(&mut live);
         let erased = self.keyring.forget();
         let refresh = std::mem::take(&mut *live).refresh;
         drop(live);
@@ -142,7 +153,7 @@ impl Session {
                 return Ok(access.clone());
             }
         }
-        self.recall(&mut live);
+        self.recall(&mut live)?;
         let Some(refresh) = &live.refresh else {
             return Err(RoundError::new(
                 Situation::SessionNeeded,
@@ -188,16 +199,16 @@ impl Session {
         Ok(self.state())
     }
 
-    /// Un llavero que no contesta no impide cambiar de cliente; una sesión que sigue en él, sí.
+    /// Un llavero que no contesta no impide cambiar de cliente; uno negado o una sesión que sigue en él, sí.
     fn close_for_another_client(&self) -> Result<(), RoundError> {
         match self.sign_out() {
-            Err(error) if self.keyring.read().ok().flatten().is_some() => Err(error),
+            Err(error) if self.keyring.read()?.is_some() => Err(error),
             _ => Ok(()),
         }
     }
 
     fn client(&self) -> Result<GoogleClient, RoundError> {
-        self.clients.in_use().ok_or_else(|| {
+        self.clients.in_use()?.ok_or_else(|| {
             RoundError::new(
                 Situation::NoGoogleClient,
                 "no hay cliente de Google que usar",
@@ -205,12 +216,11 @@ impl Session {
         })
     }
 
-    /// Trae del llavero la sesión de otro arranque, si no hay una en memoria.
-    fn recall(&self, live: &mut Live) {
+    fn recall(&self, live: &mut Live) -> Result<(), RoundError> {
         if live.refresh.is_none() {
-            live.refresh = self.keyring.read().ok().flatten();
-            live.kept = live.refresh.is_some();
+            live.recalled(self.keyring.read()?);
         }
+        Ok(())
     }
 
     fn keep(&self, live: &mut Live, refresh: ProtectedSecret) {
