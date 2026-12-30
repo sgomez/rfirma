@@ -9,11 +9,13 @@ use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
+use crate::crossing::Failure;
 use crate::documents::domain::document::Document;
 use crate::identity::domain::certificate::TokenCertificate;
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::identity::domain::secret::StoreSecret;
-use crate::identity::ports::SecretPrompter;
+use crate::identity::ports::{OriginWindow, SecretPrompter};
+use adapters::files::DocumentInMemory;
 use adapters::isolate::Isolate;
 use adapters::memory::Memory;
 use application::configuration_memory::Configuration;
@@ -84,23 +86,36 @@ impl SigningRoot {
         )
     }
 
-    /// Prefirma local como revisión incremental: el PDF firmado empieza por todos los bytes del original.
-    pub fn begin_as_incremental_revision(
+    /// La firma local de unos bytes como revisión incremental, que empieza por todos ellos; pide el PIN si hace falta y no toca la firma a medias.
+    pub fn signed_as_incremental_revision(
         &self,
-        document: DocumentToSign,
+        pdf: &[u8],
         chosen: &TokenCertificate,
         choice: &SigningChoice,
         signer: &dyn Signer,
-    ) -> Result<StoreSecret, CycleFailure> {
+    ) -> Result<Vec<u8>, Failure> {
+        let session = SigningSession::default();
         application::session::begin_as_incremental_revision(
-            self.files.as_ref(),
-            document,
+            &DocumentInMemory(pdf),
+            DocumentToSign {
+                handle: String::new(),
+                document: Document::passing_through(PathBuf::new()),
+            },
             chosen,
             choice,
             signer,
             &self.isolate,
-            &self.session,
-        )
+            &session,
+        )?;
+        adapters::prompted_secret::sign_on_token_with_prompter(
+            signer,
+            &session,
+            self.prompter.as_ref(),
+            self.configuration().language,
+            OriginWindow::Main,
+        )?;
+        let signed = application::session::finish(&self.isolate, &session)?;
+        Ok(signed.completed.into_signed_document())
     }
 
     /// Fase de firma en el token con el secreto ya conocido (ADR-0001).
