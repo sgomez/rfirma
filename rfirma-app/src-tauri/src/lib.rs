@@ -1,10 +1,11 @@
-//! El armado de la aplicación: decide el rol de proceso (ADR-0024) y compone las cinco raíces para el de escritorio (con instancia única) o el de sede, o atiende la orden de terminal sin ventana propia (ADR-0010, ADR-0041).
+//! El armado de la aplicación: decide el rol de proceso (ADR-0024) y compone las raíces para el de escritorio (con instancia única) o el de sede, o atiende la orden de terminal sin ventana propia (ADR-0010, ADR-0041).
 
 pub mod crossing;
 pub mod desktop;
 pub mod documents;
 pub mod identity;
 pub mod memory_error;
+pub mod rounds;
 pub mod signing;
 pub mod site;
 pub mod startup_dialog;
@@ -25,6 +26,7 @@ use desktop::DesktopRoot;
 use documents::DocumentsRoot;
 use event_loop::{build_and_run, Serving};
 use identity::IdentityRoot;
+use rounds::RoundsRoot;
 use signing::SigningRoot;
 use site::SiteRoot;
 
@@ -42,18 +44,19 @@ pub fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Las cinco raíces, construidas en orden de dependencia sobre las mismas rutas y la misma memoria.
+/// Las raíces, construidas en orden de dependencia sobre las mismas rutas y la misma memoria.
 pub struct Roots {
     pub identity: IdentityRoot,
     pub documents: DocumentsRoot,
     pub desktop: DesktopRoot,
     pub signing: SigningRoot,
     pub site: SiteRoot,
+    pub rounds: RoundsRoot,
     pub dialogs: Arc<documents::adapters::dialogs::RealPortalDialogs>,
     pub prompter: Arc<signing::adapters::gtk_prompter::NativePinDialog>,
 }
 
-/// Compone las cinco raíces de producción sobre las rutas de esta máquina y su invocación.
+/// Compone las raíces de producción sobre las rutas de esta máquina y su invocación.
 pub fn roots(paths: desktop::adapters::paths::Paths) -> Roots {
     composed_roots(paths, Some(desktop::adapters::process::this_invocation()))
 }
@@ -71,7 +74,7 @@ fn local_ca_trust(
     }
 }
 
-/// Compone las cinco raíces, con la invocación pendiente del escritorio o vacía en rol de sede.
+/// Compone las raíces, con la invocación pendiente del escritorio o vacía en rol de sede.
 fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Invocation>) -> Roots {
     let memory = Arc::new(signing::adapters::memory::Memory::at(&paths));
     let ca_store = site::adapters::tls::LocalCaStore::of(&paths);
@@ -143,12 +146,17 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         triphase: Arc::new(site::adapters::triphase_server::HttpTriphaseServer::default()),
         portal: dialogs.clone(),
     };
+    let rounds = RoundsRoot {
+        access: Arc::new(rounds::adapters::session::NoGoogleSession),
+        drive: rounds::adapters::drive::DriveService::of_google(),
+    };
     Roots {
         identity,
         documents,
         desktop,
         signing,
         site,
+        rounds,
         dialogs,
         prompter,
     }
@@ -202,19 +210,17 @@ fn run_the_window_role(
     }
 }
 
-/// Añade a un `Builder` lo que los dos roles gestionan por igual: las cinco raíces, los
+/// Añade a un `Builder` lo que los dos roles gestionan por igual: las raíces, los
 /// complementos comunes, las órdenes de Tauri y el evento de arrastre (ADR-0024).
 #[expect(clippy::too_many_lines)]
-fn with_the_five_roots(
-    builder: tauri::Builder<tauri::Wry>,
-    roots: Roots,
-) -> tauri::Builder<tauri::Wry> {
+fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::Builder<tauri::Wry> {
     let Roots {
         identity,
         documents,
         desktop,
         signing,
         site,
+        rounds,
         dialogs: _,
         prompter: _,
     } = roots;
@@ -227,6 +233,7 @@ fn with_the_five_roots(
         .manage(desktop)
         .manage(signing)
         .manage(site)
+        .manage(rounds)
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::DragDrop(drag) = event {
                 documents::adapters::dropping::told_about(window, drag);
@@ -287,6 +294,9 @@ fn with_the_five_roots(
             identity::adapters::tauri::install_certificate,
             identity::adapters::tauri::remove_certificate,
             identity::adapters::tauri::empty_installed_store,
+            rounds::adapters::tauri::round_organizer,
+            rounds::adapters::tauri::create_round,
+            rounds::adapters::tauri::open_round_mail,
             site::adapters::tauri::close_site_window,
             site::adapters::tauri::site_identify,
             site::adapters::tauri::site_decline,
@@ -372,7 +382,7 @@ fn run_desktop(
     let prompter = roots.prompter.clone();
     let serving = Arc::new(Serving::default());
     let builder = desktop::adapters::installer::with_the_updater(builder, context.config());
-    let builder = with_the_five_roots(builder, roots).manage(scratch).setup({
+    let builder = with_the_roots(builder, roots).manage(scratch).setup({
         let serving = Arc::clone(&serving);
         move |app| {
             if serving.only_for_links.load(Ordering::SeqCst) {
@@ -408,33 +418,32 @@ fn run_site(
     let builder =
         desktop::adapters::installer::with_the_updater(tauri::Builder::default(), context.config());
 
-    let builder = site::adapters::invoice_scheme::with_the_invoice_scheme(with_the_five_roots(
-        builder, roots,
-    ))
-    .manage(scratch)
-    .setup(move |app| {
-        dialogs.attach(app.handle().clone());
-        prompter.attach(app.handle().clone());
-        say(said_by_the_role);
-        site::adapters::readers::follow_the_readers_for_the_site_window(app.handle());
+    let builder =
+        site::adapters::invoice_scheme::with_the_invoice_scheme(with_the_roots(builder, roots))
+            .manage(scratch)
+            .setup(move |app| {
+                dialogs.attach(app.handle().clone());
+                prompter.attach(app.handle().clone());
+                say(said_by_the_role);
+                site::adapters::readers::follow_the_readers_for_the_site_window(app.handle());
 
-        let handle = app.handle().clone();
-        let window = Arc::new(site::adapters::window::TauriSiteWindow::new(handle.clone()));
-        site::adapters::trace::note_the_launch(&url);
+                let handle = app.handle().clone();
+                let window = Arc::new(site::adapters::window::TauriSiteWindow::new(handle.clone()));
+                site::adapters::trace::note_the_launch(&url);
 
-        let launch = {
-            let (handle, window, url) = (handle.clone(), Arc::clone(&window), url.clone());
-            move || attend_the_site_launch(&handle, &url, window)
-        };
-        site::application::startup::warn_before_launching(
-            &url,
-            window,
-            &app.state::<SiteRoot>().errand,
-            Box::new(launch),
-        );
+                let launch = {
+                    let (handle, window, url) = (handle.clone(), Arc::clone(&window), url.clone());
+                    move || attend_the_site_launch(&handle, &url, window)
+                };
+                site::application::startup::warn_before_launching(
+                    &url,
+                    window,
+                    &app.state::<SiteRoot>().errand,
+                    Box::new(launch),
+                );
 
-        Ok(())
-    });
+                Ok(())
+            });
     build_and_run(builder, context, &Arc::new(Serving::from_the_start()));
 }
 
@@ -447,7 +456,7 @@ fn attend_the_site_launch(
     use tauri::Manager;
 
     let site = handle.state::<SiteRoot>();
-    let transport = the_transport(&site.ca_store, handle);
+    let transport = site::adapters::site_transport::the_transport(&site.ca_store, handle);
     let startup = site::application::startup::attend_startup(
         Some(url),
         site::application::startup::TrustAtStartup {
@@ -493,47 +502,6 @@ fn open_the_main_window(app: &tauri::AppHandle) {
     match built {
         Ok(window) => desktop::adapters::titlebar::mount_and_show(&window),
         Err(error) => eprintln!("rfirma: no se puede abrir la ventana principal ({error})"),
-    }
-}
-
-/// Transporte de producción: `wss` sobre loopback o servidor intermedio, según la ubicación de canal.
-fn the_transport(
-    store: &site::adapters::tls::LocalCaStore,
-    app: &tauri::AppHandle,
-) -> impl Fn(
-    &site::domain::channel::ChannelLocation,
-    site::domain::channel::ChannelDuty,
-) -> Result<site::domain::channel::OpenChannel, site::domain::channel::ChannelError>
-       + 'static {
-    use site::application::errand::Transport as _;
-    use tauri::Manager as _;
-
-    let inbox = site::adapters::window::the_inbox(app);
-
-    let wss = site::adapters::transport::LoopbackWss::new(store.clone(), inbox.clone());
-
-    let service = site::adapters::service::RawTlsService::new(store.clone(), inbox.clone());
-
-    let relay = site::adapters::relay::Relay::new(
-        Arc::new(site::adapters::servlets::RelayServlets::default()),
-        inbox,
-        {
-            let handle = app.clone();
-            Arc::new(move |refusal| {
-                site::adapters::window::note_a_relay_failure(&handle, refusal);
-            })
-        },
-        tauri::async_runtime::handle().inner().clone(),
-    )
-    .minding_the_live_errand({
-        let handle = app.clone();
-        move || handle.state::<site::SiteRoot>().errand.current().is_some()
-    });
-
-    move |location, duty| match location {
-        site::domain::channel::ChannelLocation::Relay(_) => relay.open(location, duty),
-        site::domain::channel::ChannelLocation::Service(_) => service.open(location, duty),
-        _ => wss.open(location, duty),
     }
 }
 

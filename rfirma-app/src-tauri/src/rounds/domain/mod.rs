@@ -1,0 +1,8 @@
+//! Reglas puras de la ronda de firmas, sin nada del crate fuera de esta carpeta.
+
+pub mod access;
+pub mod error;
+pub mod invitation;
+pub mod key;
+pub mod mail;
+pub mod round;

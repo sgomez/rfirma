@@ -76,6 +76,14 @@ impl IdentityRoot {
         )
     }
 
+    /// Los certificados del último listado o, si todavía no hubo ninguno, los de ahora.
+    pub fn known_certificates(&self) -> Vec<TokenCertificate> {
+        self.last_listing
+            .found()
+            .or_else(|| self.certificates().ok())
+            .unwrap_or_default()
+    }
+
     /// Cuántos certificados firmables propios tiene cada clase de almacén que tenga alguno.
     pub fn certificates_by_class(&self) -> Vec<(StoreClass, usize)> {
         application::certificates::certificates_by_class(

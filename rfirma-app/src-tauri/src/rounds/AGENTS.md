@@ -1,0 +1,27 @@
+# Mapa de `rounds`: la ronda de firmas
+
+El contexto de la **ronda de firmas**: varias personas firman el mismo PDF, que
+vive cifrado en el Google Drive de quien la organiza. Lo decidido está en el ADR-0056; el
+vocabulario, en `CONTEXT.md`. Rutas relativas a `src/rounds/`.
+
+## Dónde vive qué
+
+Cada módulo dice qué es en su cabecera `//!`, y `just outline
+rfirma-app/src-tauri/src/rounds/` las junta en un índice.
+
+## Trampas
+
+* **Nada de la ronda va a un registro ni a un `detail`**: ni el enlace, ni un
+  nombre, ni una URL. Un error de `reqwest` lleva la URL dentro si no se le quita
+  con `without_url()`.
+* **`reqwest::blocking` revienta dentro de tokio**, y una orden `async` lo está:
+  todo lo que hable con Drive entra por `outside_the_runtime`.
+* **Lo que se escribe con la cuenta y lo que se lee sin ella son dos puertos
+  distintos**: quien lee por el enlace no tiene por dónde mandar el *token*.
+
+## Cómo se prueba
+
+Los casos de uso, con el adaptador HTTP de verdad contra el Drive falso de
+`tests/support/fake_drive.rs`, que se carga con `#[path]`. No se dobla ningún
+puerto de Drive. El reloj es la cabecera `Date` del Drive falso y la espera
+entre reintentos se inyecta, así que ninguna prueba duerme.

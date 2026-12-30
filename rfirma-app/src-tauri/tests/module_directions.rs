@@ -112,8 +112,15 @@ fn the_reader_leaves_alone_what_is_not_an_import() {
     }
 }
 
-/// Los cinco contextos del RD-01.
-const CONTEXTS: [&str; 5] = ["site", "signing", "documents", "identity", "desktop"];
+/// Los contextos del ADR-0017.
+const CONTEXTS: [&str; 6] = [
+    "site",
+    "signing",
+    "documents",
+    "identity",
+    "desktop",
+    "rounds",
+];
 
 const TIERS: [Tier; 5] = [
     Tier::Root,
@@ -145,7 +152,7 @@ fn synthetic_target(context: &str, tier: Tier) -> String {
     }
 }
 
-/// Un árbol con los cinco contextos y un solo módulo con código: el que importa.
+/// Un árbol con todos los contextos y un solo módulo con código: el que importa.
 fn synthetic_tree(name: &str, source: &str) -> Vec<Module> {
     let mut modules: Vec<Module> = CONTEXTS
         .iter()
