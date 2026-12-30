@@ -262,7 +262,7 @@ fn without_a_keyring_the_own_client_lasts_as_long_as_rfirma() {
 fn a_secret_the_keyring_no_longer_gives_does_not_fall_back_to_the_client_of_rfirma() {
     for (error, why) in [
         (KeyringError::NoKeyring, Situation::NoGoogleClient),
-        (KeyringError::AccessDenied, Situation::KeyringClosed),
+        (KeyringError::AccessDenied, Situation::KeyringDenied),
     ] {
         let desk = Desk::new();
         desk.start(client())
@@ -330,7 +330,7 @@ fn a_client_is_not_changed_while_a_denied_keyring_may_keep_the_old_session() {
 
     let result = restarted.use_own_client(&own_file());
 
-    assert_eq!(situation_of(result), Situation::KeyringClosed);
+    assert_eq!(situation_of(result), Situation::KeyringDenied);
     assert_eq!(restarted.own_client_id(), None);
 }
 

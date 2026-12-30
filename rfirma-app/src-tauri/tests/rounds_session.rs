@@ -249,7 +249,7 @@ fn a_denied_keyring_is_not_taken_for_having_no_session() {
 
     let refused = create_with(&session, &FakeDrive::that(Behaviour::Ordinary));
 
-    assert_eq!(situation_of(refused), Situation::KeyringClosed);
+    assert_eq!(situation_of(refused), Situation::KeyringDenied);
     keyring.refuses_to_read(None);
     assert!(
         session.access_token().is_ok(),

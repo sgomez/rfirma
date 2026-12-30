@@ -187,11 +187,13 @@ describe("signing in to Google to create the link", () => {
   it("does not open Google when the person denies the keychain", async () => {
     const googleAccount = inMemoryGoogleAccount("signedOut");
     const signIn = vi.spyOn(googleAccount, "signIn");
-    const create = () => Promise.reject({ situation: "roundKeyringClosed", detail: "denegado" });
+    const create = () => Promise.reject({ situation: "keyringAccessDenied", detail: "denegado" });
     const user = await reopenSigned({ rounds: rounds({ create }), googleAccount });
     const column = await createLink(user);
 
-    expect(await within(column).findByRole("alert")).toHaveTextContent("El llavero");
+    expect(await within(column).findByRole("alert")).toHaveTextContent(
+      "No has dado acceso al llavero",
+    );
     expect(signIn).not.toHaveBeenCalled();
   });
 });

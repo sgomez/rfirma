@@ -223,13 +223,15 @@ describe("stopping sharing", () => {
     const googleAccount = inMemoryGoogleAccount("signedOut");
     const signIn = vi.spyOn(googleAccount, "signIn");
     const stopSharing = () =>
-      Promise.reject({ situation: "roundKeyringClosed", detail: "denegado" });
+      Promise.reject({ situation: "keyringAccessDenied", detail: "denegado" });
     const { user } = await openIt({ overrides: { stopSharing }, options: { googleAccount } });
     const dialog = await ask(user);
 
     await user.click(within(dialog).getByRole("button", { name: "Dejar de compartir" }));
 
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("El llavero");
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "No has dado acceso al llavero",
+    );
     expect(signIn).not.toHaveBeenCalled();
   });
 
