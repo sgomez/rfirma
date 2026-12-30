@@ -179,9 +179,15 @@ pub(in crate::site::adapters) fn cookie_probe(
 
 /// Sirve por TLS, con un certificado que ninguna CA del sistema avala, y devuelve la URL; el saludo falla en el cliente.
 pub(in crate::site::adapters) fn untrusted_tls_server() -> String {
+    tls_server_answering("").0
+}
+
+/// Sirve una petición por TLS con `body`; devuelve la URL y el PEM de la CA que avala al servidor.
+pub(in crate::site::adapters) fn tls_server_answering(body: &'static str) -> (String, Vec<u8>) {
     use crate::site::adapters::channel::acceptor::LocalTlsAcceptor;
     use crate::site::adapters::tls::LocalServerCertificate;
     use crate::site::domain::local_ca::{ChannelMark, LocalCa};
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     let ca = LocalCa::generate(ChannelMark::Native).expect("se genera la CA");
     let certificate = LocalServerCertificate::issued_by(&ca).expect("se emite el certificado");
@@ -207,8 +213,17 @@ pub(in crate::site::adapters) fn untrusted_tls_server() -> String {
                 let listener =
                     tokio::net::TcpListener::from_std(listener).expect("tokio adopta el socket");
                 let (stream, _) = listener.accept().await.expect("llega la conexion");
-                let _ = acceptor.accept(stream).await;
+                let Ok(mut stream) = acceptor.accept(stream).await else {
+                    return;
+                };
+                let _ = stream.read(&mut [0; 4096]).await;
+                let answer = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(answer.as_bytes()).await;
+                let _ = stream.shutdown().await;
             });
     });
-    url
+    (url, ca.certificate_pem().expect("la CA en PEM"))
 }
