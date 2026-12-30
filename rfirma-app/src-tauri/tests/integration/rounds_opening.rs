@@ -355,6 +355,60 @@ fn an_invitation_that_is_not_admitted_is_rejected_without_asking_anything_to_its
         .any(|asked| asked.path.starts_with("/session")));
 }
 
+fn told_after_replacing(round: &RoundOnDrive, content: &[u8]) -> String {
+    round.replace_the_invitation(content);
+    Failure::from(failure_of(&rounds_on(&round.drive), &round.link)).situation
+}
+
+#[test]
+fn an_invitation_of_a_newer_format_asks_for_a_newer_rfirma() {
+    let round = a_round();
+    let mut unknown_shape = serde_json::to_value(round.invitation()).expect("se escribe");
+    unknown_shape["version"] = 2.into();
+    unknown_shape["quorum"] = 2.into();
+    unknown_shape
+        .as_object_mut()
+        .expect("es un objeto")
+        .remove("turns");
+    let mut same_shape = round.invitation();
+    same_shape.version = 7;
+
+    for content in [
+        serde_json::to_vec(&unknown_shape),
+        serde_json::to_vec(&same_shape),
+    ] {
+        let content = content.expect("se escribe");
+        assert_eq!(told_after_replacing(&round, &content), "roundNeedsNewerApp");
+    }
+}
+
+#[test]
+fn a_version_that_cannot_be_is_a_link_that_does_not_work() {
+    let round = a_round();
+    let good = serde_json::to_value(round.invitation()).expect("se escribe");
+    let mut without = good.clone();
+    without
+        .as_object_mut()
+        .expect("es un objeto")
+        .remove("version");
+    let broken = [0.into(), (-2).into(), 2.5.into(), 2.0.into(), "2".into()]
+        .into_iter()
+        .map(|version: serde_json::Value| {
+            let mut invitation = good.clone();
+            invitation["version"] = version;
+            invitation.to_string()
+        })
+        .chain([without.to_string(), "[2]".to_owned()]);
+
+    for content in broken {
+        assert_eq!(
+            told_after_replacing(&round, content.as_bytes()),
+            "roundLinkGone",
+            "{content}"
+        );
+    }
+}
+
 #[tokio::test]
 async fn a_round_is_opened_from_an_async_command() {
     let round = a_round();
