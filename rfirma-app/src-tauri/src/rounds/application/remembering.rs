@@ -222,6 +222,6 @@ impl Remembered {
     }
 }
 
-fn closed(error: KeyringError) -> RoundError {
+pub(super) fn closed(error: KeyringError) -> RoundError {
     RoundError::new(Situation::KeyringClosed, error.to_string())
 }

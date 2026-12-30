@@ -14,7 +14,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use fake_drive::{Behaviour, FakeDrive};
-use fake_google::{client, FakeGoogle, Person, CLIENT_ID, OWN_CLIENT_ID, OWN_CLIENT_SECRET};
+use fake_google::{
+    client, FakeGoogle, Person, CLIENT_ID, CLIENT_SECRET, OWN_CLIENT_ID, OWN_CLIENT_SECRET,
+};
 use google_session::{create_with, sign_in, situation_of, Keyring};
 use rfirma_lib::desktop::adapters::paths::Paths;
 use rfirma_lib::identity::domain::keyring::KeyringError;
@@ -24,6 +26,9 @@ use rfirma_lib::rounds::domain::google::{GoogleClient, SessionState};
 use rfirma_lib::rounds::ports::DriveAccess as _;
 use rfirma_lib::rounds::GoogleSession;
 use rfirma_lib::signing::adapters::memory::Memory;
+
+/// El nombre con el que el llavero guarda el secreto del cliente propio.
+const SECRET_ENTRY: &str = "google-client-secret";
 
 /// El fichero que descarga la consola, con direcciones que no son las de Google de la prueba.
 fn downloaded(kind: &str, id: &str, secret: &str) -> Vec<u8> {
@@ -235,11 +240,7 @@ fn what_is_not_a_desktop_client_is_rejected_saying_why_and_changes_nothing() {
 
 #[test]
 fn without_a_keyring_the_own_client_lasts_as_long_as_rfirma() {
-    for error in [
-        KeyringError::NoKeyring,
-        KeyringError::AccessDenied,
-        KeyringError::KeyNotDelivered,
-    ] {
+    for error in [KeyringError::NoKeyring, KeyringError::KeyNotDelivered] {
         let desk = Desk::with(Keyring::failing_with(error));
         let session = desk.start(None);
 
@@ -259,17 +260,78 @@ fn without_a_keyring_the_own_client_lasts_as_long_as_rfirma() {
 
 #[test]
 fn a_secret_the_keyring_no_longer_gives_does_not_fall_back_to_the_client_of_rfirma() {
+    for (error, why) in [
+        (KeyringError::NoKeyring, Situation::NoGoogleClient),
+        (KeyringError::AccessDenied, Situation::KeyringClosed),
+    ] {
+        let desk = Desk::new();
+        desk.start(client())
+            .use_own_client(&own_file())
+            .expect("se pone");
+        desk.keyring.starts_failing_with(error);
+
+        let restarted = desk.start(client());
+
+        assert_eq!(restarted.state(), SessionState::NoClient);
+        assert_eq!(restarted.own_client_id().as_deref(), Some(OWN_CLIENT_ID));
+        assert_eq!(situation_of(sign_in(&restarted)), why, "{error:?}");
+        assert_eq!(situation_of(restarted.access_token()), why, "{error:?}");
+    }
+}
+
+#[test]
+fn whoever_denies_the_secret_of_the_client_is_only_asked_again_when_they_do_something() {
     let desk = Desk::new();
-    desk.start(client())
+    desk.start(None)
         .use_own_client(&own_file())
         .expect("se pone");
-    desk.keyring.starts_failing_with(KeyringError::AccessDenied);
-
-    let restarted = desk.start(client());
+    let restarted = desk.start(None);
+    let before = desk.keyring.times_read(SECRET_ENTRY);
+    desk.keyring
+        .refuses_to_read(Some(KeyringError::AccessDenied));
 
     assert_eq!(restarted.state(), SessionState::NoClient);
-    assert_eq!(restarted.own_client_id().as_deref(), Some(OWN_CLIENT_ID));
-    assert_eq!(situation_of(sign_in(&restarted)), Situation::NoGoogleClient);
+    assert_eq!(restarted.state(), SessionState::NoClient);
+    assert_eq!(desk.keyring.times_read(SECRET_ENTRY), before + 1);
+
+    desk.keyring.refuses_to_read(None);
+    assert_eq!(sign_in(&restarted), Ok(SessionState::SignedIn));
+    assert_eq!(desk.keyring.times_read(SECRET_ENTRY), before + 2);
+}
+
+#[test]
+fn the_secret_of_the_client_is_read_once_until_the_client_changes() {
+    let desk = Desk::new();
+    desk.start(None)
+        .use_own_client(&own_file())
+        .expect("se pone");
+    let restarted = desk.start(None);
+
+    sign_in(&restarted).expect("se inicia sesion");
+    restarted.state();
+    restarted.access_token().expect("hay sesion");
+    assert_eq!(desk.keyring.times_read(SECRET_ENTRY), 1);
+
+    let other = downloaded("installed", CLIENT_ID, CLIENT_SECRET);
+    restarted.use_own_client(&other).expect("se cambia");
+    sign_in(&restarted).expect("se inicia sesion");
+    assert_eq!(desk.asked_as(), [OWN_CLIENT_ID, CLIENT_ID]);
+
+    restarted.forget_own_client().expect("se quita");
+    assert_eq!(restarted.state(), SessionState::NoClient);
+}
+
+#[test]
+fn a_client_is_not_changed_while_a_denied_keyring_may_keep_the_old_session() {
+    let desk = Desk::new();
+    sign_in(&desk.start(client())).expect("se inicia sesion");
+    let restarted = desk.start(client());
+    desk.keyring.starts_failing_with(KeyringError::AccessDenied);
+
+    let result = restarted.use_own_client(&own_file());
+
+    assert_eq!(situation_of(result), Situation::KeyringClosed);
+    assert_eq!(restarted.own_client_id(), None);
 }
 
 #[test]

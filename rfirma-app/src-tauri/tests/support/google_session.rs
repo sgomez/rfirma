@@ -26,6 +26,8 @@ pub struct Keyring {
     secrets: Arc<Mutex<HashMap<String, Vec<u8>>>>,
     failing: Arc<Mutex<Option<KeyringError>>>,
     keeping: Arc<Mutex<Option<KeyringError>>>,
+    hiding: Arc<Mutex<Option<KeyringError>>>,
+    reads: Arc<Mutex<Vec<String>>>,
 }
 
 impl Keyring {
@@ -43,6 +45,18 @@ impl Keyring {
     #[allow(dead_code)]
     pub fn refuses_to_forget(&self, error: KeyringError) {
         *self.keeping.lock().unwrap() = Some(error);
+    }
+
+    /// Guarda y borra, pero no deja leer; con `None`, vuelve a dejar.
+    #[allow(dead_code)]
+    pub fn refuses_to_read(&self, error: Option<KeyringError>) {
+        *self.hiding.lock().unwrap() = error;
+    }
+
+    #[allow(dead_code)]
+    pub fn times_read(&self, name: &str) -> usize {
+        let reads = self.reads.lock().unwrap();
+        reads.iter().filter(|read| *read == name).count()
     }
 
     pub fn factory(&self) -> NamedSecretsFactory {
@@ -64,6 +78,10 @@ impl Keyring {
 
 impl NamedSecrets for Keyring {
     fn read(&self, entry: &KeyringEntry) -> Result<Option<ProtectedSecret>, KeyringError> {
+        self.reads.lock().unwrap().push(entry.name().to_owned());
+        if let Some(error) = *self.hiding.lock().unwrap() {
+            return Err(error);
+        }
         let secrets = self.secrets.lock().unwrap();
         Ok(secrets.get(entry.name()).map(ProtectedSecret::new))
     }

@@ -240,6 +240,68 @@ fn without_a_keyring_the_session_lasts_as_long_as_rfirma_and_it_is_known() {
 }
 
 #[test]
+fn a_denied_keyring_is_not_taken_for_having_no_session() {
+    let google = FakeGoogle::where_the_person(Person::Accepts);
+    let keyring = Keyring::default();
+    signed_in(&google, &keyring);
+    let session = session_on(&google, &keyring);
+    keyring.refuses_to_read(Some(KeyringError::AccessDenied));
+
+    let refused = create_with(&session, &FakeDrive::that(Behaviour::Ordinary));
+
+    assert_eq!(situation_of(refused), Situation::KeyringClosed);
+    keyring.refuses_to_read(None);
+    assert!(
+        session.access_token().is_ok(),
+        "la persona lo intenta otra vez"
+    );
+    assert_eq!(session.state(), SessionState::SignedIn);
+    assert_eq!(google.authorizations().len(), 1);
+}
+
+#[test]
+fn whoever_denies_the_keyring_is_only_asked_again_when_they_do_something() {
+    let google = FakeGoogle::where_the_person(Person::Accepts);
+    let keyring = Keyring::default();
+    signed_in(&google, &keyring);
+    let session = session_on(&google, &keyring);
+    keyring.refuses_to_read(Some(KeyringError::AccessDenied));
+    let before = keyring.times_read("google-session");
+
+    assert_eq!(session.state(), SessionState::SignedOut);
+    assert_eq!(session.state(), SessionState::SignedOut);
+    assert_eq!(keyring.times_read("google-session"), before + 1);
+
+    assert!(session.access_token().is_err());
+    assert_eq!(keyring.times_read("google-session"), before + 2);
+}
+
+#[test]
+fn whoever_denies_the_keyring_can_still_sign_in_again_on_purpose() {
+    let google = FakeGoogle::where_the_person(Person::Accepts);
+    let keyring = Keyring::default();
+    signed_in(&google, &keyring);
+    let session = session_on(&google, &keyring);
+    keyring.refuses_to_read(Some(KeyringError::AccessDenied));
+    assert_eq!(session.state(), SessionState::SignedOut);
+
+    assert_eq!(sign_in(&session), Ok(SessionState::SignedIn));
+
+    assert!(session.access_token().is_ok());
+}
+
+#[test]
+fn a_keyring_that_is_not_there_is_like_having_no_session() {
+    let google = FakeGoogle::where_the_person(Person::Accepts);
+    let session = session_on(&google, &Keyring::failing_with(KeyringError::NoKeyring));
+
+    assert_eq!(
+        situation_of(session.access_token()),
+        Situation::SessionNeeded
+    );
+}
+
+#[test]
 fn a_session_google_has_revoked_is_asked_for_again() {
     let google = FakeGoogle::where_the_person(Person::Accepts);
     let keyring = Keyring::default();
