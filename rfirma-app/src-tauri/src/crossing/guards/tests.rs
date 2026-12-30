@@ -265,9 +265,6 @@ fn every_command_that_touches_the_portal_runs_off_the_main_thread() {
         ),
         ("rounds/adapters/tauri.rs", "pub fn create_round("),
         ("rounds/adapters/tauri.rs", "pub fn open_round_mail("),
-        ("rounds/adapters/tauri.rs", "pub fn read_google_session("),
-        ("rounds/adapters/tauri.rs", "pub fn sign_in_to_google("),
-        ("rounds/adapters/tauri.rs", "pub fn sign_out_of_google("),
     ] {
         let source = production_half(source_of(file));
         let declaration = source
@@ -298,6 +295,26 @@ fn every_command_that_touches_the_portal_runs_off_the_main_thread() {
             "#[tauri::command(async)]",
             "«{name}» llama a un blocking_* de un plugin desde el hilo del bucle de \
              eventos: tiene que ser #[tauri::command(async)] o la ventana se clava sin error"
+        );
+    }
+}
+
+#[test]
+fn every_command_of_the_google_session_runs_off_the_main_thread() {
+    let source = production_half(source_of("rounds/adapters/tauri.rs"));
+
+    for command in [
+        "pub fn read_google_session(",
+        "pub fn sign_in_to_google(",
+        "pub fn cancel_google_sign_in(",
+        "pub fn sign_out_of_google(",
+    ] {
+        let declaration = source
+            .find(command)
+            .unwrap_or_else(|| panic!("no esta la orden «{command}»"));
+        assert!(
+            source[..declaration].ends_with("#[tauri::command(async)]\n"),
+            "«{command}» tiene que ser #[tauri::command(async)]"
         );
     }
 }

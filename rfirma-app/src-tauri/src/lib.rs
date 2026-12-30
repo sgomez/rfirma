@@ -75,6 +75,19 @@ fn local_ca_trust(
     }
 }
 
+fn keyring_with_the_pin(
+) -> Result<Box<dyn identity::ports::Keyring + Send + Sync>, identity::domain::keyring::KeyringError>
+{
+    Ok(Box::new(identity::adapters::DesktopKeyring::new()?))
+}
+
+/// La sesión de Google de quien organiza, sobre el llavero del escritorio.
+fn google_session() -> Arc<GoogleSession> {
+    Arc::new(GoogleSession::of_this_build(Arc::new(|| {
+        Ok(Box::new(identity::adapters::DesktopKeyring::new()?))
+    })))
+}
+
 /// Compone las raíces, con la invocación pendiente del escritorio o vacía en rol de sede.
 fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Invocation>) -> Roots {
     let memory = Arc::new(signing::adapters::memory::Memory::at(&paths));
@@ -92,10 +105,7 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         memory: memory.clone(),
         folder: Arc::new(identity::adapters::folder::RealInstalledFolder),
         prompter: prompter.clone(),
-        keyring: Arc::new(|| {
-            identity::adapters::DesktopKeyring::new()
-                .map(|keyring| Box::new(keyring) as Box<dyn identity::ports::Keyring + Send + Sync>)
-        }),
+        keyring: Arc::new(keyring_with_the_pin),
     };
     let documents = DocumentsRoot {
         documents_folder: desktop::adapters::paths::documents_folder().unwrap_or_default(),
@@ -147,11 +157,7 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         triphase: Arc::new(site::adapters::triphase_server::HttpTriphaseServer::default()),
         portal: dialogs.clone(),
     };
-    let google = Arc::new(GoogleSession::of_this_build(Arc::new(|| {
-        identity::adapters::DesktopKeyring::new().map(|keyring| {
-            Box::new(keyring) as Box<dyn identity::ports::NamedSecrets + Send + Sync>
-        })
-    })));
+    let google = google_session();
     Roots {
         identity,
         documents,
