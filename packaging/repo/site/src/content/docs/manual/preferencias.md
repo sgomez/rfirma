@@ -19,8 +19,9 @@ El grupo **Privacidad**:
   usado. Apágalo si compartes el ordenador. Al apagarlo, rFirma pide confirmación y
   **borra** lo guardado.
 - **Vaciar la lista**, junto al interruptor, borra los recientes sin apagar el recuerdo.
-- **Avisar de versiones nuevas**: la comprobación de versión es la única conexión
-  saliente de rFirma. Apagada, no se hace.
+- **Avisar de versiones nuevas**: rFirma pregunta por la última versión al arrancar.
+  Apagada, no se hace. Las demás conexiones están en la
+  [política de privacidad](/privacidad/).
 
 ## Firma
 

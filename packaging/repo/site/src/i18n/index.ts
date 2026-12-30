@@ -86,6 +86,9 @@ export const manualPath = "/manual/";
 /** Ruta de la página de instalación del manual, que enlaza la sección de instalación. */
 export const installationManualPath = "/manual/instalacion/";
 
+/** Ruta de la política de privacidad, que solo existe en castellano. */
+export const privacyPath = "/privacidad/";
+
 /** Ruta absoluta de la landing en un idioma: `/` para el castellano y `/<locale>/` para el resto. */
 export function localePath(locale: Locale): string {
   return locale === defaultLocale ? "/" : `/${locale}/`;

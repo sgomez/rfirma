@@ -43,7 +43,8 @@ function manualFiles(directory = "manual"): string[] {
 }
 
 const manual = manualFiles().map((file) => ({ name: `manual ${file}`, file }));
-const pages = [...landings, ...manual, { name: "404", file: "404.html" }];
+const privacy = { name: "privacy policy", file: "privacidad/index.html" };
+const pages = [...landings, ...manual, privacy, { name: "404", file: "404.html" }];
 
 describe.each(pages)("$name", ({ file }) => {
   const document = page(file);
@@ -106,6 +107,15 @@ describe.each(locales)("landing %s", (locale) => {
     for (const region of ["header", "footer"]) {
       expect(document.querySelector(`${region} a[href='/manual/']`)).not.toBeNull();
     }
+  });
+
+  it("links to the privacy policy from the footer", () => {
+    expect(document.querySelector("footer a[href='/privacidad/']")).not.toBeNull();
+  });
+
+  it("explains the joint signing and links it to the privacy policy", () => {
+    expect(document.querySelector("#firma-conjunta")?.textContent).toContain("Google Drive");
+    expect(document.querySelector("#firma-conjunta a[href='/privacidad/']")).not.toBeNull();
   });
 
   it("links its install section to the installation page of the manual", () => {

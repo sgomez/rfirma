@@ -113,13 +113,16 @@ Cada paquete lleva además una **atestación de procedencia** de GitHub, que dic
 gh attestation verify rfirma_*.deb --repo sgomez/rfirma
 ```
 
-## La comprobación de versión es la primera conexión saliente
+## Qué conexiones abre rFirma
 
-Y, salvo la descarga del instalador en Windows, la única. Al arrancar, y cada vez que se abre el Diagnóstico o se pulsa
-«Volver a comprobar», rFirma pregunta por la última publicación:
+### La comprobación de versión
+
+Es la única que rFirma abre por su cuenta en cualquier instalación. Al arrancar, y cada vez que
+se abre el Diagnóstico o se pulsa «Volver a comprobar», pregunta por la última publicación:
 
 - `GET https://api.github.com/repos/sgomez/rfirma/releases/latest` en flatpak, `.deb` y `.rpm`,
-  y `GET https://rfirma.com/windows/latest.json` en Windows.
+  `GET https://rfirma.com/windows/latest.json` en Windows y
+  `GET https://rfirma.com/macos/latest.json` en macOS.
 - Sin caché por tiempo —se pregunta cada vez—, con 4 segundos de espera y sin reintentos.
 - **Sin credenciales y sin identificador de ninguna clase.** Lo único que rFirma dice de sí
   misma es el `User-Agent`, `rfirma/<versión>`, porque la API de GitHub rechaza con 403 lo
@@ -127,11 +130,19 @@ Y, salvo la descarga del instalador en Windows, la única. Al arrancar, y cada v
 - Cualquier tropiezo —sin red, DNS que no resuelve, GitHub que contesta 500— es silencio:
   no hay error que enseñar ni reintento que hacer.
 - Lo que llega es un número de versión para pintar una franja. **No se descarga ni se
-  instala nada** hasta que la persona lo pide, y solo en Windows.
+  instala nada** hasta que la persona lo pide, y solo en Windows y macOS.
 
 Se apaga en **Preferencias → Privacidad**, con el ajuste para dejar de avisar, que está
 siempre visible.
 
-Ningún otro camino de rFirma abre una conexión —y la descarga del instalador, solo si la pides—: firmar, elegir certificado y hablar con el
-token PKCS#11 ocurren enteros en tu equipo, y la clave privada no sale de él
+### Las que dependen de lo que hagas
+
+- **Firmar a petición de una sede**: rFirma habla con los servidores que la sede indica, para
+  recibir lo que hay que firmar y devolver el resultado.
+- **Firma conjunta**: rFirma habla con Google, donde el documento se guarda cifrado en el Drive
+  de quien la organiza, y consulta cómo van las que recuerda
+  ([ADR-0056](docs/adr/0056-la-ronda-de-firmas-vive-en-el-drive-de-quien-la-organiza.md)).
+
+Firmar un documento tuyo, elegir certificado y hablar con el token PKCS#11 ocurren enteros en tu
+equipo. La clave privada no sale de él en ningún caso
 ([ADR-0001](docs/adr/0001-firma-trifasica-clave-privada-solo-en-rust.md)).
