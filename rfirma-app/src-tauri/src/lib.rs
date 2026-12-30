@@ -206,8 +206,8 @@ fn run_the_window_role(
     match role {
         Role::Desktop(invocation) => run_desktop(paths, invocation, context),
         Role::Site(url) => run_site(paths, url, discarded, context),
-        Role::Foreign(url) => {
-            eprintln!("rfirma: {url} no es una llamada afirma://; no se abre nada")
+        Role::Foreign => {
+            eprintln!("rfirma: la dirección no es una llamada afirma://; no se abre nada")
         }
         Role::Terminal(_) => unreachable!("el proceso de terminal ya ha salido"),
     }
@@ -306,6 +306,9 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::sign_in_to_google,
             rounds::adapters::tauri::cancel_google_sign_in,
             rounds::adapters::tauri::sign_out_of_google,
+            rounds::adapters::tauri::open_round,
+            rounds::adapters::tauri::read_round_document,
+            rounds::adapters::tauri::round_participant,
             site::adapters::tauri::close_site_window,
             site::adapters::tauri::site_identify,
             site::adapters::tauri::site_decline,

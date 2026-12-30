@@ -44,11 +44,16 @@ pub fn organizer_of(signatures: &DocumentSignatures, ownership: Ownership<'_>) -
 }
 
 fn is_of_any(signature: &DocumentSignature, certificates: &[TokenCertificate]) -> bool {
-    certificates.iter().any(|certificate| {
-        certificate.serial_number().as_deref() == Some(&signature.certificate_serial_number)
-            && common_name_of(certificate.issuer().as_deref()) == signature.issuer
-    })
+    certificates
+        .iter()
+        .any(|certificate| is_of(signature, certificate))
+}
+
+/// Si la firma es de ese certificado.
+pub fn is_of(signature: &DocumentSignature, certificate: &TokenCertificate) -> bool {
+    certificate.serial_number().as_deref() == Some(&signature.certificate_serial_number)
+        && common_name_of(certificate.issuer().as_deref()) == signature.issuer
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

@@ -10,7 +10,7 @@ use rfirma_lib::rounds::adapters::google::GoogleService;
 use rfirma_lib::rounds::domain::google::GoogleClient;
 use serde_json::json;
 
-use crate::fake_drive::{read_request, write_answer, Answer, TOKEN};
+use crate::fake_drive::{read_request, write_answer, Answer, GOOGLE_DATE, TOKEN};
 
 pub const CLIENT_ID: &str = "0000-prueba.apps.googleusercontent.com";
 pub const CLIENT_SECRET: &str = "GOCSPX-el-secreto-del-cliente";
@@ -129,7 +129,7 @@ impl FakeGoogle {
             ("POST", "/revoke") => self.desk().revoked(&fields(&body)["token"]),
             _ => Answer::status(400),
         };
-        let _ = write_answer(connection, &answer);
+        let _ = write_answer(connection, &answer, GOOGLE_DATE);
     }
 }
 

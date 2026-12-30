@@ -23,6 +23,11 @@ rfirma-app/src-tauri/src/rounds/` las junta en un índice.
   `mod.rs`, es a la vez el `DriveAccess` de las rondas y el estado de las órdenes.
 * **El cliente de Google se inyecta al compilar** con `RFIRMA_GOOGLE_CLIENT_ID` y
   `RFIRMA_GOOGLE_CLIENT_SECRET`; sin ellas, `SessionState::NoClient`.
+* **El enlace y la invitación los escribe un desconocido.** Se validan enteros en
+  `Invitation::read` antes de usar nada de ellos, y a sus URL de subida solo
+  se les habla desde `LinkDrive`. Los errores de `serde` repiten lo que leen, así
+  que no van en el `detail`.
+* **La hora es la de Google** (`LinkReader::google_time`), nunca la del equipo.
 
 ## Cómo se prueba
 
@@ -30,6 +35,12 @@ Los casos de uso, con el adaptador HTTP de verdad contra el Drive falso de
 `tests/support/fake_drive.rs`, que se carga con `#[path]`. No se dobla ningún
 puerto de Drive. El reloj es la cabecera `Date` del Drive falso y la espera
 entre reintentos se inyecta, así que ninguna prueba duerme.
+
+`tests/support/round_on_drive.rs` monta encima una ronda con sus reservas y sus
+firmas. En grada B las versiones del documento son texto y las juzga un
+`VersionReader` escrito a mano; en grada C, el puente con firmas del token.
+`tests/rounds_stay_out_of_the_logs.rs` lee el código del contexto: ni imprime, ni
+registra, ni revienta con un valor dentro.
 
 La sesión, igual, contra el servidor de autorización falso de
 `tests/support/fake_google.rs`; solo se doblan el llavero y abrir el navegador.

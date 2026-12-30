@@ -1,10 +1,12 @@
-//! Los tipos de la ronda de firmas que cruzan a la ventana: lo creado, el avance y cómo está la sesión de Google, sin ningún *token* (ADR-0011).
+//! Los tipos de la ronda de firmas que cruzan a la ventana: lo creado, el avance, cómo está la sesión de Google, cómo va una ronda abierta y quién es la persona, sin ningún *token* (ADR-0011).
 
 use serde::Serialize;
 
 use crate::crossing::crossing;
 use crate::rounds::domain::google::SessionState;
 use crate::rounds::domain::round::{CreatedRound, Progress};
+use crate::rounds::{OpenRound, Participant};
+use crate::signing::adapters::views::PreviousSignaturesReportView;
 
 crossing! {
     /// Una ronda recién creada.
@@ -74,3 +76,105 @@ impl From<SessionState> for GoogleSessionView {
         }
     }
 }
+
+crossing! {
+    /// Cómo va una ronda abierta con su enlace.
+    #[derive(Clone, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct RoundView {
+        /// El asa de la ronda, la misma para el mismo enlace mientras rFirma esté abierto.
+        pub id: String,
+        /// El nombre del documento.
+        pub document_name: String,
+        /// Todas las personas que firman; las demás órdenes las nombran por su posición.
+        pub signers: Vec<RoundSignerView>,
+        /// Hasta cuándo sirve, en segundos desde 1970.
+        pub expires_at: u64,
+        /// Si ya no se puede firmar, según el reloj de Google.
+        pub expired: bool,
+        /// Las firmas del documento.
+        pub signatures: PreviousSignaturesReportView,
+    }
+}
+
+crossing! {
+    /// Una persona de la ronda.
+    #[derive(Clone, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct RoundSignerView {
+        /// Su nombre, tal como lo escribió quien organiza.
+        pub name: String,
+        /// Si es quien organiza.
+        pub organizer: bool,
+        /// Cómo va su firma.
+        pub state: RoundSignerStateView,
+        /// La posición de su firma entre las del documento, si la hay.
+        pub signature: Option<usize>,
+    }
+}
+
+crossing! {
+    /// Cómo va la firma de una persona de la ronda.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub enum RoundSignerStateView {
+        Pending,
+        Signing,
+        Signed,
+    }
+}
+
+impl RoundView {
+    /// La ronda que hay tras esa asa.
+    pub fn of(id: String, round: &OpenRound) -> Self {
+        let signing = round.standing.signing.as_ref();
+        let signers = round.invitation.signers.iter().enumerate();
+        Self {
+            id,
+            document_name: round.invitation.document_name.clone(),
+            signers: signers
+                .map(|(signer, name)| RoundSignerView {
+                    name: name.clone(),
+                    organizer: signer == round.invitation.organizer,
+                    state: if round.has_signed(signer) {
+                        RoundSignerStateView::Signed
+                    } else if signing.is_some_and(|signing| signing.signer == signer) {
+                        RoundSignerStateView::Signing
+                    } else {
+                        RoundSignerStateView::Pending
+                    },
+                    signature: round.signed_at[signer],
+                })
+                .collect(),
+            expires_at: round.invitation.expires_at(),
+            expired: round.has_expired(),
+            signatures: round.signatures.clone().into(),
+        }
+    }
+}
+
+crossing! {
+    /// Quién es la persona en una ronda, según su certificado.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct RoundParticipantView {
+        /// Su posición entre los firmantes, o nada si hay que preguntarle.
+        pub signer: Option<usize>,
+        /// Si ese certificado ya ha firmado en la ronda.
+        pub signed: bool,
+    }
+}
+
+impl From<Participant> for RoundParticipantView {
+    fn from(participant: Participant) -> Self {
+        let (signer, signed) = match participant {
+            Participant::AlreadySigned(signer) => (Some(signer), true),
+            Participant::ToSign(signer) => (Some(signer), false),
+            Participant::Unknown => (None, false),
+        };
+        Self { signer, signed }
+    }
+}
+
+#[cfg(test)]
+mod tests;

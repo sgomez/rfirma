@@ -1,10 +1,13 @@
-//! Las órdenes de la ronda de firmas: si un documento se puede compartir, crear la ronda con su avance, abrir el programa de correo con el mensaje y la sesión de Google de quien organiza.
+//! Las órdenes de la ronda de firmas: si un documento se puede compartir, crear la ronda con su avance, abrir el programa de correo con el mensaje, la sesión de Google de quien organiza y abrir la ronda de un enlace, con su documento y quién es la persona.
 
 use std::sync::Arc;
 
 use tauri::{Emitter as _, Manager as _};
 
-use super::views::{CreatedRoundView, GoogleSessionView, RoundProgressView};
+use super::versions::BridgeVersions;
+use super::views::{
+    CreatedRoundView, GoogleSessionView, RoundParticipantView, RoundProgressView, RoundView,
+};
 use crate::crossing::Failure;
 use crate::documents::domain::document::Document;
 use crate::documents::DocumentsRoot;
@@ -98,8 +101,11 @@ pub fn sign_in_to_google(app_handle: tauri::AppHandle) -> Result<GoogleSessionVi
 
 /// Deja de esperar a que la persona acepte en el navegador.
 #[tauri::command(async)]
-pub fn cancel_google_sign_in(app_handle: tauri::AppHandle) {
-    session(&app_handle).cancel_sign_in();
+pub fn cancel_google_sign_in(app_handle: tauri::AppHandle) -> Result<(), Failure> {
+    crate::crossing::unless_it_panics(|| {
+        session(&app_handle).cancel_sign_in();
+        Ok(())
+    })
 }
 
 /// Cierra la sesión de Google: la borra de este equipo y la revoca.
@@ -110,6 +116,45 @@ pub fn sign_out_of_google(app_handle: tauri::AppHandle) -> Result<GoogleSessionV
 
 fn session(app: &tauri::AppHandle) -> Arc<GoogleSession> {
     app.state::<Arc<GoogleSession>>().inner().clone()
+}
+
+/// Abre la firma conjunta del enlace que haya en el texto pegado y cuenta cómo va; no reserva ni firma nada.
+#[tauri::command(async)]
+pub fn open_round(text: String, app_handle: tauri::AppHandle) -> Result<RoundView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let signing = app_handle.state::<SigningRoot>();
+        let (id, round) = app_handle
+            .state::<RoundsRoot>()
+            .open(&text, &BridgeVersions(&signing.isolate))?;
+        Ok(RoundView::of(id, &round))
+    })
+}
+
+/// Los bytes de la última versión del documento de una firma conjunta abierta, que no pasa por el disco.
+#[tauri::command(async)]
+pub fn read_round_document(
+    id: String,
+    app_handle: tauri::AppHandle,
+) -> Result<tauri::ipc::Response, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let round = app_handle.state::<RoundsRoot>().opened.get(&id)?;
+        Ok(tauri::ipc::Response::new(round.standing.latest.clone()))
+    })
+}
+
+/// Quién es la persona en una firma conjunta abierta con ese certificado, propuesta o la que haya elegido.
+#[tauri::command(async)]
+pub fn round_participant(
+    id: String,
+    certificate: String,
+    chosen: Option<usize>,
+    app_handle: tauri::AppHandle,
+) -> Result<RoundParticipantView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let round = app_handle.state::<RoundsRoot>().opened.get(&id)?;
+        let certificate = app_handle.state::<IdentityRoot>().chosen(&certificate)?;
+        Ok(crate::rounds::participant_of(&round, &certificate, chosen).into())
+    })
 }
 
 struct Shareable {

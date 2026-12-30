@@ -22,7 +22,7 @@ use rfirma_lib::rounds::domain::error::{RoundError, Situation};
 use rfirma_lib::rounds::domain::google::{GoogleClient, SessionState};
 use rfirma_lib::rounds::domain::round::{CreatedRound, NewRound};
 use rfirma_lib::rounds::ports::DriveAccess as _;
-use rfirma_lib::rounds::{GoogleSession, RoundsRoot};
+use rfirma_lib::rounds::{GoogleSession, OpenRounds, RoundsRoot};
 
 const GOODBYE: &str = "Ya puedes volver";
 
@@ -126,6 +126,7 @@ fn create_with(
     RoundsRoot {
         access: session.clone(),
         drive: drive.service(),
+        opened: OpenRounds::default(),
     }
     .create(&round, &|_| {})
 }

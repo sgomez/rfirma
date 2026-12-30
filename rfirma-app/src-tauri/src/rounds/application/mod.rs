@@ -2,4 +2,6 @@
 
 pub mod admission;
 pub mod creation;
+pub mod opening;
+pub mod participant;
 pub mod session;

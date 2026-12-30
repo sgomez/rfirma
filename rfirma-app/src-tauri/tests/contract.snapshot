@@ -41,8 +41,11 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async open_round_mail(subject: String, message: String) -> Result<(), Failure>
   async read_google_session() -> Result<GoogleSessionView, Failure>
   async sign_in_to_google() -> Result<GoogleSessionView, Failure>
-  async cancel_google_sign_in()
+  async cancel_google_sign_in() -> Result<(), Failure>
   async sign_out_of_google() -> Result<GoogleSessionView, Failure>
+  async open_round(text: String) -> Result<RoundView, Failure>
+  async read_round_document(id: String) -> Result<tauri::ipc::Response, Failure>
+  async round_participant(id: String, certificate: String, chosen: Option<usize>) -> Result<RoundParticipantView, Failure>
         begin_signing(order: SigningOrder) -> Result<SecretView, Failure>
   async sign_with_pin(pin: String) -> Result<(), Failure>
         finish_signing(destination: Option<String>) -> Result<SignedDocumentView, Failure>
@@ -351,6 +354,29 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       SignedOut
       SignedIn
       SignedInUntilExit
+
+  pub struct RoundView
+      id: String
+      documentName: String
+      signers: Vec<RoundSignerView>
+      expiresAt: u64
+      expired: bool
+      signatures: PreviousSignaturesReportView
+
+  pub struct RoundSignerView
+      name: String
+      organizer: bool
+      state: RoundSignerStateView
+      signature: Option<usize>
+
+  pub enum RoundSignerStateView
+      Pending
+      Signing
+      Signed
+
+  pub struct RoundParticipantView
+      signer: Option<usize>
+      signed: bool
 
   pub enum DatumOrder
       Signer

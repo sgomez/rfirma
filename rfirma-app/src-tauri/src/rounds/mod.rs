@@ -11,12 +11,14 @@ use adapters::drive::{outside_the_runtime, AccountDrive, DriveService, LinkDrive
 use adapters::google::{client_of_this_build, GoogleService};
 use adapters::way_back::Loopback;
 pub use application::admission::Ownership;
+pub use application::opening::{OpenRound, OpenRounds};
+pub use application::participant::{participant_of, Participant};
 use application::session::Session;
 use domain::access::AccessToken;
 use domain::error::{RoundError, Situation};
 use domain::google::{GoogleClient, SessionState};
 use domain::round::{CreatedRound, NewRound, Progress};
-use ports::DriveAccess;
+use ports::{DriveAccess, VersionReader};
 
 use crate::crossing::Failure;
 use crate::identity::ports::NamedSecretsFactory;
@@ -28,6 +30,8 @@ pub struct RoundsRoot {
     pub access: Arc<dyn DriveAccess + Send + Sync>,
     /// El Drive con el que se habla.
     pub drive: DriveService,
+    /// Las rondas abiertas en esta sesión.
+    pub opened: OpenRounds,
 }
 
 impl RoundsRoot {
@@ -36,6 +40,7 @@ impl RoundsRoot {
         Self {
             access: session,
             drive: DriveService::of_google(),
+            opened: OpenRounds::default(),
         }
     }
 
@@ -49,6 +54,20 @@ impl RoundsRoot {
             let reader = LinkDrive::of(self.drive.clone())?;
             application::creation::create(drive, &reader, round, progress)
         })
+    }
+
+    /// Abre la ronda del enlace que haya en el texto y le da un asa, la misma para el mismo enlace; se puede llamar desde tokio.
+    pub fn open(
+        &self,
+        text: &str,
+        versions: &(dyn VersionReader + Sync),
+    ) -> Result<(String, Arc<OpenRound>), RoundError> {
+        let link = domain::pasted::link_in(text)?;
+        let round = outside_the_runtime(|| {
+            let reader = LinkDrive::of(self.drive.clone())?;
+            application::opening::open(&reader, versions, self.drive.upload_origin(), link)
+        })?;
+        Ok(self.opened.note(round))
     }
 
     /// Hace algo en el Drive de quien organiza; si rechaza el acceso, lo repite una vez con otro nuevo.
