@@ -43,6 +43,9 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async sign_in_to_google() -> Result<GoogleSessionView, Failure>
   async cancel_google_sign_in() -> Result<(), Failure>
   async sign_out_of_google() -> Result<GoogleSessionView, Failure>
+  async read_own_google_client() -> Result<Option<String>, Failure>
+  async choose_own_google_client() -> Result<Option<String>, Failure>
+  async remove_own_google_client() -> Result<GoogleSessionView, Failure>
   async open_round(text: String) -> Result<RoundView, Failure>
   async read_round_document(id: String) -> Result<tauri::ipc::Response, Failure>
   async round_participant(id: String, certificate: String, chosen: Option<usize>) -> Result<RoundParticipantView, Failure>

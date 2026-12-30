@@ -1,6 +1,7 @@
 //! Casos de uso de la ronda de firmas.
 
 pub mod admission;
+pub mod client;
 pub mod creation;
 pub mod following;
 pub mod opening;

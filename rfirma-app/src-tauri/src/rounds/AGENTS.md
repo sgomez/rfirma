@@ -21,6 +21,8 @@ rfirma-app/src-tauri/src/rounds/` las junta en un índice.
 * **Los *tokens* de Google viven en `application/session.rs`** y no salen de
   `rounds`: a la ventana solo cruza `GoogleSessionView`. `GoogleSession`, en
   `mod.rs`, es a la vez el `DriveAccess` de las rondas y el estado de las órdenes.
+* **El cliente propio manda sobre el de la compilación** (`application/client.rs`):
+  su identificador va a la configuración y su secreto, al llavero.
 * **El cliente de Google se inyecta al compilar** con `RFIRMA_GOOGLE_CLIENT_ID` y
   `RFIRMA_GOOGLE_CLIENT_SECRET`; sin ellas, `SessionState::NoClient`.
 * **El enlace y la invitación los escribe un desconocido.** Se validan enteros en

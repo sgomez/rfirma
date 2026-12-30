@@ -1,6 +1,7 @@
 use std::sync::Mutex;
 
 use super::application::participant::tests::a_round_signed_by;
+use super::domain::access::AccessToken;
 use super::domain::remembered::RememberedRounds;
 use super::ports::LinkKeeper;
 use super::*;
@@ -39,15 +40,22 @@ impl LinkKeeper for KeepsNothing {
     }
 }
 
-/// Un equipo sin cliente de Google que recuerda esa ronda.
+struct NobodySignedIn;
+
+impl DriveAccess for NobodySignedIn {
+    fn access_token(&self) -> Result<AccessToken, RoundError> {
+        Err(RoundError::new(Situation::SessionNeeded, "sin sesión"))
+    }
+}
+
+/// Un equipo sin sesión de Google que recuerda esa ronda.
 fn that_remembers(round: &OpenRound) -> RoundsRoot {
-    let remembered = Remembered::of(Arc::new(InMemory::default()), Arc::new(KeepsNothing));
-    let session = GoogleSession::with(
-        None,
-        GoogleService::of_google(),
-        Arc::new(|| Err(KeyringError::NoKeyring)),
-    );
-    let rounds = RoundsRoot::on_google(Arc::new(session), remembered);
+    let rounds = RoundsRoot {
+        access: Arc::new(NobodySignedIn),
+        drive: DriveService::of_google(),
+        opened: OpenRounds::default(),
+        remembered: Remembered::of(Arc::new(InMemory::default()), Arc::new(KeepsNothing)),
+    };
     rounds.remembered.opened(round);
     rounds
 }

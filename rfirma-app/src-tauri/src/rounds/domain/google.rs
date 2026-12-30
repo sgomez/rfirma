@@ -4,6 +4,7 @@ use std::fmt;
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine as _;
+use serde_json::Value;
 use url::Url;
 use zeroize::Zeroizing;
 
@@ -11,6 +12,9 @@ use super::error::{RoundError, Situation};
 
 /// El único permiso que se pide: los ficheros que crea rFirma.
 const ONLY_OUR_FILES: &str = "https://www.googleapis.com/auth/drive.file";
+
+/// Lo más que ocupa el fichero de un cliente.
+pub const CLIENT_FILE_LIMIT: usize = 64 * 1024;
 
 /// El cliente con el que rFirma se presenta a Google; su `Debug` no lo enseña.
 #[derive(Clone, PartialEq, Eq)]
@@ -27,6 +31,26 @@ impl GoogleClient {
             id: id.to_owned(),
             secret: secret.to_owned(),
         })
+    }
+
+    /// El del fichero que descarga la consola de Google para una aplicación de escritorio; sus direcciones no se miran.
+    pub fn in_downloaded_file(file: &[u8]) -> Result<Self, RoundError> {
+        let invalid = |why: &str| RoundError::new(Situation::ClientFileInvalid, why);
+        if file.len() > CLIENT_FILE_LIMIT {
+            return Err(invalid("el fichero es demasiado grande"));
+        }
+        // El error de `serde` repite lo que lee, que puede ser el secreto.
+        let content: Value =
+            serde_json::from_slice(file).map_err(|_| invalid("el fichero no es JSON"))?;
+        if content.get("web").is_some() {
+            return Err(RoundError::new(
+                Situation::ClientNotDesktop,
+                "es el cliente de una aplicacion web",
+            ));
+        }
+        let field = |name: &str| content["installed"][name].as_str().unwrap_or_default();
+        Self::with(field("client_id"), field("client_secret"))
+            .ok_or_else(|| invalid("faltan el identificador o el secreto de escritorio"))
     }
 
     /// El identificador.

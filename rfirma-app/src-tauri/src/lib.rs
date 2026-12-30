@@ -124,11 +124,7 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         memory: memory.clone(),
         paths,
     };
-    let google = Arc::new(GoogleSession::of_this_build(named_secrets()));
-    let rounds = RoundsRoot::on_google(
-        google.clone(),
-        rounds::remembered_in(memory.clone(), named_secrets()),
-    );
+    let (google, rounds) = rounds::of_this_desktop(memory.clone(), named_secrets());
     let signing = SigningRoot {
         memory,
         isolate: signing::adapters::isolate::Isolate::start(),
@@ -314,6 +310,9 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::sign_in_to_google,
             rounds::adapters::tauri::cancel_google_sign_in,
             rounds::adapters::tauri::sign_out_of_google,
+            rounds::adapters::tauri::read_own_google_client,
+            rounds::adapters::tauri::choose_own_google_client,
+            rounds::adapters::tauri::remove_own_google_client,
             rounds::adapters::tauri::open_round,
             rounds::adapters::tauri::list_rounds,
             rounds::adapters::tauri::open_remembered_round,

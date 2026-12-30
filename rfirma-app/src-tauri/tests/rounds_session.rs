@@ -4,12 +4,11 @@
 #[path = "support/fake_drive.rs"]
 mod fake_drive;
 #[path = "support/fake_google.rs"]
-mod fake_google;
 #[allow(dead_code)]
-#[path = "support/round_memory.rs"]
-mod round_memory;
+mod fake_google;
+#[path = "support/google_session.rs"]
+mod google_session;
 
-use std::collections::HashMap;
 use std::io::{Read as _, Write as _};
 use std::net::TcpStream;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -17,70 +16,18 @@ use std::sync::{Arc, Mutex};
 
 use fake_drive::{Behaviour, FakeDrive, TOKEN};
 use fake_google::{client, FakeGoogle, Person, CLIENT_SECRET, DRIVE_FILE, REFRESH_PREFIX};
-use rfirma_lib::identity::domain::keyring::{KeyringEntry, KeyringError};
-use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
-use rfirma_lib::identity::ports::{NamedSecrets, NamedSecretsFactory};
+use google_session::{create_with, sign_in, situation_of, visit, way_back_in, Keyring, GOODBYE};
+use rfirma_lib::desktop::adapters::paths::Paths;
+use rfirma_lib::identity::domain::keyring::KeyringError;
 use rfirma_lib::rounds::adapters::views::GoogleSessionView;
 use rfirma_lib::rounds::domain::error::{RoundError, Situation};
 use rfirma_lib::rounds::domain::google::{GoogleClient, SessionState};
-use rfirma_lib::rounds::domain::round::{CreatedRound, NewRound};
 use rfirma_lib::rounds::ports::DriveAccess as _;
-use rfirma_lib::rounds::{GoogleSession, OpenRounds, RoundsRoot};
-use round_memory::nothing_remembered;
+use rfirma_lib::rounds::{GoogleSession, OwnClientSettings};
+use rfirma_lib::signing::adapters::memory::Memory;
 
-const GOODBYE: &str = "Ya puedes volver";
-
-/// Un llavero en memoria que, si se le dice, no contesta.
-#[derive(Clone, Default)]
-struct Keyring {
-    secrets: Arc<Mutex<HashMap<String, Vec<u8>>>>,
-    failing: Arc<Mutex<Option<KeyringError>>>,
-}
-
-impl Keyring {
-    fn failing_with(error: KeyringError) -> Self {
-        let keyring = Self::default();
-        keyring.starts_failing_with(error);
-        keyring
-    }
-
-    fn starts_failing_with(&self, error: KeyringError) {
-        *self.failing.lock().unwrap() = Some(error);
-    }
-
-    fn factory(&self) -> NamedSecretsFactory {
-        let keyring = self.clone();
-        Arc::new(move || match *keyring.failing.lock().unwrap() {
-            Some(error) => Err(error),
-            None => Ok(Box::new(keyring.clone())),
-        })
-    }
-
-    fn held(&self) -> Vec<String> {
-        let secrets = self.secrets.lock().unwrap();
-        secrets
-            .values()
-            .map(|secret| String::from_utf8_lossy(secret).into_owned())
-            .collect()
-    }
-}
-
-impl NamedSecrets for Keyring {
-    fn read(&self, entry: &KeyringEntry) -> Result<Option<ProtectedSecret>, KeyringError> {
-        let secrets = self.secrets.lock().unwrap();
-        Ok(secrets.get(entry.name()).map(ProtectedSecret::new))
-    }
-
-    fn save(&self, entry: &KeyringEntry, secret: &ProtectedSecret) -> Result<(), KeyringError> {
-        let mut secrets = self.secrets.lock().unwrap();
-        secrets.insert(entry.name().to_owned(), secret.as_bytes().to_vec());
-        Ok(())
-    }
-
-    fn forget(&self, entry: &KeyringEntry) -> Result<(), KeyringError> {
-        self.secrets.lock().unwrap().remove(entry.name());
-        Ok(())
-    }
+fn no_own_client() -> OwnClientSettings {
+    Arc::new(Memory::at(&Paths::under("/nonexistent")))
 }
 
 /// Un arranque de rFirma con ese servidor y ese llavero.
@@ -89,55 +36,14 @@ fn session_on(google: &FakeGoogle, keyring: &Keyring) -> Arc<GoogleSession> {
         client(),
         google.service(),
         keyring.factory(),
+        no_own_client(),
     ))
-}
-
-/// El navegador: sigue la dirección hasta la página que se queda abierta.
-fn visit(url: &str) -> std::thread::JoinHandle<String> {
-    let url = url.to_owned();
-    std::thread::spawn(move || {
-        let page = reqwest::blocking::get(url).expect("el navegador llega");
-        String::from_utf8_lossy(&page.bytes().expect("se lee")).into_owned()
-    })
-}
-
-fn way_back_in(url: &str) -> String {
-    let asked = url::Url::parse(url).expect("es una direccion");
-    let mut fields = asked.query_pairs();
-    let back = fields.find(|(name, _)| name == "redirect_uri");
-    back.expect("dice adonde volver").1.into_owned()
-}
-
-fn sign_in(session: &GoogleSession) -> Result<SessionState, RoundError> {
-    session.sign_in(GOODBYE, &|url| {
-        visit(url);
-        Ok(())
-    })
 }
 
 fn signed_in(google: &FakeGoogle, keyring: &Keyring) -> Arc<GoogleSession> {
     let session = session_on(google, keyring);
     assert_eq!(sign_in(&session), Ok(SessionState::SignedIn));
     session
-}
-
-fn create_with(
-    session: &Arc<GoogleSession>,
-    drive: &FakeDrive,
-) -> Result<CreatedRound, RoundError> {
-    let guests = ["Ana Ruiz".to_owned()];
-    let round = NewRound::of(b"%PDF-1.7", "Contrato.pdf", "GIL LOPEZ MARTA", &guests)?;
-    RoundsRoot {
-        access: session.clone(),
-        drive: drive.service(),
-        opened: OpenRounds::default(),
-        remembered: nothing_remembered(),
-    }
-    .create(&round, &|_| {})
-}
-
-fn situation_of<T: std::fmt::Debug>(result: Result<T, RoundError>) -> Situation {
-    result.expect_err("tiene que fallar").situation()
 }
 
 #[test]
@@ -401,7 +307,7 @@ fn offline_session(google: &FakeGoogle, keyring: &Keyring) -> GoogleSession {
     let mut service = google.service();
     service.token = format!("http://{nobody}/token");
     service.revocation = format!("http://{nobody}/revoke");
-    GoogleSession::with(client(), service, keyring.factory())
+    GoogleSession::with(client(), service, keyring.factory(), no_own_client())
 }
 
 #[test]
@@ -468,6 +374,7 @@ fn a_build_without_a_client_says_so_and_creates_nothing() {
             client,
             google.service(),
             Keyring::default().factory(),
+            no_own_client(),
         ));
 
         assert_eq!(session.state(), SessionState::NoClient);
