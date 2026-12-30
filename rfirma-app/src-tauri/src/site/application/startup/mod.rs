@@ -227,12 +227,7 @@ pub fn attend_site_launch_with_threshold(
         }
         Attendance::ChannelNotOpened(error) => {
             if live.current().is_none() {
-                open(
-                    live,
-                    &*window,
-                    SiteWindowContent::ADeadEnd(the_dead_end_of(error)),
-                );
-                window.show();
+                tell_the_channel_did_not_open(live, &*window, error);
             }
         }
         Attendance::RefusingInTheWindow(refusal) => {
@@ -280,6 +275,19 @@ pub fn attend_site_launch_with_threshold(
     }
 
     attendance
+}
+
+fn tell_the_channel_did_not_open(live: &LiveErrand, window: &dyn SiteWindow, error: &ChannelError) {
+    open(
+        live,
+        window,
+        SiteWindowContent::ADeadEnd(the_dead_end_of(error)),
+    );
+    if error.situation() == ChannelSituation::ServedByAnotherInstance {
+        window.close();
+    } else {
+        window.show();
+    }
 }
 
 fn the_dead_end_of(error: &ChannelError) -> DeadEnd {

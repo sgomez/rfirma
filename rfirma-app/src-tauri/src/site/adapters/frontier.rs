@@ -240,9 +240,9 @@ impl From<DownloadError> for Failure {
 /// Código de protocolo de una situación del canal local.
 pub fn code_of_channel(situation: ChannelSituation) -> SafCode {
     match situation {
-        ChannelSituation::NoDrawnPortIsFree | ChannelSituation::NotListening => {
-            SafCode::CannotOpenSocket
-        }
+        ChannelSituation::NoDrawnPortIsFree
+        | ChannelSituation::ServedByAnotherInstance
+        | ChannelSituation::NotListening => SafCode::CannotOpenSocket,
         ChannelSituation::MaterialNotUsable => SafCode::CannotAccessSslKeystore,
         // El servidor intermedio siempre trae su propio rechazo ya clasificado (ver `code_of_relay`).
         ChannelSituation::Relay => SafCode::CannotOpenSocket,

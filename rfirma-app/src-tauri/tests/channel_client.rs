@@ -6,6 +6,8 @@ use support::*;
 
 use rfirma_lib::site::adapters::channel::{bind_first_free, THE_PORT_OF_THE_THIRD_PROTOCOL};
 use rfirma_lib::site::adapters::codec::V4Codec;
+use rfirma_lib::site::adapters::tls::{CaFiles, LocalCaStore};
+use rfirma_lib::site::adapters::transport::LoopbackWss;
 use rfirma_lib::site::application::errand::{LiveErrand, Moment};
 use rfirma_lib::site::application::site::{Attendance, CodecTable};
 use rfirma_lib::site::application::startup::{
@@ -13,6 +15,7 @@ use rfirma_lib::site::application::startup::{
 };
 use rfirma_lib::site::domain::channel::ChannelLocation;
 use rfirma_lib::site::domain::protocol::LaunchRequest;
+use rfirma_lib::site::ports::Transport as _;
 
 #[tokio::test]
 async fn the_channel_answers_the_echo_with_ok_over_tls() {
@@ -282,7 +285,9 @@ impl rfirma_lib::site::application::startup::SiteWindow for RecordingWindow {
         self.0.lock().expect("candado").push("show".to_owned());
     }
     fn hide(&self) {}
-    fn close(&self) {}
+    fn close(&self) {
+        self.0.lock().expect("candado").push("close".to_owned());
+    }
     fn errand_ended(&self, _delivered: rfirma_lib::site::ports::Acknowledgement) {}
 }
 
@@ -392,6 +397,54 @@ async fn a_websocket_launch_prepares_the_window_and_timer_before_accepting_conne
     let recorded = events.lock().expect("candado").clone();
     assert_eq!(recorded.first().map(String::as_str), Some("open"));
     assert!(recorded.iter().any(|event| event == "show"));
+}
+
+#[test]
+fn a_relaunch_of_the_third_protocol_leaves_the_errand_to_the_instance_already_serving() {
+    let folder = tempfile::tempdir().expect("carpeta");
+    let slot = |name: &str| {
+        CaFiles::new(
+            folder.path().join(format!("{name}.pem")),
+            folder.path().join(format!("{name}.key")),
+        )
+    };
+    let store = LocalCaStore::new(slot("serving"), slot("next"));
+    let ca = LocalCa::generate(ChannelMark::Native).expect("la CA local deberia generarse");
+    store.write(&ca).expect("la CA local deberia guardarse");
+    let transport = LoopbackWss::new(store, no_operations());
+    let launch = |idsession: &str| {
+        let events = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let attendance = attend_site_launch(
+            &format!("afirma://websocket?v=3&idsession={idsession}"),
+            &a_codec_table(),
+            &|location, duty| transport.open(location, duty),
+            std::sync::Arc::new(RecordingWindow(std::sync::Arc::clone(&events))),
+            &LiveErrand::default(),
+            LocalCaReach::NotAnObstacle,
+        );
+        let events = events.lock().expect("candado").clone();
+        (attendance, events)
+    };
+
+    let (first, _) = launch(CREDENTIAL);
+    let (_relaunch, relaunched_window) = launch("otroIntentoDeLaSede00");
+
+    assert!(matches!(first, Attendance::Serving { .. }), "{first:?}");
+    assert_eq!(
+        relaunched_window,
+        ["open", "close"],
+        "el relanzamiento termina sin tapar la ventana que espera a la persona"
+    );
+    let echoed = tokio::runtime::Runtime::new()
+        .expect("runtime")
+        .block_on(async {
+            let ca_pem = ca.certificate_pem().expect("la CA local en PEM");
+            ChannelClient::connect(THE_PORT_OF_THE_THIRD_PROTOCOL, Some(&ca_pem))
+                .await
+                .echo("otroIntentoDeLaSede00")
+                .await
+        });
+    assert_eq!(echoed, Some("OK".to_owned()));
 }
 
 /// Más que el máximo de 240s que el original le daba a un lote (`setConnectionLostTimeout`).
