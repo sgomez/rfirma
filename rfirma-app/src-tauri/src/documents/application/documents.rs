@@ -257,6 +257,14 @@ pub fn starting_folder(
     if let Some(remembered) = remembered_folder(memory, files) {
         return Some(remembered);
     }
+    existing_destination(files, chosen)
+}
+
+/// La ruta de la carpeta de destino, si existe; nunca la crea (ADR-0011).
+pub fn existing_destination(
+    files: &dyn DocumentFiles,
+    chosen: &DestinationFolder,
+) -> Option<PathBuf> {
     checked(files, chosen)
         .ok()
         .map(|checked| checked.path().to_path_buf())

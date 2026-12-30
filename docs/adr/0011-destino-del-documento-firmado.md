@@ -116,9 +116,9 @@ sean distintos es deliberado — el diálogo de guardar es el único que fija **
 a la vez**, que es lo que hace falta para una firma concreta; el ajuste persistente sólo
 tiene que nombrar una carpeta. Uno decide una vez, el otro decide siempre.
 
-## Dónde se abre el diálogo de abrir
+## Dónde se abren los diálogos
 
-Arranca en **la última carpeta usada**, y donde esa no se puede saber, en **la carpeta de
+El de abrir arranca en **la última carpeta usada**, y donde esa no se puede saber, en **la carpeta de
 destino**.
 
 Fuera del sandbox el diálogo devuelve una ruta de verdad, así que la carpeta de la que salió
@@ -137,6 +137,10 @@ donde escribir: lo único que recibe esa ruta es el `set_directory` del diálogo
 forma de nombrar dónde cae un fichero sigue siendo `CheckedFolder`. Si la carpeta apuntada
 ya no está, se pasa a la de destino; si esa tampoco, no se pasa punto de partida.
 **Ninguna de las dos se crea nunca.**
+
+Los diálogos de la ventana de sede —guardar, cargar y descargar— se abren en la carpeta que
+declare la sede, sin comprobarla; si no declara ninguna, en la de destino, si existe; y si no,
+en la personal. Ni leen ni apuntan la última carpeta usada.
 
 ## Por qué no las otras
 

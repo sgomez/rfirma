@@ -1,6 +1,6 @@
-//! Los diálogos del portal que abre la sede: el de guardado, con las pistas de `signandsave`, y el selector de carga.
+//! Los diálogos del portal que abre la sede: el de guardado, con las pistas de `signandsave`, el selector de carga y la carpeta en la que se abren, también al descargar.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use crate::site::domain::signing::SiteSignature;
 
@@ -54,23 +54,40 @@ pub struct SavingConsent {
 }
 
 impl SavingConsent {
-    /// La carpeta en la que se abre el diálogo: la que declaró la sede o, si no, `home`.
-    pub fn dialog_folder(&self, home: Option<&Path>) -> Option<PathBuf> {
-        declared_or_home(self.starting_folder.as_deref(), home)
+    /// La carpeta en la que se abre el diálogo: la que declaró la sede o, si no, la que se conozca.
+    pub fn dialog_folder(&self, folders: &KnownFolders) -> Option<PathBuf> {
+        folders.declared_or_known(self.starting_folder.as_deref())
     }
 }
 
 impl LoadingConsent {
-    /// La carpeta en la que se abre el selector: la que declaró la sede o, si no, `home`.
-    pub fn dialog_folder(&self, home: Option<&Path>) -> Option<PathBuf> {
-        declared_or_home(self.starting_folder.as_deref(), home)
+    /// La carpeta en la que se abre el selector: la que declaró la sede o, si no, la que se conozca.
+    pub fn dialog_folder(&self, folders: &KnownFolders) -> Option<PathBuf> {
+        folders.declared_or_known(self.starting_folder.as_deref())
     }
 }
 
-fn declared_or_home(declared: Option<&str>, home: Option<&Path>) -> Option<PathBuf> {
-    declared
-        .map(PathBuf::from)
-        .or_else(|| home.map(Path::to_path_buf))
+/// Las carpetas de la persona donde abrir un diálogo si la sede no declara ninguna (ADR-0011).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct KnownFolders {
+    /// La carpeta de destino, si existe.
+    pub destination: Option<PathBuf>,
+    /// La carpeta personal, si se sabe cuál es.
+    pub home: Option<PathBuf>,
+}
+
+impl KnownFolders {
+    /// La carpeta en la que se abre el diálogo de descargar.
+    pub fn download_folder(&self) -> Option<PathBuf> {
+        self.declared_or_known(None)
+    }
+
+    fn declared_or_known(&self, declared: Option<&str>) -> Option<PathBuf> {
+        declared
+            .map(PathBuf::from)
+            .or_else(|| self.destination.clone())
+            .or_else(|| self.home.clone())
+    }
 }
 
 /// Datos para el selector de carga del portal: el nombre cruza, la ruta nunca (ADR-0011).
