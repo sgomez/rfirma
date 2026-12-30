@@ -39,6 +39,7 @@ type ErrorMessage =
   | "roundLinkMissing"
   | "roundLinkCut"
   | "roundLinkGone"
+  | "roundNeedsNewerApp"
   | "roundClosed"
   | "roundLinkLost";
 
@@ -112,6 +113,7 @@ export const MESSAGE_OF = {
   roundLinkMissing: "roundLinkMissing",
   roundLinkCut: "roundLinkCut",
   roundLinkGone: "roundLinkGone",
+  roundNeedsNewerApp: "roundNeedsNewerApp",
   roundExpired: "roundClosed",
   roundNoTurnsLeft: "roundClosed",
   roundLinkLost: "roundLinkLost",
@@ -276,6 +278,11 @@ export function errorText(situation: string, t: TFunction): ErrorText {
       };
     case "roundLinkGone":
       return { title: t("errors.messages.roundLinkGone.title") };
+    case "roundNeedsNewerApp":
+      return {
+        title: t("errors.messages.roundNeedsNewerApp.title"),
+        body: t("errors.messages.roundNeedsNewerApp.body"),
+      };
     case "roundClosed":
       return { title: t("rounds.closed"), body: t("rounds.askForNewLink") };
     case "roundLinkLost":

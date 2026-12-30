@@ -2070,6 +2070,12 @@ msgstr "Copia el missatge sencer."
 msgid "errors.messages.roundLinkGone.title"
 msgstr "Aquest enllaç ja no funciona"
 
+msgid "errors.messages.roundNeedsNewerApp.title"
+msgstr "Necessites una versió més nova de rFirma"
+
+msgid "errors.messages.roundNeedsNewerApp.body"
+msgstr "Actualitza rFirma i torna a obrir l'enllaç."
+
 #. El llavero ya no guarda el enlace de un documento de la lista.
 msgid "errors.messages.roundLinkLost.title"
 msgstr "Aquest equip ja no té l'enllaç"

@@ -69,5 +69,7 @@ function Trouble({ failure }: { failure: NamedFailure }) {
 }
 
 function canBeRetried({ situation }: NamedFailure): boolean {
-  return !["roundLinkMissing", "roundLinkCut", "roundLinkGone"].includes(situation);
+  return !["roundLinkMissing", "roundLinkCut", "roundLinkGone", "roundNeedsNewerApp"].includes(
+    situation,
+  );
 }

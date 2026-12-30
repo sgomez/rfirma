@@ -131,6 +131,10 @@ describe("pasting the message", () => {
     ["roundLinkMissing", "Ahí no hay ningún enlace."],
     ["roundLinkCut", "El enlace está cortado. Copia el mensaje entero."],
     ["roundLinkGone", "Este enlace ya no funciona."],
+    [
+      "roundNeedsNewerApp",
+      "Necesitas una versión más nueva de rFirma. Actualiza rFirma y vuelve a abrir el enlace.",
+    ],
   ])("tells %s right there, with nothing to retry", async (situation, text) => {
     const user = start({ open: failing(situation) });
     const asking = await askForLink(user);
