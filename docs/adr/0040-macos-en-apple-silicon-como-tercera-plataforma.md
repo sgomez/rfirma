@@ -15,7 +15,7 @@ como fallaría Linux sin el servicio y dice en su nombre qué falta.
 | Token PKCS#11 y sus almacenes | `MacosToken`: el llavero por Security.framework para el Almacén de macOS, que firma el resumen con la clave del llavero; el DNIe por rdnie; y el `RealToken` de Linux para los módulos, que solo encuentra si `RFIRMA_PKCS11_MODULE` lo nombra. |
 | `mlock` del secreto | `mlock`; `MADV_DONTDUMP` es solo de Linux. |
 | Cerrojos (Firefox, carpeta de paso) | Los de Unix, sin cambios. |
-| Llavero `oo7` (ADR-0034) | `PendingMacosKeychain`: responde que no hay llavero. |
+| Llavero `oo7` (ADR-0034) | `MacosKeychain`: una contraseña genérica por secreto, de servicio `rFirma`, en el llavero predeterminado de la persona usuaria. |
 
 La firma trifásica (ADR-0001) funciona de extremo a extremo con una clave en memoria: PAdES,
 CAdES y XAdES pasan por el puente y el validador de AutoFirma da por válidas las PAdES. El PIN

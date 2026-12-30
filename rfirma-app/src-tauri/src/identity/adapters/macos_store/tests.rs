@@ -36,14 +36,14 @@ extern "C" {
 }
 
 /// Un llavero propio de la prueba, fuera de la lista de búsqueda de quien la corre, que se borra al acabar.
-struct TemporaryKeychain {
+pub(in crate::identity::adapters) struct TemporaryKeychain {
     _directory: tempfile::TempDir,
     path: PathBuf,
-    keychain: SecKeychain,
+    pub(in crate::identity::adapters) keychain: SecKeychain,
 }
 
 impl TemporaryKeychain {
-    fn create() -> Self {
+    pub(in crate::identity::adapters) fn create() -> Self {
         let directory = tempfile::tempdir().expect("deberia haber directorio temporal");
         let path = directory.path().join("rfirma-test.keychain-db");
         let mut keychain = CreateOptions::new()

@@ -12,6 +12,7 @@ use security_framework::key::{Algorithm, SecKey};
 use security_framework::os::macos::keychain::{CreateOptions, SecKeychain};
 use security_framework_sys::item::kSecAttrTokenID;
 
+use super::dialogs::DIALOGS;
 use super::SEARCH_LIST;
 use crate::identity::domain::algorithm::SignatureAlgorithm;
 use crate::identity::domain::certificate::{CertificateRef, TokenCertificate};
@@ -28,7 +29,7 @@ const ITEM_NOT_FOUND: i32 = -25300;
 
 /// Las identidades del llavero: los certificados con su clave privada.
 pub fn signable_certificates(store: &Store) -> Result<Vec<TokenCertificate>, TokenError> {
-    let _no_prompt = SecKeychain::disable_user_interaction().map_err(|error| failure(&error))?;
+    let _no_prompt = DIALOGS.turned_off().map_err(|error| failure(&error))?;
     Ok(found(ItemClass::identity(), &scope_of(store)?)?
         .into_iter()
         .filter_map(|reference| match reference {
@@ -40,7 +41,7 @@ pub fn signable_certificates(store: &Store) -> Result<Vec<TokenCertificate>, Tok
 
 /// Todos los certificados del llavero y las raíces del sistema: con ellos se completa la cadena.
 pub fn every_certificate(store: &Store) -> Result<Vec<TokenCertificate>, TokenError> {
-    let _no_prompt = SecKeychain::disable_user_interaction().map_err(|error| failure(&error))?;
+    let _no_prompt = DIALOGS.turned_off().map_err(|error| failure(&error))?;
     let scope = scope_of(store)?;
     let mut certificates = found(ItemClass::certificate(), &scope)?;
     if scope.is_none() {
@@ -282,8 +283,7 @@ fn identity_of(reference: &CertificateRef) -> Result<(TokenCertificate, SecIdent
     let thumbprint = reference.cka_id().ok_or_else(not_there)?;
     let store = reference.store();
     let found = {
-        let _no_prompt =
-            SecKeychain::disable_user_interaction().map_err(|error| failure(&error))?;
+        let _no_prompt = DIALOGS.turned_off().map_err(|error| failure(&error))?;
         found(ItemClass::identity(), &scope_of(&store)?)?
     };
     found
