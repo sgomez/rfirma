@@ -47,11 +47,29 @@ describe("the rounds ports over Tauri", () => {
 
   it.each([
     ["round_organizer", () => tauriRounds().organizer("doc"), { document: "doc" }],
+    ["open_round", () => tauriRounds().open("mensaje"), { text: "mensaje" }],
     ["open_round_mail", () => tauriRounds().openMail("a", "b"), { subject: "a", message: "b" }],
   ])("asks the backend for %s", async (command, call, args) => {
     invoke.mockResolvedValue(null);
     await call();
     expect(invoke).toHaveBeenCalledExactlyOnceWith(command, args);
+  });
+
+  it("tells the remembered rounds each time they change, until it stops listening", async () => {
+    const stop = vi.fn();
+    listen.mockResolvedValue(stop);
+    const heard: unknown[] = [];
+    const rounds = [{ id: "contrato", status: "expired" }];
+
+    const stopListening = tauriRounds().onChanged((told) => heard.push(told));
+    expect(listen).toHaveBeenCalledWith("rounds-changed", expect.any(Function));
+    const emit = () => listen.mock.calls[0]?.[1]({ payload: { rounds, signed: [] } });
+    emit();
+    stopListening();
+    emit();
+
+    expect(heard).toEqual([rounds]);
+    await vi.waitFor(() => expect(stop).toHaveBeenCalledOnce());
   });
 
   it.each([

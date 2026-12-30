@@ -9,6 +9,7 @@ import { useMassSigningClosing } from "./App.useMassSigningClosing";
 import { useNativeTitlebar } from "./App.useNativeTitlebar";
 import { useOpenShortcut } from "./App.useOpenShortcut";
 import { usePreferencesState } from "./App.usePreferencesState";
+import { useSharedRounds } from "./App.useSharedRounds";
 import { useStartRound } from "./App.useStartRound";
 import { useStartupNotices } from "./App.useStartupNotices";
 import { useStartupWelcome } from "./App.useStartupWelcome";
@@ -145,6 +146,8 @@ export function App({
   const massRunning = massSigning.run.kind === "signing";
   const massClosing = useMassSigningClosing(massSigning, windowClosing);
   const front = massShown ? massSigning.template : documents.active;
+  const sharedRounds = useSharedRounds(rounds, documents, front);
+  const shared = sharedRounds.inFront;
   useHideMassSigningOnAnotherDocument(documents, massShown && !massRunning, massSigning.hide);
   const {
     pdf,
@@ -170,7 +173,10 @@ export function App({
 
   const journey = useSigningJourney({
     ports: { signer, stamps, destinations, opener },
-    document: { active: front, pdf, sizeBytes, opening },
+    document:
+      shared === null
+        ? { active: front, pdf, sizeBytes, opening }
+        : { active: null, pdf: null, sizeBytes: null, opening: null },
     placement: placementState,
     certificates: certificateListing,
     rubric,
@@ -185,21 +191,21 @@ export function App({
   const signatureReading = useSignatureReading(
     signer,
     opener,
-    massShown ? null : documents.active,
+    massShown || shared !== null ? null : documents.active,
     visibleRecents.find((row) => row.id === activeId),
   );
   const startRound = useStartRound({
     rounds,
     google: googleAccount,
     documents,
-    hidden: massShown,
+    hidden: massShown || shared !== null,
     journey,
     certificates: certificateListing.listing,
     onOpenPreferences: () => setView("preferences"),
     onOpenHelp: () => void externalDestinations.open("discussions"),
   });
   const startedRound = startRound.started;
-  const besideTheRound = startedRound !== null && !startedRound.keepsBox;
+  const besideTheRound = shared !== null || (startedRound !== null && !startedRound.keepsBox);
   const dragging = useDragging(drops);
   const { dropNotice, invocation } = useDropNotices(
     drops,
@@ -227,6 +233,7 @@ export function App({
     dialog !== null ||
     journey.signals.dialogOpen ||
     massClosing.asking ||
+    sharedRounds.dialog !== null ||
     (startedRound !== null && startedRound.dialog !== null);
   const openFolder = () => massSigning.enter("folder");
   const signMass = async () => {
@@ -271,6 +278,9 @@ export function App({
       about: unlessModal(() => setDialog("about")),
       clearRecents: unlessModal(clearRecents),
       massSigningFolder: unlessModal(() => massSigning.enter("folder")),
+      openLink: () => {
+        if (canOpen) sharedRounds.openLink();
+      },
       recent: (id) => {
         const row = visibleRecents.find((one) => one.id === id);
         if (!modalOpen && row?.available) documents.select(row);
@@ -301,6 +311,7 @@ export function App({
       onPageChange={viewPage}
       onOpen={openDocument}
       onOpenFolder={openFolder}
+      onOpenLink={sharedRounds.openLink}
       failure={viewerFailure}
       withoutPreview={front && !isAPdf(front) ? front.name : null}
       stamp={stamp.state}
@@ -367,6 +378,7 @@ export function App({
               signingLocked={journey.signals.signing || massRunning || startRound.creating}
               withOpenButton={anchor !== "titlebar"}
               onMassSigning={massSigning.enter}
+              onOpenLink={sharedRounds.openLink}
               massSigning={
                 massSigning.list && {
                   total: markedCount,
@@ -387,6 +399,7 @@ export function App({
               onShowWelcomeChange={(show) => void changeShowWelcome(show)}
               onOpen={openDocument}
               onOpenFolder={openFolder}
+              onOpenLink={sharedRounds.openLink}
               onOpenStatus={() => setView("status")}
               onSelectRecent={documents.select}
               onClearRecents={clearRecents}
@@ -405,7 +418,9 @@ export function App({
               notice={massSigning.busy ? t("massSigning.busy") : null}
             />
           ) : (
-            <RoundFrame column={startedRound && startedRound.column}>{documentViewer}</RoundFrame>
+            <RoundFrame column={(shared ?? startedRound)?.column ?? null}>
+              {documentViewer}
+            </RoundFrame>
           )
         }
         panel={
@@ -447,6 +462,8 @@ export function App({
               failure={massSigning.run.kind === "idle" ? massSigning.run.failure : null}
               onEmptyStore={() => void certificateListing.emptyStore()}
             />
+          ) : shared !== null ? (
+            shared.panel
           ) : startedRound !== null ? (
             startedRound.panel
           ) : signaturesShown !== null && signaturesMoment !== null ? (
@@ -511,6 +528,7 @@ export function App({
       {dragging !== null && <DragVeil dragging={dragging} />}
       <SigningJourneyDialogs journey={journey} />
       {startedRound?.dialog}
+      {sharedRounds.dialog}
       {massClosing.asking && (
         <MassSigningCloseDialog
           onStopAndClose={massClosing.stopAndClose}

@@ -181,7 +181,7 @@ msgid "errors.messages.reopenDocument.title"
 msgstr "Ezin izan da dokumentua irakurri"
 
 msgid "errors.messages.reopenDocument.body"
-msgstr "Ireki berriro «Ireki PDFa…» botoiarekin."
+msgstr "Ireki berriro «Ireki» botoiarekin."
 
 msgid "errors.messages.droppedSomeDiscarded.title"
 msgstr "Fitxategi batzuk ez dira gehitu"
@@ -328,11 +328,31 @@ msgstr "Itxi {{name}}"
 msgid "tabs.lockedWhileSigning"
 msgstr "Itxaron sinadura amaitu arte."
 
-#. Texto del segmento principal del botón partido de abrir.
+#. Texto del segmento principal del botón partido de abrir: pulsarlo abre un PDF.
+msgid "tabs.open"
+msgstr "Ireki"
+
+#. Entrada del menú «Abrir».
+msgid "tabs.pdf"
+msgstr "PDFa…"
+
+#. Entrada del menú «Abrir» que elige una carpeta para la Firma masiva.
+msgid "tabs.folder"
+msgstr "Karpeta…"
+
+#. Entrada del menú «Abrir» donde se pega el mensaje de una firma conjunta; el mensaje la cita con este nombre.
+msgid "tabs.link"
+msgstr "Esteka…"
+
+#. Botón de la zona de soltar que abre el diálogo donde se pega el mensaje.
+msgid "tabs.openLink"
+msgstr "Ireki esteka…"
+
+#. Botón de la zona de soltar que abre un PDF.
 msgid "tabs.openPdf"
 msgstr "Ireki PDFa…"
 
-#. Entrada del menú de abrir y botón de la zona de soltar que elige una carpeta para la Firma masiva.
+#. Botón de la zona de soltar y entrada de «Añadir…» que elige una carpeta para la Firma masiva.
 msgid "tabs.openFolder"
 msgstr "Ireki karpeta…"
 
@@ -2000,6 +2020,20 @@ msgstr ""
 "Zure sinadura izan behar du, eta gehiago onartu. Txartel batekin sinatu "
 "bazenuen, konektatu."
 
+#. Lo pegado no lleva el enlace de una firma conjunta.
+msgid "errors.messages.roundLinkMissing.title"
+msgstr "Hor ez dago estekarik"
+
+msgid "errors.messages.roundLinkCut.title"
+msgstr "Esteka moztuta dago"
+
+msgid "errors.messages.roundLinkCut.body"
+msgstr "Kopiatu mezu osoa."
+
+#. No se sabe si está equivocado o si han dejado de compartir el documento.
+msgid "errors.messages.roundLinkGone.title"
+msgstr "Esteka honek ez du funtzionatzen jada"
+
 #. El último botón del panel derecho, tras firmar o al reabrir un PDF ya firmado.
 msgid "rounds.start"
 msgstr "Hasi baterako sinadura…"
@@ -2067,6 +2101,48 @@ msgstr "Erabili beste kontu bat"
 #. Abre Preferencias, donde se carga un cliente de Google propio.
 msgid "rounds.ownClient"
 msgstr "Erabili nirea…"
+
+#. Encabezado de las firmas conjuntas en el menú «Abrir».
+msgid "rounds.heading"
+msgstr "Baterako sinadurak"
+
+msgid "rounds.removeFromList"
+msgstr "Kendu zerrendatik"
+
+#. Lo que anuncia el punto de una firma conjunta que ha cambiado desde que se abrió.
+msgid "rounds.news"
+msgstr "Berritasunak daude"
+
+#. Nombre accesible del diálogo donde se pega el mensaje.
+msgid "rounds.openLink"
+msgstr "Ireki esteka"
+
+msgid "rounds.pasteMessage"
+msgstr "Itsatsi jaso duzun mezua"
+
+msgid "rounds.opening"
+msgstr "Irekitzen…"
+
+#. Cómo va la firma de una persona que está firmando ahora.
+msgid "rounds.signing"
+msgstr "Sinatzen…"
+
+msgid "rounds.signedByAll"
+msgstr "Guztiek sinatuta"
+
+#. {{date}} es el día y el mes, ya con su formato.
+msgid "rounds.expiredOn"
+msgstr "Iraungita: {{date}}"
+
+msgid "rounds.noLongerShared"
+msgstr "Jada ez da partekatzen"
+
+#. Ha caducado o han dejado de compartirlo.
+msgid "rounds.closed"
+msgstr "Jada ezin da sinatu"
+
+msgid "rounds.askForNewLink"
+msgstr "Eskatu esteka berri bat."
 
 #. Nombre accesible de la columna, no un título visible.
 msgid "rounds.whoSigns"

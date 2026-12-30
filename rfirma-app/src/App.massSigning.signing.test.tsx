@@ -56,9 +56,7 @@ async function startSigning(user: User, held = aHeldSigning(), extra = {}) {
     certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
   });
   await user.click(await screen.findByRole("button", { name: "Más formas de abrir" }));
-  await user.click(
-    within(screen.getByRole("menu")).getByRole("menuitem", { name: "Abrir carpeta…" }),
-  );
+  await user.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Carpeta…" }));
   await screen.findByRole("tab", { name: "3 documentos" });
   await user.click(await screen.findByRole("button", { name: "Firmar 3 documentos" }));
   return { massSigning, windowClosing, held, drops };
@@ -98,9 +96,7 @@ describe("App, firmando la Firma masiva", () => {
       certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
     });
     await user.click(await screen.findByRole("button", { name: "Más formas de abrir" }));
-    await user.click(
-      within(screen.getByRole("menu")).getByRole("menuitem", { name: "Abrir carpeta…" }),
-    );
+    await user.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Carpeta…" }));
 
     await user.click(await screen.findByRole("button", { name: "Firmar 2 documentos" }));
 

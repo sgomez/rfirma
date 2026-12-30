@@ -53,7 +53,7 @@ export function useNativeTitlebar(
       openVisible,
       warningVisible,
       labels: {
-        open: t("tabs.openPdf"),
+        open: t("tabs.open"),
         openTooltip: t("tabs.openPdfShortcut"),
         warning: t("header.attention"),
         menu: t("header.menu"),
@@ -69,6 +69,15 @@ export function useNativeTitlebar(
         massSigningFolder: t("tabs.openFolder"),
       },
       recents: recents.map(recentEntry),
+      openEntries: {
+        pdf: t("tabs.pdf"),
+        folder: t("tabs.folder"),
+        link: t("tabs.link"),
+        roundsHeading: t("rounds.heading"),
+        removeRound: t("rounds.removeFromList"),
+        roundNews: t("rounds.news"),
+        rounds: [],
+      },
     });
   }, [titlebar, openVisible, warningVisible, recents, t]);
 

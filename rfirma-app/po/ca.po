@@ -179,7 +179,7 @@ msgid "errors.messages.reopenDocument.title"
 msgstr "No s'ha pogut llegir el document"
 
 msgid "errors.messages.reopenDocument.body"
-msgstr "Torna a obrir-lo amb «Obre PDF…»."
+msgstr "Torna a obrir-lo amb «Obre»."
 
 msgid "errors.messages.droppedSomeDiscarded.title"
 msgstr "Alguns fitxers no s'han afegit"
@@ -327,11 +327,31 @@ msgstr "Tanca {{name}}"
 msgid "tabs.lockedWhileSigning"
 msgstr "Espera que acabi la signatura."
 
-#. Texto del segmento principal del botón partido de abrir.
+#. Texto del segmento principal del botón partido de abrir: pulsarlo abre un PDF.
+msgid "tabs.open"
+msgstr "Obre"
+
+#. Entrada del menú «Abrir».
+msgid "tabs.pdf"
+msgstr "PDF…"
+
+#. Entrada del menú «Abrir» que elige una carpeta para la Firma masiva.
+msgid "tabs.folder"
+msgstr "Carpeta…"
+
+#. Entrada del menú «Abrir» donde se pega el mensaje de una firma conjunta; el mensaje la cita con este nombre.
+msgid "tabs.link"
+msgstr "Enllaç…"
+
+#. Botón de la zona de soltar que abre el diálogo donde se pega el mensaje.
+msgid "tabs.openLink"
+msgstr "Obre enllaç…"
+
+#. Botón de la zona de soltar que abre un PDF.
 msgid "tabs.openPdf"
 msgstr "Obre PDF…"
 
-#. Entrada del menú de abrir y botón de la zona de soltar que elige una carpeta para la Firma masiva.
+#. Botón de la zona de soltar y entrada de «Añadir…» que elige una carpeta para la Firma masiva.
 msgid "tabs.openFolder"
 msgstr "Obre carpeta…"
 
@@ -1994,6 +2014,20 @@ msgstr ""
 "Ha de portar la teva signatura i admetre'n més. Si vas signar amb una "
 "targeta, connecta-la."
 
+#. Lo pegado no lleva el enlace de una firma conjunta.
+msgid "errors.messages.roundLinkMissing.title"
+msgstr "Aquí no hi ha cap enllaç"
+
+msgid "errors.messages.roundLinkCut.title"
+msgstr "L'enllaç està tallat"
+
+msgid "errors.messages.roundLinkCut.body"
+msgstr "Copia el missatge sencer."
+
+#. No se sabe si está equivocado o si han dejado de compartir el documento.
+msgid "errors.messages.roundLinkGone.title"
+msgstr "Aquest enllaç ja no funciona"
+
 #. El último botón del panel derecho, tras firmar o al reabrir un PDF ya firmado.
 msgid "rounds.start"
 msgstr "Inicia una signatura conjunta…"
@@ -2061,6 +2095,48 @@ msgstr "Fes servir un altre compte"
 #. Abre Preferencias, donde se carga un cliente de Google propio.
 msgid "rounds.ownClient"
 msgstr "Fes servir el meu…"
+
+#. Encabezado de las firmas conjuntas en el menú «Abrir».
+msgid "rounds.heading"
+msgstr "Signatures conjuntes"
+
+msgid "rounds.removeFromList"
+msgstr "Treu de la llista"
+
+#. Lo que anuncia el punto de una firma conjunta que ha cambiado desde que se abrió.
+msgid "rounds.news"
+msgstr "Hi ha novetats"
+
+#. Nombre accesible del diálogo donde se pega el mensaje.
+msgid "rounds.openLink"
+msgstr "Obre un enllaç"
+
+msgid "rounds.pasteMessage"
+msgstr "Enganxa el missatge que has rebut"
+
+msgid "rounds.opening"
+msgstr "S'està obrint…"
+
+#. Cómo va la firma de una persona que está firmando ahora.
+msgid "rounds.signing"
+msgstr "Signant…"
+
+msgid "rounds.signedByAll"
+msgstr "Signat per tothom"
+
+#. {{date}} es el día y el mes, ya con su formato.
+msgid "rounds.expiredOn"
+msgstr "Va caducar el {{date}}"
+
+msgid "rounds.noLongerShared"
+msgstr "Ja no es comparteix"
+
+#. Ha caducado o han dejado de compartirlo.
+msgid "rounds.closed"
+msgstr "Ja no es pot signar"
+
+msgid "rounds.askForNewLink"
+msgstr "Demana un enllaç nou."
 
 #. Nombre accesible de la columna, no un título visible.
 msgid "rounds.whoSigns"

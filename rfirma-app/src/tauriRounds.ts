@@ -1,11 +1,18 @@
-//! Los puertos de Tauri de la firma conjunta: crearla con su avance, abrir el correo y la sesión de Google de quien organiza.
+//! Los puertos de Tauri de la firma conjunta: crearla con su avance, abrir la de un enlace, saber cuándo cambian, abrir el correo y la sesión de Google de quien organiza.
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { GoogleAccount, GoogleSession } from "./rounds/googleAccount";
-import type { CreatedRound, RoundProgress, RoundsBackend } from "./rounds/round";
+import type {
+  CreatedRound,
+  RememberedRound,
+  RoundProgress,
+  RoundsBackend,
+  SharedRound,
+} from "./rounds/round";
 
 const ROUND_PROGRESS = "round-progress";
+const ROUNDS_CHANGED = "rounds-changed";
 
 export function tauriRounds(): RoundsBackend {
   return {
@@ -21,6 +28,17 @@ export function tauriRounds(): RoundsBackend {
       }
     },
     openMail: (subject, message) => invoke<void>("open_round_mail", { subject, message }),
+    open: (text) => invoke<SharedRound>("open_round", { text }),
+    onChanged: (listener) => {
+      let listening = true;
+      const stopping = listen<{ rounds: RememberedRound[] }>(ROUNDS_CHANGED, (event) => {
+        if (listening) listener(event.payload.rounds);
+      });
+      return () => {
+        listening = false;
+        void stopping.then((stop) => stop());
+      };
+    },
   };
 }
 

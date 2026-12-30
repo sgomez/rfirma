@@ -13,7 +13,7 @@ partido** de abrir, las **pestañas** de los documentos abiertos y, al extremo
 derecho, el botón de menú.
 
 - **El botón partido** reúne abrir y reabrir en un mismo control con dos
-  gestos: el segmento principal, «Abrir PDF…», abre el diálogo del sistema
+  gestos: el segmento principal, «Abrir», abre el diálogo del sistema
   directamente (Ctrl+O); la flecha despliega «Abiertos recientemente». Sin
   recientes —actividad apagada o lista vacía— la flecha desaparece y queda un
   botón simple.

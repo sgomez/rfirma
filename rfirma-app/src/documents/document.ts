@@ -52,9 +52,11 @@ export interface DocumentInHand {
    * anota nada.
    */
   remembered: boolean;
+  /** Si es el de una firma conjunta: se lee de ella y no del disco, y `id` es su asa. */
+  shared?: boolean;
 }
 
-/** Si el documento es un PDF, por su extensión, como lo decide el backend al soltarlo. */
-export function isAPdf(document: Pick<DocumentInHand, "name">): boolean {
-  return document.name.toLowerCase().endsWith(".pdf");
+/** Si el documento es un PDF, por su extensión, como lo decide el backend al soltarlo; una firma conjunta siempre lo es. */
+export function isAPdf(document: Pick<DocumentInHand, "name" | "shared">): boolean {
+  return document.shared === true || document.name.toLowerCase().endsWith(".pdf");
 }

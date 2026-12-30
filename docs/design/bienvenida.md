@@ -37,7 +37,8 @@ dos; al pie, la casilla.
 - **«Empezar»**: «Estado de rFirma» abre el [panel de estado](panel-de-estado.md).
   Debajo, la zona de soltar, la misma que la del visor vacío: se arrastra un PDF
   o una carpeta a la ventana, o se pulsa «Abrir PDF…» (el diálogo de las
-  pestañas y Ctrl+O) o «Abrir carpeta…», que lleva a la Firma masiva.
+  pestañas y Ctrl+O), «Abrir carpeta…», que lleva a la Firma masiva, o «Abrir
+  enlace…», para una [firma conjunta](firma-conjunta.md).
 - **Recientes**: la sección de recientes de siempre
   ([pestañas de documentos](pestanas-de-documentos.md)); seleccionar uno lo abre
   y «Vaciar la lista» la vacía.

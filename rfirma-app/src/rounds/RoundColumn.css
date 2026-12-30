@@ -122,3 +122,19 @@
   gap: 16px;
   width: 560px;
 }
+
+.round-paste {
+  box-sizing: border-box;
+  width: 100%;
+  height: 120px;
+  padding: 8px 10px;
+  resize: none;
+  font-family: inherit;
+}
+
+.round-paste--opening {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}

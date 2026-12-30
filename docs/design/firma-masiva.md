@@ -22,10 +22,10 @@ i18n, en `rfirma-app/src/`.
 
 - **Entrada**:
   - La ventana vacía dice «Arrastra aquí un PDF o una carpeta» y lleva «Abrir
-    PDF…» y «Abrir carpeta…». El visor vacío dice lo mismo.
+    PDF…», «Abrir carpeta…» y «Abrir enlace…». El visor vacío dice lo mismo.
   - El diálogo de «Abrir PDF…» admite selección múltiple: un PDF abre su
     pestaña; varios abren la Firma masiva, igual que al soltarlos. El menú del
-    botón partido ofrece «Firmar varios documentos» y «Abrir carpeta…».
+    botón partido ofrece «PDF…» y «Carpeta…».
   - Al arrastrar, un velo dice qué pasará al soltar: «Suelta para firmar varios
     documentos» (varios ficheros o una carpeta) o «Suelta para abrir el
     documento» (un solo PDF). Se quita al salir o al soltar.

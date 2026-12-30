@@ -231,9 +231,6 @@ export async function openPdf(user: UserEvent) {
   await user.click(openPdfButton());
 }
 
-/** El botón partido de abrir, el primero con ese nombre: la zona de soltar del visor vacío lleva otro. */
 function openPdfButton(): HTMLElement {
-  const [button] = screen.getAllByRole("button", { name: "Abrir PDF…" });
-  if (!button) throw new Error("no hay botón «Abrir PDF…»");
-  return button;
+  return screen.getByRole("button", { name: "Abrir" });
 }

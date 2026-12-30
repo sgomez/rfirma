@@ -1,9 +1,11 @@
-//! El documento, las personas y los momentos de una firma conjunta que se inicia, para sus historias. Sin React.
+//! El documento, las personas y los momentos de una firma conjunta que se inicia o que llega con un enlace, para sus historias. Sin React.
 
+import { fn } from "storybook/test";
 import type { NamedFailure } from "../../errors/classify";
-import { aSignatureBy, PERSONAL_CERTIFICATE } from "../../signing/testing/storyReports";
+import { aReport, aSignatureBy, PERSONAL_CERTIFICATE } from "../../signing/testing/storyReports";
 import { fieldsOf } from "../names";
-import type { CreatedRound } from "../round";
+import type { CreatedRound, SharedRound } from "../round";
+import type { PastedLink, PastedStage } from "../usePastedLink";
 import type { RoundOffer } from "../useRoundOffer";
 import type { RoundStage, StartedRound } from "../useStartingRound";
 
@@ -39,15 +41,21 @@ const STORY_OFFER: RoundOffer = {
   findings: [],
 };
 
+export const STORY_LINK = "rfirma://ronda/1rFk3Zq8LmN0pQ2sT4uV6wX8yZ0aB2cD4#k7Qm2xV9pL4tR8wZ1nB6cA";
+
 const STORY_ROUND: CreatedRound = {
-  link: "rfirma://ronda/1rFk3Zq8LmN0pQ2sT4uV6wX8yZ0aB2cD4#k7Qm2xV9pL4tR8wZ1nB6cA",
+  link: STORY_LINK,
   expiresAt: new Date(2027, 0, 5, 12).getTime() / 1000,
 };
 
 export const STORY_CREATED: RoundStage = { kind: "created", round: STORY_ROUND };
 
+function aFailure(situation: NamedFailure["situation"]): NamedFailure {
+  return { situation, detail: situation, attemptsLeft: null };
+}
+
 export function aFailedStage(situation: NamedFailure["situation"]): RoundStage {
-  return { kind: "failed", failure: { situation, detail: situation, attemptsLeft: null } };
+  return { kind: "failed", failure: aFailure(situation) };
 }
 
 export function aStartedRound(
@@ -62,4 +70,38 @@ export function aStartedRound(
     copied: false,
     mailNotOpened: false,
   };
+}
+
+const LUIS_SIGNED_AT = new Date(STORY_SIGNED_AT);
+LUIS_SIGNED_AT.setHours(10, 58);
+
+/** Lo que se abre con el enlace: han firmado quien organiza y otra persona, y faltan dos. */
+export const STORY_SHARED: SharedRound = {
+  id: "contrato",
+  documentName: STORY_DOCUMENT,
+  signers: [
+    { name: "Marta Soler", organizer: true, state: "signed", signature: 0 },
+    { name: "Ana Ruiz", organizer: false, state: "pending", signature: null },
+    { name: "Ana Ferrer", organizer: false, state: "pending", signature: null },
+    { name: "Luis Peña", organizer: false, state: "signed", signature: 1 },
+  ],
+  expiresAt: STORY_ROUND.expiresAt,
+  expired: false,
+  signatures: aReport([
+    STORY_OWN_SIGNATURE,
+    aSignatureBy(PERSONAL_CERTIFICATE, {
+      name: "PEÑA GIL LUIS",
+      certificateSerialNumber: "2",
+      signingDate: { kind: "declared", at: LUIS_SIGNED_AT.toISOString() },
+    }),
+  ]),
+};
+
+/** Lo pegado en «Abrir enlace», parado en ese momento. */
+export function aPastedLink(text = "", situation?: NamedFailure["situation"]): PastedLink {
+  const stage: PastedStage =
+    situation === undefined
+      ? { kind: "writing" }
+      : { kind: "failed", failure: aFailure(situation) };
+  return { text, stage, write: fn(), retry: fn() };
 }

@@ -34,6 +34,7 @@ const meta = {
     onShowWelcomeChange: fn(),
     onOpen: fn(),
     onOpenFolder: fn(),
+    onOpenLink: fn(),
     onOpenStatus: fn(),
     onSelectRecent: fn(),
     onClearRecents: fn(),

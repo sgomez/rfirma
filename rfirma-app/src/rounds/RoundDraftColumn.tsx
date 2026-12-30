@@ -43,7 +43,7 @@ export function RoundDraftColumn({
         aria-label={t("rounds.signers")}
         disabled={locked}
       >
-        <RoundPerson name={organizer} you signed signedAt={signedAt} />
+        <RoundPerson name={organizer} you state="signed" signedAt={signedAt} />
         {fields.map((field, index) => (
           <div className="round-name" key={field.key}>
             <input
