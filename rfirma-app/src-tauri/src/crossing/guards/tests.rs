@@ -212,12 +212,13 @@ fn the_list_of_commands_is_closed_and_this_is_how_long_it_is() {
         .map(|(_, source)| production_half(source).matches("#[tauri::command").count())
         .sum();
 
-    assert_eq!(orders, 98, "la lista de ordenes es cerrada a proposito");
+    assert_eq!(orders, 101, "la lista de ordenes es cerrada a proposito");
 }
 
 #[test]
 fn every_command_that_touches_the_portal_runs_off_the_main_thread() {
     for (file, command) in [
+        ("rounds/adapters/tauri.rs", "pub fn save_round_document("),
         ("documents/adapters/tauri.rs", "pub fn open_document("),
         ("documents/adapters/tauri.rs", "pub fn read_document("),
         (

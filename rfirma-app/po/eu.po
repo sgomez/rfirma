@@ -2199,3 +2199,51 @@ msgstr "rFirma ez baduzu: {{url}}"
 
 msgid "rounds.message.doNotForward"
 msgstr "Ez birbidali: estekarekin, edonork irakur eta sina dezake dokumentua."
+
+msgid "preferences.sections.rounds"
+msgstr "Sinadura bateratua"
+
+msgid "preferences.rounds.account"
+msgstr "Google kontua"
+
+msgid "preferences.rounds.signedIn"
+msgstr "Saioa hasita"
+
+msgid "preferences.rounds.signedOut"
+msgstr "Saioa hasi gabe"
+
+msgid "preferences.rounds.needsOwnClient"
+msgstr "Bertsio honek bezero propioa behar du."
+
+msgid "preferences.rounds.signIn"
+msgstr "Hasi saioa…"
+
+msgid "preferences.rounds.signOut"
+msgstr "Itxi saioa"
+
+msgid "preferences.rounds.untilExit"
+msgstr "Saioa rFirmatik irtetean itxiko da."
+
+msgid "preferences.rounds.ownClient"
+msgstr "Erabili nire Google bezeroa"
+
+msgid "preferences.rounds.clientFile"
+msgstr "«Mahaigaineko aplikazio» motako bezero baten JSON fitxategia."
+
+msgid "preferences.rounds.chooseFile"
+msgstr "Aukeratu fitxategia…"
+
+msgid "preferences.rounds.inUse"
+msgstr "Erabiltzen ari den bezeroa"
+
+msgid "preferences.rounds.change"
+msgstr "Aldatu…"
+
+msgid "preferences.rounds.closesSession"
+msgstr "Google saioa itxi egingo da"
+
+msgid "errors.messages.googleClientNotDesktop.title"
+msgstr "Fitxategia ez da «mahaigaineko aplikazio» batena"
+
+msgid "errors.messages.googleClientFileInvalid.title"
+msgstr "Fitxategia ez da Google bezero batena"

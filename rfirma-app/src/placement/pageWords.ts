@@ -5,6 +5,8 @@ import { parsePageRange } from "./pageRange";
 import { sealedPages } from "./pageSets";
 import { type PageSpan, spansOf } from "./pageSpans";
 
+type Translate = TFunction;
+
 /** Una entrada que se dice en palabras. */
 type Said =
   | { kind: "page"; page: number }
@@ -56,7 +58,7 @@ export function pagesEchoIn(text: string, pageCount: number): PagesEcho | null {
   return { said: runsOf(sealedPages(typed.pages, pageCount)), inThisDocument: true };
 }
 
-function alone(said: Said, t: TFunction): string {
+function alone(said: Said, t: Translate): string {
   switch (said.kind) {
     case "page":
       return t("panel.placement.echo.page", { page: said.page });
@@ -71,7 +73,7 @@ function alone(said: Said, t: TFunction): string {
   }
 }
 
-function inList(said: Said, t: TFunction): string {
+function inList(said: Said, t: Translate): string {
   switch (said.kind) {
     case "page":
       return `${said.page}`;
@@ -86,20 +88,20 @@ function inList(said: Said, t: TFunction): string {
   }
 }
 
-function hereAlone(run: Run, t: TFunction): string {
+function hereAlone(run: Run, t: Translate): string {
   return run.kind === "pages"
     ? t("panel.placement.echo.here.pages", { from: run.from, to: run.to })
     : t("panel.placement.echo.here.page", { page: run.page });
 }
 
-function listed(items: readonly Said[], t: TFunction, locale: string): string {
+function listed(items: readonly Said[], t: Translate, locale: string): string {
   return new Intl.ListFormat(locale, { type: "conjunction" }).format(
     items.map((said) => inList(said, t)),
   );
 }
 
 /** El eco, redactado en el idioma de `locale`. */
-export function sentenceOf(echo: PagesEcho, t: TFunction, locale: string): string {
+export function sentenceOf(echo: PagesEcho, t: Translate, locale: string): string {
   if (echo.inThisDocument) {
     const [run] = echo.said;
     if (echo.said.length === 1 && run !== undefined) return hereAlone(run, t);

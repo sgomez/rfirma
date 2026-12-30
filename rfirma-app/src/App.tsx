@@ -47,7 +47,7 @@ import { DocumentViewer } from "./viewer/DocumentViewer";
 import { pageBoundsOnPageOf, standardRectOnPageOf } from "./viewer/signatureBox";
 
 type OpenDialog = "about" | "installUpdate" | null;
-type ActiveView = "status" | "preferences" | null;
+type ActiveView = "status" | "preferences" | "roundPreferences" | null;
 
 const NO_RECENTS: readonly RecentDocument[] = [];
 
@@ -201,7 +201,7 @@ export function App({
     hidden: massShown || shared !== null,
     journey,
     certificates: certificateListing.listing,
-    onOpenPreferences: () => setView("preferences"),
+    onOpenPreferences: () => setView("roundPreferences"),
     onOpenHelp: () => void externalDestinations.open("discussions"),
   });
   const startedRound = startRound.started;
@@ -341,7 +341,7 @@ export function App({
               onRowsChange={setStatusRows}
               reader={certificateListing.reader}
             />
-          ) : view === "preferences" && settings !== null ? (
+          ) : (view === "preferences" || view === "roundPreferences") && settings !== null ? (
             <PreferencesView
               preferences={settings}
               onChooseDestination={chooseDestination}
@@ -351,6 +351,8 @@ export function App({
               onInstallCertificate={certificateListing.install}
               onRemoveCertificate={certificateListing.remove}
               onEmptyStore={certificateListing.emptyStore}
+              googleAccount={googleAccount}
+              initialSection={view === "roundPreferences" ? "rounds" : "general"}
               onClose={() => setView(null)}
             />
           ) : null

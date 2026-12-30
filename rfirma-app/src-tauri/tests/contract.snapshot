@@ -40,6 +40,7 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async create_round(document: Option<String>, guests: Vec<String>) -> Result<CreatedRoundView, Failure>
   async open_round_mail(subject: String, message: String) -> Result<(), Failure>
   async read_google_session() -> Result<GoogleSessionView, Failure>
+  async read_google_account_email() -> Result<String, Failure>
   async sign_in_to_google() -> Result<GoogleSessionView, Failure>
   async cancel_google_sign_in() -> Result<(), Failure>
   async sign_out_of_google() -> Result<GoogleSessionView, Failure>
@@ -52,10 +53,12 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async list_rounds() -> Result<Vec<RememberedRoundView>, Failure>
   async open_remembered_round(id: String) -> Result<RoundView, Failure>
   async share_round_again(id: String) -> Result<CreatedRoundView, Failure>
+  async stop_sharing_round(id: String) -> Result<(), Failure>
   async forget_round(id: String) -> Result<(), Failure>
   async sign_round(order: SigningOrder, chosen: Option<usize>) -> Result<RoundSigningView, Failure>
   async cancel_round_signing(id: String) -> Result<(), Failure>
   async check_round_signature(id: String) -> Result<RoundSigningView, Failure>
+  async save_round_document(id: String) -> Result<Option<OpenedDocumentView>, Failure>
         begin_signing(order: SigningOrder) -> Result<SecretView, Failure>
   async sign_with_pin(pin: String) -> Result<(), Failure>
         finish_signing(destination: Option<String>) -> Result<SignedDocumentView, Failure>

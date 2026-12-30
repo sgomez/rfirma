@@ -26,7 +26,7 @@ use domain::error::{RoundError, Situation};
 use domain::google::{GoogleClient, SessionState};
 use domain::key::RoundLink;
 use domain::round::{CreatedRound, NewRound, Progress};
-use ports::{DriveAccess, OwnClientMemory, RoundsMemory, VersionReader};
+use ports::{DriveAccess, OrganizerDrive as _, OwnClientMemory, RoundsMemory, VersionReader};
 
 use crate::crossing::Failure;
 use crate::identity::domain::certificate::TokenCertificate;
@@ -67,6 +67,11 @@ impl RoundsRoot {
             application::creation::create(drive, &reader, round, progress)
         })
         .inspect(|created| self.remembered.created(round, created))
+    }
+
+    /// La dirección de la cuenta con la que se ha iniciado la sesión; se puede llamar desde tokio.
+    pub fn account_email(&self) -> Result<String, RoundError> {
+        self.with_the_account(|drive| drive.account_email())
     }
 
     /// Abre la ronda del enlace que haya en el texto, la recuerda y le da un asa, la misma para el mismo enlace; se puede llamar desde tokio.
@@ -128,6 +133,21 @@ impl RoundsRoot {
         participant
     }
 
+    /// Deja de compartir la ronda: borra su carpeta con la cuenta de quien organiza y la olvida; se puede llamar desde tokio.
+    pub fn stop_sharing(&self, id: &str) -> Result<(), RoundError> {
+        let link = match self.opened.get(id) {
+            Ok(round) => round.link.clone(),
+            Err(_) => self.remembered.link_of(id)?,
+        };
+        self.with_the_account(|drive| {
+            let reader = LinkDrive::of(self.drive.clone())?;
+            application::cancelling::cancel(drive, &reader, &link)
+        })?;
+        self.remembered.stopped_sharing(id)?;
+        self.opened.close(id);
+        Ok(())
+    }
+
     /// Quita de la lista una ronda que organiza otra persona, con su enlace.
     pub fn forget(&self, id: &str) -> Result<(), RoundError> {
         self.remembered.forget(id)?;
@@ -180,6 +200,23 @@ impl RoundsRoot {
         versions: &(dyn VersionReader + Sync),
     ) -> Result<Outcome, RoundError> {
         self.at_the_desk(handle, versions, |desk, attempt| attempt.check(desk))
+    }
+
+    /// Vuelve a leer la ronda y, si han firmado todos, entrega a `save` el nombre del documento y el PDF; se puede llamar desde tokio.
+    pub fn save_signed_by_all<T, E: From<RoundError>>(
+        &self,
+        handle: &str,
+        versions: &(dyn VersionReader + Sync),
+        save: impl FnOnce(&str, &[u8]) -> Result<T, E>,
+    ) -> Result<T, E> {
+        let link = self.opened.get(handle)?.link.clone();
+        let (_, round) =
+            outside_the_runtime(|| self.read(&LinkDrive::of(self.drive.clone())?, versions, link))?;
+        if !round.pending().is_empty() {
+            let missing = RoundError::new(Situation::NotSignedByAll, "falta alguien por firmar");
+            return Err(missing.into());
+        }
+        save(&round.invitation.document_name, &round.standing.latest)
     }
 
     fn at_the_desk<T: Send, E: From<RoundError> + Send>(

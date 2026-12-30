@@ -77,6 +77,10 @@ describe("the rounds ports over Tauri", () => {
     ["sign_in_to_google", () => tauriGoogleAccount().signIn()],
     ["cancel_google_sign_in", () => tauriGoogleAccount().cancelSignIn()],
     ["sign_out_of_google", () => tauriGoogleAccount().signOut()],
+    ["read_google_account_email", () => tauriGoogleAccount().email()],
+    ["read_own_google_client", () => tauriGoogleAccount().ownClient()],
+    ["choose_own_google_client", () => tauriGoogleAccount().chooseOwnClient()],
+    ["remove_own_google_client", () => tauriGoogleAccount().removeOwnClient()],
   ])("asks the backend for %s", async (command, call) => {
     invoke.mockResolvedValue("signedOut");
     await call();

@@ -2,6 +2,7 @@
 
 import { screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
+import { inMemoryGoogleAccount } from "../../rounds/googleAccount";
 import { renderWithCatalog } from "../../testing/render";
 import { PreferencesView } from "../PreferencesView";
 import { defaults } from "./fixtures";
@@ -19,6 +20,7 @@ export function renderView(props: Partial<Parameters<typeof PreferencesView>[0]>
       onInstallCertificate={async () => true}
       onRemoveCertificate={noop}
       onEmptyStore={noop}
+      googleAccount={inMemoryGoogleAccount()}
       onClose={noop}
       {...props}
     />,

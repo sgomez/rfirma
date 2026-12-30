@@ -1,4 +1,4 @@
-//! Las órdenes de la ronda de firmas: compartir un documento y crear la ronda, el mensaje por correo, la sesión de Google y el cliente propio de quien organiza, abrir una ronda, la lista de las recordadas, quién es la persona, firmar en ella y comprobar una firma.
+//! Las órdenes de la ronda de firmas: compartir un documento y crear la ronda, el mensaje por correo, la sesión de Google y el cliente propio, abrir una ronda, la lista de las recordadas, quién es la persona, firmar, comprobar una firma, guardar el PDF final y dejar de compartirla.
 
 use std::io::Read as _;
 use std::sync::Arc;
@@ -11,6 +11,7 @@ use super::views::{
     RoundProgressView, RoundSigningProgressView, RoundSigningView, RoundView,
 };
 use crate::crossing::Failure;
+use crate::documents::adapters::views::OpenedDocumentView;
 use crate::documents::domain::document::Document;
 use crate::documents::DocumentsRoot;
 use crate::identity::IdentityRoot;
@@ -85,6 +86,12 @@ pub fn open_round_mail(
 #[tauri::command(async)]
 pub fn read_google_session(app_handle: tauri::AppHandle) -> Result<GoogleSessionView, Failure> {
     crate::crossing::unless_it_panics(|| Ok(session(&app_handle).state().into()))
+}
+
+/// La dirección de la cuenta de Google con la sesión iniciada.
+#[tauri::command(async)]
+pub fn read_google_account_email(app_handle: tauri::AppHandle) -> Result<String, Failure> {
+    crate::crossing::unless_it_panics(|| Ok(app_handle.state::<RoundsRoot>().account_email()?))
 }
 
 /// Inicia sesión en Google en el navegador y dice cómo queda; espera hasta que la persona acabe allí o se cancele, y cancelar no es un fallo.
@@ -249,6 +256,12 @@ pub fn share_round_again(
     })
 }
 
+/// Deja de compartir una firma conjunta: borra su carpeta del Drive de quien organiza y la olvida.
+#[tauri::command(async)]
+pub fn stop_sharing_round(id: String, app_handle: tauri::AppHandle) -> Result<(), Failure> {
+    crate::crossing::unless_it_panics(|| Ok(app_handle.state::<RoundsRoot>().stop_sharing(&id)?))
+}
+
 /// Quita de la lista una firma conjunta que organiza otra persona, con su enlace.
 #[tauri::command(async)]
 pub fn forget_round(id: String, app_handle: tauri::AppHandle) -> Result<(), Failure> {
@@ -326,6 +339,24 @@ fn told(id: &str, outcome: Outcome, app: &tauri::AppHandle) -> Result<RoundSigni
     Ok(RoundSigningView {
         outcome: outcome.into(),
         round: RoundView::of(id.to_owned(), &round),
+    })
+}
+
+/// Pregunta dónde guardar el PDF de una firma conjunta que han firmado todos y lo deja ahí, abierto tras su asa; nada si se cerró el diálogo.
+#[tauri::command(async)]
+pub fn save_round_document(
+    id: String,
+    app_handle: tauri::AppHandle,
+) -> Result<Option<OpenedDocumentView>, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let signing = app_handle.state::<SigningRoot>();
+        let documents = app_handle.state::<DocumentsRoot>();
+        let saved = app_handle.state::<RoundsRoot>().save_signed_by_all(
+            &id,
+            &BridgeVersions(&signing.isolate),
+            |name, pdf| documents.save_a_copy(name, pdf).map_err(Failure::from),
+        )?;
+        Ok(saved.map(OpenedDocumentView::from))
     })
 }
 

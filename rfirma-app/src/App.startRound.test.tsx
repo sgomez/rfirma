@@ -506,6 +506,11 @@ describe("when the link cannot be created", () => {
       "Esta versión de rFirma no puede entrar en Google por sí sola. Para crear enlaces, usa tu propio cliente de Google.",
     );
     await user.click(within(column).getByRole("button", { name: "Usar el mío…" }));
+    expect(screen.getByRole("tab", { name: "Firma conjunta" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(await screen.findByRole("button", { name: "Elegir fichero…" })).toBeEnabled();
     await user.click(await screen.findByRole("button", { name: "Cerrar" }));
 
     expect(nameFields(await screen.findByRole("region", { name: "¿Quién más firma?" }))).toEqual([

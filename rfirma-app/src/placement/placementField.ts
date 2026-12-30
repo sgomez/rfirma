@@ -5,6 +5,8 @@ import { formatPageRange, type PageRangeError, parsePageRange } from "./pageRang
 import { type PageMode, type PageSet, type Placement, sealsPage } from "./pageSets";
 import { type PagesEcho, pagesEchoIn } from "./pageWords";
 
+type Translate = TFunction;
+
 /**
  * Lo que le pasa al campo: las situaciones del analizador, más **el campo
  * vacío**, que no es suya. `parsePageRange("")` es un `ok` con conjunto vacío
@@ -58,7 +60,7 @@ export function pageActionOf(
 }
 
 /** La situación del campo, redactada en la frase corta del diseño. */
-export function messageFor(error: FieldTrouble, t: TFunction): string {
+export function messageFor(error: FieldTrouble, t: Translate): string {
   switch (error.kind) {
     case "empty":
       return t("panel.placement.errors.empty");

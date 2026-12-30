@@ -47,7 +47,7 @@ porque nada se pinta encima de ella.
 Tres regiones:
 
 1. **Índice de secciones**, permanente a la izquierda: *General*, *Firma*,
-   *Certificados* y *Apariencia*. Es el patrón ARIA de pestañas (`tablist`,
+   *Certificados*, *Firma conjunta* y *Apariencia*. Es el patrón ARIA de pestañas (`tablist`,
    `tab`, `tabpanel`); pulsar una fila cambia el panel, no navega.
 2. **Panel de la sección activa**, centrado y **solo ese**, con el título de la
    página arriba y su divisoria. Se entra siempre por *General*; no se recuerda
@@ -68,7 +68,7 @@ cambiar de panel no enturbia nada porque no hay transacción que confirmar.
 
 ## Los ajustes
 
-Diez, en cuatro paneles. Los textos están en `preferences.*` de `po/es.po` y no
+En sus paneles. Los textos están en `preferences.*` de `po/es.po` y no
 se copian aquí.
 
 ### General
@@ -130,6 +130,11 @@ La lista de los `.p12` instalados en rFirma, con **dos gestos y nada más**:
 - **Una clave que no es RSA ni de curva elíptica se rechaza al instalar, no al
   firmar**, con un aviso de una línea en este panel y sin detalle técnico.
 
+### Firma conjunta
+
+La cuenta de Google de quien organiza y su cliente propio: lo que se ve y cuándo
+pide confirmación lo dice [firma-conjunta.md](firma-conjunta.md).
+
 ### Apariencia
 
 - **Tema** (`preferences.theme.*`): el del sistema, claro u oscuro. El del
@@ -161,7 +166,7 @@ los enumeren.
   almacén, el aviso ofrece vaciarlo, con confirmación (ADR-0034).
 
 Los avisos se pintan donde se hizo el gesto y nunca en una franja común: con
-cuatro paneles, un aviso común obliga a leer el texto para saber qué se rompió.
+varios paneles, un aviso común obliga a leer el texto para saber qué se rompió.
 
 ## Componentes y tokens
 
@@ -187,7 +192,7 @@ más en cada cambio de sección a cambio de un retroceso que aquí nadie necesit
 Que `Escape` cierre el contenedor entero es lo que respalda la GNOME HIG, y sale
 barato porque no hay nada sin aplicar.
 
-**Cuatro secciones y no cinco.** *Sedes* se fue: su desplegable se mudó a la fila
+**Sin sección de sedes.** *Sedes* se fue: su desplegable se mudó a la fila
 *Firma en sedes* del [panel de estado](panel-de-estado.md), único sitio donde se
 elige el programa que atiende las sedes, y «Preguntarme al arrancar» se borró
 porque gobernaba un aviso que ya no existe. *Privacidad* pasó a ser el único

@@ -99,6 +99,9 @@ pub struct CreatedFolder {
 
 /// El Drive de quien organiza, con su cuenta.
 pub trait OrganizerDrive: Sync {
+    /// La dirección de correo de la cuenta.
+    fn account_email(&self) -> Result<String, RoundError>;
+
     /// Crea una carpeta privada.
     fn create_folder(&self, name: &str) -> Result<CreatedFolder, RoundError>;
 
@@ -110,6 +113,9 @@ pub trait OrganizerDrive: Sync {
 
     /// Una URL de un solo uso para escribir el fichero sin cuenta.
     fn upload_url(&self, file: &str) -> Result<String, RoundError>;
+
+    /// La carpeta en la que está el fichero; nada, si la cuenta no lo alcanza.
+    fn folder_of(&self, file: &str) -> Result<Option<String>, RoundError>;
 
     /// Borra la carpeta con todo lo que hay dentro.
     fn delete(&self, folder: &str) -> Result<(), RoundError>;

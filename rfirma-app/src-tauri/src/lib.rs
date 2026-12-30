@@ -217,8 +217,7 @@ fn run_the_window_role(
     }
 }
 
-/// Añade a un `Builder` lo que los dos roles gestionan por igual: las raíces, los
-/// complementos comunes, las órdenes de Tauri y el evento de arrastre (ADR-0024).
+/// Añade a un `Builder` las raíces, complementos, órdenes y arrastre comunes a los dos roles (ADR-0024).
 #[expect(clippy::too_many_lines)]
 fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::Builder<tauri::Wry> {
     let Roots {
@@ -307,6 +306,7 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::create_round,
             rounds::adapters::tauri::open_round_mail,
             rounds::adapters::tauri::read_google_session,
+            rounds::adapters::tauri::read_google_account_email,
             rounds::adapters::tauri::sign_in_to_google,
             rounds::adapters::tauri::cancel_google_sign_in,
             rounds::adapters::tauri::sign_out_of_google,
@@ -317,12 +317,14 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::list_rounds,
             rounds::adapters::tauri::open_remembered_round,
             rounds::adapters::tauri::share_round_again,
+            rounds::adapters::tauri::stop_sharing_round,
             rounds::adapters::tauri::forget_round,
             rounds::adapters::tauri::read_round_document,
             rounds::adapters::tauri::round_participant,
             rounds::adapters::tauri::sign_round,
             rounds::adapters::tauri::cancel_round_signing,
             rounds::adapters::tauri::check_round_signature,
+            rounds::adapters::tauri::save_round_document,
             site::adapters::tauri::close_site_window,
             site::adapters::tauri::site_identify,
             site::adapters::tauri::site_decline,

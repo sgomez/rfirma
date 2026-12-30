@@ -1,4 +1,4 @@
-//! El contenido de cada sección de Preferencias como componente propio: `GeneralSection`, `SigningSection`, `CertificatesSection` y `AppearanceSection`.
+//! El contenido de cada sección de Preferencias como componente propio: `GeneralSection`, `SigningSection`, `CertificatesSection` y `AppearanceSection`, y el título de página que las abre.
 
 import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
@@ -20,7 +20,7 @@ import type { Preferences } from "./preferences";
 import { THEMES } from "./theme";
 
 /** El título de página que abre cada panel: versalitas, con su divisoria debajo. */
-function Heading({
+export function Heading({
   label,
   headingId,
   action,
