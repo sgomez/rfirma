@@ -1,4 +1,4 @@
-"""Los tres verbos de `app_version.py` sobre un árbol temporal con su propio git."""
+"""Los verbos de `app_version.py` sobre un árbol temporal con su propio git."""
 
 from __future__ import annotations
 
@@ -339,6 +339,42 @@ class Retry(AppVersionTree):
         self.assertEqual(result.returncode, 1)
         self.assertIn("la versión actual es 0.3.0", result.stderr)
         self.assertEqual(self.read("CHANGELOG.md"), CHANGELOG)
+
+
+class Title(AppVersionTree):
+    def assert_accepted(self, title: str, answer: str) -> None:
+        result = self.run_verb("title", "--", title)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), answer)
+
+    def test_prints_the_line_the_title_will_leave(self) -> None:
+        self.assert_accepted(
+            "feat(ui): firma con rúbrica", "Added: - Firma con rúbrica."
+        )
+        self.assert_accepted("fix!: otra carpeta.", "Fixed: - Otra carpeta.")
+
+    def test_says_when_the_title_leaves_no_line(self) -> None:
+        for title in ("docs: guía", "refactor!: sin Java", "fix(ci): el carril"):
+            with self.subTest(title):
+                self.assert_accepted(title, "No sale ninguna línea en el changelog.")
+
+    def test_rejects_a_title_the_changelog_does_not_understand(self) -> None:
+        for title in (
+            "Spec: la firma masiva",
+            "La ventana de sede",
+            "feature: algo",
+            "feat:",
+            "feat: ...",
+            "feat sin dos puntos",
+            "--help",
+            "",
+        ):
+            with self.subTest(title):
+                result = self.run_verb("title", "--", title)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("tipo(ámbito): descripción", result.stderr)
+                self.assertIn("feat", result.stderr)
 
 
 class Changelog(AppVersionTree):

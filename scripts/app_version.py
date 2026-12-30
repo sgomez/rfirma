@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
 from pathlib import Path
 
 import tomllib
@@ -31,6 +32,7 @@ LOCK_ENTRY = re.compile(r'(\[\[package\]\]\nname = "rfirma"\nversion = ")([^"]+)
 METAINFO_RELEASE = re.compile(r'<release version="[^"]+" date="[^"]+">')
 
 CATEGORY_BY_TYPE = {"feat": "Added", "perf": "Changed", "fix": "Fixed"}
+SILENT_TYPES = ["build", "chore", "ci", "docs", "refactor", "revert", "style", "test"]
 CATEGORY_ORDER = ["Added", "Changed", "Fixed"]
 INTERNAL_SCOPES = {
     "agents",
@@ -45,11 +47,51 @@ INTERNAL_SCOPES = {
     "testbench",
 }
 MERGE_SUBJECT = re.compile(r"^Merge pull request #(\d+) from ")
-CONVENTIONAL = re.compile(r"^(\w+)(?:\(([^)]+)\))?!?: (.+)$")
+CONVENTIONAL = re.compile(r"^(\w+)(?:\(([^)]+)\))?(!?): +(.*[^\s.])[\s.]*$")
 
 
 class VersionError(Exception):
     pass
+
+
+@dataclass(frozen=True)
+class Title:
+    kind: str
+    scope: str | None
+    breaking: bool
+    description: str
+
+    @property
+    def category(self) -> str | None:
+        return (
+            None if self.scope in INTERNAL_SCOPES else CATEGORY_BY_TYPE.get(self.kind)
+        )
+
+    def line(self, reference: str = "") -> str:
+        return f"- {self.description[0].upper()}{self.description[1:]}{reference}."
+
+
+def parse_title(title: str) -> Title | None:
+    parsed = CONVENTIONAL.match(title.strip())
+    if not parsed or parsed.group(1) not in [*CATEGORY_BY_TYPE, *SILENT_TYPES]:
+        return None
+    kind, scope, breaking, description = parsed.groups()
+    return Title(kind, scope, bool(breaking), description)
+
+
+def explain_title(title: str) -> str:
+    parsed = parse_title(title)
+    if parsed is None:
+        raise VersionError(
+            f"El changelog no entiende el título «{title}».\n"
+            f"Se espera `tipo(ámbito): descripción`, con el ámbito opcional y `!` "
+            f"delante de los dos puntos si el cambio es incompatible.\n"
+            f"Salen en el changelog: {', '.join(CATEGORY_BY_TYPE)}. "
+            f"No salen: {', '.join(SILENT_TYPES)}."
+        )
+    if parsed.category is None:
+        return "No sale ninguna línea en el changelog."
+    return f"{parsed.category}: {parsed.line()}"
 
 
 def read(root: Path, relative: str) -> str:
@@ -209,15 +251,10 @@ def changelog_entry(subject: str, body: str) -> tuple[str, str] | None:
         reference = f" (#{merge.group(1)})"
     else:
         title, reference = subject, ""
-    parsed = CONVENTIONAL.match(title.strip())
-    if not parsed:
+    parsed = parse_title(title)
+    if parsed is None or parsed.category is None:
         return None
-    kind, scope, description = parsed.groups()
-    category = CATEGORY_BY_TYPE.get(kind)
-    if category is None or scope in INTERNAL_SCOPES:
-        return None
-    description = description.rstrip(".")
-    return category, f"- {description[0].upper()}{description[1:]}{reference}."
+    return parsed.category, parsed.line(reference)
 
 
 def credits(root: Path, commit: str) -> str:
@@ -351,6 +388,10 @@ def parse_arguments(argv: list[str]) -> argparse.Namespace:
         "changelog", help="imprime la sección de una versión"
     )
     changelog_verb.add_argument("version", nargs="?")
+    title_verb = verbs.add_parser(
+        "title", help="dice qué línea del changelog sale del título de una PR"
+    )
+    title_verb.add_argument("title")
     return parser.parse_args(argv)
 
 
@@ -369,6 +410,9 @@ def run(arguments: argparse.Namespace) -> int:
         )
     if arguments.verb == "changelog":
         print(changelog_section(root, arguments.version or cargo_version(root)))
+        return 0
+    if arguments.verb == "title":
+        print(explain_title(arguments.title))
         return 0
     failures = check(root, arguments.expected)
     if failures:

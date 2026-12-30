@@ -346,6 +346,23 @@ if [ -n "$escriben_issues" ]; then
 fi
 echo "OK  ningun workflow de pull_request escribe issues"
 
+# ------------------------------------------------------- texto de una PR --
+con_secretos_de_main="$(grep -rnE '^[[:space:]]*pull_request_target:' .github/workflows || true)"
+if [ -n "$con_secretos_de_main" ]; then
+    printf '%s\n' "$con_secretos_de_main" >&2
+    echo "ningun workflow usa pull_request_target (ADR-0015)." >&2
+    exit 1
+fi
+texto_interpolado="$(grep -rnE 'github\.event\.pull_request\.(title|body)' .github/workflows .github/actions \
+    | sin_comentarios \
+    | grep -vE ':[0-9]+:[[:space:]]+[A-Z_]+: \$\{\{ github\.event\.pull_request\.(title|body) \}\}$' || true)"
+if [ -n "$texto_interpolado" ]; then
+    printf '%s\n' "$texto_interpolado" >&2
+    echo "el titulo y el cuerpo de una PR llegan por variable de entorno, nunca interpolados (ADR-0015)." >&2
+    exit 1
+fi
+echo "OK  ningun workflow usa pull_request_target ni interpola el texto de una PR"
+
 # ----------------------------------------------------------- Preview Comment --
 COMMENT=.github/workflows/preview-comment.yml
 if [ ! -f "$COMMENT" ]; then

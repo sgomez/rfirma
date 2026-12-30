@@ -197,4 +197,10 @@ breaks mise-outside-setup-runner "solo desde" .github/workflows/ci.yml \
 breaks rust-cache-outside-setup-runner "la cache de Rust solo la abre" .github/workflows/ci.yml \
     '0,/^    steps:$/s||    steps:\n      - uses: Swatinem/rust-cache@0000000000000000000000000000000000000000 # v2|'
 
+breaks pull-request-target "ningun workflow usa pull_request_target" .github/workflows/pr-title.yml \
+    's|^  pull_request:$|  pull_request_target:|'
+
+breaks title-interpolated-in-run "nunca interpolados" .github/workflows/pr-title.yml \
+    's|"\$TITLE"|"${{ github.event.pull_request.title }}"|'
+
 echo "OK  check-workflows.sh: cada invariante tiene un caso que la rompe y el arbol limpio la cumple"

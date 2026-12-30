@@ -1,0 +1,32 @@
+# El título de una PR es su línea del changelog (ADR-0015).
+name: PR Title
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: Título de la PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/app_version.py
+          sparse-checkout-cone-mode: false
+
+      - name: Comprueba el título
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          scripts/app_version.py title -- "$TITLE" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
