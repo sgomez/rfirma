@@ -1,4 +1,4 @@
-//! El PIN del Almacén de rFirma, aleatorio y largo (`generate_pin`), y `KeyringError`, por qué el llavero no lo entregó (ADR-0034).
+//! Lo que rFirma guarda en el llavero: el nombre de cada secreto (`KeyringEntry`), el PIN del Almacén de rFirma (`generate_pin`) y por qué el llavero no responde (`KeyringError`) (ADR-0034).
 
 use std::fmt;
 
@@ -18,7 +18,28 @@ fn as_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-/// Por qué el llavero del escritorio no entregó el PIN del Almacén de rFirma.
+/// El nombre de un secreto de rFirma en el llavero: queda a la vista, así que nunca lleva el secreto.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct KeyringEntry(String);
+
+impl KeyringEntry {
+    /// Un secreto con ese nombre, que distingue mayúsculas de minúsculas.
+    pub fn named(name: impl Into<String>) -> Self {
+        Self(name.into())
+    }
+
+    /// El PIN del Almacén de rFirma; cambiar su nombre deja sin abrir los almacenes ya instalados.
+    pub fn store_pin() -> Self {
+        Self::named("almacen-pin")
+    }
+
+    /// El nombre, sin el prefijo de rFirma que pone cada plataforma.
+    pub fn name(&self) -> &str {
+        &self.0
+    }
+}
+
+/// Por qué el llavero del escritorio no hizo lo que se le pidió.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyringError {
     /// No hay portal de secretos ni Secret Service disponible.

@@ -1,18 +1,25 @@
-//! `RealKeyring`, el llavero del escritorio para el PIN del Almacén de rFirma con `oo7` —portal de secretos o Secret Service—; solo en Linux (ADR-0034).
+//! `RealKeyring`, los secretos de rFirma en el llavero del escritorio con `oo7` —portal de secretos o Secret Service—; solo en Linux (ADR-0034).
 
 use std::collections::HashMap;
 use std::future::Future;
 
 use oo7::ashpd::desktop::ResponseError;
 
-use crate::identity::domain::keyring::{generate_pin, KeyringError};
+use crate::identity::domain::keyring::{KeyringEntry, KeyringError};
 use crate::identity::domain::protected_secret::ProtectedSecret;
-use crate::identity::ports::Keyring;
+use crate::identity::ports::NamedSecrets;
 
-const ITEM_LABEL: &str = "Almacén de rFirma";
+fn attributes_of(entry: &KeyringEntry) -> HashMap<&'static str, String> {
+    HashMap::from([("purpose", format!("rfirma-{}", entry.name()))])
+}
 
-fn item_attributes() -> HashMap<&'static str, &'static str> {
-    HashMap::from([("purpose", "rfirma-almacen-pin")])
+/// Lo que se lee en el gestor de contraseñas del escritorio.
+fn label_of(entry: &KeyringEntry) -> String {
+    if *entry == KeyringEntry::store_pin() {
+        "Almacén de rFirma".to_owned()
+    } else {
+        format!("rFirma: {}", entry.name())
+    }
 }
 
 /// Corre `future` en un hilo aparte, sobre el runtime global de Tauri, para no entrar en pánico
@@ -61,28 +68,34 @@ impl RealKeyring {
     }
 }
 
-impl Keyring for RealKeyring {
-    fn pin(&self) -> Result<ProtectedSecret, KeyringError> {
+impl NamedSecrets for RealKeyring {
+    fn read(&self, entry: &KeyringEntry) -> Result<Option<ProtectedSecret>, KeyringError> {
         block_on(async {
             let items = self
                 .backend
-                .search_items(&item_attributes())
+                .search_items(&attributes_of(entry))
                 .await
                 .map_err(classify)?;
-            let item = items.first().ok_or(KeyringError::PinMissing)?;
+            let Some(item) = items.first() else {
+                return Ok(None);
+            };
             let secret = item.secret().await.map_err(classify)?;
-            Ok(ProtectedSecret::new(secret.as_ref()))
+            Ok(Some(ProtectedSecret::new(secret.as_ref())))
         })
     }
 
-    fn create_pin(&self) -> Result<ProtectedSecret, KeyringError> {
-        let pin = generate_pin();
-        block_on(
-            self.backend
-                .create_item(ITEM_LABEL, &item_attributes(), pin.as_bytes(), true),
-        )
-        .map_err(classify)?;
-        Ok(pin)
+    fn save(&self, entry: &KeyringEntry, secret: &ProtectedSecret) -> Result<(), KeyringError> {
+        block_on(self.backend.create_item(
+            &label_of(entry),
+            &attributes_of(entry),
+            secret.as_bytes(),
+            true,
+        ))
+        .map_err(classify)
+    }
+
+    fn forget(&self, entry: &KeyringEntry) -> Result<(), KeyringError> {
+        block_on(self.backend.delete(&attributes_of(entry))).map_err(classify)
     }
 }
 
