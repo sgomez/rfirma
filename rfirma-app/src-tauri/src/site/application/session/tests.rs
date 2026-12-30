@@ -186,6 +186,17 @@ impl Neighbours for NobodyHasItOpen<'_> {
         self.directory.automatic_selection_honoured()
     }
 
+    fn site_default(&self) -> Option<crate::identity::domain::certificate::CertificateRef> {
+        self.directory.site_default()
+    }
+
+    fn save_site_default(
+        &self,
+        chosen: Option<&crate::identity::domain::certificate::CertificateRef>,
+    ) {
+        self.directory.save_site_default(chosen);
+    }
+
     fn sha1_allowed(&self) -> bool {
         self.directory.sha1_allowed()
     }

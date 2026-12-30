@@ -95,7 +95,7 @@ fn finished_against(server: InMemoryTriphaseServer, honoured: bool) -> Finished 
         .already_chosen
         .clone()
         .unwrap_or_else(|| asked.certificates[0].id.clone());
-    consent(&desk, &chosen, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&chosen), &live).expect("el certificado sirve");
     let refused = finish_the_server_signature(&desk, &the_typed_secret(), &live)
         .expect_err("sin servidor de confianza no hay firma");
     let shown = live.moment();

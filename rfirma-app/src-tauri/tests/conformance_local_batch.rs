@@ -90,7 +90,8 @@ fn the_local_batch_errand_of(
             .expect("nadie envenena el apunte del firmante") =
             Some(signing_certificate.der().to_vec());
 
-        errand::consent(&desk, &chosen.id, live).expect("el lote local deberia quedar consentido");
+        errand::consent(&desk, errand::Choice::of(&chosen.id), live)
+            .expect("el lote local deberia quedar consentido");
         tokio::task::block_in_place(|| {
             signed_with_the_secret(&roots.identity, &roots.signing, &desk, live, "")
                 .expect("el lote local deberia cerrarse con el secreto del token")

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use super::*;
 use crate::identity::application::tests::a_usable_certificate;
-use crate::identity::domain::certificate::{ListedCertificate, TokenCertificate};
+use crate::identity::domain::certificate::{CertificateRef, ListedCertificate, TokenCertificate};
 use crate::identity::domain::error::TokenError;
 use crate::signing::domain::bridge::BridgeError;
 use crate::site::domain::batch::parse_local_batch;
@@ -38,6 +38,14 @@ impl Neighbours for Untouched {
     }
 
     fn automatic_selection_honoured(&self) -> bool {
+        unreachable!("la guarda no llega a elegir certificado")
+    }
+
+    fn site_default(&self) -> Option<CertificateRef> {
+        unreachable!("la guarda no llega a elegir certificado")
+    }
+
+    fn save_site_default(&self, _chosen: Option<&CertificateRef>) {
         unreachable!("la guarda no llega a elegir certificado")
     }
 

@@ -40,11 +40,11 @@ fn an_operation_declaring(query: &str, declared: &str, document: &[u8]) -> Afirm
     url
 }
 
-fn a_selection(declared: &str) -> AfirmaUrl {
+pub(super) fn a_selection(declared: &str) -> AfirmaUrl {
     an_operation_declaring("op=selectcert", declared, b"")
 }
 
-fn a_signature(verb: &str, declared: &str) -> AfirmaUrl {
+pub(super) fn a_signature(verb: &str, declared: &str) -> AfirmaUrl {
     an_operation_declaring(
         &format!("op={verb}&format=PAdES&algorithm=SHA256withRSA"),
         declared,
@@ -68,7 +68,7 @@ fn a_sign_and_save(declared: &str) -> AfirmaUrl {
     )
 }
 
-fn a_remote_batch(declared: &str) -> AfirmaUrl {
+pub(super) fn a_remote_batch(declared: &str) -> AfirmaUrl {
     an_operation_declaring(
         "op=batch&jsonbatch=true&batchpresignerurl=https%3A%2F%2Fpresigner.example%2Fpre&\
          batchpostsignerurl=https%3A%2F%2Fpostsigner.example%2Fpost",
@@ -77,7 +77,7 @@ fn a_remote_batch(declared: &str) -> AfirmaUrl {
     )
 }
 
-fn a_local_batch(declared: &str) -> AfirmaUrl {
+pub(super) fn a_local_batch(declared: &str) -> AfirmaUrl {
     an_operation_declaring(
         "op=batch&jsonbatch=true&localBatchProcess=true",
         declared,

@@ -7,7 +7,7 @@ use crate::documents::adapters::failures::code_of_document;
 use crate::documents::DocumentsRoot;
 use crate::identity::adapters::failures::code_of_token;
 use crate::identity::domain::algorithm::SignatureAlgorithm;
-use crate::identity::domain::certificate::{ListedCertificate, TokenCertificate};
+use crate::identity::domain::certificate::{CertificateRef, ListedCertificate, TokenCertificate};
 use crate::identity::domain::error::{Situation, TokenError};
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::identity::domain::secret::{PinWarning, SecretName, StoreSecret};
@@ -54,6 +54,17 @@ impl Neighbours for Neighbourhood<'_> {
 
     fn automatic_selection_honoured(&self) -> bool {
         self.signing.configuration().honour_automatic_selection
+    }
+
+    fn site_default(&self) -> Option<CertificateRef> {
+        self.identity.memory.site_default_certificate()
+    }
+
+    fn save_site_default(&self, chosen: Option<&CertificateRef>) {
+        let _ = match chosen {
+            Some(reference) => self.identity.memory.remember_the_site_default(reference),
+            None => self.identity.memory.forget_the_site_default(),
+        };
     }
 
     fn sha1_allowed(&self) -> bool {

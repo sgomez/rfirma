@@ -95,7 +95,8 @@ fn the_three_verbs_run_the_errand_with_a_codec_a_filter_and_a_transport_in_memor
 
     assert!(look_again(&desk, &live).is_none());
 
-    let refused = consent(&desk, "cualquiera", &live).expect_err("no hay nada consentible");
+    let refused =
+        consent(&desk, Choice::of("cualquiera"), &live).expect_err("no hay nada consentible");
     assert_eq!(Failure::from(refused).situation, "siteErrandNotLive");
     assert!(what_the_site_received(&mut wire).is_none());
     assert!(live.current().is_some(), "y el tramite sigue vivo");
@@ -109,7 +110,7 @@ fn the_three_verbs_run_the_errand_with_a_codec_a_filter_and_a_transport_in_memor
     );
     assert!(live.current().is_none(), "el tramite ha terminado");
     assert!(
-        consent(&desk, "cualquiera", &live).is_err(),
+        consent(&desk, Choice::of("cualquiera"), &live).is_err(),
         "y no queda nada que consentir"
     );
 }
@@ -215,7 +216,7 @@ fn a_selection_of_a_certificate_goes_all_the_way_from_the_launch_to_the_answer_o
         request.filter(),
         false,
         &ours,
-        &rows[0].id,
+        Choice::of(&rows[0].id),
         &crate::site::application::tests::Directory {
             certificates: ours.clone(),
             listed: &listed,

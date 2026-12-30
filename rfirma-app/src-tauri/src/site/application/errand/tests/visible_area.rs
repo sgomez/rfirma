@@ -84,7 +84,7 @@ fn walked_by<After>(
     let first = live.moment();
     let after = leave_the_area(&live);
     let then = live.moment();
-    let consented = consent(&desk, &asking.certificates[0].id, &live);
+    let consented = consent(&desk, Choice::of(&asking.certificates[0].id), &live);
     let presign = consented
         .is_ok()
         .then(|| neighbours.bridge.extra_params_of_the_presign());
@@ -234,7 +234,7 @@ fn nobody_consents_while_the_area_is_pending() {
     };
 
     assert!(matches!(
-        consent(&desk, &asking.certificates[0].id, &live),
+        consent(&desk, Choice::of(&asking.certificates[0].id), &live),
         Err(ConsentError::NothingPending)
     ));
 }

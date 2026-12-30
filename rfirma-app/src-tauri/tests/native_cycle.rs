@@ -116,7 +116,9 @@ mod full_cycle {
 
     use std::path::PathBuf;
 
-    use rfirma_lib::identity::domain::certificate::{ListedCertificate, TokenCertificate};
+    use rfirma_lib::identity::domain::certificate::{
+        CertificateRef, ListedCertificate, TokenCertificate,
+    };
     use rfirma_lib::identity::domain::error::TokenError;
     use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
     use rfirma_lib::identity::domain::secret::StoreSecret;
@@ -153,6 +155,14 @@ mod full_cycle {
 
         fn automatic_selection_honoured(&self) -> bool {
             unreachable!("el filtrado no decide el consentimiento")
+        }
+
+        fn site_default(&self) -> Option<CertificateRef> {
+            unreachable!("el filtrado no elige certificado")
+        }
+
+        fn save_site_default(&self, _chosen: Option<&CertificateRef>) {
+            unreachable!("el filtrado no elige certificado")
         }
 
         fn sha1_allowed(&self) -> bool {

@@ -232,6 +232,14 @@ mod the_site_window {
             false
         }
 
+        fn site_default(&self) -> Option<CertificateRef> {
+            None
+        }
+
+        fn save_site_default(&self, _chosen: Option<&CertificateRef>) {
+            unreachable!("la firma con la tarjeta no pone certificado por defecto")
+        }
+
         fn sha1_allowed(&self) -> bool {
             false
         }

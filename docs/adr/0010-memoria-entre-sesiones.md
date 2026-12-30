@@ -221,7 +221,8 @@ regla de caducidad nueva.
 La instancia única que `lib.rs` registra citando este ADR es del **proceso de
 escritorio** y solo de él (ADR-0024). Toda mutación relee el fichero y toca
 un solo campo, y el fichero de estado se lee del disco en cada acceso. El
-proceso de sede no muta nada: todo lo escribe el escritorio.
+proceso de sede solo escribe el certificado por defecto en las sedes (ADR-0024);
+todo lo demás lo escribe el escritorio.
 
 ## Enmienda: `setupWizardSeen` sustituye a `trustNoticeSeen`
 
@@ -370,6 +371,10 @@ la persona consiente. El fijado de `sticky` no cambia.
 - **Es un dato exento**, como la comprobación de versión: ni apagar «Recordar mi
   actividad» ni «Vaciar la lista» lo borran, y se guarda también con el
   interruptor apagado.
+- **Lo escribe la persona, nunca la sede.** En la ventana de sede se guarda al
+  consentir, según la casilla: marcada pone el elegido; sin marcar lo quita solo
+  si el elegido era el de por defecto. Ningún parámetro de la sede lo toca, y
+  si la ventana consiente sola no se guarda nada.
 - **Mismas coordenadas, sin la etiqueta.** La etiqueta de un certificado del
   navegador suele ser el nombre y el DNI del titular, así que no se guarda si
   hay `CKA_ID`, que basta para reencontrarlo. Sin `CKA_ID`, como en el DNIe

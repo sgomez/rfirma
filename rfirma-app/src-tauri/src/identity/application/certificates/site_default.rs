@@ -25,11 +25,7 @@ pub fn site_default_in(listing: &CardListing<'_>) -> SiteDefault {
         last_listing_or_a_new_one(listing.token, &listing.stores, listing.last).unwrap_or_default();
     copies_of_each_certificate(holders_only(found))
         .into_iter()
-        .find(|copies| {
-            copies
-                .iter()
-                .any(|copy| saved.is_the_same_as(copy.reference()))
-        })
+        .find(|copies| saved.is_among(copies))
         .map_or(SiteDefault::NotFound, |copies| {
             SiteDefault::Found(Box::new(row_behind(copies, listing)))
         })
@@ -50,6 +46,7 @@ fn row_behind(copies: Vec<TokenCertificate>, listing: &CardListing<'_>) -> Liste
         .last_where(|listed| references.contains(listed))
         .unwrap_or_else(|| listing.listed.mint(reference.clone()));
     let mut row = listed_as(chosen, id);
+    row.site_default = true;
     row.installed = row.installed
         || listing
             .token

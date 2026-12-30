@@ -133,6 +133,13 @@ impl CertificateRef {
             && agree(self.init_args.as_deref(), other.init_args.as_deref())
     }
 
+    /// Si es la referencia de alguno de esos certificados.
+    pub fn is_among(&self, certificates: &[TokenCertificate]) -> bool {
+        certificates
+            .iter()
+            .any(|one| self.is_the_same_as(one.reference()))
+    }
+
     fn has_the_label_of(&self, other: &Self) -> bool {
         let told_apart_by_id = self.cka_id.is_some() && other.cka_id.is_some();
         let unlabelled = self.label.is_empty() || other.label.is_empty();
@@ -455,6 +462,10 @@ pub struct ListedCertificate {
     pub status: CertificateStatus,
     /// Si alguna de sus copias fue la usada en la última firma.
     pub remembered: bool,
+    /// Si es el certificado por defecto en las sedes (ADR-0010).
+    pub site_default: bool,
+    /// Si es el que `sticky` fijó en la sesión de sede en curso (ADR-0010).
+    pub stuck: bool,
     /// Si rFirma lo instaló desde un `.p12` y, por tanto, se puede quitar.
     pub installed: bool,
 }

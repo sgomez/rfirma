@@ -292,7 +292,7 @@ fn the_only_one_among(accepted: &[TokenCertificate]) -> Option<&TokenCertificate
     }
 }
 
-/// Las filas de los aceptados, con la fijada en la sesión como única preseleccionada si `sticky` la encuentra, y su asa.
+/// Las filas de los aceptados, con la fijada en la sesión señalada si `sticky` la encuentra, y su asa.
 pub(super) fn rows_preselecting_the_stuck(
     accepted: Vec<TokenCertificate>,
     sticky: StickyCertificate,
@@ -312,7 +312,7 @@ pub(super) fn rows_preselecting_the_stuck(
         return (rows, None);
     };
     for (at, row) in rows.iter_mut().enumerate() {
-        row.remembered = at == stuck_at;
+        row.stuck = at == stuck_at;
     }
     let stuck = rows[stuck_at].id.clone();
     (rows, Some(stuck))

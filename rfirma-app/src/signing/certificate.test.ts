@@ -30,6 +30,8 @@ function aCertificate(overrides: Partial<Certificate> = {}): Certificate {
     stores: ["card"],
     status: { kind: "valid", notAfter: 1_894_752_000 },
     remembered: false,
+    siteDefault: false,
+    stuck: false,
     installed: false,
     ...overrides,
   };
@@ -330,6 +332,12 @@ describe("sitePreselection", () => {
     expect(sitePreselection([aCertificate({ id: "a", holderName: "Ana" }), remembered])).toBe(
       remembered,
     );
+  });
+
+  it("takes the certificate stuck to the session over the remembered one", () => {
+    const stuck = aCertificate({ id: "s", holderName: "Zoe", stuck: true });
+    const remembered = aCertificate({ id: "r", holderName: "Ana", remembered: true });
+    expect(sitePreselection([remembered, stuck])).toBe(stuck);
   });
 
   it("falls back to the first usable row of the list when the remembered one has expired", () => {

@@ -94,7 +94,7 @@ fn attended(url: AfirmaUrl, allowed: bool, allowed_once: bool) -> Attended {
             .expect("el fichero de paso existe"),
         );
         let chosen = asking.certificates[0].id.clone();
-        match consent(&desk, &chosen, &live) {
+        match consent(&desk, Choice::of(&chosen), &live) {
             Err(ConsentError::Refused(refusal)) => refused_at_consent = Some(refusal),
             consented => {
                 consented.expect("el certificado vale");
