@@ -3,7 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { classify } from "../errors/classify";
 import type { SigningOrder } from "../signing/flow";
-import type { RememberedRound, RoundSigningResult, RoundsBackend, SharedRound } from "./round";
+import {
+  isNoLongerShared,
+  type RememberedRound,
+  type RoundSigningResult,
+  type RoundsBackend,
+  type SharedRound,
+} from "./round";
 import {
   choosing,
   failedAs,
@@ -84,7 +90,7 @@ export function useRoundsInHand(
         const round = await rounds.lookAgain(id);
         if (current) change(id, (was) => lookedAtAgain(was, round));
       } catch (thrown) {
-        if (current && classify(thrown).situation === "roundLinkGone")
+        if (current && isNoLongerShared(thrown))
           change(id, (was) => ({ ...was, life: "noLongerShared" }));
       }
     };

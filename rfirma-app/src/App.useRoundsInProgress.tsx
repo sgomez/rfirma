@@ -9,7 +9,7 @@ import { classify, type NamedFailure } from "./errors/classify";
 import { errorText } from "./errors/errorMessage";
 import type { RoundRowsProps } from "./rounds/RoundRows";
 import { RoundToast } from "./rounds/RoundToast";
-import type { SomeoneSigned } from "./rounds/round";
+import { isNoLongerShared, type SomeoneSigned } from "./rounds/round";
 import type { RoundList } from "./rounds/useRoundList";
 
 interface RoundsInProgressInput {
@@ -36,7 +36,7 @@ interface Trouble {
 
 export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgress {
   const {
-    roundList: { rounds, backend },
+    roundList: { rounds, unattended, backend },
     inFrontId,
     locked,
   } = input;
@@ -45,66 +45,46 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const attempts = useRef(0);
-  const notices = useRef(0);
-  /** El último aviso sin atender de cada una. */
-  const unattended = useRef(new Map<string, number>());
   const catchingUp = useRef(new Set<string>());
   const latest = useRef(input);
   latest.current = input;
 
-  const read = useCallback(
+  const catchUp = useCallback(
     async (id: string) => {
-      const heard = notices.current;
-      const attend = () => {
-        if ((unattended.current.get(id) ?? 0) <= heard) unattended.current.delete(id);
-      };
+      if (catchingUp.current.has(id)) return;
+      catchingUp.current.add(id);
+      const notice = latest.current.roundList.unattended[id];
       try {
-        const round = await backend.openAgain(id);
-        attend();
-        return round;
+        latest.current.shared.update(await backend.openAgain(id));
       } catch (thrown) {
-        if (isGone(classify(thrown))) attend();
-        throw thrown;
+        if (isNoLongerShared(thrown)) latest.current.shared.isGone(id);
       }
+      catchingUp.current.delete(id);
+      const { roundList, inFrontId } = latest.current;
+      const last = roundList.unattended[id];
+      if (last !== undefined && last !== notice && inFrontId === id) void catchUp(id);
     },
     [backend],
   );
 
-  const catchUp = useCallback(
-    async (id: string) => {
-      if (!unattended.current.has(id) || catchingUp.current.has(id)) return;
-      catchingUp.current.add(id);
-      const heard = notices.current;
-      try {
-        latest.current.shared.update(await read(id));
-      } catch (thrown) {
-        if (isGone(classify(thrown))) latest.current.shared.isGone(id);
-      }
-      catchingUp.current.delete(id);
-      const hasNewer = (unattended.current.get(id) ?? 0) > heard;
-      if (hasNewer && latest.current.inFrontId === id) void catchUp(id);
-    },
-    [read],
-  );
-
   useEffect(
     () =>
-      backend.onChanged((remembered, arrived) => {
+      backend.onChanged((_, arrived) => {
         const elsewhere = arrived.filter(({ id }) => id !== latest.current.inFrontId);
         setSigned((was) => [...was, ...elsewhere]);
-        notices.current += 1;
-        for (const { id, news } of remembered)
-          if (news) unattended.current.set(id, notices.current);
-        if (latest.current.inFrontId !== null) void catchUp(latest.current.inFrontId);
       }),
-    [backend, catchUp],
+    [backend],
   );
 
   useEffect(() => {
     if (inFrontId === null) return;
     setSigned((was) => was.filter(({ id }) => id !== inFrontId));
-    void catchUp(inFrontId);
-  }, [inFrontId, catchUp]);
+  }, [inFrontId]);
+
+  const pending = inFrontId === null ? undefined : unattended[inFrontId];
+  useEffect(() => {
+    if (inFrontId !== null && pending !== undefined) void catchUp(inFrontId);
+  }, [inFrontId, pending, catchUp]);
 
   const select = async (id: string) => {
     const { documents, shared, onUncover } = latest.current;
@@ -120,7 +100,7 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
     }
     setOpeningId(id);
     try {
-      const round = await read(id);
+      const round = await backend.openAgain(id);
       if (mine === attempts.current) await shared.show(round);
     } catch (thrown) {
       if (mine === attempts.current)
@@ -192,10 +172,6 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
   };
 }
 
-function isGone({ situation }: NamedFailure): boolean {
-  return situation === "roundLinkGone";
-}
-
-function canBeRetried(failure: NamedFailure): boolean {
-  return !isGone(failure) && failure.situation !== "roundLinkLost";
+function canBeRetried({ situation }: NamedFailure): boolean {
+  return situation !== "roundLinkGone" && situation !== "roundLinkLost";
 }

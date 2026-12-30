@@ -67,6 +67,38 @@ describe("the list of joint signings", () => {
     expect(result.current.rounds).toEqual([MINE]);
   });
 
+  it.each([
+    ["signing it", (backend: RoundsBackend) => backend.sign(ORDER, 1, () => {})],
+    ["checking its signature", (backend: RoundsBackend) => backend.checkSignature(MINE.id)],
+  ])(
+    "has attended after %s the notices from before, not the ones from meanwhile",
+    async (_, order) => {
+      let tell: Parameters<RoundsBackend["onChanged"]>[0] = () => {};
+      const notice = () => tell([{ ...MINE, news: true }], []);
+      let meanwhile = () => {};
+      const signed = async () => {
+        await Promise.resolve();
+        meanwhile();
+        return { outcome: "signed" as const, round: { ...STORY_SHARED, id: MINE.id } };
+      };
+      const onChanged: RoundsBackend["onChanged"] = (listener) => {
+        tell = listener;
+        return () => {};
+      };
+      const source = inMemoryRounds({ sign: signed, checkSignature: signed, onChanged });
+      const { result } = renderHook(() => useRoundList(source));
+      await act(async () => notice());
+      expect(result.current.unattended).toHaveProperty([MINE.id]);
+
+      await act(async () => void (await order(result.current.backend)));
+      expect(result.current.unattended).toEqual({});
+
+      meanwhile = notice;
+      await act(async () => void (await order(result.current.backend)));
+      expect(result.current.unattended).toHaveProperty([MINE.id]);
+    },
+  );
+
   it("no longer says that it awaits the person once their certificate is recognized", async () => {
     const list = vi
       .fn<RoundsBackend["list"]>()
