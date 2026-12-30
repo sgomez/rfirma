@@ -119,6 +119,10 @@ esa carpeta dado de alta con su `mod` en `main.rs`, y `just test-one-rust
 <fichero>::` corre solo las suyas. El andamio de varios módulos va en `support/`
 y se importa con `crate::support::…`; el de uno solo, en un submódulo suyo.
 
+Cargo no descubre ninguna (ADR-0057): `tests/integration_tests_are_registered.rs`
+pone rojo el fichero sin dar de alta. Una guarda nueva que solo lea el árbol va suelta en
+`tests/`, con su `[[test]]` en `Cargo.toml` y su línea en `scripts/structural-guards.sh`.
+
 Todas comparten proceso con `cargo test`. La que use el token de SoftHSM pide el
 módulo a `support/softhsm.rs`, desde su propio hilo: ahí se queda el token hasta
 que acaba. Un `pre_exec` se bloquea en macOS contra un `dlopen` de otra prueba.
