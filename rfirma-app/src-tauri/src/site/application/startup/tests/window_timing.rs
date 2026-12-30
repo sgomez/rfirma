@@ -337,6 +337,19 @@ fn browser_arrival_before_timeout_reveals_and_disarms_the_backup_timer() {
 
 #[test]
 fn a_websocket_launch_opens_the_window_and_arms_the_timer_before_accepting_connections() {
+    assert_the_window_and_timer_are_ready_before_accepting(&a_launch(&format!(
+        "v=4&idsession={CREDENTIAL}"
+    )));
+}
+
+#[test]
+fn a_service_launch_opens_the_window_and_arms_the_timer_before_accepting_connections() {
+    assert_the_window_and_timer_are_ready_before_accepting(&format!(
+        "afirma://service?ports=51001,51002,51003&v=1&idsession={CREDENTIAL}"
+    ));
+}
+
+fn assert_the_window_and_timer_are_ready_before_accepting(url: &str) {
     let world = Arc::new(World::default());
     let live = Arc::new(LiveErrand::default());
     let delivered_moment = Moment::AskingForConsent {
@@ -366,7 +379,7 @@ fn a_websocket_launch_opens_the_window_and_arms_the_timer_before_accepting_conne
     };
 
     let attendance = attend_site_launch_with_threshold(
-        &a_launch(&format!("v=4&idsession={CREDENTIAL}")),
+        url,
         &a_codec_table(),
         &transport,
         Arc::clone(&world) as Arc<dyn SiteWindow>,
@@ -387,64 +400,6 @@ fn a_websocket_launch_opens_the_window_and_arms_the_timer_before_accepting_conne
             "ventana:enseñada"
         ],
         "el canal solo empieza a aceptar conexiones cuando la ventana y el temporizador ya están listos"
-    );
-    assert_eq!(live.moment(), Some(delivered_moment));
-}
-
-#[test]
-fn a_service_launch_opens_the_window_and_arms_the_timer_before_accepting_connections() {
-    let world = Arc::new(World::default());
-    let live = Arc::new(LiveErrand::default());
-    let delivered_moment = Moment::AskingForConsent {
-        certificates: Vec::new(),
-        not_accepted: 0,
-    };
-
-    let transport = {
-        let world = Arc::clone(&world);
-        let live = Arc::clone(&live);
-        let moment = delivered_moment.clone();
-        move |_location: &ChannelLocation, _duty: ChannelDuty| {
-            world.note("canal");
-            let world = Arc::clone(&world);
-            let live = Arc::clone(&live);
-            let moment = moment.clone();
-            Ok(OpenChannel::awaiting(
-                51001,
-                Shutdown::of(|| {}),
-                Delivery::of(move || {
-                    world.note("escucha");
-                    live.browser_arrived();
-                    live.note(moment);
-                }),
-            ))
-        }
-    };
-
-    let service_url =
-        format!("afirma://service?ports=51001,51002,51003&v=1&idsession={CREDENTIAL}");
-    let attendance = attend_site_launch_with_threshold(
-        &service_url,
-        &a_codec_table(),
-        &transport,
-        Arc::clone(&world) as Arc<dyn SiteWindow>,
-        &live,
-        LocalCaReach::NotAnObstacle,
-        Duration::from_millis(40),
-    );
-    std::thread::sleep(Duration::from_millis(80));
-
-    assert!(matches!(attendance, Attendance::Serving { .. }));
-    assert!(live.is_revealed());
-    assert_eq!(
-        world.steps(),
-        [
-            "canal",
-            "ventana:creada:Awaited",
-            "escucha",
-            "ventana:enseñada"
-        ],
-        "service también empieza a aceptar solo tras abrir la ventana y armar el temporizador"
     );
     assert_eq!(live.moment(), Some(delivered_moment));
 }

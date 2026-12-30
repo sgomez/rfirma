@@ -73,7 +73,7 @@ pub fn negotiate(url: &AfirmaUrl, codecs: &CodecTable) -> Result<Negotiated, Ref
 pub enum Attendance {
     /// Canal abierto sirviendo la conversación con la sede.
     Serving {
-        /// Canal abierto para la sesión, con la entrega inmediata aún sin disparar.
+        /// Canal abierto para la sesión, con la entrega o la escucha aún sin arrancar.
         channel: OpenChannel,
         /// Trámite activo registrado.
         errand: Errand,

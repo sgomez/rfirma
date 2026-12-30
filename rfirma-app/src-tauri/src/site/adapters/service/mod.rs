@@ -90,7 +90,7 @@ impl ServiceState {
     }
 }
 
-/// Enlaza la ubicación indicada y arranca el servidor del transporte `service`.
+/// Enlaza la ubicación indicada y prepara el servidor del transporte `service`, sin arrancarlo.
 fn open(
     location: &ChannelLocation,
     certificate: &LocalServerCertificate,

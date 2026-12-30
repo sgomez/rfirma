@@ -55,7 +55,7 @@ pub async fn serve(
     ))
 }
 
-/// Enlaza la ubicación indicada y arranca el servidor del canal.
+/// Enlaza la ubicación indicada y prepara el servidor del canal, sin arrancarlo.
 pub fn open(
     location: &ChannelLocation,
     certificate: &LocalServerCertificate,

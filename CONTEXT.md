@@ -430,7 +430,7 @@ antes de nada, el `idsession` en cada mensaje, la espera y el sondeo del
 resultado, y un solo trámite vivo a la vez.
 _Avoid_: sesión de protocolo, diálogo, intercambio
 
-**Llegada** (Rust `Arrival`):
+**Llegada** (Rust `ArrivalMode`):
 Cuándo queda resuelto lo que se intercambia con la sede, sea la operación o un
 rechazo, y lo dice el transporte al abrirse, no la URL: **esperada** si la sede
 se conectará a un canal que queda escuchando para dar o recoger lo que toque
