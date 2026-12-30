@@ -81,11 +81,9 @@ fn keyring_with_the_pin(
     Ok(Box::new(identity::adapters::DesktopKeyring::new()?))
 }
 
-/// La sesión de Google de quien organiza, sobre el llavero del escritorio.
-fn google_session(memory: Arc<signing::adapters::memory::Memory>) -> Arc<GoogleSession> {
-    let secrets: identity::ports::NamedSecretsFactory =
-        Arc::new(|| Ok(Box::new(identity::adapters::DesktopKeyring::new()?)));
-    Arc::new(GoogleSession::of_this_build(secrets, memory))
+/// El llavero del escritorio por los secretos con nombre que guarda.
+fn named_secrets() -> identity::ports::NamedSecretsFactory {
+    Arc::new(|| Ok(Box::new(identity::adapters::DesktopKeyring::new()?)))
 }
 
 /// Compone las raíces, con la invocación pendiente del escritorio o vacía en rol de sede.
@@ -126,7 +124,7 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         memory: memory.clone(),
         paths,
     };
-    let google = google_session(memory.clone());
+    let (google, rounds) = rounds::of_this_desktop(memory.clone(), named_secrets());
     let signing = SigningRoot {
         memory,
         isolate: signing::adapters::isolate::Isolate::start(),
@@ -164,7 +162,7 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         desktop,
         signing,
         site,
-        rounds: RoundsRoot::on_google(google.clone()),
+        rounds,
         google,
         dialogs,
         prompter,
@@ -316,6 +314,10 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::choose_own_google_client,
             rounds::adapters::tauri::remove_own_google_client,
             rounds::adapters::tauri::open_round,
+            rounds::adapters::tauri::list_rounds,
+            rounds::adapters::tauri::open_remembered_round,
+            rounds::adapters::tauri::share_round_again,
+            rounds::adapters::tauri::forget_round,
             rounds::adapters::tauri::read_round_document,
             rounds::adapters::tauri::round_participant,
             rounds::adapters::tauri::sign_round,
@@ -417,6 +419,7 @@ fn run_desktop(
             prompter.attach(app.handle().clone());
             open_the_main_window(app.handle());
             identity::adapters::readers::follow_the_readers_for_the_main_window(app.handle());
+            rounds::adapters::following::follow_the_rounds_for_the_main_window(app.handle());
             serving.window_is_up.store(true, Ordering::SeqCst);
             Ok(())
         }

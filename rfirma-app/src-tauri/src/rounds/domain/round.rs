@@ -111,7 +111,7 @@ pub struct Progress {
     pub total: usize,
 }
 
-/// Una ronda recién creada.
+/// Lo que lleva el mensaje de una ronda, recién creada o no.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CreatedRound {
     /// El enlace, el mismo para todos.

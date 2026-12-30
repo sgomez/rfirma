@@ -1,4 +1,4 @@
-//! `Memory`: las dos memorias entre sesiones, la configuración viva, los dos interruptores y las rebanadas que cada vecino pide por su puerto (ADR-0010).
+//! `Memory`: las dos memorias entre sesiones, las rondas de firmas recordadas, la configuración viva, los dos interruptores y las rebanadas que cada vecino pide por su puerto (ADR-0010).
 
 use std::sync::Mutex;
 
@@ -11,6 +11,7 @@ use crate::documents::domain::recents::Recents;
 use crate::identity::domain::certificate::CertificateRef;
 use crate::lock;
 use crate::memory_error::MemoryError;
+use crate::rounds::domain::remembered::RememberedRounds;
 use crate::signing::adapters::state::{State, VisibleSignatureMemory};
 use crate::signing::adapters::store::{JsonFile, Loaded};
 use crate::signing::application::configuration_memory::Configuration;
@@ -21,6 +22,8 @@ use crate::signing::domain::{BoxSize, Language, Spot, VisibleContent};
 pub struct Memory {
     configuration: JsonFile<Configuration>,
     state: JsonFile<State>,
+    /// Aparte del estado y con cerrojo: las escriben la ventana y la consulta periódica.
+    rounds: Mutex<JsonFile<RememberedRounds>>,
     live: Mutex<Configuration>,
 }
 
@@ -44,6 +47,7 @@ impl Memory {
         Self {
             configuration,
             state: JsonFile::at(paths.state_file()),
+            rounds: Mutex::new(JsonFile::at(paths.rounds_file())),
             live: Mutex::new(live),
         }
     }
@@ -245,6 +249,19 @@ impl crate::desktop::ports::VersionMemory for Memory {
 
     fn remember_version_check(&self, check: VersionCheck) -> Result<(), MemoryError> {
         Memory::remember_version_check(self, check)
+    }
+}
+
+impl crate::rounds::ports::RoundsMemory for Memory {
+    fn rounds(&self) -> RememberedRounds {
+        lock(&self.rounds)
+            .load()
+            .map(Loaded::into_value)
+            .unwrap_or_default()
+    }
+
+    fn update(&self, touch: &mut dyn FnMut(&mut RememberedRounds)) -> Result<(), MemoryError> {
+        lock(&self.rounds).update(touch)
     }
 }
 

@@ -13,6 +13,7 @@ use openssl::sign::Signer;
 use zeroize::Zeroizing;
 
 use super::error::{RoundError, Situation};
+use super::version::sha256_of;
 
 const DERIVATION: &[u8] = b"rfirma-ronda-v1";
 
@@ -77,6 +78,13 @@ pub struct RoundLink {
     pub invitation: String,
     /// La clave que la abre.
     pub key: RoundKey,
+}
+
+impl RoundLink {
+    /// Lo que lo nombra sin decirlo: siempre lo mismo para el mismo enlace, y no lleva a él.
+    pub fn fingerprint(&self) -> String {
+        sha256_of(self.to_string().as_bytes())
+    }
 }
 
 impl fmt::Display for RoundLink {

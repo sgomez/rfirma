@@ -15,6 +15,8 @@ fn each_situation_reaches_the_window_under_its_own_name() {
         (Situation::LinkMissing, "roundLinkMissing"),
         (Situation::LinkCut, "roundLinkCut"),
         (Situation::LinkGone, "roundLinkGone"),
+        (Situation::LinkLost, "roundLinkLost"),
+        (Situation::KeyringClosed, "roundKeyringClosed"),
         (Situation::Expired, "roundExpired"),
         (Situation::NoTurnsLeft, "roundNoTurnsLeft"),
         (Situation::WhoIsSigning, "roundWhoIsSigning"),

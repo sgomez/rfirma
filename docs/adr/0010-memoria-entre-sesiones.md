@@ -342,7 +342,8 @@ Cada equipo recuerda sus rondas de firmas (ADR-0056), las que organiza y en las
 que participa: el nombre del documento, quién es la persona y el último estado.
 **El enlace, solo en el llavero**: sin llavero no se guarda nada y hay que volver
 a pegarlo, también quien organiza la ronda. El documento no se guarda en disco
-sin que la persona lo pida.
+sin que la persona lo pida. Van en su propio fichero, `rounds.json`, junto al
+estado: así ni se borran con él ni la consulta periódica compite por escribirlo.
 
 **No dependen de «Recordar mi actividad»**: apagado, se guardan igual, porque sin
 ellas no habría forma de seguirlas ni de dejar de compartirlas. «Vaciar la

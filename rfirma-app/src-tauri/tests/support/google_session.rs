@@ -11,7 +11,12 @@ use rfirma_lib::rounds::domain::google::SessionState;
 use rfirma_lib::rounds::domain::round::{CreatedRound, NewRound};
 use rfirma_lib::rounds::{GoogleSession, OpenRounds, RoundsRoot};
 
+#[allow(dead_code)]
+#[path = "round_memory.rs"]
+mod round_memory;
+
 use crate::fake_drive::FakeDrive;
+use round_memory::nothing_remembered;
 
 pub const GOODBYE: &str = "Ya puedes volver";
 
@@ -111,6 +116,7 @@ pub fn create_with(
         access: session.clone(),
         drive: drive.service(),
         opened: OpenRounds::default(),
+        remembered: nothing_remembered(),
     }
     .create(&round, &|_| {})
 }
