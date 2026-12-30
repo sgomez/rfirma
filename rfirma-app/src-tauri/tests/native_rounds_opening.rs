@@ -6,7 +6,6 @@ mod fake_drive;
 #[path = "native_cycle/revisions.rs"]
 mod revisions;
 #[allow(dead_code)]
-#[allow(dead_code)]
 #[path = "integration/support/round_memory.rs"]
 pub mod round_memory;
 #[allow(dead_code)]
