@@ -217,8 +217,7 @@ fn run_the_window_role(
     }
 }
 
-/// Añade a un `Builder` lo que los dos roles gestionan por igual: las raíces, los
-/// complementos comunes, las órdenes de Tauri y el evento de arrastre (ADR-0024).
+/// Añade a un `Builder` las raíces, complementos, órdenes y arrastre comunes a los dos roles (ADR-0024).
 #[expect(clippy::too_many_lines)]
 fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::Builder<tauri::Wry> {
     let Roots {
