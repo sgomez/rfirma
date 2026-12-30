@@ -169,7 +169,7 @@ pub trait InstalledFolder {
     fn staging_directory(&self) -> PathBuf;
 }
 
-/// El certificado con el que se firmó la última vez, recordado entre sesiones (ADR-0010).
+/// Los dos certificados recordados entre sesiones: el de la última firma y el de por defecto en las sedes (ADR-0010).
 pub trait CertificateMemory {
     /// El certificado recordado, si lo hay.
     fn remembered_certificate(&self) -> Option<CertificateRef>;
@@ -179,6 +179,15 @@ pub trait CertificateMemory {
 
     /// Olvida el certificado recordado.
     fn forget_the_certificate(&self) -> Result<(), MemoryError>;
+
+    /// El certificado por defecto en las sedes, solo para reconocerlo con `is_the_same_as`: puede no llevar etiqueta.
+    fn site_default_certificate(&self) -> Option<CertificateRef>;
+
+    /// Pone el certificado por defecto en las sedes, digan lo que digan los interruptores de actividad.
+    fn remember_the_site_default(&self, reference: &CertificateRef) -> Result<(), MemoryError>;
+
+    /// Quita el certificado por defecto en las sedes.
+    fn forget_the_site_default(&self) -> Result<(), MemoryError>;
 }
 
 /// Los secretos de rFirma en el llavero del escritorio, cada uno con su nombre (ADR-0034).

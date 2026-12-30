@@ -2,7 +2,7 @@
 name = "fake-pkcs11"
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.88"
+rust-version = "1.89"
 description = "Módulo PKCS#11 falso que se porta como un DNIe, solo para las pruebas de rfirma."
 license = "EUPL-1.2"
 publish = false

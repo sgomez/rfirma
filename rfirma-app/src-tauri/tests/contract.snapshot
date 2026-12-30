@@ -32,6 +32,9 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async open_signed_folder() -> Result<(), Failure>
   async list_certificates() -> Result<Vec<CertificateView>, Failure>
   async list_certificates_other_than_cards() -> Result<Vec<CertificateView>, Failure>
+  async read_site_default_certificate() -> Result<SiteDefaultView, Failure>
+  async choose_site_default_certificate(id: String) -> Result<(), Failure>
+  async forget_site_default_certificate() -> Result<(), Failure>
         read_card_readers() -> ReaderStatusView
   async install_certificate() -> Result<bool, Failure>
   async remove_certificate(id: String) -> Result<(), Failure>
@@ -336,6 +339,11 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       status: StatusView
       remembered: bool
       installed: bool
+
+  pub enum SiteDefaultView   (serde: etiqueta "kind")
+      Unset
+      Found { certificate: Box<CertificateView> }
+      NotFound
 
   pub enum CapacityView
       Personal

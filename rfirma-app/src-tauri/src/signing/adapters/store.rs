@@ -103,9 +103,32 @@ impl<T> JsonFile<T> {
     }
 
     fn backup_path(&self) -> PathBuf {
+        self.beside(".bak")
+    }
+
+    fn beside(&self, suffix: &str) -> PathBuf {
         let mut name = self.path.as_os_str().to_owned();
-        name.push(".bak");
+        name.push(suffix);
         PathBuf::from(name)
+    }
+
+    fn make_its_folder(&self) -> Result<(), MemoryError> {
+        let Some(parent) = self.path.parent() else {
+            return Ok(());
+        };
+        fs::create_dir_all(parent)
+            .and_then(|()| crate::desktop::adapters::paths::restrict_to_owner(parent))
+            .map_err(|error| MemoryError::about(Situation::Unwritable, parent, &error))
+    }
+
+    /// El turno para releer y escribir sin pisar a otro proceso (ADR-0010); nada, si el sistema de ficheros no tiene cerrojos.
+    fn turn_to_write(&self) -> Result<Option<fs::File>, MemoryError> {
+        self.make_its_folder()?;
+        let turn = fs::File::create(self.beside(".lock")).and_then(|file| {
+            file.lock()?;
+            Ok(file)
+        });
+        Ok(turn.ok())
     }
 }
 
@@ -169,15 +192,8 @@ impl<T: Serialize> JsonFile<T> {
     /// Escribe atómicamente el valor serializado en disco (ADR-0010).
     pub fn save(&self, value: &T) -> Result<(), MemoryError> {
         let document = self.versioned(value)?;
-        if let Some(parent) = self.path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|error| MemoryError::about(Situation::Unwritable, parent, &error))?;
-            crate::desktop::adapters::paths::restrict_to_owner(parent)
-                .map_err(|error| MemoryError::about(Situation::Unwritable, parent, &error))?;
-        }
-        let mut temporary = self.path.as_os_str().to_owned();
-        temporary.push(".tmp");
-        let temporary = PathBuf::from(temporary);
+        self.make_its_folder()?;
+        let temporary = self.beside(".tmp");
         Self::write_and_sync(&temporary, &document)
             .map_err(|error| MemoryError::about(Situation::Unwritable, &temporary, &error))?;
         fs::rename(&temporary, &self.path).map_err(|error| {
@@ -216,8 +232,23 @@ impl<T: Serialize> JsonFile<T> {
 impl<T: DeserializeOwned + Default + Serialize> JsonFile<T> {
     /// Relee de disco, aplica `touch` a lo leído y guarda el resultado (ADR-0010).
     pub fn update(&self, touch: impl FnOnce(&mut T)) -> Result<(), MemoryError> {
+        let _turn = self.turn_to_write()?;
         let mut value = self.load()?.into_value();
         touch(&mut value);
+        self.save(&value)
+    }
+
+    /// Deja solo lo que `keep` conserva de lo leído, y borra el fichero si no queda nada.
+    pub fn reduce(&self, keep: impl FnOnce(&mut T)) -> Result<(), MemoryError>
+    where
+        T: PartialEq,
+    {
+        let _turn = self.turn_to_write()?;
+        let mut value = self.load().map(Loaded::into_value).unwrap_or_default();
+        keep(&mut value);
+        if value == T::default() {
+            return self.erase();
+        }
         self.save(&value)
     }
 }

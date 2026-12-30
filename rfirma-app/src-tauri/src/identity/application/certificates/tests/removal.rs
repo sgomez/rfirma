@@ -1,7 +1,8 @@
 use std::path::Path;
 
 use super::super::{
-    remember_the_certificate, remove_installed, InstallError, ListedCertificates, RemovalListing,
+    empty_the_store, remember_the_certificate, remove_installed, InstallError, ListedCertificates,
+    RemovalListing,
 };
 use crate::identity::application::tests::a_certificate;
 use crate::identity::domain::algorithm::SignatureAlgorithm;
@@ -316,4 +317,63 @@ fn a_removed_p12_leaves_the_last_listing_at_once() {
     .expect("deberia quitarse");
 
     assert_eq!(last.found().map(|found| found.len()), Some(0));
+}
+
+/// Quita del Almacén de rFirma el certificado de esa referencia.
+fn remove(memory: &crate::signing::adapters::memory::Memory, installed: &Path, it: CertificateRef) {
+    let listed = ListedCertificates::new();
+    let handle = listed.mint(it);
+    remove_installed(
+        &RemovalOutcome(Ok(())),
+        &FixedPinKeyring("1234"),
+        memory,
+        installed,
+        &handle,
+        RemovalListing {
+            listed: &listed,
+            installed_copies: &ListedCertificates::new(),
+            last: &crate::identity::application::readers::LastListing::default(),
+        },
+    )
+    .expect("deberia quitarse");
+}
+
+#[test]
+fn removing_the_p12_of_the_site_default_forgets_it_and_removing_another_does_not() {
+    let home = tempfile::tempdir().expect("deberia haber directorio temporal");
+    let installed = home.path().join("certificates");
+    let by_default = an_installed_reference(&installed, 0x01);
+    let another = an_installed_reference(&installed, 0x02);
+    let memory = a_memory(home.path());
+    memory
+        .remember_the_site_default(&by_default)
+        .expect("deberia guardarse");
+
+    remove(&memory, &installed, another);
+    assert!(memory.site_default_certificate().is_some());
+
+    remove(&memory, &installed, by_default);
+    assert_eq!(memory.site_default_certificate(), None);
+}
+
+#[test]
+fn emptying_the_store_forgets_a_site_default_that_was_in_it_and_no_other() {
+    let home = tempfile::tempdir().expect("deberia haber directorio temporal");
+    let installed = home.path().join("certificates");
+    let memory = a_memory(home.path());
+    let folder = crate::identity::adapters::folder::RealInstalledFolder;
+    let on_a_card = a_certificate("FIRMA", &[]);
+
+    memory
+        .remember_the_site_default(on_a_card.reference())
+        .expect("deberia guardarse");
+    an_installed_reference(&installed, 0x01);
+    empty_the_store(&folder, &memory, &installed).expect("deberia vaciarse");
+    assert!(memory.site_default_certificate().is_some());
+
+    memory
+        .remember_the_site_default(&an_installed_reference(&installed, 0x01))
+        .expect("deberia guardarse");
+    empty_the_store(&folder, &memory, &installed).expect("deberia vaciarse");
+    assert_eq!(memory.site_default_certificate(), None);
 }

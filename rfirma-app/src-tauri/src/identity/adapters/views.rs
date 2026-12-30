@@ -4,6 +4,7 @@ use serde::Serialize;
 
 use crate::crossing::crossing;
 
+use crate::identity::application::certificates::SiteDefault;
 use crate::identity::application::readers::ReaderNews;
 use crate::identity::domain::certificate::{Capacity, CertificateStatus, ListedCertificate};
 use crate::identity::domain::readers::{ReaderStatus, ReadyCard};
@@ -142,6 +143,33 @@ crossing! {
         pub remembered: bool,
         /// Si rFirma lo instaló desde un `.p12`: Preferencias solo enseña y quita estos.
         pub installed: bool,
+    }
+}
+
+crossing! {
+    /// El certificado por defecto en las sedes, tal como lo lee la ventana principal.
+    #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+    #[serde(tag = "kind", rename_all = "camelCase")]
+    pub enum SiteDefaultView {
+        Unset,
+        /// El guardado, con el asa de su fila si está en el listado.
+        Found {
+            certificate: Box<CertificateView>,
+        },
+        /// Hay uno guardado y ahora mismo no está en ningún almacén.
+        NotFound,
+    }
+}
+
+impl From<SiteDefault> for SiteDefaultView {
+    fn from(site_default: SiteDefault) -> Self {
+        match site_default {
+            SiteDefault::Unset => Self::Unset,
+            SiteDefault::Found(row) => Self::Found {
+                certificate: Box::new((*row).into()),
+            },
+            SiteDefault::NotFound => Self::NotFound,
+        }
     }
 }
 

@@ -430,20 +430,34 @@ pub fn remove_installed(
     if memory.remembered_certificate().as_ref() == Some(&reference) {
         let _ = memory.forget_the_certificate();
     }
+    if memory
+        .site_default_certificate()
+        .is_some_and(|saved| saved.is_the_same_as(&reference))
+    {
+        let _ = memory.forget_the_site_default();
+    }
     Ok(())
 }
 
 /// Vacía el Almacén de rFirma entero, a petición expresa de la persona tras perder su PIN (ADR-0034).
 pub fn empty_the_store(
     folder: &dyn InstalledFolder,
+    memory: &dyn CertificateMemory,
     installed_dir: &Path,
 ) -> Result<(), InstallError> {
+    let loses_the_site_default = memory
+        .site_default_certificate()
+        .is_some_and(|saved| saved.class_under(installed_dir) == StoreClass::Installed);
     folder.remove(installed_dir).map_err(|error| {
         InstallError::Store(MemoryError::new(
             StoreSituation::Unwritable,
             format!("no se ha podido vaciar el Almacen de rFirma: {error}"),
         ))
-    })
+    })?;
+    if loses_the_site_default {
+        let _ = memory.forget_the_site_default();
+    }
+    Ok(())
 }
 
 fn not_from_the_last_listing() -> TokenError {
@@ -503,6 +517,9 @@ pub fn usable_certificate<'a>(
 
 mod counted;
 pub use counted::certificates_by_class;
+
+mod site_default;
+pub use site_default::{site_default_in, SiteDefault};
 
 #[cfg(test)]
 mod tests;

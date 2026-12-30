@@ -19,6 +19,8 @@ pub struct State {
     pub visible_signature: Option<VisibleSignatureMemory>,
     /// Referencia al último certificado utilizado.
     pub certificate: Option<CertificateRef>,
+    /// Certificado por defecto en las sedes, elegido por la persona.
+    pub site_default_certificate: Option<CertificateRef>,
     /// Última carpeta abierta fuera del sandbox (ADR-0011).
     pub last_open_folder: Option<PathBuf>,
     /// Última comprobación de versión realizada.
@@ -40,11 +42,13 @@ pub struct VisibleSignatureMemory {
 }
 
 impl State {
-    /// Olvida la actividad acumulada conservando la caché de versión.
+    /// Olvida la actividad acumulada conservando los datos exentos (ADR-0010).
     pub fn forget_everything(&mut self) {
-        let version_check = self.version_check.take();
-        *self = Self::default();
-        self.version_check = version_check;
+        *self = Self {
+            version_check: self.version_check.take(),
+            site_default_certificate: self.site_default_certificate.take(),
+            ..Self::default()
+        };
     }
 
     /// Si no hay nada que recordar.

@@ -117,6 +117,18 @@ impl CertificateMemory for NoMemory {
     fn forget_the_certificate(&self) -> Result<(), MemoryError> {
         Ok(())
     }
+
+    fn site_default_certificate(&self) -> Option<CertificateRef> {
+        None
+    }
+
+    fn remember_the_site_default(&self, _reference: &CertificateRef) -> Result<(), MemoryError> {
+        Ok(())
+    }
+
+    fn forget_the_site_default(&self) -> Result<(), MemoryError> {
+        Ok(())
+    }
 }
 
 fn install(

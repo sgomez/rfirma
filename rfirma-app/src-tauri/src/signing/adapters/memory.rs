@@ -134,17 +134,7 @@ impl Memory {
     }
 
     fn erase_activity_but_keep_the_exempt(&self) -> Result<(), MemoryError> {
-        let mut kept = self
-            .state
-            .load()
-            .map(Loaded::into_value)
-            .unwrap_or_default();
-        kept.forget_everything();
-        self.state.erase()?;
-        if kept.is_empty() {
-            return Ok(());
-        }
-        self.state.save(&kept)
+        self.state.reduce(State::forget_everything)
     }
 }
 
@@ -225,6 +215,21 @@ impl crate::identity::ports::CertificateMemory for Memory {
 
     fn forget_the_certificate(&self) -> Result<(), MemoryError> {
         self.touch_state(|state| state.certificate = None)
+    }
+
+    fn site_default_certificate(&self) -> Option<CertificateRef> {
+        self.state().ok()?.into_value().site_default_certificate
+    }
+
+    fn remember_the_site_default(&self, reference: &CertificateRef) -> Result<(), MemoryError> {
+        let chosen = reference.clone().without_its_label();
+        self.state
+            .update(|state| state.site_default_certificate = Some(chosen))
+    }
+
+    fn forget_the_site_default(&self) -> Result<(), MemoryError> {
+        self.state
+            .update(|state| state.site_default_certificate = None)
     }
 }
 
