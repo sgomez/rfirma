@@ -14,7 +14,7 @@ pub use application::admission::Ownership;
 pub use application::opening::{OpenRound, OpenRounds};
 pub use application::participant::{participant_of, Participant};
 use application::session::Session;
-use application::signing::{Attempt, RoundDesk};
+use application::signing::{Attempt, RoundDesk, SignedVersion};
 pub use application::signing::{Outcome, Step};
 use domain::access::AccessToken;
 use domain::error::{RoundError, Situation};
@@ -87,7 +87,7 @@ impl RoundsRoot {
         versions: &(dyn VersionReader + Sync),
         who: &(dyn Fn(&OpenRound) -> Participant + Sync),
         tell: &(dyn Fn(Step) + Sync),
-        sign: &(dyn Fn(&[u8]) -> Result<Vec<u8>, E> + Sync),
+        sign: &(dyn Fn(&[u8]) -> SignedVersion<E> + Sync),
     ) -> Result<Outcome, E> {
         self.at_the_desk(handle, versions, |desk, attempt| {
             attempt.sign(desk, who, tell, sign)

@@ -20,6 +20,9 @@ const SETTLING: Duration = Duration::from_secs(SETTLING_SECONDS);
 const RETRY_FROM: u64 = 500;
 const RETRY_SPREAD: u64 = 3500;
 
+/// La versión con una firma más, o por qué no se ha firmado.
+pub type SignedVersion<E> = Result<Vec<u8>, E>;
+
 /// Por dónde va la firma.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Step {
@@ -160,7 +163,7 @@ impl Attempt {
         desk: &RoundDesk<'_>,
         who: &dyn Fn(&OpenRound) -> Participant,
         tell: &dyn Fn(Step),
-        sign: &dyn Fn(&[u8]) -> Result<Vec<u8>, E>,
+        sign: &dyn Fn(&[u8]) -> SignedVersion<E>,
     ) -> Result<Outcome, E> {
         let cancelled = Arc::new(AtomicBool::new(false));
         *lock(&self.cancelled) = Arc::clone(&cancelled);
