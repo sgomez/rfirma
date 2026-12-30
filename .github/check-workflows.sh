@@ -185,6 +185,21 @@ if [ -n "$minisign_fuera" ]; then
 fi
 echo "OK  la clave minisign de las actualizaciones solo aparece en $RELEASE"
 
+VERSION_PR=.github/workflows/version-pr.yml
+app_fuera="$(grep -rn 'VERSION_PR_APP_PRIVATE_KEY' .github/workflows .github/actions \
+    | grep -v "^$VERSION_PR:" | sin_comentarios || true)"
+if [ -n "$app_fuera" ]; then
+    printf '%s\n' "$app_fuera" >&2
+    echo >&2
+    echo "la clave de la App de la PR de version solo aparece en $VERSION_PR (ADR-0015)." >&2
+    exit 1
+fi
+if ! grep -q '^    environment: version-pr$' "$VERSION_PR"; then
+    echo "$VERSION_PR tiene que correr dentro de 'environment: version-pr', que solo admite main (ADR-0015)." >&2
+    exit 1
+fi
+echo "OK  la clave de la App solo aparece en $VERSION_PR, dentro de su entorno"
+
 for linea in "$RELEASE|      google-client-id: \${{ vars.RFIRMA_GOOGLE_CLIENT_ID }}" \
     "$RELEASE|      google-client-secret: \${{ vars.RFIRMA_GOOGLE_CLIENT_SECRET }}" \
     "$BUILD|  RFIRMA_GOOGLE_CLIENT_ID: \${{ inputs.google-client-id }}" \
@@ -345,6 +360,23 @@ if [ -n "$escriben_issues" ]; then
     exit 1
 fi
 echo "OK  ningun workflow de pull_request escribe issues"
+
+# ------------------------------------------------------- texto de una PR --
+con_secretos_de_main="$(grep -rnE '^[[:space:]]*pull_request_target:' .github/workflows || true)"
+if [ -n "$con_secretos_de_main" ]; then
+    printf '%s\n' "$con_secretos_de_main" >&2
+    echo "ningun workflow usa pull_request_target (ADR-0015)." >&2
+    exit 1
+fi
+texto_interpolado="$(grep -rnE 'github\.event\.pull_request\.(title|body)' .github/workflows .github/actions \
+    | sin_comentarios \
+    | grep -vE ':[0-9]+:[[:space:]]+[A-Z_]+: \$\{\{ github\.event\.pull_request\.(title|body) \}\}$' || true)"
+if [ -n "$texto_interpolado" ]; then
+    printf '%s\n' "$texto_interpolado" >&2
+    echo "el titulo y el cuerpo de una PR llegan por variable de entorno, nunca interpolados (ADR-0015)." >&2
+    exit 1
+fi
+echo "OK  ningun workflow usa pull_request_target ni interpola el texto de una PR"
 
 # ----------------------------------------------------------- Preview Comment --
 COMMENT=.github/workflows/preview-comment.yml

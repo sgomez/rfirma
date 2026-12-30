@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""La versión de la aplicación: `bump`, `retry`, `check` y `changelog`; no la de las herramientas fijadas."""
+"""La versión de la aplicación y su changelog, que sale de los títulos de las PR; no la de las herramientas fijadas."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
 from pathlib import Path
 
 import tomllib
@@ -31,6 +32,7 @@ LOCK_ENTRY = re.compile(r'(\[\[package\]\]\nname = "rfirma"\nversion = ")([^"]+)
 METAINFO_RELEASE = re.compile(r'<release version="[^"]+" date="[^"]+">')
 
 CATEGORY_BY_TYPE = {"feat": "Added", "perf": "Changed", "fix": "Fixed"}
+SILENT_TYPES = ["build", "chore", "ci", "docs", "refactor", "revert", "style", "test"]
 CATEGORY_ORDER = ["Added", "Changed", "Fixed"]
 INTERNAL_SCOPES = {
     "agents",
@@ -44,12 +46,81 @@ INTERNAL_SCOPES = {
     "test",
     "testbench",
 }
+FINAL_VERSION = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 MERGE_SUBJECT = re.compile(r"^Merge pull request #(\d+) from ")
-CONVENTIONAL = re.compile(r"^(\w+)(?:\(([^)]+)\))?!?: (.+)$")
+SQUASH_SUBJECT = re.compile(r"^.* \(#(\d+)\)$")
+CHOSEN_VERSION = re.compile(r"^<!-- rfirma-chosen-version: (\S+) -->\r?$", re.MULTILINE)
+NO_VISIBLE_CHANGES = "Sin cambios visibles para quien usa rFirma."
+CONVENTIONAL = re.compile(r"^(\w+)(?:\(([^)]+)\))?(!?): +(.*[^\s.])[\s.]*$")
 
 
 class VersionError(Exception):
     pass
+
+
+@dataclass(frozen=True)
+class Title:
+    kind: str
+    scope: str | None
+    breaking: bool
+    description: str
+
+    @property
+    def category(self) -> str | None:
+        return (
+            None if self.scope in INTERNAL_SCOPES else CATEGORY_BY_TYPE.get(self.kind)
+        )
+
+    def line(self, reference: str = "") -> str:
+        first_word = self.description.split()[0]
+        is_a_name = any(letter.isupper() for letter in first_word[1:])
+        initial = self.description[0] if is_a_name else self.description[0].upper()
+        return f"- {initial}{self.description[1:]}{reference}."
+
+
+def parse_title(title: str) -> Title | None:
+    parsed = CONVENTIONAL.match(title.strip())
+    if not parsed or parsed.group(1) not in [*CATEGORY_BY_TYPE, *SILENT_TYPES]:
+        return None
+    kind, scope, breaking, description = parsed.groups()
+    return Title(kind, scope, bool(breaking), description)
+
+
+@dataclass(frozen=True)
+class Change:
+    commit: str
+    pr: int | None
+    title: str
+
+    @property
+    def parsed(self) -> Title | None:
+        return parse_title(self.title)
+
+    @property
+    def visible(self) -> bool:
+        return self.parsed is not None and self.parsed.category is not None
+
+    @property
+    def raises_minor(self) -> bool:
+        parsed = self.parsed
+        if parsed is None or parsed.scope in INTERNAL_SCOPES:
+            return False
+        return parsed.kind == "feat" or parsed.breaking
+
+
+def explain_title(title: str) -> str:
+    parsed = parse_title(title)
+    if parsed is None:
+        raise VersionError(
+            f"El changelog no entiende el título «{title}».\n"
+            f"Se espera `tipo(ámbito): descripción`, con el ámbito opcional y `!` "
+            f"delante de los dos puntos si el cambio es incompatible.\n"
+            f"Salen en el changelog: {', '.join(CATEGORY_BY_TYPE)}. "
+            f"No salen: {', '.join(SILENT_TYPES)}."
+        )
+    if parsed.category is None:
+        return "No sale ninguna línea en el changelog."
+    return f"{parsed.category}: {parsed.line()}"
 
 
 def read(root: Path, relative: str) -> str:
@@ -99,6 +170,8 @@ def check(root: Path, expected: str | None = None) -> list[str]:
     failures += check_product_name(conf)
     failures += check_metainfo(root, version)
     failures += check_readme(root)
+    if failures:
+        failures.append(f"la fuente es {CARGO_TOML}: `just bump-version <versión>`")
     return failures
 
 
@@ -202,22 +275,35 @@ def previous_tag(root: Path, version: str) -> str:
         raise VersionError("no hay ninguna etiqueta v* de la que partir") from error
 
 
-def changelog_entry(subject: str, body: str) -> tuple[str, str] | None:
+def change_of(commit: str, subject: str, body: str, titles: dict[int, str]) -> Change:
     merge = MERGE_SUBJECT.match(subject)
     if merge:
-        title = next((line for line in body.splitlines() if line.strip()), "")
-        reference = f" (#{merge.group(1)})"
-    else:
-        title, reference = subject, ""
-    parsed = CONVENTIONAL.match(title.strip())
-    if not parsed:
-        return None
-    kind, scope, description = parsed.groups()
-    category = CATEGORY_BY_TYPE.get(kind)
-    if category is None or scope in INTERNAL_SCOPES:
-        return None
-    description = description.rstrip(".")
-    return category, f"- {description[0].upper()}{description[1:]}{reference}."
+        merged_title = next((line for line in body.splitlines() if line.strip()), "")
+        number = int(merge.group(1))
+        return Change(commit, number, titles.get(number, merged_title))
+    squash = SQUASH_SUBJECT.match(subject)
+    if squash and int(squash.group(1)) in titles:
+        number = int(squash.group(1))
+        return Change(commit, number, titles[number])
+    return Change(commit, None, subject)
+
+
+def changes_since(root: Path, since: str, titles: dict[int, str]) -> list[Change]:
+    log = git(
+        root, "log", "--first-parent", "--format=%H%x1f%s%x1f%b%x1e", f"{since}..HEAD"
+    )
+    commits = [
+        record.strip("\n").split("\x1f", 2)
+        for record in log.split("\x1e")
+        if record.strip()
+    ]
+    return [change_of(*commit, titles) for commit in reversed(commits)]
+
+
+def not_understood(changes: list[Change]) -> list[Change]:
+    return [
+        change for change in changes if change.pr is not None and change.parsed is None
+    ]
 
 
 def credits(root: Path, commit: str) -> str:
@@ -238,27 +324,20 @@ def credits(root: Path, commit: str) -> str:
     )
 
 
-def section_body(root: Path, since: str) -> str:
-    log = git(
-        root, "log", "--first-parent", "--format=%H%x1f%s%x1f%b%x1e", f"{since}..HEAD"
-    )
-    commits = [
-        record.strip("\n").split("\x1f", 2)
-        for record in log.split("\x1e")
-        if record.strip()
-    ]
+def section_body(root: Path, changes: list[Change]) -> str:
     lines: dict[str, list[str]] = {category: [] for category in CATEGORY_ORDER}
-    for commit, subject, body in reversed(commits):
-        found = changelog_entry(subject, body)
-        if found:
-            category, entry = found
-            lines[category].append(entry + credits(root, commit))
+    for change in changes:
+        if change.visible:
+            reference = "" if change.pr is None else f" (#{change.pr})"
+            lines[change.parsed.category].append(
+                change.parsed.line(reference) + credits(root, change.commit)
+            )
     blocks = [
         f"### {category}\n" + "\n".join(lines[category])
         for category in CATEGORY_ORDER
         if lines[category]
     ]
-    return "\n\n".join(blocks) or "Sin cambios visibles para quien usa rFirma."
+    return "\n\n".join(blocks) or NO_VISIBLE_CHANGES
 
 
 def with_changelog_section(changelog: str, section: str) -> str:
@@ -285,7 +364,7 @@ def with_package_version(cargo_toml: str, version: str) -> str:
     raise VersionError(f"{CARGO_TOML}: no hay version en [package]")
 
 
-def bump(root: Path, version: str, today: datetime.date) -> None:
+def bump(root: Path, version: str, today: datetime.date, body: str) -> None:
     if not SEMVER.match(version):
         raise VersionError(f"la versión tiene que ser X.Y.Z o X.Y.Z-pre: {version}")
     if version in changelog_versions(root):
@@ -297,7 +376,7 @@ def bump(root: Path, version: str, today: datetime.date) -> None:
     if not METAINFO_RELEASE.search(metainfo):
         raise VersionError(f"{METAINFO}: no hay <release> que sustituir")
     cargo_toml = with_package_version(read(root, CARGO_TOML), version)
-    section = new_section(root, version, today)
+    section = new_section(version, today, body)
 
     write(root, CHANGELOG, with_changelog_section(read(root, CHANGELOG), section))
     write(root, CARGO_TOML, cargo_toml)
@@ -307,8 +386,7 @@ def bump(root: Path, version: str, today: datetime.date) -> None:
     write(root, SOURCES_LOCK, f"{digest}  {CARGO_LOCK}\n")
 
 
-def new_section(root: Path, version: str, today: datetime.date) -> str:
-    body = section_body(root, previous_tag(root, version))
+def new_section(version: str, today: datetime.date, body: str) -> str:
     return f"## [{version}] - {today.isoformat()}\n\n{body}\n\n"
 
 
@@ -319,18 +397,143 @@ def write_metainfo_release(
     write(root, METAINFO, METAINFO_RELEASE.sub(release, metainfo, count=1))
 
 
-def retry(root: Path, version: str, today: datetime.date) -> None:
-    current = cargo_version(root)
-    if version != current:
-        raise VersionError(f"la versión actual es {current}, no {version}")
+def refresh_section(root: Path, version: str, today: datetime.date, body: str) -> None:
     changelog = read(root, CHANGELOG)
     headings = list(SECTION_HEADING.finditer(changelog))
     if not headings or headings[0].group(1) != version:
         raise VersionError(f"{version} no es la sección más reciente de {CHANGELOG}")
     end = headings[1].start() if len(headings) > 1 else len(changelog)
-    section = new_section(root, version, today)
+    section = new_section(version, today, body)
     write(root, CHANGELOG, changelog[: headings[0].start()] + section + changelog[end:])
     write_metainfo_release(root, read(root, METAINFO), version, today)
+
+
+def release_parts(version: str) -> tuple[int, ...] | None:
+    parts = FINAL_VERSION.match(version)
+    return tuple(map(int, parts.groups())) if parts else None
+
+
+def goes_after(version: str, current: str) -> bool:
+    parts = release_parts(version)
+    return parts is not None and parts > (release_parts(current) or ())
+
+
+def next_version(current: str, changes: list[Change]) -> str:
+    parts = release_parts(current)
+    if parts is None:
+        raise VersionError(f"la versión actual, {current}, no es X.Y.Z")
+    major, minor, patch = parts
+    if any(change.raises_minor for change in changes):
+        return f"{major}.{minor + 1}.0"
+    return f"{major}.{minor}.{patch + 1}"
+
+
+def chosen_version(current: str, asked: str, open_body: str) -> str | None:
+    """La que se pide ahora o, si no, la que alguien eligió en la PR abierta."""
+    if asked:
+        if not goes_after(asked, current):
+            raise VersionError(
+                f"la versión elegida tiene que ser X.Y.Z posterior a la {current}: {asked}"
+            )
+        return asked
+    kept = CHOSEN_VERSION.search(open_body)
+    return kept.group(1) if kept and goes_after(kept.group(1), current) else None
+
+
+def propose(
+    root: Path,
+    today: datetime.date,
+    titles: dict[int, str],
+    releases: list[str],
+    asked: str,
+    open_body: str,
+) -> tuple[str | None, str]:
+    """La versión de la PR que queda preparada en el árbol y su descripción, o `None` y por qué no hay."""
+    current = cargo_version(root)
+    if f"v{current}" not in releases:
+        if asked not in ("", current):
+            raise VersionError(
+                f"la {current} aún no tiene Release: no se propone otra versión"
+            )
+        changes = changes_since(root, previous_tag(root, current), titles)
+        body = section_body(root, changes)
+        if body == changelog_section(root, current):
+            return None, nothing_to_propose(changes)
+        refresh_section(root, current, today, body)
+        return current, pr_body(current, None, changes)
+
+    chosen = chosen_version(current, asked, open_body)
+    changes = changes_since(root, f"v{current}", titles)
+    version = chosen or next_version(current, changes)
+    if not any(change.visible for change in changes):
+        if asked:
+            raise VersionError(f"no hay nada visible que publicar en la {asked}")
+        return None, nothing_to_propose(changes)
+    bump(root, version, today, section_body(root, changes))
+    return version, pr_body(version, chosen, changes)
+
+
+def nothing_to_propose(changes: list[Change]) -> str:
+    return "\n\n".join(
+        ["No hay nada que llevar a una PR de versión.", *pending_notice(changes)]
+    )
+
+
+def pending_notice(changes: list[Change]) -> list[str]:
+    pending = not_understood(changes)
+    if not pending:
+        return []
+    return [
+        "### Títulos por corregir",
+        "El changelog no entiende el título de estas PR y no las anuncia:",
+        "\n".join(
+            f"- #{change.pr}: `{change.title.replace('`', chr(39))}`"
+            for change in pending
+        ),
+    ]
+
+
+def pr_body(version: str, chosen: str | None, changes: list[Change]) -> str:
+    paragraphs = [
+        (
+            f"Al fusionarla, `main` lleva la versión {version} y su sección del "
+            f"changelog. No publica nada: después, `just release` pone la etiqueta."
+        ),
+        (
+            "La sección se rehace entera con cada push a `main` y al lanzar a mano el "
+            "workflow «Version PR»: no la edites. Para corregir una línea, cambia el "
+            "título de su PR; para quitarla, ponle un tipo que no sale, como `chore`."
+        ),
+    ]
+    paragraphs += pending_notice(changes)
+    if chosen:
+        paragraphs += [
+            (
+                "La versión está elegida a mano y se mantiene hasta fusionar. Para volver "
+                "a la propuesta, cierra esta PR y lanza el workflow."
+            ),
+            f"<!-- rfirma-chosen-version: {chosen} -->",
+        ]
+    return "\n\n".join(paragraphs) + "\n"
+
+
+def read_titles(path: Path) -> dict[int, str]:
+    listed = json.loads(path.read_text(encoding="utf-8"))
+    return {pr["number"]: pr["title"] for pr in listed}
+
+
+def check_section(root: Path, version: str, titles: dict[int, str]) -> list[str]:
+    changes = changes_since(root, previous_tag(root, version), titles)
+    failures = [
+        f"el changelog no entiende el título de #{change.pr}, «{change.title}»"
+        for change in not_understood(changes)
+    ]
+    if section_body(root, changes) != changelog_section(root, version):
+        failures.append(
+            f"la sección {version} de {CHANGELOG} no está al día: "
+            f"lanza el workflow «Version PR» y fusiona su PR"
+        )
+    return failures
 
 
 def parse_arguments(argv: list[str]) -> argparse.Namespace:
@@ -339,45 +542,91 @@ def parse_arguments(argv: list[str]) -> argparse.Namespace:
     verbs = parser.add_subparsers(dest="verb", required=True)
     bump_verb = verbs.add_parser("bump", help="sube la versión en todos sus sitios")
     bump_verb.add_argument("version")
-    retry_verb = verbs.add_parser(
-        "retry", help="rehace la sección y la fecha de la versión actual"
+    propose_verb = verbs.add_parser(
+        "propose", help="prepara la PR de versión e imprime la versión si la hay"
     )
-    retry_verb.add_argument("version")
+    propose_verb.add_argument(
+        "--titles", type=Path, required=True, help="JSON con `number` y `title` por PR"
+    )
+    propose_verb.add_argument(
+        "--releases",
+        type=Path,
+        required=True,
+        help="una etiqueta con Release por línea, borradores incluidos",
+    )
+    propose_verb.add_argument(
+        "--open-body",
+        type=Path,
+        required=True,
+        help="la descripción de la PR de versión abierta, o vacío",
+    )
+    propose_verb.add_argument(
+        "--body", type=Path, required=True, help="dónde escribir la descripción nueva"
+    )
+    propose_verb.add_argument(
+        "--choose", default="", help="otra versión, en vez de la propuesta"
+    )
     check_verb = verbs.add_parser("check", help="imprime la versión si todo cuadra")
     check_verb.add_argument(
         "--expected", help="la versión que tiene que tener el árbol"
+    )
+    check_verb.add_argument(
+        "--titles",
+        type=Path,
+        help="exige además que la sección lleve todo lo fusionado con estos títulos",
     )
     changelog_verb = verbs.add_parser(
         "changelog", help="imprime la sección de una versión"
     )
     changelog_verb.add_argument("version", nargs="?")
+    title_verb = verbs.add_parser(
+        "title", help="dice qué línea del changelog sale del título de una PR"
+    )
+    title_verb.add_argument("title")
     return parser.parse_args(argv)
 
 
 def run(arguments: argparse.Namespace) -> int:
     root = arguments.root
+    today = datetime.datetime.now(datetime.UTC).date()
     if arguments.verb == "bump":
-        bump(root, arguments.version, datetime.datetime.now(datetime.UTC).date())
+        changes = changes_since(root, previous_tag(root, arguments.version), {})
+        bump(root, arguments.version, today, section_body(root, changes))
         print(f"versión {arguments.version} en todos sus sitios", file=sys.stderr)
-        return run(
-            argparse.Namespace(root=root, verb="check", expected=arguments.version)
+        return report(root, check(root, arguments.version))
+    if arguments.verb == "propose":
+        version, message = propose(
+            root,
+            today,
+            read_titles(arguments.titles),
+            arguments.releases.read_text(encoding="utf-8").split(),
+            arguments.choose,
+            arguments.open_body.read_text(encoding="utf-8"),
         )
-    if arguments.verb == "retry":
-        retry(root, arguments.version, datetime.datetime.now(datetime.UTC).date())
-        return run(
-            argparse.Namespace(root=root, verb="check", expected=arguments.version)
-        )
+        print(message, file=sys.stderr)
+        if version is None:
+            return 0
+        arguments.body.write_text(message, encoding="utf-8")
+        return report(root, check(root, version))
     if arguments.verb == "changelog":
         print(changelog_section(root, arguments.version or cargo_version(root)))
         return 0
+    if arguments.verb == "title":
+        print(explain_title(arguments.title))
+        return 0
     failures = check(root, arguments.expected)
+    if arguments.titles and not failures:
+        failures = check_section(
+            root, cargo_version(root), read_titles(arguments.titles)
+        )
+    return report(root, failures)
+
+
+def report(root: Path, failures: list[str]) -> int:
     if failures:
         print("la versión de la aplicación no cuadra:", file=sys.stderr)
         for failure in failures:
             print(f"  - {failure}", file=sys.stderr)
-        print(
-            f"la fuente es {CARGO_TOML}: `just bump-version <versión>`", file=sys.stderr
-        )
         return 1
     print(cargo_version(root))
     return 0

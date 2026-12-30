@@ -134,8 +134,8 @@ Y **cuatro invariantes**, que son justo lo que un agente futuro colapsaría por 
    regla del repositorio**, y que esa regla sea la cerradura de los secretos: el
    `environment: release` **solo admite etiquetas `v*` y no tiene revisor humano**.
    `release.yml` y `publish.yml` corren sobre la etiqueta y entran sin pedir aprobación; un
-   workflow en una rama o en un PR no entra. Una release son dos gestos humanos: empujar la
-   etiqueta y publicar el borrador después de mirar el PDF.
+   workflow en una rama o en un PR no entra. Una release son tres gestos humanos: fusionar la
+   PR de versión, empujar la etiqueta y publicar el borrador después de mirar el PDF.
 3. **El suelo de glibc lo hace verdad una puerta, no el entorno de construcción.** Se promete
    `GLIBC_2.34` y lo comprueba `just check-glibc` sobre lo que se va a publicar. La receta es
    `just` y no un paso `run:`, porque una puerta que no puedes reproducir en tu equipo es una
@@ -407,3 +407,23 @@ El dominio viejo sigue sirviendo las rutas de los repositorios sin redirigir, po
 instalaciones existentes lo llevan grabado en su `.sources`, su `.repo`, su remoto de flatpak y
 el actualizador de Windows y macOS; sus páginas redirigen con un 301 a `rfirma.com`. El
 `app-id` sigue siendo `me.sgomez.rfirma`: cambiarlo convertiría rFirma en otra aplicación.
+
+## Enmienda: la versión se prepara en una PR y la etiqueta sigue siendo del titular
+
+`version-pr.yml` mantiene una sola **PR de versión**, en una rama fija: sube la versión en todos
+sus sitios y rehace entera su sección del changelog con los títulos actuales de las PR
+fusionadas. La sección no se edita a mano; una línea se corrige en el título de su PR, y
+`pr-title.yml` rechaza el que el changelog no entiende. Fusionar la PR de versión no etiqueta ni
+publica: después, el titular etiqueta con `just release` y publica el borrador. Mientras una
+entrega está en curso, el workflow no cambia nada: hasta que acaba no se sabe si hay que proponer
+otra versión o repetir esa.
+
+**La etiqueta no la pone la automatización** porque la regla de etiquetas `v*` es la cerradura de
+los secretos de firma: quien crea una llega a ellos. La PR la abre una App de GitHub, ya que la
+que abre el token del workflow no pasa el CI, y esa App solo escribe contenidos y PR. No entra en
+las excepciones de la regla de etiquetas ni en las de `main`. Su clave vive en el
+`environment: version-pr`, que solo admite `main`, así que ningún workflow de una rama o de una PR
+la alcanza.
+
+El título y el cuerpo de una PR los escribe cualquiera: llegan a los workflows por variable de
+entorno, nunca interpolados en una orden, y ningún workflow usa `pull_request_target`.

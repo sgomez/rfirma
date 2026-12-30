@@ -4,15 +4,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 No se reconstruye el histórico anterior a la v0.4.0: este fichero empieza
 aquí (ID-153).
 
-Desde la v0.11.2 cada sección la genera `just release <version>` a partir de
-los títulos de las PR fusionadas en `main` desde la etiqueta anterior: los
-`feat`, `fix` y `perf` que no son de ámbito interno.
+Desde la v0.11.2 cada sección se genera a partir de los títulos de las PR
+fusionadas en `main` desde la etiqueta anterior: los `feat`, `fix` y `perf` que
+no son de ámbito interno. No se edita a mano: la rehace la PR de versión, y una
+línea se corrige en el título de su PR.
 
 ## [0.18.0] - 2026-12-23
 
 ### Added
 - La web y las actualizaciones pasan a rfirma.com (#2237).
 - Firmar con tokens PKCS#11 que solo firman RSA en crudo o no piden PIN (#2239).
+- La ventana principal firma con un certificado de curva elíptica (#2249).
+- Firma masiva: varios PDF de una vez desde el escritorio y la línea de órdenes (#2325).
 
 ### Fixed
 - El botón de descarga de la web da el instalador de rfirma.com en vez del de GitHub (#2238).
