@@ -2182,6 +2182,85 @@ msgstr[2] "{{signed}} of {{count}} signatures"
 msgid "rounds.until"
 msgstr "Until {{date}}"
 
+#. Botón de la fila de la persona, para decir que es otra.
+msgid "rounds.notMe"
+msgstr "That's not me"
+
+#. Encabeza la lista de personas cuando hay que elegirse en ella.
+msgid "rounds.whoAreYou"
+msgstr "Who are you?"
+
+#. Solo firma una persona a la vez.
+msgid "rounds.waitingForTurn"
+msgstr "Waiting for your turn…"
+
+msgid "rounds.cancelling"
+msgstr "Cancelling…"
+
+msgid "rounds.sending"
+msgstr "Sending the signature…"
+
+#. Lo que suele tardar «Esperando turno…».
+msgid "rounds.usualTurn"
+msgstr "About 15 seconds"
+
+#. Lo que suele tardar «Enviando la firma…».
+msgid "rounds.usualSending"
+msgstr "About 10 seconds"
+
+msgid "rounds.slow"
+msgstr "Taking longer than usual"
+
+msgid "rounds.someoneIsSigning"
+msgstr "{{name}} is signing"
+
+#. Detrás de «{{name}} está firmando».
+msgid "rounds.weWillTellYou"
+msgstr "We'll let you know when they finish."
+
+#. La otra persona ha terminado.
+msgid "rounds.youCanSign"
+msgstr "You can sign now"
+
+#. La firma no cuenta.
+msgid "rounds.signAgain"
+msgstr "You need to sign again"
+
+msgid "rounds.tooLate"
+msgstr "You took more than 10 minutes."
+
+msgid "rounds.overtaken"
+msgstr "You took more than 10 minutes and {{name}} signed first."
+
+msgid "rounds.notArrived"
+msgstr "Your signature did not arrive."
+
+#. Detrás de «Sin conexión».
+msgid "rounds.notSigned"
+msgstr "It has not been signed."
+
+#. Detrás de «Sin conexión», cuando se corta al enviar la firma.
+msgid "rounds.inDoubt"
+msgstr "We don't know whether your signature arrived."
+
+#. Botón que mira si la firma ha llegado.
+msgid "rounds.check"
+msgstr "Check"
+
+#. Al cerrar la pestaña o la ventana mientras se espera el turno.
+msgid "rounds.closing.waiting"
+msgstr "Cancel signing and close?"
+
+msgid "rounds.closing.cancelAndClose"
+msgstr "Cancel and close"
+
+#. Al cerrar la pestaña o la ventana con el turno ya tomado: la firma no se puede parar.
+msgid "rounds.closing.signing"
+msgstr "Signing has not finished. Close when it does?"
+
+msgid "rounds.closing.closeWhenDone"
+msgstr "Close when done"
+
 msgid "rounds.created"
 msgstr "Link created"
 

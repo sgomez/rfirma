@@ -56,6 +56,13 @@ pub fn own_folder(temp: &Path, role: &str) -> io::Result<ProcessFolder> {
     Ok(ProcessFolder { path, _lock: lock })
 }
 
+/// Barre las que dejaron los procesos de los dos roles y crea la de este.
+pub fn swept_and_own_folder(role: &str) -> io::Result<ProcessFolder> {
+    let temp = std::env::temp_dir();
+    sweep(&temp, &["site", "desktop"]);
+    own_folder(&temp, role)
+}
+
 fn folder_name(role: &str) -> String {
     format!("rfirma-{role}-{}", handles::mint())
 }

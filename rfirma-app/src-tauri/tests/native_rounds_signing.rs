@@ -179,6 +179,22 @@ fn closing_the_pin_leaves_the_turn_free() {
     assert!(after.standing.latest == original);
 }
 
+#[test]
+#[ignore = "grada C: necesita el token y librfirma_crypto.so (just test-native)"]
+fn the_stamp_is_previewed_over_the_version_without_taking_the_turn_nor_the_pin() {
+    let (round, original) = a_round();
+    let (_home, roots) = an_rfirma(&round, None);
+
+    let previewed = roots
+        .signing
+        .previewed(&original, &certificate_labelled(EXPIRED), &visible())
+        .expect("se compone");
+
+    assert!(previewed.starts_with(b"%PDF"));
+    assert!(previewed.len() > original.len());
+    assert!(opened(&round).standing.latest == original);
+}
+
 /// Insiste como quien pulsa «Firmar» hasta que se le dice que ha firmado, y entonces su firma tiene que estar.
 fn insists(round: &Arc<RoundOnDrive>, certificate: &TokenCertificate, signer: usize) {
     let (_home, roots) = an_rfirma(round, Some(PIN));

@@ -1,54 +1,31 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import userEvent, { type UserEvent } from "@testing-library/user-event";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { lastDay } from "./rounds/dates";
 import {
   inMemoryRounds,
   type RememberedRound,
-  type RoundSigner,
   type RoundsBackend,
   type SharedRound,
 } from "./rounds/round";
+import {
+  askForLink,
+  CONTRACT,
+  column,
+  dialog,
+  EXPIRES_AT,
+  field,
+  MESSAGE,
+  openShared,
+  paste,
+} from "./rounds/testing/harness";
 import { aRememberedRound } from "./rounds/testing/remembered";
 import { inMemoryNativeTitlebar } from "./shell/nativeTitlebar";
 import { inMemoryMassSigning } from "./signing/massSigning";
 import { aMassSigningRow } from "./signing/testing/fixtures";
-import { previousSignatureOf, reportOf } from "./signing/testing/harness";
-import { document, openPdf, pdfsOf, renderApp } from "./testing/harness";
+import { reportOf } from "./signing/testing/harness";
+import { aCertificate, document, openPdf, pdfsOf, renderApp } from "./testing/harness";
 
-const MESSAGE = "Hay que firmar «Contrato.pdf»\n\nrfirma://ronda/abc#def";
-const EXPIRES_AT = new Date(2027, 0, 5, 12).getTime() / 1000;
-
-const signer = (name: string, overrides: Partial<RoundSigner> = {}): RoundSigner => ({
-  name,
-  organizer: false,
-  state: "pending",
-  signature: null,
-  ...overrides,
-});
-
-const CONTRACT: SharedRound = {
-  id: "contrato",
-  documentName: "Contrato.pdf",
-  signers: [
-    signer("Marta Soler", { organizer: true, state: "signed", signature: 0 }),
-    signer("Ana Ruiz"),
-    signer("Ana Ferrer", { state: "signing" }),
-    signer("Luis Peña", { state: "signed", signature: 1 }),
-  ],
-  expiresAt: EXPIRES_AT,
-  expired: false,
-  signatures: reportOf([
-    previousSignatureOf({
-      name: "SOLER GIL MARTA",
-      signingDate: { kind: "declared", at: "2026-01-02T10:32:00" },
-    }),
-    previousSignatureOf({
-      name: "PEÑA GIL LUIS",
-      signingDate: { kind: "declared", at: "2026-01-03T10:58:00" },
-    }),
-  ]),
-};
 const DEED: SharedRound = { ...CONTRACT, id: "acta", documentName: "Acta.pdf" };
 
 type Options = Parameters<typeof renderApp>[0];
@@ -63,28 +40,6 @@ function start(overrides: Partial<RoundsBackend> = {}, options: Options = {}) {
   return user;
 }
 
-const dialog = () => screen.findByRole("dialog", { name: "Abrir enlace" });
-const field = () => screen.findByRole("textbox", { name: "Pega el mensaje que has recibido" });
-
-async function askForLink(user: UserEvent) {
-  await user.click(await screen.findByRole("button", { name: "Más formas de abrir" }));
-  await user.click(screen.getByRole("menuitem", { name: "Enlace…" }));
-  return dialog();
-}
-
-async function paste(user: UserEvent, text = MESSAGE) {
-  await user.clear(await field());
-  await user.click(await field());
-  await user.paste(text);
-}
-
-async function openShared(user: UserEvent, name = "Contrato.pdf") {
-  await askForLink(user);
-  await paste(user);
-  await screen.findByRole("tab", { name, selected: true });
-}
-
-const column = () => screen.findByRole("region", { name: "Quién firma" });
 const failing = (situation: string) => async () => Promise.reject({ situation, detail: "x" });
 
 describe("where a link is opened from", () => {
@@ -290,10 +245,11 @@ describe("the tab of a shared document", () => {
     const organizer = vi.fn(async () => "SOLER GIL MARTA");
     const { unavailableSigningBackend } = await import("./signing/flow");
     const user = start(
-      { organizer },
+      { organizer, participant: async () => ({ signer: 3, signed: true }) },
       {
         signer: { ...unavailableSigningBackend(), previousSignatures },
         destinations: { previewFor, chooseSingle: async () => null },
+        certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
       },
     );
     await openShared(user);

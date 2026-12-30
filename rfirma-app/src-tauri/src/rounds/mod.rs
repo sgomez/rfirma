@@ -92,6 +92,16 @@ impl RoundsRoot {
         self.open_link(self.remembered.link_of(id)?, versions)
     }
 
+    /// Vuelve a leer una ronda abierta, también sin llavero; se puede llamar desde tokio.
+    pub fn look_again(
+        &self,
+        handle: &str,
+        versions: &(dyn VersionReader + Sync),
+    ) -> Result<(String, Arc<OpenRound>), RoundError> {
+        let link = self.opened.get(handle)?.link.clone();
+        outside_the_runtime(|| self.read(&LinkDrive::of(self.drive.clone())?, versions, link))
+    }
+
     fn open_link(
         &self,
         link: RoundLink,
@@ -209,9 +219,7 @@ impl RoundsRoot {
         versions: &(dyn VersionReader + Sync),
         save: impl FnOnce(&str, &[u8]) -> Result<T, E>,
     ) -> Result<T, E> {
-        let link = self.opened.get(handle)?.link.clone();
-        let (_, round) =
-            outside_the_runtime(|| self.read(&LinkDrive::of(self.drive.clone())?, versions, link))?;
+        let (_, round) = self.look_again(handle, versions)?;
         if !round.pending().is_empty() {
             let missing = RoundError::new(Situation::NotSignedByAll, "falta alguien por firmar");
             return Err(missing.into());

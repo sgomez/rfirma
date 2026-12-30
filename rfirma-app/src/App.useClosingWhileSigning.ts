@@ -1,18 +1,26 @@
-//! Cerrar la pestaña o la ventana con la Firma masiva en marcha: la pregunta, y el cierre que espera a que acabe el documento en curso.
+//! Cerrar la pestaña o la ventana con una firma en marcha que no es del ciclo local, como la Firma masiva: la pregunta, y el cierre que espera a que acabe lo que está a medias.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WindowClosing } from "./shell/windowClosing";
-import type { MassSigning } from "./signing/useMassSigning";
 
 type Closing = "tab" | "window";
 
-export function useMassSigningClosing(
-  mass: Pick<MassSigning, "run" | "stop" | "close">,
+interface RunningSignature {
+  running: boolean;
+  /** Pide que pare; puede tardar. */
+  stop: () => void;
+  /** Cierra su pestaña. */
+  close: () => void;
+  /** Si al acabar ha quedado algo que la persona tiene que ver antes de cerrar. */
+  hasSomethingToTell?: boolean;
+}
+
+export function useClosingWhileSigning(
+  { running, stop, close, hasSomethingToTell = false }: RunningSignature,
   windowClosing: WindowClosing,
 ) {
   const [asking, setAsking] = useState<Closing | null>(null);
   const waiting = useRef<Closing | null>(null);
-  const running = mass.run.kind === "signing";
   const runningNow = useRef(running);
   runningNow.current = running;
 
@@ -27,7 +35,6 @@ export function useMassSigningClosing(
     [windowClosing],
   );
 
-  const { close } = mass;
   const finish = useCallback(() => {
     const closing = waiting.current;
     waiting.current = null;
@@ -35,8 +42,10 @@ export function useMassSigningClosing(
     else if (closing === "tab") close();
   }, [close, windowClosing]);
   useEffect(() => {
-    if (!running) finish();
-  }, [running, finish]);
+    if (running) return;
+    if (hasSomethingToTell) waiting.current = null;
+    else finish();
+  }, [running, hasSomethingToTell, finish]);
 
   return {
     asking: asking !== null,
@@ -44,7 +53,7 @@ export function useMassSigningClosing(
     stopAndClose: () => {
       waiting.current = asking;
       setAsking(null);
-      if (running) mass.stop();
+      if (running) stop();
       else finish();
     },
     keepSigning: () => setAsking(null),

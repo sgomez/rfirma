@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { SigningOrder } from "./signing/flow";
 
 const invoke = vi.hoisted(() => vi.fn());
 const listen = vi.hoisted(() => vi.fn());
@@ -48,6 +49,14 @@ describe("the rounds ports over Tauri", () => {
   it.each([
     ["round_organizer", () => tauriRounds().organizer("doc"), { document: "doc" }],
     ["open_round", () => tauriRounds().open("mensaje"), { text: "mensaje" }],
+    ["look_at_round", () => tauriRounds().lookAgain("contrato"), { id: "contrato" }],
+    [
+      "round_participant",
+      () => tauriRounds().participant("contrato", "cert", 2),
+      { id: "contrato", certificate: "cert", chosen: 2 },
+    ],
+    ["cancel_round_signing", () => tauriRounds().cancelSigning("contrato"), { id: "contrato" }],
+    ["check_round_signature", () => tauriRounds().checkSignature("contrato"), { id: "contrato" }],
     ["list_rounds", () => tauriRounds().list(), undefined],
     ["open_remembered_round", () => tauriRounds().openAgain("acta"), { id: "acta" }],
     ["forget_round", () => tauriRounds().forget("acta"), { id: "acta" }],
@@ -56,6 +65,27 @@ describe("the rounds ports over Tauri", () => {
     invoke.mockResolvedValue(null);
     await call();
     expect(invoke).toHaveBeenCalledExactlyOnceWith(...(args ? [command, args] : [command]));
+  });
+
+  it("tells the steps of the round being signed and not those of another", async () => {
+    const stop = vi.fn();
+    const heard: unknown[] = [];
+    listen.mockResolvedValue(stop);
+    invoke.mockImplementation(async () => {
+      const emit = listen.mock.calls[0]?.[1];
+      emit({ payload: { id: "otra", step: "sending" } });
+      emit({ payload: { id: "contrato", step: "signing" } });
+      return { outcome: "signed", round: {} };
+    });
+    const order = { document: "contrato" } as SigningOrder;
+
+    const result = await tauriRounds().sign(order, 1, (step) => heard.push(step));
+
+    expect(listen).toHaveBeenCalledWith("round-signing-progress", expect.any(Function));
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("sign_round", { order, chosen: 1 });
+    expect(heard).toEqual(["signing"]);
+    expect(result).toEqual({ outcome: "signed", round: {} });
+    expect(stop).toHaveBeenCalledOnce();
   });
 
   it("tells the remembered rounds each time they change, until it stops listening", async () => {

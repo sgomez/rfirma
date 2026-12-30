@@ -1,11 +1,18 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import type { SigningOrder } from "../signing/flow";
 import { inMemoryRounds, type RoundsBackend } from "./round";
 import { STORY_SHARED } from "./testing/fixtures";
 import { aRememberedRound } from "./testing/remembered";
 import { useRoundList } from "./useRoundList";
 
 const MINE = aRememberedRound("Contrato.pdf", { yours: true });
+
+const ORDER: SigningOrder = {
+  document: MINE.id,
+  certificate: "cert",
+  placement: null,
+} as SigningOrder;
 
 describe("the list of joint signings", () => {
   it("includes the one just created", async () => {
@@ -38,6 +45,24 @@ describe("the list of joint signings", () => {
     await act(async () => {
       await result.current.backend.openAgain(MINE.id);
     });
+
+    expect(result.current.rounds).toEqual([MINE]);
+  });
+
+  it.each([
+    ["signing it", (backend: RoundsBackend) => backend.sign(ORDER, 1, () => {})],
+    ["checking its signature", (backend: RoundsBackend) => backend.checkSignature(MINE.id)],
+  ])("no longer says that it awaits the person after %s", async (_, order) => {
+    const list = vi
+      .fn<RoundsBackend["list"]>()
+      .mockResolvedValueOnce([{ ...MINE, status: "awaitsYou" }])
+      .mockResolvedValue([MINE]);
+    const signed = async () => ({ outcome: "signed" as const, round: STORY_SHARED });
+    const source = inMemoryRounds({ list, sign: signed, checkSignature: signed });
+    const { result } = renderHook(() => useRoundList(source));
+    await waitFor(() => expect(result.current.rounds[0]?.status).toBe("awaitsYou"));
+
+    await act(async () => void (await order(result.current.backend)));
 
     expect(result.current.rounds).toEqual([MINE]);
   });

@@ -44,6 +44,7 @@ export {
   tauriCertificateStore,
   tauriDestinations,
   tauriMassSigning,
+  tauriRoundStampComposer,
   tauriRubricPicker,
   tauriSignedDocumentOpener,
   tauriSigningBackend,

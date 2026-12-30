@@ -28,7 +28,7 @@ import { RoundToast } from "./RoundToast";
 import type { RememberedRound } from "./round";
 import { SharedRoundColumn } from "./SharedRoundColumn";
 import { SharedRoundPanel } from "./SharedRoundPanel";
-import { STORY_CERTIFICATE, STORY_SHARED } from "./testing/fixtures";
+import { aRoundInHand, STORY_CERTIFICATE, STORY_SHARED } from "./testing/fixtures";
 import { STORY_REMEMBERED } from "./testing/remembered";
 
 const PDF = storyPdf(4);
@@ -57,6 +57,8 @@ function tabOf(open: string): DocumentInHand {
     shared,
   };
 }
+
+const STORY_AS_ORGANIZER = aRoundInHand({}, 0);
 
 function Find({
   rounds: initial = STORY_REMEMBERED.slice(0, 3),
@@ -128,7 +130,16 @@ function Find({
             welcome
           ) : (
             <RoundFrame
-              column={shared ? <SharedRoundColumn round={STORY_SHARED} life="open" /> : null}
+              column={
+                shared ? (
+                  <SharedRoundColumn
+                    inHand={STORY_AS_ORGANIZER}
+                    onChoose={fn()}
+                    onNotMe={fn()}
+                    onStopWaiting={fn()}
+                  />
+                ) : null
+              }
             >
               {viewer}
             </RoundFrame>
@@ -136,7 +147,9 @@ function Find({
         }
         panel={
           shared ? (
-            <SharedRoundPanel round={STORY_SHARED} life="open" />
+            <SharedRoundPanel inHand={STORY_AS_ORGANIZER} onCheck={fn()}>
+              {null}
+            </SharedRoundPanel>
           ) : open === OWN ? (
             <OwnPanel />
           ) : null

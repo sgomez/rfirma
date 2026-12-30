@@ -8,7 +8,8 @@ import { classify, type NamedFailure } from "../errors/classify";
 import { measuredPage } from "../placement/pageSets";
 import type { PlacementState } from "../placement/usePlacement";
 import type { DestinationSource, SignedDocumentOpener } from "../signing/destination";
-import type { SigningBackend } from "../signing/flow";
+import type { SigningBackend, SigningOrder } from "../signing/flow";
+import type { PreviousSignaturesReport } from "../signing/previousSignatures";
 import type { Rubric } from "../signing/rubric";
 import type { StampComposer } from "../signing/stampPreview";
 import type { useCertificateListing } from "../signing/useCertificateListing";
@@ -35,8 +36,16 @@ interface OpenedDocument extends Pick<OpenPdf, "pdf" | "sizeBytes" | "opening"> 
   active: DocumentInHand | null;
 }
 
+/** Un documento compartido: sus firmas, y quien lo firma en lugar del ciclo local. */
+interface SharedDocument {
+  signatures: PreviousSignaturesReport;
+  sign: (order: SigningOrder) => Promise<void>;
+}
+
 interface SigningJourneyInput {
   ports: SigningJourneyPorts;
+  /** Si el que hay delante es compartido; entonces no está en el disco. */
+  shared?: SharedDocument | null;
   document: OpenedDocument;
   placement: PlacementState;
   certificates: Pick<
@@ -53,6 +62,7 @@ interface SigningJourneyInput {
 /** El recorrido de firma: lo que pintan el visor, el panel de firma y el acuse. */
 export function useSigningJourney({
   ports: { signer, stamps, destinations, opener },
+  shared = null,
   document: { active, pdf, sizeBytes, opening },
   placement: { placing, placement, placeOnViewedPage },
   certificates,
@@ -81,10 +91,12 @@ export function useSigningJourney({
   };
   const chosen = certificate.kind === "chosen" ? certificate.certificate : null;
   const signing = useSigning(signer);
-  const previousSignatures = usePreviousSignatures(signer, activeId);
+  const idOnDisk = shared === null ? activeId : null;
+  const signaturesOnDisk = usePreviousSignatures(signer, idOnDisk);
+  const previousSignatures = shared?.signatures ?? signaturesOnDisk;
   const { destination, singleDestinationId, chooseSingleDestination } = useDestination(
     destinations,
-    activeId,
+    idOnDisk,
     settingsFolder,
     signing.state.kind,
   );
@@ -118,7 +130,13 @@ export function useSigningJourney({
     sizeBytes,
     singleDestinationId,
     previousSignatures,
-    startSigning: signing.start,
+    startSigning:
+      shared === null
+        ? signing.start
+        : (_certificate, order) => {
+            signing.signAnother();
+            return shared.sign(order);
+          },
     refuseSigning: signing.refuse,
   });
   const { stamp } = signFlow;

@@ -2183,6 +2183,85 @@ msgstr[2] "{{signed}} de {{count}} firmas"
 msgid "rounds.until"
 msgstr "Hasta el {{date}}"
 
+#. Botón de la fila de la persona, para decir que es otra.
+msgid "rounds.notMe"
+msgstr "No soy yo"
+
+#. Encabeza la lista de personas cuando hay que elegirse en ella.
+msgid "rounds.whoAreYou"
+msgstr "¿Quién eres?"
+
+#. Solo firma una persona a la vez.
+msgid "rounds.waitingForTurn"
+msgstr "Esperando turno…"
+
+msgid "rounds.cancelling"
+msgstr "Cancelando…"
+
+msgid "rounds.sending"
+msgstr "Enviando la firma…"
+
+#. Lo que suele tardar «Esperando turno…».
+msgid "rounds.usualTurn"
+msgstr "Unos 15 segundos"
+
+#. Lo que suele tardar «Enviando la firma…».
+msgid "rounds.usualSending"
+msgstr "Unos 10 segundos"
+
+msgid "rounds.slow"
+msgstr "Tarda más de lo normal"
+
+msgid "rounds.someoneIsSigning"
+msgstr "{{name}} está firmando"
+
+#. Detrás de «{{name}} está firmando».
+msgid "rounds.weWillTellYou"
+msgstr "Te avisamos en cuanto termine."
+
+#. La otra persona ha terminado.
+msgid "rounds.youCanSign"
+msgstr "Ya puedes firmar"
+
+#. La firma no cuenta.
+msgid "rounds.signAgain"
+msgstr "Tienes que volver a firmar"
+
+msgid "rounds.tooLate"
+msgstr "Has tardado más de 10 minutos."
+
+msgid "rounds.overtaken"
+msgstr "Has tardado más de 10 minutos y {{name}} ha firmado antes."
+
+msgid "rounds.notArrived"
+msgstr "Tu firma no ha llegado."
+
+#. Detrás de «Sin conexión».
+msgid "rounds.notSigned"
+msgstr "No se ha firmado."
+
+#. Detrás de «Sin conexión», cuando se corta al enviar la firma.
+msgid "rounds.inDoubt"
+msgstr "No sabemos si tu firma ha llegado."
+
+#. Botón que mira si la firma ha llegado.
+msgid "rounds.check"
+msgstr "Comprobar"
+
+#. Al cerrar la pestaña o la ventana mientras se espera el turno.
+msgid "rounds.closing.waiting"
+msgstr "¿Cancelar la firma y cerrar?"
+
+msgid "rounds.closing.cancelAndClose"
+msgstr "Cancelar y cerrar"
+
+#. Al cerrar la pestaña o la ventana con el turno ya tomado: la firma no se puede parar.
+msgid "rounds.closing.signing"
+msgstr "La firma no ha terminado. ¿Cerrar cuando termine?"
+
+msgid "rounds.closing.closeWhenDone"
+msgstr "Cerrar al terminar"
+
 msgid "rounds.created"
 msgstr "Enlace creado"
 

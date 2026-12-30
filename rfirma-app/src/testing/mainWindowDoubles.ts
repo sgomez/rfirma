@@ -53,6 +53,7 @@ export function aMainWindowDoubles(overrides: MainWindowDoubleOverrides = {}): M
     opener: overrides.opener ?? unavailableOpener(),
     massSigning: overrides.massSigning ?? inMemoryMassSigning(),
     rounds: overrides.rounds ?? inMemoryRounds(),
+    roundStamps: overrides.roundStamps ?? unavailableStampComposer(),
     googleAccount: overrides.googleAccount ?? inMemoryGoogleAccount(),
     versions: overrides.versions ?? inMemoryVersionCheck(),
     externalDestinations: overrides.externalDestinations ?? unavailableExternalDestinationOpener(),
