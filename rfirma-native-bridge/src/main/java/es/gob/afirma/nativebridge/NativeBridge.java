@@ -28,12 +28,13 @@ import org.graalvm.word.PointerBase;
  * firmas previas) y devuelve JSON; lo que hace cada uno vive alli, donde se
  * puede probar sin construir la imagen nativa.
  *
- * <p><b>Doce entradas y ni una mas</b>: {@code autofirma_pades_presign},
+ * <p><b>Trece entradas y ni una mas</b>: {@code autofirma_pades_presign},
  * {@code autofirma_pades_postsign}, {@code autofirma_cades_presign},
  * {@code autofirma_cades_postsign}, {@code autofirma_xades_presign},
  * {@code autofirma_xades_postsign}, {@code autofirma_filter_certificates},
  * {@code autofirma_expand_extra_params}, {@code autofirma_validate_signatures},
- * {@code autofirma_verify_signatures}, {@code autofirma_previous_signatures} y {@code autofirma_free_string}.
+ * {@code autofirma_verify_signatures}, {@code autofirma_previous_signatures},
+ * {@code autofirma_version_extension} y {@code autofirma_free_string}.
  * <b>Ninguna firma</b>, y esa es la invariante:
  * la clave privada no entra al isolate (ADR-0001).
  *
@@ -77,6 +78,7 @@ import org.graalvm.word.PointerBase;
  *              tsa, null en declared; hallazgo:
  *              modifiedAfterLastSignature, formFilledAfterSigning o
  *              contentAddedOnTop; countersignatures repite la forma de signatures
+ * extension ok {"ok":true,"extension":"&lt;extends o por que no&gt;"}
  * error        {"ok":false,"error":"&lt;clase&gt;: &lt;mensaje&gt;"}
  * </pre>
  *
@@ -523,6 +525,33 @@ public final class NativeBridge {
         try {
             return toUnmanagedCString(previousSignaturesJson(PreviousSignaturesBridge.read(
                     Base64.getDecoder().decode(CTypeConversion.toJavaString(documentB64)))));
+        }
+        catch (final Throwable e) {
+            return toUnmanagedCString(errorJson(e));
+        }
+    }
+
+    /**
+     * Si una version de un PDF extiende a otra con una sola firma y sin cambiar lo que se ve.
+     *
+     * @param previousB64 la version anterior en Base64.
+     * @param nextB64     la version nueva en Base64.
+     * @return JSON con el veredicto. Propiedad del llamante: se libera con
+     *         {@code autofirma_free_string}.
+     */
+    @CEntryPoint(name = "autofirma_version_extension")
+    public static CCharPointer versionExtension(
+            final IsolateThread thread,
+            final CCharPointer previousB64,
+            final CCharPointer nextB64) {
+        try {
+            final VersionExtension.Verdict verdict = VersionExtension.judge(
+                    Base64.getDecoder().decode(CTypeConversion.toJavaString(previousB64)),
+                    Base64.getDecoder().decode(CTypeConversion.toJavaString(nextB64)));
+
+            final StringBuilder json = new StringBuilder("{\"ok\":true");
+            field(json, "extension", verdict.wireName());
+            return toUnmanagedCString(json.append('}').toString());
         }
         catch (final Throwable e) {
             return toUnmanagedCString(errorJson(e));

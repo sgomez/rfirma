@@ -144,6 +144,7 @@ fn the_box_the_site_placed_reaches_the_bridge_exactly_as_it_came() {
         layer2_text: Some("Firmado por: Ada Lovelace Byron".to_owned()),
         rubric_image: None,
         allow_unregistered_signatures: false,
+        always_create_revision: false,
     };
 
     let merged = merged_with(hers.clone(), ours.extra_params());

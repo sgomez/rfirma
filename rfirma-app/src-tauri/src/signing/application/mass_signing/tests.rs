@@ -66,6 +66,7 @@ fn a_choice() -> SigningChoice {
         rubric: None,
         language: Language::Spanish,
         allow_unregistered_signatures: false,
+        always_create_revision: false,
     }
 }
 

@@ -12,6 +12,7 @@ pub mod pages;
 pub mod placement;
 pub mod properties;
 pub mod session_seal;
+pub mod version_extension;
 
 pub use admissibility::{
     unlocked_with, AdmissibleDocument, Refusal, Waivers, ALLOW_SIGNING_CERTIFIED_KEY,
@@ -38,3 +39,4 @@ pub use placement::{
 };
 pub use properties::{merged_with, to_java_properties};
 pub use session_seal::{SealMismatch, SessionSeal};
+pub use version_extension::VersionExtension;

@@ -50,6 +50,7 @@ fn java_has_no_entry_point_for_the_signing_phase() {
         "autofirma_previous_signatures",
         "autofirma_validate_signatures",
         "autofirma_verify_signatures",
+        "autofirma_version_extension",
         "autofirma_xades_postsign",
         "autofirma_xades_presign",
     ]
@@ -210,6 +211,7 @@ fn an_invisible_signature() -> SignatureConfig {
         layer2_text: Some(String::new()),
         rubric_image: None,
         allow_unregistered_signatures: false,
+        always_create_revision: false,
     }
 }
 

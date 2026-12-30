@@ -23,6 +23,8 @@ const LAYER2_FONT_SIZE_KEY: &str = "layer2FontSize";
 /// Clave para autorizar la cofirma de firmas no registradas en el puente.
 pub const ALLOW_UNREGISTERED_KEY: &str = "allowCosigningUnregisteredSignatures";
 
+const ALWAYS_CREATE_REVISION_KEY: &str = "alwaysCreateRevision";
+
 /// Tamaño de letra cero para cálculo proporcional por alto de línea.
 const LAYER2_FONT_SIZE: &str = "0";
 
@@ -41,17 +43,20 @@ pub enum Setting {
     Layer2FontSize,
     /// Consentimiento para cofirmar firmas no registradas.
     AllowUnregisteredSignatures,
+    /// La firma escrita como revisión incremental, también la primera.
+    AlwaysCreateRevision,
 }
 
 impl Setting {
-    /// Los seis.
-    pub const ALL: [Self; 6] = [
+    /// Todos.
+    pub const ALL: [Self; 7] = [
         Self::SubFilter,
         Self::Geometry,
         Self::Layer2Text,
         Self::RubricImage,
         Self::Layer2FontSize,
         Self::AllowUnregisteredSignatures,
+        Self::AlwaysCreateRevision,
     ];
 
     /// Las claves de `extraParams` que emite este ajuste.
@@ -69,6 +74,7 @@ impl Setting {
             Self::RubricImage => &[RUBRIC_IMAGE_KEY],
             Self::Layer2FontSize => &[LAYER2_FONT_SIZE_KEY],
             Self::AllowUnregisteredSignatures => &[ALLOW_UNREGISTERED_KEY],
+            Self::AlwaysCreateRevision => &[ALWAYS_CREATE_REVISION_KEY],
         }
     }
 }
@@ -128,6 +134,8 @@ pub struct SignatureConfig {
     pub rubric_image: Option<String>,
     /// Consentimiento para cofirmar firmas no registradas.
     pub allow_unregistered_signatures: bool,
+    /// Si la firma se escribe detrás del original, sin reescribirlo, aunque sea la primera.
+    pub always_create_revision: bool,
 }
 
 impl SignatureConfig {
@@ -138,6 +146,7 @@ impl SignatureConfig {
             layer2_text,
             rubric_image,
             allow_unregistered_signatures,
+            always_create_revision,
         } = self;
 
         let mut params = BTreeMap::new();
@@ -154,6 +163,9 @@ impl SignatureConfig {
         }
         if *allow_unregistered_signatures {
             params.insert(ALLOW_UNREGISTERED_KEY.to_owned(), "true".to_owned());
+        }
+        if *always_create_revision {
+            params.insert(ALWAYS_CREATE_REVISION_KEY.to_owned(), "true".to_owned());
         }
         params
     }
@@ -174,6 +186,8 @@ pub struct SigningChoice {
     pub language: Language,
     /// Si la persona ha consentido cofirmar un PDF con firmas no reconocidas.
     pub allow_unregistered_signatures: bool,
+    /// Si la firma se escribe detrás del original, sin reescribirlo, aunque sea la primera.
+    pub always_create_revision: bool,
 }
 
 impl SigningChoice {
@@ -186,6 +200,7 @@ impl SigningChoice {
             rubric: None,
             language: Language::Spanish,
             allow_unregistered_signatures,
+            always_create_revision: false,
         }
     }
 }
