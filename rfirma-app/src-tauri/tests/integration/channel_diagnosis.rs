@@ -233,6 +233,33 @@ fn installing_the_local_ca_forgets_the_signs_of_the_previous_wait() {
     assert_eq!(site.gives_up_with(), FIREFOX, "solo la conexion nueva");
 }
 
+#[test]
+fn an_idle_connection_of_the_previous_wait_gives_no_sign_when_it_closes_after_installing() {
+    let site = a_waiting_site();
+    let idle = site.a_connection();
+    site.reject_the_certificate(None);
+    assert_eq!(site.gives_up_with(), LOCAL_CA);
+
+    assert_eq!(site.install(), Moment::Waiting);
+    drop(idle);
+
+    assert_eq!(site.gives_up_with(), None);
+}
+
+#[test]
+fn an_idle_connection_of_the_previous_wait_does_not_hide_the_cause_of_the_new_one() {
+    let site = a_waiting_site();
+    let idle = site.a_connection();
+    site.reject_the_certificate(None);
+    assert_eq!(site.gives_up_with(), LOCAL_CA);
+
+    assert_eq!(site.install(), Moment::Waiting);
+    drop(idle);
+    site.reject_the_certificate(None);
+
+    assert_eq!(site.gives_up_with(), LOCAL_CA);
+}
+
 fn a_waiting_site() -> ASite {
     ASite::launched_with(
         Listening::OnADrawnPort,

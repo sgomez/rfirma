@@ -48,10 +48,23 @@ fn a_request_that_arrived_before_installing_arms_no_wait() {
     let site = ASite::launched(LocalCaReach::Nowhere);
     let _client = site.ask_for_a_certificate();
 
-    assert_eq!(site.install(), Moment::Waiting);
+    assert_eq!(site.install(), a_delivered_moment());
     std::thread::sleep(PAST_THE_THRESHOLD);
 
-    assert_eq!(site.live.moment(), Some(Moment::Waiting));
+    assert_eq!(site.live.moment(), Some(a_delivered_moment()));
+}
+
+#[test]
+fn a_request_that_arrives_while_installing_keeps_its_consent() {
+    let site = ASite::launched(LocalCaReach::NotAnObstacle);
+    std::thread::sleep(PAST_THE_THRESHOLD);
+    assert_eq!(site.live.moment(), Some(Moment::Unreachable(None)));
+
+    let (moment, _client) = site.install_while(|| site.ask_for_a_certificate());
+    std::thread::sleep(PAST_THE_THRESHOLD);
+
+    assert_eq!(moment, a_delivered_moment());
+    assert_eq!(site.live.moment(), Some(a_delivered_moment()));
 }
 
 #[test]

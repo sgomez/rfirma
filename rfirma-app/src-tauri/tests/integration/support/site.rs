@@ -3,7 +3,7 @@
 use super::channel::*;
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 
 use rfirma_lib::site::adapters::channel::{bind_first_free, LoopbackListeners};
 use rfirma_lib::site::adapters::codec::V4Codec;
@@ -100,13 +100,17 @@ impl ASite {
     }
 
     pub fn trust(&self, stores_refuse: bool) -> LocalCaTrust {
+        self.trust_in(Stores {
+            refuse: stores_refuse,
+            ..Stores::default()
+        })
+    }
+
+    fn trust_in(&self, stores: Stores) -> LocalCaTrust {
         LocalCaTrust {
             store: Box::new(slots_in(self.folder.path())),
             profiles: vec![PathBuf::from("/perfiles/navegador")],
-            stores: Box::new(Stores {
-                refuse: stores_refuse,
-                ..Stores::default()
-            }),
+            stores: Box::new(stores),
             mark: ChannelMark::Native,
             owners: Vec::new(),
         }
@@ -114,6 +118,28 @@ impl ASite {
 
     pub fn install(&self) -> Moment {
         repair_the_local_ca(&self.trust(false), &self.held, &self.live)
+    }
+
+    /// Instala la CA local y, con el almacén a medio escribir, hace `meanwhile`.
+    pub fn install_while<T>(&self, meanwhile: impl FnOnce() -> T) -> (Moment, T) {
+        let (reached, installing) = mpsc::channel();
+        let (resume, resumed) = mpsc::channel();
+        let trust = self.trust_in(Stores {
+            pause: Some(Pause {
+                reached,
+                resumed: Mutex::new(resumed),
+            }),
+            ..Stores::default()
+        });
+        std::thread::scope(|scope| {
+            let repair = scope.spawn(|| repair_the_local_ca(&trust, &self.held, &self.live));
+            installing
+                .recv_timeout(PATIENCE)
+                .expect("la reparacion deberia llegar al almacen");
+            let outcome = meanwhile();
+            drop(resume);
+            (repair.join().expect("la reparacion acaba"), outcome)
+        })
     }
 
     /// Pide un certificado y deja conectado al cliente, que al irse acabaría el trámite.
@@ -216,14 +242,25 @@ impl SiteWindow for Window {
     fn errand_ended(&self, _delivered: Acknowledgement) {}
 }
 
+/// Detiene la instalación hasta que se suelte el otro extremo de `resumed`.
+struct Pause {
+    reached: mpsc::Sender<()>,
+    resumed: Mutex<mpsc::Receiver<()>>,
+}
+
 #[derive(Default)]
 struct Stores {
     refuse: bool,
+    pause: Option<Pause>,
     trusted: Mutex<Vec<(PathBuf, Vec<u8>)>>,
 }
 
 impl TrustStores for Stores {
     fn install(&self, profile: &Path, der: &[u8], _nickname: &str) -> Result<(), TrustError> {
+        if let Some(pause) = &self.pause {
+            let _ = pause.reached.send(());
+            let _ = pause.resumed.lock().expect("candado").recv();
+        }
         if !self.refuse {
             self.trusted
                 .lock()

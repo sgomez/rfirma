@@ -62,6 +62,19 @@ impl LiveErrand {
         }
     }
 
+    /// Anota `moment` si el navegador no ha llegado; si ha llegado, conserva el momento de su petición. Devuelve el que queda.
+    pub fn note_unless_a_request_goes_on(&self, moment: Moment) -> Moment {
+        let mut current = crate::lock(&self.moment);
+        let arrived = self.has_the_browser_arrived();
+        let left = match current.take() {
+            Some(Moment::NoChannel(_) | Moment::Unreachable(_)) if arrived => Moment::Waiting,
+            Some(kept) if arrived => kept,
+            _ => moment,
+        };
+        *current = Some(left.clone());
+        left
+    }
+
     fn has_the_browser_arrived(&self) -> bool {
         self.arrived.load(std::sync::atomic::Ordering::SeqCst)
     }

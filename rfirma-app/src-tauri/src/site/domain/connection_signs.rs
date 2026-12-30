@@ -9,6 +9,8 @@ pub struct ConnectionId(pub u64);
 /// Cómo ha quedado una conexión del canal que no ha traído petición.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ConnectionSign {
+    /// Acaba de abrirse.
+    Opened,
     /// Se fue sin mandar un solo byte.
     LeftWithoutAByte,
     /// Completó el TLS y sigue abierta sin pedir nada.
@@ -40,24 +42,24 @@ pub enum ProbableCause {
 pub struct ConnectionSigns(HashMap<ConnectionId, ConnectionSign>);
 
 impl ConnectionSigns {
-    /// Apunta cómo ha quedado una conexión; la que se va callada tras olvidarse sigue olvidada.
+    /// Apunta cómo ha quedado una conexión, si se abrió después del último olvido.
     pub fn note(&mut self, connection: ConnectionId, sign: ConnectionSign) {
         match sign {
+            ConnectionSign::Opened => {
+                self.0.insert(connection, sign);
+            }
             ConnectionSign::Nothing => {
                 self.0.remove(&connection);
             }
-            ConnectionSign::SilentAndGone => {
+            _ => {
                 if let Some(kept) = self.0.get_mut(&connection) {
                     *kept = sign;
                 }
             }
-            _ => {
-                self.0.insert(connection, sign);
-            }
         }
     }
 
-    /// Olvida todas las señales.
+    /// Olvida todas las conexiones abiertas hasta ahora, también las que aún no han dado señal.
     pub fn forget(&mut self) {
         self.0.clear();
     }

@@ -33,6 +33,7 @@ pub(super) async fn up_to_its_first_byte(
     let connection = next_connection();
     let tell = |sign| inbox.connection_gave(connection, sign);
 
+    tell(ConnectionSign::Opened);
     if left_without_a_byte(&stream).await {
         tell(ConnectionSign::LeftWithoutAByte);
         return None;
@@ -40,9 +41,11 @@ pub(super) async fn up_to_its_first_byte(
     let mut encrypted = match acceptor.accept(stream).await {
         Ok(encrypted) => BufReader::new(encrypted),
         Err(error) => {
-            if rejected_the_certificate(&error) {
-                tell(ConnectionSign::CertificateRejected);
-            }
+            tell(if rejected_the_certificate(&error) {
+                ConnectionSign::CertificateRejected
+            } else {
+                ConnectionSign::Nothing
+            });
             return None;
         }
     };
