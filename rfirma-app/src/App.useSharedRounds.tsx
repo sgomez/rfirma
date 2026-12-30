@@ -31,10 +31,6 @@ export interface SharedRounds {
   showInstead: (documentId: string, round: SharedRound) => void;
   /** Si el que hay delante lo organiza la persona. */
   yours: boolean;
-  /** Pone al día uno que ya está abierto, sin traerlo delante. */
-  update: (round: SharedRound) => void;
-  /** Han dejado de compartir uno que está abierto. */
-  isGone: (id: string) => void;
   /** Se ha quitado de la lista. */
   forget: (id: string) => void;
   openLink: () => void;
@@ -91,8 +87,6 @@ export function useSharedRounds(
       replace(documentId, inHandOf(round));
     },
     yours,
-    update: inHand.update,
-    isGone: inHand.isGone,
     forget: inHand.forget,
     openLink: () => setAsking(true),
     dialog: asking ? (
@@ -174,7 +168,7 @@ export function useSharedRoundView({
             : {
                 freshness: known,
                 now,
-                onUpdate: () => void update(documentId, inHand.lookAgain),
+                onUpdate: () => void update(documentId, inHand),
               }
         }
         owner={sharing.owner}

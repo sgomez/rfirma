@@ -1,9 +1,12 @@
 //! De cuándo es lo que se ve de una firma conjunta y cómo ha ido la última vez que la persona pidió actualizarla. Sin React.
 
-import type { CheckOutcome } from "./round";
+import type { CheckOutcome, CheckTrouble } from "./round";
+
+/** Da la hora del equipo. */
+export type Clock = () => Date;
 
 /** Lo que ha pasado con lo que la persona ha pedido; `null`, si no ha pedido nada o ya no viene al caso. */
-export type Asked = "updating" | "updated" | Exclude<CheckOutcome, "checked"> | null;
+export type Asked = "updating" | "updated" | CheckTrouble | null;
 
 export interface Freshness {
   /** La última vez que se consultó o se leyó bien, con la hora del equipo. */

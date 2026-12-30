@@ -47,7 +47,6 @@ pub enum CheckOutcome {
 impl From<&RoundError> for CheckOutcome {
     fn from(error: &RoundError) -> Self {
         match error.situation() {
-            Situation::LinkGone => Self::Checked,
             Situation::Unreachable => Self::Offline,
             _ => Self::Failed,
         }
@@ -92,6 +91,12 @@ impl CheckInProgress {
             *current = Arc::default();
         }
         result
+    }
+
+    /// Cuántos comparten la consulta en marcha.
+    #[cfg(test)]
+    pub fn joined(&self) -> usize {
+        Arc::strong_count(&lock(&self.0)) - 1
     }
 }
 

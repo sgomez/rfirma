@@ -139,10 +139,11 @@ export function rivalIn(inHand: RoundInHand): RoundSigner | null {
   return inHand.round.signers.find(({ state }) => state === "signing") ?? null;
 }
 
-/** Si queda algo que esperar de los demás, y ahora no se está firmando ni esperando a nadie. */
+/** Si queda algo que esperar de los demás, sin una firma a medias de nadie ni una propia en duda. */
 export function awaitsNews(inHand: RoundInHand): boolean {
   const { life, round, step } = inHand;
-  return life === "open" && step === null && !isComplete(round) && rivalIn(inHand) === null;
+  const isSettled = step === null && rivalIn(inHand) === null && !isInDoubt(inHand);
+  return life === "open" && isSettled && !isComplete(round);
 }
 
 export function choosing(was: RoundInHand, signer: number): RoundInHand {

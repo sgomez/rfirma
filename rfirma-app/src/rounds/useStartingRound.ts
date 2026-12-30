@@ -3,12 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { classify, type NamedFailure } from "../errors/classify";
-import { answeredWith, type Freshness } from "./freshness";
+import { answeredWith, type Clock, type Freshness } from "./freshness";
 import type { GoogleAccount, GoogleSession } from "./googleAccount";
 import { fieldsOf, type NameField, namesIn } from "./names";
 import { type CreatedRound, type RoundProgress, type RoundsBackend, whyNotChecked } from "./round";
 import { roundMessage } from "./roundMessage";
-import type { Clock } from "./useFreshness";
 import type { RoundOffer } from "./useRoundOffer";
 
 /** Por dónde va la creación del enlace. */

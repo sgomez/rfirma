@@ -237,7 +237,7 @@ export function App({
   const startRound = useStartRound({
     roundList,
     sharing,
-    google: googleAccount,
+    ports,
     documents,
     hidden: massShown || shared !== null,
     journey,

@@ -25,6 +25,8 @@ import {
   signingFrom,
 } from "./roundInHand";
 
+import type { ReadRound } from "./useUnattendedNotices";
+
 /** Cada cuánto se mira si ha terminado quien está firmando. */
 export const LOOK_AGAIN_MS = 15_000;
 
@@ -35,12 +37,10 @@ export interface RoundsInHand {
   /** El que se está firmando; de uno en uno. */
   signing: { id: string; round: RoundInHand } | null;
   opened: (round: SharedRound) => void;
-  /** Pone al día uno abierto que alguien ha vuelto a leer. */
-  update: (round: SharedRound) => void;
-  /** Han dejado de compartir uno que está abierto. */
-  isGone: (id: string) => void;
   /** Lo vuelve a leer y lo pone al día; falla si no se puede leer, salvo que hayan dejado de compartirlo. */
-  lookAgain: (id: string) => Promise<void>;
+  lookAgain: ReadRound;
+  /** Lo mismo, si está en la lista. */
+  openAgain: ReadRound;
   /** Olvida cómo iba, también si no se sabía si la firma había llegado. */
   forget: (id: string) => void;
   choose: (id: string, signer: number) => void;
@@ -78,9 +78,9 @@ export function useRoundsInHand(
   );
 
   const lookAt = useCallback(
-    async (id: string, isWanted: () => boolean = () => true) => {
+    async (id: string, order: "lookAgain" | "openAgain", isWanted = (): boolean => true) => {
       try {
-        const round = await rounds.lookAgain(id);
+        const round = await rounds[order](id);
         if (isWanted()) change(id, (was) => lookedAtAgain(was, round));
       } catch (thrown) {
         if (!isNoLongerShared(thrown)) throw thrown;
@@ -100,7 +100,7 @@ export function useRoundsInHand(
     if (waiting === "") return;
     let timer: ReturnType<typeof setTimeout>;
     let current = true;
-    const look = (id: string) => lookAt(id, () => current).catch(() => {});
+    const look = (id: string) => lookAt(id, "lookAgain", () => current).catch(() => {});
     const later = () => {
       timer = setTimeout(async () => {
         await Promise.all(waiting.split(" ").map(look));
@@ -142,9 +142,8 @@ export function useRoundsInHand(
       now.current = { ...now.current, [round.id]: openedAs(round, now.current[round.id]) };
       setById(now.current);
     },
-    update: (round) => change(round.id, (was) => lookedAtAgain(was, round)),
-    isGone: (id) => change(id, (was) => ({ ...was, life: "noLongerShared" })),
-    lookAgain: (id) => lookAt(id),
+    lookAgain: (id) => lookAt(id, "lookAgain"),
+    openAgain: (id) => lookAt(id, "openAgain"),
     forget: (id) => {
       const { [id]: _, ...rest } = now.current;
       now.current = rest;

@@ -1,7 +1,7 @@
 //! La lista de las firmas conjuntas que recuerda este equipo, y el puerto con el que se crean, abren y olvidan sin que se quede atrás.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Freshness } from "./freshness";
+import type { Clock, Freshness } from "./freshness";
 import {
   isNoLongerShared,
   type RememberedRound,
@@ -9,26 +9,32 @@ import {
   type RoundsBackend,
   type SharedRound,
 } from "./round";
-import { type Clock, type LookAgain, useFreshness } from "./useFreshness";
-import { type UnattendedNotices, useUnattendedNotices } from "./useUnattendedNotices";
+import { type Readers, useFreshness } from "./useFreshness";
+import {
+  type ReadRound,
+  type UnattendedNotices,
+  useUnattendedNotices,
+} from "./useUnattendedNotices";
 
 export interface RoundList {
   rounds: readonly RememberedRound[];
   unattended: UnattendedNotices;
+  /** Lee lo que ha cambiado en una abierta, o se une a la lectura en marcha. */
+  catchUp: (id: string, read: ReadRound) => Promise<void>;
   /** El mismo puerto, que vuelve a leer la lista tras cada orden que la cambia. */
   backend: RoundsBackend;
   /** De cuándo es lo que se ve de cada una. */
   freshness: Readonly<Record<string, Freshness>>;
   now: Date;
-  clock: Clock;
-  /** «Actualizar»: las consulta todas o, si esa no está en la lista, la vuelve a leer. */
-  update: (id: string, lookAgain: LookAgain) => Promise<void>;
+  /** «Actualizar»: las consulta todas y lee esa si ha cambiado o si no está en la lista. */
+  update: (id: string, read: Readers) => Promise<void>;
 }
 
 export function useRoundList(source: RoundsBackend, clock: Clock): RoundList {
   const [rounds, setRounds] = useState<readonly RememberedRound[]>([]);
-  const { unattended, hear, startReading } = useUnattendedNotices();
-  const { byId: freshness, now, noteRead, update } = useFreshness(source, clock);
+  const notices = useUnattendedNotices();
+  const { unattended, hear, startReading, catchUp } = notices;
+  const { byId: freshness, now, noteRead, update } = useFreshness(source, clock, notices);
   const latest = useRef(0);
 
   const refresh = useCallback(async () => {
@@ -85,15 +91,15 @@ export function useRoundList(source: RoundsBackend, clock: Clock): RoundList {
   return {
     rounds,
     unattended,
+    catchUp,
     backend,
     freshness,
     now,
-    clock,
-    update: (id, lookAgain) =>
+    update: (id, read) =>
       update(
         id,
         rounds.some((round) => round.id === id),
-        lookAgain,
+        read,
       ),
   };
 }

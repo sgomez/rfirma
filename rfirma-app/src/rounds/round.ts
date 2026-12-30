@@ -81,8 +81,11 @@ export interface SomeoneSigned {
   name: string;
 }
 
-/** Cómo ha ido la consulta de una: se sabe cómo va, no hay conexión o no se ha podido por otra causa. */
-export type CheckOutcome = "checked" | "offline" | "failed";
+/** Por qué no se ha sabido cómo va una: no hay conexión, o no se ha podido por otra causa. */
+export type CheckTrouble = "offline" | "failed";
+
+/** Cómo ha ido la consulta de una. */
+export type CheckOutcome = "checked" | CheckTrouble;
 
 /** Una consultada. */
 export interface CheckedRound {
@@ -104,7 +107,7 @@ export function isNoLongerShared(thrown: unknown): boolean {
 }
 
 /** Por qué no se ha sabido cómo va una. */
-export function whyNotChecked(thrown: unknown): CheckOutcome {
+export function whyNotChecked(thrown: unknown): CheckTrouble {
   return classify(thrown).situation === "driveUnreachable" ? "offline" : "failed";
 }
 

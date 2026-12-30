@@ -1,12 +1,12 @@
 //! Iniciar una firma conjunta desde la ventana principal: el botón del panel derecho y, una vez iniciada, su columna, su panel y su diálogo.
 
 import type { ReactNode } from "react";
+import type { MainWindowPorts } from "./App.ports";
 import type { RoundSharing } from "./App.useRoundSharing";
 import { type DocumentInHand, isAPdf } from "./documents/document";
 import type { Documents } from "./documents/useDocuments";
 import type { SigningJourney } from "./journey/useSigningJourney";
-import { isToday } from "./rounds/dates";
-import type { GoogleAccount } from "./rounds/googleAccount";
+import { isSameDay } from "./rounds/dates";
 import { RoundCreatedDialog } from "./rounds/RoundCreatedDialog";
 import { StartingRoundColumn } from "./rounds/StartingRoundColumn";
 import { StartRoundButton } from "./rounds/StartRoundButton";
@@ -16,9 +16,9 @@ import { useStartingRound } from "./rounds/useStartingRound";
 import { SignedDocumentPanel } from "./signing/SignaturesPanel";
 
 interface StartRoundInput {
-  roundList: Pick<RoundList, "backend" | "clock" | "now">;
+  roundList: Pick<RoundList, "backend" | "now">;
   sharing: Pick<RoundSharing, "created" | "openedLater">;
-  google: GoogleAccount;
+  ports: Pick<MainWindowPorts, "googleAccount" | "clock">;
   documents: Pick<Documents, "active" | "tabs">;
   /** Con la Firma masiva delante no se enseña ninguna. */
   hidden: boolean;
@@ -37,9 +37,9 @@ interface StartRound {
 }
 
 export function useStartRound({
-  roundList: { backend: rounds, clock, now },
+  roundList: { backend: rounds, now },
   sharing,
-  google,
+  ports: { googleAccount: google, clock },
   documents: { active, tabs },
   hidden,
   journey,
@@ -80,7 +80,7 @@ export function useStartRound({
       ),
       panel: (
         <SignedDocumentPanel
-          signedAt={signedAt !== null && isToday(signedAt) ? signedAt : null}
+          signedAt={signedAt !== null && isSameDay(signedAt, now) ? signedAt : null}
           signatures={signatures}
           findings={findings}
         />

@@ -2,8 +2,12 @@
 
 import { formatSignedTime } from "../signing/signedAt";
 
-export function isToday(instant: Date, now = new Date()): boolean {
-  return instant.toDateString() === now.toDateString();
+export function isSameDay(one: Date, other: Date): boolean {
+  return one.toDateString() === other.toDateString();
+}
+
+export function isToday(instant: Date): boolean {
+  return isSameDay(instant, new Date());
 }
 
 /** La hora si fue hoy y, si no, la fecha. */

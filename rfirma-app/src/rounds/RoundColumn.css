@@ -143,17 +143,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--rf-space-xs);
   box-sizing: border-box;
   /* Lo que mide con el botón, que se va mientras se actualiza. */
   min-height: 53px;
-  padding: 4px 8px 4px 16px;
+  padding: 4px var(--rf-space-xs) 4px var(--rf-space-sm);
   border-bottom: 1px solid var(--rf-border-subtle);
 }
 
 .round-freshness__update {
   flex-shrink: 0;
-  padding-inline: 8px;
+  padding-inline: var(--rf-space-xs);
   white-space: nowrap;
 }
 

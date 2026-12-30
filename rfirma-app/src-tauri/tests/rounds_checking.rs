@@ -13,9 +13,7 @@ mod round_on_drive;
 mod versions_by_hand;
 
 use std::cell::Cell;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{mpsc, Mutex};
-use std::time::Duration;
+use std::sync::Mutex;
 
 use fake_drive::GOOGLE_DATE;
 use rfirma_lib::identity::domain::keyring::KeyringError;
@@ -114,67 +112,6 @@ fn it_is_checked_on_starting_and_after_each_wait() {
 
     assert_eq!(seen.into_inner().expect("vale"), [(0, 1), (2, 0)]);
     assert_eq!(waits.get(), 4);
-}
-
-/// Un juez que avisa de que la consulta ha llegado a él y la para hasta que se le diga.
-struct HeldUp {
-    arrived: mpsc::SyncSender<()>,
-    go_on: Mutex<mpsc::Receiver<()>>,
-    has_waited: AtomicUsize,
-}
-
-impl VersionReader for HeldUp {
-    fn signatures(&self, version: &[u8]) -> Result<DocumentSignatures, RoundError> {
-        if self.has_waited.fetch_add(1, Ordering::SeqCst) == 0 {
-            self.arrived.send(()).expect("se espera");
-            let go_on = self.go_on.lock().expect("vale");
-            go_on.recv().expect("se le dice");
-        }
-        ByHand.signatures(version)
-    }
-
-    fn extends(&self, previous: &[u8], next: &[u8]) -> Result<bool, RoundError> {
-        ByHand.extends(previous, next)
-    }
-}
-
-#[test]
-fn two_checks_at_once_read_once_and_give_the_same_result() {
-    let machine = Machine::new();
-    let round = organized_on(&machine);
-    let rounds = machine.started(&round.drive);
-    signs(&round, 0, LUIS, &the_original());
-    let original = round.invitation().original;
-    let (arrived, arrives) = mpsc::sync_channel(1);
-    let (go, go_on) = mpsc::channel();
-    let held_up = HeldUp {
-        arrived,
-        go_on: Mutex::new(go_on),
-        has_waited: AtomicUsize::new(0),
-    };
-    let told = AtomicUsize::new(0);
-    let tell = |moment: CheckMoment<'_>| {
-        if matches!(moment, CheckMoment::Finished(_)) {
-            told.fetch_add(1, Ordering::SeqCst);
-        }
-    };
-
-    let (first, second) = std::thread::scope(|threads| {
-        let first = threads.spawn(|| rounds.check(&held_up, &tell));
-        arrives.recv().expect("llega al juez");
-        let second = threads.spawn(|| rounds.check(&ByHand, &tell));
-        std::thread::sleep(Duration::from_millis(50));
-        go.send(()).expect("sigue esperando");
-        (first.join().expect("acaba"), second.join().expect("acaba"))
-    });
-
-    assert_eq!(who_signed(first.news.clone()), [GUESTS[1]]);
-    assert_eq!(who_signed(second.news.clone()), [GUESTS[1]]);
-    assert_eq!(outcomes(&first), outcomes(&second));
-    assert_eq!(told.load(Ordering::SeqCst), 1);
-    let asked = round.drive.received();
-    let downloads = asked.iter().filter(|asked| asked.path.contains(&original));
-    assert_eq!(downloads.count(), 1);
 }
 
 #[test]

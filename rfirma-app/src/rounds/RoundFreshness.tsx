@@ -3,7 +3,7 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
 import { formatSignedTime } from "../signing/signedAt";
-import { isToday, shortDay } from "./dates";
+import { isSameDay, shortDay } from "./dates";
 import type { Asked, Freshness } from "./freshness";
 
 export interface RoundFreshnessProps {
@@ -66,6 +66,6 @@ function Trouble({ asked }: { asked: Asked }) {
 function UpdatedAt({ at, now }: { at: Date; now: Date }) {
   const { t, i18n } = useTranslation();
   const time = formatSignedTime(at, i18n.language);
-  if (isToday(at, now)) return t("rounds.updatedAt", { time });
+  if (isSameDay(at, now)) return t("rounds.updatedAt", { time });
   return t("rounds.updatedOn", { date: shortDay(at, i18n.language), time });
 }

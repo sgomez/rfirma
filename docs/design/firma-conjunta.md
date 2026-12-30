@@ -116,7 +116,8 @@ Historias: «3 · Lo compartes tú».
   «Actualizando…». Si falla, dice por qué y deja la hora anterior. Si la hora no
   es de hoy, lleva la fecha. rFirma también consulta sola cada cierto tiempo y al
   volver a la ventana: entonces solo cambia la hora, sin decir nada más. No sale
-  mientras firmas o firma otra persona, ni cuando ya no queda nada que esperar.
+  mientras firmas o firma otra persona, ni si no se sabe si tu firma ha llegado
+  —ahí está «Comprobar»—, ni cuando ya no queda nada que esperar.
 - **«Firmado por todos»**: cualquiera que lo tenga abierto ve «Guardar PDF
   firmado…» en el panel derecho y, al guardarlo, «Abrir el PDF».
 - **«Dejar de compartir…»** pide confirmación y dice qué se pierde: las firmas de

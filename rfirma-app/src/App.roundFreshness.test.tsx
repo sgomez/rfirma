@@ -53,12 +53,18 @@ function start({
   let now = new Date(2026, 0, 3, 11, 4);
   let outcome: CheckOutcome = "checked";
   let remembered = listed;
+  let found: readonly RememberedRound[] | null = null;
   const checking = listeners<[]>();
   const checked = listeners<[Told]>();
   const changed = listeners<[readonly RememberedRound[], readonly SomeoneSigned[]]>();
   const toldNow = (): Told => remembered.map(({ id }) => ({ id, outcome }));
   const check = vi.fn<RoundsBackend["check"]>(async () => {
     checking.tell();
+    if (found !== null) {
+      remembered = found;
+      found = null;
+      changed.tell(remembered, []);
+    }
     const told = toldNow();
     checked.tell(told);
     return told;
@@ -89,6 +95,10 @@ function start({
     },
     goes: (next: CheckOutcome) => {
       outcome = next;
+    },
+    /** Lo que ha cambiado cuando se haga la próxima consulta. */
+    willFind: (rounds: readonly RememberedRound[]) => {
+      found = rounds;
     },
     /** La consulta que hace el backend cada cinco minutos. */
     interval: () =>
@@ -147,6 +157,22 @@ describe("coming back to the window", () => {
     await comeBack();
 
     expect(check).not.toHaveBeenCalled();
+  });
+
+  it("counts the 30 seconds from the start of the one in progress, not from joining it", async () => {
+    const joined = vi.fn(async (): Promise<Told> => [{ id: LISTED.id, outcome: "checked" }]);
+    const { user, clockAt, interval } = start({ overrides: { check: joined } });
+    await openShared(user);
+    clockAt(11, 10, 0);
+    await interval();
+    clockAt(11, 10, 20);
+    await update(user);
+    expect(joined).toHaveBeenCalledOnce();
+    clockAt(11, 10, 35);
+
+    await comeBack();
+
+    expect(joined).toHaveBeenCalledTimes(2);
   });
 
   it("says nothing without a connection, and keeps the time", async () => {
@@ -285,6 +311,79 @@ describe("«Actualizar»", () => {
   });
 });
 
+describe("when there is something new that could not be read", () => {
+  const NEWS = [{ ...LISTED, news: true }];
+  const NEWER: SharedRound = {
+    ...ROUND,
+    signers: people({ [MARTA]: "signed", [LUIS]: "signed", [LUIS - 1]: "signed" }),
+  };
+
+  async function withUnreadNews() {
+    const openAgain = vi.fn<RoundsBackend["openAgain"]>().mockRejectedValue(offline);
+    const started = start({ overrides: { openAgain } });
+    await openShared(started.user);
+    started.clockAt(11, 9);
+    await started.change(NEWS);
+    await waitFor(() => expect(openAgain).toHaveBeenCalledOnce());
+    return { ...started, openAgain };
+  }
+
+  it("keeps the time of what is seen, and does not insist by itself", async () => {
+    const { interval, openAgain } = await withUnreadNews();
+
+    await interval();
+    await comeBack();
+
+    expect(await column()).toHaveTextContent("Actualizado a las 11:04");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(openAgain).toHaveBeenCalledOnce();
+  });
+
+  it("reads it with «Actualizar», which finds nothing else new", async () => {
+    const { user, openAgain } = await withUnreadNews();
+    openAgain.mockResolvedValue(NEWER);
+
+    await update(user);
+
+    await waitFor(async () => expect(await column()).toHaveTextContent("3 de 4 firmas"));
+    expect(within(await column()).getByRole("status")).toHaveTextContent("Actualizado a las 11:09");
+    await update(user);
+    await screen.findByRole("status");
+    expect(openAgain).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["driveUnreachable", "Sin conexión. Actualizado a las 11:04"],
+    ["unexpected", "No se ha podido actualizar. Actualizado a las 11:04"],
+  ])("says why «Actualizar» could not read it: %s", async (situation, text) => {
+    const { user, openAgain } = await withUnreadNews();
+    openAgain.mockRejectedValue({ situation, detail: "x" });
+
+    await update(user);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    expect(openAgain).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits for the reading of what «Actualizar» has just found, without a second one", async () => {
+    let finish: (round: SharedRound) => void = () => {};
+    const openAgain = vi.fn(() => new Promise<SharedRound>((resolve) => (finish = resolve)));
+    const { user, clockAt, willFind } = start({ overrides: { openAgain } });
+    await openShared(user);
+    clockAt(11, 9);
+    willFind(NEWS);
+
+    await update(user);
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Actualizando…");
+    await waitFor(() => expect(openAgain).toHaveBeenCalledOnce());
+    await act(async () => finish(NEWER));
+    expect(within(await column()).getByRole("status")).toHaveTextContent("Actualizado a las 11:09");
+    expect(await column()).toHaveTextContent("3 de 4 firmas");
+    expect(openAgain).toHaveBeenCalledOnce();
+  });
+});
+
 describe("the time of each document", () => {
   it("is the one of the tab in front", async () => {
     const { user, clockAt, goes, interval } = start({ listed: [LISTED, MINUTES] });
@@ -341,6 +440,27 @@ describe("when there is nothing to update", () => {
 
     await change([{ ...LISTED, status: "noLongerShared" }]);
 
+    noUpdate();
+  });
+
+  it("is not offered while it is not known whether the signature arrived", async () => {
+    const signing = aSigning();
+    const { user } = start({
+      listed: [],
+      overrides: {
+        sign: signing.sign,
+        participant: async () => ({ signer: LUIS - 1, signed: false }),
+      },
+    });
+    await openShared(user);
+    const button = await screen.findByRole("button", { name: "Firmar" });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+    await waitFor(() => expect(signing.sign).toHaveBeenCalledOnce());
+
+    await signing.finish("unknown");
+
+    expect(await screen.findByRole("button", { name: "Comprobar" })).toBeInTheDocument();
     noUpdate();
   });
 
