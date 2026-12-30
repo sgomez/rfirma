@@ -72,12 +72,25 @@ impl DriveService {
         what: &str,
         request: impl Fn() -> RequestBuilder,
     ) -> Result<Response, RoundError> {
+        self.answer_unless_missing(what, request)?
+            .ok_or_else(|| rejected(what, StatusCode::NOT_FOUND))
+    }
+
+    /// Como `answer`, pero sin nada si lo pedido no existe.
+    fn answer_unless_missing(
+        &self,
+        what: &str,
+        request: impl Fn() -> RequestBuilder,
+    ) -> Result<Option<Response>, RoundError> {
         let mut attempt = 0;
         loop {
             let response = request().send().map_err(|error| unreachable(what, error))?;
             let status = response.status();
             if status.is_success() {
-                return Ok(response);
+                return Ok(Some(response));
+            }
+            if status == StatusCode::NOT_FOUND {
+                return Ok(None);
             }
             if !asks_to_come_back_later(response) {
                 return Err(rejected(what, status));
@@ -209,6 +222,17 @@ impl OrganizerDrive for AccountDrive {
             .ok_or_else(|| unintelligible(what))
     }
 
+    fn folder_of(&self, file: &str) -> Result<Option<String>, RoundError> {
+        let what = "buscar la carpeta";
+        let path = format!("/drive/v3/files/{file}?fields=parents");
+        let found = self
+            .service
+            .answer_unless_missing(what, || self.request(Method::GET, &path))?;
+        found
+            .map(|response| parent_in(response).ok_or_else(|| unintelligible(what)))
+            .transpose()
+    }
+
     fn delete(&self, folder: &str) -> Result<(), RoundError> {
         let path = format!("/drive/v3/files/{folder}");
         self.service
@@ -224,8 +248,16 @@ fn google_time_of(response: &Response) -> Option<u64> {
 }
 
 fn id_in(response: Response) -> Option<String> {
-    let body: Value = serde_json::from_slice(&response.bytes().ok()?).ok()?;
-    Some(body.get("id")?.as_str()?.to_owned())
+    Some(body_of(response)?.get("id")?.as_str()?.to_owned())
+}
+
+fn parent_in(response: Response) -> Option<String> {
+    let body = body_of(response)?;
+    Some(body.get("parents")?.get(0)?.as_str()?.to_owned())
+}
+
+fn body_of(response: Response) -> Option<Value> {
+    serde_json::from_slice(&response.bytes().ok()?).ok()
 }
 
 fn random() -> Result<u64, RoundError> {

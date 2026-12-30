@@ -203,6 +203,14 @@ impl Remembered {
         }
     }
 
+    /// Olvida la que se acaba de dejar de compartir; sin llavero puede que no se recordara.
+    pub fn stopped_sharing(&self, id: &str) -> Result<(), RoundError> {
+        if self.memory.rounds().find(id).is_none() {
+            return Ok(());
+        }
+        self.erase(id)
+    }
+
     /// El enlace va delante: si se quedara en el llavero, nadie sabría que está ahí.
     fn erase(&self, id: &str) -> Result<(), RoundError> {
         self.keeper.forget(id).map_err(closed)?;
