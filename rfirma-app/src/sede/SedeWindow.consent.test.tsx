@@ -124,7 +124,7 @@ describe("2 · consent", () => {
 
     await user.click(screen.getByRole("button", { name: /^(Firmar|Enviar mis datos)$/ }));
 
-    expect(calls.consent).toHaveBeenCalledWith("handle-1");
+    expect(calls.consent).toHaveBeenCalledWith("handle-1", false);
   });
 
   describe("a site asking for SHA-1 the person has not allowed", () => {
@@ -259,7 +259,7 @@ describe("2 · consent", () => {
       const { port } = scriptedErrand(
         consentStage({
           document: signedByAdaWithThisCertificate,
-          certificates: [certificate({ remembered: true }), grace],
+          certificates: [certificate({ siteDefault: true }), grace],
         }),
       );
       renderWithCatalog(<SedeWindow errands={port} consentCountdown={false} />);
@@ -285,13 +285,13 @@ describe("2 · consent", () => {
   describe("preselection", () => {
     const expired = { kind: "expired", notAfter: 1_600_000_000 } as const;
 
-    it("comes with the remembered certificate chosen", async () => {
+    it("comes with the default certificate chosen", async () => {
       const user = userEvent.setup();
       const { port, calls } = scriptedErrand(
         consentStage({
           certificates: [
-            certificate({ id: "first", holderName: "ANA" }),
-            certificate({ id: "remembered", holderName: "ZOE", remembered: true }),
+            certificate({ id: "first", holderName: "ANA", remembered: true }),
+            certificate({ id: "default", holderName: "ZOE", siteDefault: true }),
           ],
         }),
       );
@@ -299,16 +299,15 @@ describe("2 · consent", () => {
 
       await user.click(screen.getByRole("button", { name: "Firmar" }));
 
-      expect(calls.consent).toHaveBeenCalledWith("remembered");
+      expect(calls.consent).toHaveBeenCalledWith("default", true);
     });
 
-    it("comes with the first usable one when the remembered certificate cannot be used", async () => {
+    it("comes with the only usable one when the default certificate cannot be used", async () => {
       const user = userEvent.setup();
       const { port, calls } = scriptedErrand(
         consentStage({
           certificates: [
-            certificate({ id: "remembered", holderName: "ANA", remembered: true, status: expired }),
-            certificate({ id: "zoe", holderName: "ZOE" }),
+            certificate({ id: "default", holderName: "ANA", siteDefault: true, status: expired }),
             certificate({ id: "bea", holderName: "BEA" }),
           ],
         }),
@@ -317,7 +316,24 @@ describe("2 · consent", () => {
 
       await user.click(screen.getByRole("button", { name: "Firmar" }));
 
-      expect(calls.consent).toHaveBeenCalledWith("bea");
+      expect(calls.consent).toHaveBeenCalledWith("bea", false);
+    });
+
+    it("comes with the certificate stuck to the session chosen", async () => {
+      const user = userEvent.setup();
+      const { port, calls } = scriptedErrand(
+        consentStage({
+          certificates: [
+            certificate({ id: "default", holderName: "ANA", siteDefault: true }),
+            certificate({ id: "stuck", holderName: "ZOE", stuck: true }),
+          ],
+        }),
+      );
+      renderWithCatalog(<SedeWindow errands={port} consentCountdown={false} />);
+
+      await user.click(screen.getByRole("button", { name: "Firmar" }));
+
+      expect(calls.consent).toHaveBeenCalledWith("stuck", false);
     });
   });
 
@@ -342,12 +358,12 @@ describe("2 · consent", () => {
       expect(screen.getByRole("button", { name: "Firmar" })).toBeEnabled();
     });
 
-    it("focuses Firmar once the countdown ends, so Enter signs with the remembered certificate", async () => {
+    it("focuses Firmar once the countdown ends, so Enter signs with the default certificate", async () => {
       const { port, calls } = scriptedErrand(
         consentStage({
           certificates: [
             certificate(),
-            certificate({ id: "handle-2", label: "Otro", remembered: true }),
+            certificate({ id: "handle-2", label: "Otro", siteDefault: true }),
           ],
         }),
       );
@@ -357,7 +373,7 @@ describe("2 · consent", () => {
       expect(screen.getByRole("button", { name: "Firmar" })).toHaveFocus();
       fireEvent.click(document.activeElement as HTMLElement);
 
-      expect(calls.consent).toHaveBeenCalledWith("handle-2");
+      expect(calls.consent).toHaveBeenCalledWith("handle-2", true);
     });
 
     it("does not take the focus back from what the person moved it to during the countdown", async () => {

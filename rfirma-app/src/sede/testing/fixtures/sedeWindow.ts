@@ -87,7 +87,7 @@ export function scriptedErrand(stage: ErrandStage, errand: Partial<Errand> = {})
       onChange({ origin: "sede.ejemplo.gob.es", operation: "sign", stage, ...errand });
       return () => {};
     },
-    consent: async (id) => calls.consent(id),
+    consent: async (...consented) => calls.consent(...consented),
     confirmSignatures: async () => calls.confirmSignatures(),
     markArea: async (area) => calls.markArea(area),
     cancel: async () => calls.cancel(),

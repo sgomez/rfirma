@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Admonition } from "../design-system/Admonition";
 import { Button } from "../design-system/Button";
+import { Checkbox } from "../design-system/Checkbox";
 import { Icon } from "../design-system/icons";
 import { useDefaultButton } from "../design-system/useDefaultButton";
 import type { NamedFailure } from "../errors/classify";
@@ -11,8 +12,7 @@ import { errorText } from "../errors/errorMessage";
 import { CertificateSelect } from "../signing/CertificateSelect";
 import {
   type Certificate,
-  type CertificateState,
-  keptAcrossTheReader,
+  groupCertificates,
   type ReaderStatus,
   sitePreselection,
   UNAVAILABLE_READER,
@@ -43,7 +43,8 @@ interface ConsentBasics {
   /** El servidor trifásico de la sede prepara la firma: el aviso y el botón «Ver el documento enviado». */
   throughSiteServer?: boolean;
   countdown?: boolean;
-  onConsent: (certificateId: string) => void;
+  /** `useByDefault` es la casilla; una orden de terminal no la tiene. */
+  onConsent: (certificateId: string, useByDefault?: boolean) => void;
   onCancel: () => void;
 }
 
@@ -80,9 +81,10 @@ export function SedeReceivedConsent({
   };
   const consent = useConsent({
     ...basics,
-    onConsent: (certificateId) => {
+    savesDefault: terminalDocument === undefined,
+    onConsent: (...consented) => {
       giveTheWindowBack();
-      basics.onConsent(certificateId);
+      basics.onConsent(...consented);
     },
     onCancel: () => {
       giveTheWindowBack();
@@ -357,11 +359,20 @@ function useConsent({
   narrowed = false,
   sha1ToAllow = false,
   countdown = false,
+  savesDefault,
   onConsent,
   onCancel,
-}: ConsentBasics) {
+}: ConsentBasics & { savesDefault: boolean }) {
   const { t } = useTranslation();
-  const { certificates, chosen, setChosen } = useChosenCertificate(initial, liveCertificates);
+  const { certificates, chosen, setChosen, useByDefault, setUseByDefault } = useChosenCertificate(
+    initial,
+    liveCertificates,
+  );
+  const consentToIt = () => {
+    if (chosen === null) return;
+    if (savesDefault) onConsent(chosen.id, useByDefault);
+    else onConsent(chosen.id);
+  };
   const remaining = useConsentCountdown(countdown || sha1ToAllow);
   const ready = chosen !== null && remaining === 0;
   const button = useDefaultButton(ready);
@@ -389,7 +400,16 @@ function useConsent({
           onChoose={setChosen}
           listMaxHeight={300}
           footer={narrowedNote}
+          marksSiteDefault={savesDefault}
         />
+        {savesDefault && (
+          <Checkbox
+            label={t("sede.consent.useByDefault")}
+            checked={useByDefault}
+            disabled={chosen === null}
+            onChange={setUseByDefault}
+          />
+        )}
         <ReaderLine reader={reader} withoutHelp />
       </>
     ),
@@ -403,7 +423,7 @@ function useConsent({
           variant="primary"
           className="sede-received__steady"
           disabled={!ready}
-          onClick={() => chosen !== null && onConsent(chosen.id)}
+          onClick={consentToIt}
         >
           {remaining > 0 ? t("sede.consent.countdown", { action, seconds: remaining }) : action}
         </Button>
@@ -412,13 +432,14 @@ function useConsent({
   };
 }
 
-/** Lo elegido y la última lista que trajo un lector, que decide si el cambio de lista pide recalcular. */
+/** Lo elegido, su casilla si la persona la tocó y la última lista que trajo un lector. */
 interface Held {
   live: readonly Certificate[] | null;
   chosen: Certificate | null;
+  box: boolean | null;
 }
 
-/** La lista vigente, la de la sede o la del lector, y lo elegido en ella, que sigue a la tarjeta que entra o sale. */
+/** La lista vigente, la de la sede o la del lector, lo elegido en ella y su casilla, que vuelve a su valor al elegir otro. */
 function useChosenCertificate(
   initial: readonly Certificate[],
   liveCertificates: readonly Certificate[] | null,
@@ -426,32 +447,40 @@ function useChosenCertificate(
   const [held, setHeld] = useState<Held>(() => ({
     live: null,
     chosen: sitePreselection(initial),
+    box: null,
   }));
   let current = held;
   if (liveCertificates !== null && held.live !== liveCertificates) {
+    const chosen = chosenAfterTheList(held.chosen, held.live ?? initial, liveCertificates);
     current = {
       live: liveCertificates,
-      chosen: chosenAfterTheReader(held, initial, liveCertificates),
+      chosen,
+      box: chosen?.id === held.chosen?.id ? held.box : null,
     };
     setHeld(current);
   }
   return {
     certificates: liveCertificates ?? initial,
     chosen: current.chosen,
-    setChosen: (certificate: Certificate) => setHeld({ ...current, chosen: certificate }),
+    setChosen: (certificate: Certificate) =>
+      setHeld({
+        ...current,
+        chosen: certificate,
+        box: certificate.id === current.chosen?.id ? current.box : null,
+      }),
+    useByDefault: current.box ?? current.chosen?.siteDefault ?? false,
+    setUseByDefault: (box: boolean) => setHeld({ ...current, box }),
   };
 }
 
-function chosenAfterTheReader(
-  held: Held,
-  initial: readonly Certificate[],
+/** Lo elegido sigue si sigue en la lista; sin elegido, solo se marca el único utilizable que acaba de llegar (ADR-0048). */
+function chosenAfterTheList(
+  chosen: Certificate | null,
+  before: readonly Certificate[],
   arrived: readonly Certificate[],
 ): Certificate | null {
-  const before = held.live ?? initial;
-  const previous: CertificateState =
-    held.chosen === null
-      ? { kind: "unchosen", certificates: before }
-      : { kind: "chosen", certificate: held.chosen, certificates: before };
-  const kept = keptAcrossTheReader(previous, arrived);
-  return kept.kind === "chosen" ? kept.certificate : null;
+  if (chosen !== null) return arrived.find((one) => one.id === chosen.id) ?? null;
+  const [only, ...others] = groupCertificates(arrived).available;
+  if (only === undefined || others.length > 0) return null;
+  return before.some((known) => known.id === only.id) ? null : only;
 }
