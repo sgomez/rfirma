@@ -132,12 +132,7 @@ function Find({
             <RoundFrame
               column={
                 shared ? (
-                  <SharedRoundColumn
-                    inHand={STORY_AS_ORGANIZER}
-                    onChoose={fn()}
-                    onNotMe={fn()}
-                    onStopWaiting={fn()}
-                  />
+                  <SharedRoundColumn inHand={STORY_AS_ORGANIZER} onStopWaiting={fn()} />
                 ) : null
               }
             >

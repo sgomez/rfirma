@@ -98,7 +98,7 @@ export const STORY_SHARED: SharedRound = {
   ]),
 };
 
-/** El certificado de Ana Ruiz, que encaja con su nombre. */
+/** El certificado de Ana Ruiz. */
 export const STORY_GUEST_CERTIFICATE = {
   ...PERSONAL_CERTIFICATE,
   holderName: "RUIZ GIL ANA",
@@ -151,6 +151,9 @@ export const STORY_BUSY = withSigner(3, { state: "signing", signature: null });
 
 /** Una de las personas está escrita por su apodo. */
 export const STORY_NICKNAMED = withSigner(1, { name: "Conchi Vidal" });
+
+/** Solo falta Ana Ruiz. */
+export const STORY_ONLY_ONE_LEFT = withSigner(2, { state: "signed" });
 
 const ANA_SIGNED_AT = new Date(STORY_SIGNED_AT);
 ANA_SIGNED_AT.setHours(11, 20);

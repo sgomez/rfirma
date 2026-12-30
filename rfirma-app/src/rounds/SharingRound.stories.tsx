@@ -91,8 +91,6 @@ function Share({
             column={
               <SharedRoundColumn
                 inHand={inHand}
-                onChoose={fn()}
-                onNotMe={fn()}
                 onStopWaiting={fn()}
                 owner={{
                   action: <RoundOwnerMenu onStopSharing={() => setAsking(true)} />,

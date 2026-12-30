@@ -6,7 +6,8 @@ import type { RoundSigner, RoundSigningResult, RoundSigningStep, SharedRound } f
 
 /** Quién es la persona, con lo que se tuvo en cuenta para saberlo. */
 export interface Identified {
-  certificate: string;
+  /** `null`, si no hay ninguno elegido. */
+  certificate: string | null;
   chosen: number | null;
   round: SharedRound;
   signer: number | null;
@@ -26,7 +27,7 @@ export interface RoundInHand {
   life: RoundLife;
   /** Quién ha dicho la persona que es. */
   chosen: number | null;
-  /** Ha dicho que no es quien se le propuso. */
+  /** Al ir a firmar no se sabía quién era: se vuelve a preguntar. */
   asking: boolean;
   identified: Identified | null;
   /** Por dónde va su firma, si está firmando. */
@@ -77,7 +78,7 @@ export function asOrganizer(inHand: RoundInHand): RoundInHand {
     ...inHand,
     asking: false,
     identified: {
-      certificate: identified?.certificate ?? "",
+      certificate: identified?.certificate ?? null,
       chosen,
       round,
       signer,
@@ -87,8 +88,30 @@ export function asOrganizer(inHand: RoundInHand): RoundInHand {
 }
 
 /** La posición de la persona, o `null` mientras no se sepa. */
-export function meIn({ asking, identified }: RoundInHand): number | null {
-  return asking ? null : (identified?.signer ?? null);
+export function meIn({ asking, identified, round }: RoundInHand): number | null {
+  return asking && !isOnlyOneLeft(round) ? null : (identified?.signer ?? null);
+}
+
+/** Si solo falta una firma: entonces no se pregunta quién es la persona. */
+export function isOnlyOneLeft(round: SharedRound): boolean {
+  return signedCount(round) === round.signers.length - 1;
+}
+
+/** Si se sabe como quién firma, o solo puede ser una persona. */
+export function isWhoSettled(inHand: RoundInHand): boolean {
+  return isOnlyOneLeft(inHand.round) || meIn(inHand) !== null;
+}
+
+/** Las posiciones de quienes faltan por firmar y no están firmando. */
+export function choicesIn({ signers }: SharedRound): number[] {
+  return signers.flatMap(({ state }, position) => (state === "pending" ? [position] : []));
+}
+
+/** Quién es si no contesta el backend: lo elegido, si le falta firmar, o la única que falta. */
+export function guessedIn({ signers }: SharedRound, chosen: number | null): number | null {
+  const left = signers.flatMap(({ state }, position) => (state === "signed" ? [] : [position]));
+  if (chosen !== null && left.includes(chosen)) return chosen;
+  return left.length === 1 ? (left[0] ?? null) : null;
 }
 
 export function hasSigned({ identified }: RoundInHand): boolean {
@@ -113,20 +136,7 @@ export function offersToSign(inHand: RoundInHand): boolean {
 /** Quien está firmando y hace esperar. */
 export function rivalIn(inHand: RoundInHand): RoundSigner | null {
   if (!canStillSign(inHand) || inHand.step !== null) return null;
-  const me = meIn(inHand);
-  const signing = inHand.round.signers.find(
-    ({ state }, position) => state === "signing" && position !== me,
-  );
-  return signing ?? null;
-}
-
-/** Si se le puede preguntar quién es, o dejar que lo corrija. */
-export function canSayWho(inHand: RoundInHand): boolean {
-  return canStillSign(inHand) && inHand.step === null && rivalIn(inHand) === null;
-}
-
-export function asksWho(inHand: RoundInHand): boolean {
-  return canSayWho(inHand) && inHand.identified !== null && meIn(inHand) === null;
+  return inHand.round.signers.find(({ state }) => state === "signing") ?? null;
 }
 
 export function choosing(was: RoundInHand, signer: number): RoundInHand {

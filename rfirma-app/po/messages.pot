@@ -2126,12 +2126,20 @@ msgstr[2] ""
 msgid "rounds.until"
 msgstr ""
 
-#. Botón de la fila de la persona, para decir que es otra.
-msgid "rounds.notMe"
+#. Rótulo del desplegable, sobre el panel de firma, donde la persona se elige en la lista.
+msgid "rounds.whoAreYou"
 msgstr ""
 
-#. Encabeza la lista de personas cuando hay que elegirse en ella.
-msgid "rounds.whoAreYou"
+#. Desplegable «¿Quién eres?», mientras no se ha elegido a nadie.
+msgid "rounds.chooseYourName"
+msgstr ""
+
+#. Texto de ayuda del buscador de «¿Quién eres?».
+msgid "rounds.searchYourName"
+msgstr ""
+
+#. Buscador de «¿Quién eres?», cuando nadie se llama así.
+msgid "rounds.noNameMatches"
 msgstr ""
 
 #. Solo firma una persona a la vez.

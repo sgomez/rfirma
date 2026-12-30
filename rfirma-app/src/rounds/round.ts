@@ -43,7 +43,7 @@ export interface SharedRound {
   signatures: PreviousSignaturesReport;
 }
 
-/** Quién es la persona en una firma conjunta, según su certificado. */
+/** Quién es la persona en una firma conjunta. */
 export interface RoundParticipant {
   /** Su posición entre los firmantes, o `null` si hay que preguntarle. */
   signer: number | null;
