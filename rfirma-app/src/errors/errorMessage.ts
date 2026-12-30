@@ -28,7 +28,12 @@ type ErrorMessage =
   | "noKeyring"
   | "keyringPinMissing"
   | "keyringAccessDenied"
-  | "keyringKeyNotDelivered";
+  | "keyringKeyNotDelivered"
+  | "driveUnreachable"
+  | "driveLinkSharingForbidden"
+  | "googleClientMissing"
+  | "roundDocumentTooLarge"
+  | "roundNotReadyToShare";
 
 /** Cada situación que puede mandar el backend, con el mensaje que la cuenta. */
 export const MESSAGE_OF = {
@@ -85,6 +90,15 @@ export const MESSAGE_OF = {
   keyringPinMissing: "keyringPinMissing",
   keyringAccessDenied: "keyringAccessDenied",
   keyringKeyNotDelivered: "keyringKeyNotDelivered",
+  roundNobodyInvited: "retry",
+  roundTooManySigners: "retry",
+  googleSessionNeeded: "retry",
+  driveRefused: "retry",
+  driveUnreachable: "driveUnreachable",
+  driveLinkSharingForbidden: "driveLinkSharingForbidden",
+  googleClientMissing: "googleClientMissing",
+  roundDocumentTooLarge: "roundDocumentTooLarge",
+  roundNotReadyToShare: "roundNotReadyToShare",
 } as const satisfies Record<string, ErrorMessage>;
 
 /** Lo que el backend sabe nombrar de un fallo. */
@@ -212,6 +226,25 @@ export function errorText(situation: string, t: TFunction): ErrorText {
       return {
         title: t("errors.messages.keyringKeyNotDelivered.title"),
         body: t("errors.messages.keyringKeyNotDelivered.body"),
+      };
+    case "driveUnreachable":
+      return { title: t("errors.messages.driveUnreachable.title") };
+    case "driveLinkSharingForbidden":
+      return { title: t("errors.messages.driveLinkSharingForbidden.title") };
+    case "googleClientMissing":
+      return {
+        title: t("errors.messages.googleClientMissing.title"),
+        body: t("errors.messages.googleClientMissing.body"),
+      };
+    case "roundDocumentTooLarge":
+      return {
+        title: t("errors.messages.roundDocumentTooLarge.title"),
+        body: t("errors.messages.roundDocumentTooLarge.body"),
+      };
+    case "roundNotReadyToShare":
+      return {
+        title: t("errors.messages.roundNotReadyToShare.title"),
+        body: t("errors.messages.roundNotReadyToShare.body"),
       };
     case "keyringPinMissing":
       return {

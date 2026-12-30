@@ -228,13 +228,19 @@ msgid "errors.messages.keyringAccessDenied.title"
 msgstr "No has dado acceso al llavero"
 
 msgid "errors.messages.keyringAccessDenied.body"
-msgstr "No se ha hecho nada porque no diste acceso al llavero del escritorio. Puedes volver a intentarlo."
+msgstr ""
+"No se ha hecho nada porque no diste acceso al llavero del escritorio. Puedes "
+"volver a intentarlo."
 
 msgid "errors.messages.keyringKeyNotDelivered.title"
 msgstr "El llavero no ha entregado la clave"
 
 msgid "errors.messages.keyringKeyNotDelivered.body"
-msgstr "Es probable que tu sesión entre sin contraseña y no tenga el llavero «login». Créalo en Contraseñas y claves, con un llavero nuevo llamado «login», y vuelve a intentarlo. Mientras, puedes importar el .p12 en Firefox y firmar desde su Almacén NSS."
+msgstr ""
+"Es probable que tu sesión entre sin contraseña y no tenga el llavero "
+"«login». Créalo en Contraseñas y claves, con un llavero nuevo llamado "
+"«login», y vuelve a intentarlo. Mientras, puedes importar el .p12 en Firefox "
+"y firmar desde su Almacén NSS."
 
 msgid "errors.messages.keyringPinMissing.title"
 msgstr "El llavero ha perdido el PIN del Almacén"
@@ -1728,7 +1734,9 @@ msgstr ""
 "documento que no lo permite."
 
 msgid "sede.refusalCauses.untrustedServerCertificate"
-msgstr "El certificado de {{server}} no es de confianza para este sistema. El fallo es de la sede o del sistema, no tuyo."
+msgstr ""
+"El certificado de {{server}} no es de confianza para este sistema. El fallo "
+"es de la sede o del sistema, no tuyo."
 
 msgid "sede.siteNotes.sha1"
 msgstr "Pedid SHA256withRSA o superior."
@@ -1956,3 +1964,155 @@ msgstr "Ocultar"
 #. La página que queda en el navegador tras aceptar o rechazar el inicio de sesión en Google, sin decir cuál de las dos.
 msgid "googleSignIn.backToRfirma"
 msgstr "Ya puedes cerrar esta página y volver a rFirma."
+
+msgid "errors.messages.driveUnreachable.title"
+msgstr "Sin conexión"
+
+msgid "errors.messages.driveLinkSharingForbidden.title"
+msgstr "Tu cuenta de Google no deja compartir enlaces"
+
+#. Se compiló sin cliente de Google: hay que poner uno propio.
+msgid "errors.messages.googleClientMissing.title"
+msgstr "Esta versión de rFirma no puede entrar en Google por sí sola"
+
+msgid "errors.messages.googleClientMissing.body"
+msgstr "Para crear enlaces, usa tu propio cliente de Google."
+
+msgid "errors.messages.roundDocumentTooLarge.title"
+msgstr "El PDF es demasiado grande para compartirlo"
+
+msgid "errors.messages.roundDocumentTooLarge.body"
+msgstr "Puede ocupar 10 MB como mucho."
+
+msgid "errors.messages.roundNotReadyToShare.title"
+msgstr "Este PDF no se puede compartir"
+
+msgid "errors.messages.roundNotReadyToShare.body"
+msgstr ""
+"Tiene que llevar tu firma y admitir más. Si firmaste con una tarjeta, "
+"conéctala."
+
+#. El último botón del panel derecho, tras firmar o al reabrir un PDF ya firmado.
+msgid "rounds.start"
+msgstr "Iniciar firma conjunta…"
+
+msgid "rounds.whoElse"
+msgstr "¿Quién más firma?"
+
+#. Distintivo de una función que puede cambiar.
+msgid "rounds.experimental"
+msgstr "Experimental"
+
+#. Nombre accesible de la lista de personas, no un título visible.
+msgid "rounds.signers"
+msgstr "Firmantes"
+
+msgid "rounds.you"
+msgstr "{{name}} (tú)"
+
+#. {{when}} es la hora si fue hoy y, si no, la fecha.
+msgid "rounds.signedWhen"
+msgstr "Firmado, {{when}}"
+
+msgid "rounds.signed"
+msgstr "Firmado"
+
+msgid "rounds.unsigned"
+msgstr "Sin firmar"
+
+msgid "rounds.name"
+msgstr "Nombre y apellidos"
+
+#. Nombre accesible del campo de cada persona.
+msgid "rounds.person"
+msgstr "Persona {{number}}"
+
+msgid "rounds.removePerson"
+msgstr "Quitar a {{name}}"
+
+msgid "rounds.tooMany"
+msgstr "Máximo, {{max}} personas contigo."
+
+msgid "rounds.notice"
+msgstr ""
+"Se guarda cifrado en tu Google Drive. Quien tenga el enlace podrá leerlo y "
+"firmarlo."
+
+msgid "rounds.createLink"
+msgstr "Crear enlace"
+
+msgid "rounds.signInToGoogle"
+msgstr "Entra en tu cuenta de Google en el navegador"
+
+msgid "rounds.openAgain"
+msgstr "Volver a abrir"
+
+msgid "rounds.creating"
+msgstr "Creando el enlace…"
+
+msgid "rounds.notCreated"
+msgstr "No se ha creado el enlace."
+
+msgid "rounds.otherAccount"
+msgstr "Usar otra cuenta"
+
+#. Abre Preferencias, donde se carga un cliente de Google propio.
+msgid "rounds.ownClient"
+msgstr "Usar el mío…"
+
+#. Nombre accesible de la columna, no un título visible.
+msgid "rounds.whoSigns"
+msgstr "Quién firma"
+
+#. {{signed}} son las que van y {{count}}, las que hacen falta; siempre dos o más.
+msgid "rounds.signedCount"
+msgid_plural "rounds.signedCount"
+msgstr[0] "{{signed}} de {{count}} firma"
+msgstr[1] "{{signed}} de {{count}} firmas"
+msgstr[2] "{{signed}} de {{count}} firmas"
+
+#. {{date}} es el día y el mes, ya con su formato.
+msgid "rounds.until"
+msgstr "Hasta el {{date}}"
+
+msgid "rounds.created"
+msgstr "Enlace creado"
+
+msgid "rounds.sendIt"
+msgstr "Envíaselo a quienes faltan por firmar. Tienen hasta el {{date}}."
+
+msgid "rounds.copyMessage"
+msgstr "Copiar mensaje"
+
+msgid "rounds.copyMessageWithLink"
+msgstr "Copiar mensaje con el enlace"
+
+msgid "rounds.copied"
+msgstr "Copiado"
+
+msgid "rounds.sendByMail"
+msgstr "Enviar por correo"
+
+msgid "rounds.mailNotOpened"
+msgstr "No se ha podido abrir el programa de correo. Copia el mensaje."
+
+#. Asunto del correo con el mensaje.
+msgid "rounds.message.subject"
+msgstr "Firma de «{{name}}»"
+
+#. Primer párrafo del mensaje para todas las personas que firman.
+msgid "rounds.message.what"
+msgstr "Hay que firmar «{{name}}» antes del {{date}}."
+
+#. Segundo párrafo del mensaje; detrás va el enlace, solo en su línea.
+msgid "rounds.message.how"
+msgstr ""
+"En el ordenador, abre rFirma, elige «Enlace…» en el menú «Abrir» y pega este "
+"mensaje:"
+
+msgid "rounds.message.install"
+msgstr "Si no tienes rFirma: {{url}}"
+
+msgid "rounds.message.doNotForward"
+msgstr ""
+"No lo reenvíes: con el enlace, cualquiera puede leer el documento y firmarlo."

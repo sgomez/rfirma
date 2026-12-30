@@ -1,0 +1,34 @@
+//! Los puertos de Tauri de la firma conjunta: crearla con su avance, abrir el correo y la sesión de Google de quien organiza.
+
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import type { GoogleAccount, GoogleSession } from "./rounds/googleAccount";
+import type { CreatedRound, RoundProgress, RoundsBackend } from "./rounds/round";
+
+const ROUND_PROGRESS = "round-progress";
+
+export function tauriRounds(): RoundsBackend {
+  return {
+    organizer: (document) => invoke<string | null>("round_organizer", { document }),
+    create: async (document, guests, onProgress) => {
+      const stop = await listen<RoundProgress>(ROUND_PROGRESS, (event) =>
+        onProgress(event.payload),
+      );
+      try {
+        return await invoke<CreatedRound>("create_round", { document, guests });
+      } finally {
+        stop();
+      }
+    },
+    openMail: (subject, message) => invoke<void>("open_round_mail", { subject, message }),
+  };
+}
+
+export function tauriGoogleAccount(): GoogleAccount {
+  return {
+    read: () => invoke<GoogleSession>("read_google_session"),
+    signIn: () => invoke<GoogleSession>("sign_in_to_google"),
+    cancelSignIn: () => invoke<void>("cancel_google_sign_in"),
+    signOut: () => invoke<GoogleSession>("sign_out_of_google"),
+  };
+}

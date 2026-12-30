@@ -1,8 +1,10 @@
 //! El pie fijo del panel, también tras firmar: el destino y, según el estado, «Firmar», «Reintentar» y «Volver» o las salidas de abrir el firmado.
 
 import type { TFunction } from "i18next";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
+import { classNames } from "../design-system/classNames";
 import { Icon } from "../design-system/icons";
 import { Row } from "../design-system/Row";
 import type { Certificate, CertificateState } from "./certificate";
@@ -14,6 +16,8 @@ import type { SigningFailure } from "./failure";
 interface PanelFooterDestinationProps {
   destination: Destination;
   documentName: string;
+  /** El botón que cierra el pie, bajo la fila de acciones. */
+  lastAction?: ReactNode;
 }
 
 interface PanelFooterSigningProps extends PanelFooterDestinationProps {
@@ -77,7 +81,7 @@ function unwritableMessage(message: string, folder: string) {
 }
 
 /**
- * El pie del panel: 162 px en todos los estados
+ * El pie del panel: 162 px en todos los estados, y lo que ocupe si lo cierra otro botón
  * (docs/design/panel-de-firma.md § Pie fijo). El destino arriba —«Guardar
  * en» mientras se decide, «Documento» en el resumen— y, abajo, la fila de 44 px
  * con la acción del momento: «Firmar», «Reintentar»/«Volver», o los dos
@@ -94,7 +98,12 @@ export function PanelFooter(props: PanelFooterProps) {
   const writable = signed || destination.writable;
 
   return (
-    <footer className="panel__footer">
+    <footer
+      className={classNames(
+        "panel__footer",
+        props.lastAction ? "panel__footer--taller" : undefined,
+      )}
+    >
       <div className="panel__destination">
         <Row className="panel__destination-label-row">
           <p className="rf-label panel__destination-label">
@@ -188,6 +197,7 @@ export function PanelFooter(props: PanelFooterProps) {
           )}
         </>
       )}
+      {props.lastAction}
     </footer>
   );
 }

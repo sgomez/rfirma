@@ -1,0 +1,20 @@
+//! Las fechas de la firma conjunta, en el idioma de la ventana. Sin React.
+
+import { formatSignedTime } from "../signing/signedAt";
+
+export function isToday(instant: Date): boolean {
+  return instant.toDateString() === new Date().toDateString();
+}
+
+/** La hora si fue hoy y, si no, la fecha. */
+export function whenSigned(instant: Date, locale: string): string {
+  if (isToday(instant)) return formatSignedTime(instant, locale);
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(instant);
+}
+
+/** El día hasta el que se puede firmar, como «5 de enero». */
+export function lastDay(expiresAt: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(
+    new Date(expiresAt * 1000),
+  );
+}

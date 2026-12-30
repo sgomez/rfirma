@@ -8,6 +8,8 @@ import { inMemoryRecents } from "../documents/recents";
 import { inMemoryPreferences } from "../preferences/preferences";
 import { defaults } from "../preferences/testing/fixtures";
 import { absentWindowTheme } from "../preferences/theme";
+import { inMemoryGoogleAccount } from "../rounds/googleAccount";
+import { inMemoryRounds } from "../rounds/round";
 import { absentNativeTitlebar } from "../shell/nativeTitlebar";
 import { type InMemoryWindowClosing, inMemoryWindowClosing } from "../shell/windowClosing";
 import { type CertificateStore, emptyCertificateStore } from "../signing/certificate";
@@ -50,6 +52,8 @@ export function aMainWindowDoubles(overrides: MainWindowDoubleOverrides = {}): M
     signer: overrides.signer ?? unavailableSigningBackend(),
     opener: overrides.opener ?? unavailableOpener(),
     massSigning: overrides.massSigning ?? inMemoryMassSigning(),
+    rounds: overrides.rounds ?? inMemoryRounds(),
+    googleAccount: overrides.googleAccount ?? inMemoryGoogleAccount(),
     versions: overrides.versions ?? inMemoryVersionCheck(),
     externalDestinations: overrides.externalDestinations ?? unavailableExternalDestinationOpener(),
     status: overrides.status ?? memoryStatus(),

@@ -1,0 +1,67 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const invoke = vi.hoisted(() => vi.fn());
+const listen = vi.hoisted(() => vi.fn());
+vi.mock("@tauri-apps/api/core", () => ({ invoke }));
+vi.mock("@tauri-apps/api/event", () => ({ listen }));
+
+const { tauriGoogleAccount, tauriRounds } = await import("./tauriRounds");
+
+describe("the rounds ports over Tauri", () => {
+  beforeEach(() => {
+    invoke.mockReset();
+    listen.mockReset();
+  });
+
+  it("listens to the progress before creating the round and stops once it is created", async () => {
+    const stop = vi.fn();
+    const heard: unknown[] = [];
+    listen.mockResolvedValue(stop);
+    invoke.mockImplementation(async () => {
+      listen.mock.calls[0]?.[1]({ payload: { done: 1, total: 4 } });
+      return { link: "rfirma://ronda/a#b", expiresAt: 10 };
+    });
+
+    const created = await tauriRounds().create(null, ["Ana Ruiz"], (step) => heard.push(step));
+
+    expect(listen).toHaveBeenCalledWith("round-progress", expect.any(Function));
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("create_round", {
+      document: null,
+      guests: ["Ana Ruiz"],
+    });
+    expect(heard).toEqual([{ done: 1, total: 4 }]);
+    expect(created).toEqual({ link: "rfirma://ronda/a#b", expiresAt: 10 });
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it("stops listening when the round is not created", async () => {
+    const stop = vi.fn();
+    listen.mockResolvedValue(stop);
+    invoke.mockRejectedValue({ situation: "driveUnreachable", detail: "timeout" });
+
+    await expect(tauriRounds().create("doc", ["Ana Ruiz"], () => {})).rejects.toMatchObject({
+      situation: "driveUnreachable",
+    });
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["round_organizer", () => tauriRounds().organizer("doc"), { document: "doc" }],
+    ["open_round_mail", () => tauriRounds().openMail("a", "b"), { subject: "a", message: "b" }],
+  ])("asks the backend for %s", async (command, call, args) => {
+    invoke.mockResolvedValue(null);
+    await call();
+    expect(invoke).toHaveBeenCalledExactlyOnceWith(command, args);
+  });
+
+  it.each([
+    ["read_google_session", () => tauriGoogleAccount().read()],
+    ["sign_in_to_google", () => tauriGoogleAccount().signIn()],
+    ["cancel_google_sign_in", () => tauriGoogleAccount().cancelSignIn()],
+    ["sign_out_of_google", () => tauriGoogleAccount().signOut()],
+  ])("asks the backend for %s", async (command, call) => {
+    invoke.mockResolvedValue("signedOut");
+    await call();
+    expect(invoke).toHaveBeenCalledExactlyOnceWith(command);
+  });
+});
