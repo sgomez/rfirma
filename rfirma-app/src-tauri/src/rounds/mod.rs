@@ -25,6 +25,14 @@ pub struct RoundsRoot {
 }
 
 impl RoundsRoot {
+    /// La de producción, sobre el Drive de Google.
+    pub fn on_google() -> Self {
+        Self {
+            access: Arc::new(adapters::session::NoGoogleSession),
+            drive: DriveService::of_google(),
+        }
+    }
+
     /// Crea la ronda con la cuenta de quien organiza; se puede llamar desde tokio.
     pub fn create(
         &self,

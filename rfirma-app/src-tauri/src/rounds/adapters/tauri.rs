@@ -75,10 +75,7 @@ struct Shareable {
 
 fn shareable(document: Option<String>, app: &tauri::AppHandle) -> Result<Shareable, Failure> {
     let signing = app.state::<SigningRoot>();
-    let document = match document {
-        Some(handle) => app.state::<DocumentsRoot>().opened_document(&handle)?,
-        None => Document::passing_through(signing.signed_document()?),
-    };
+    let document = the_document(document, app)?;
     let pdf = signing
         .files
         .read(document.reading_path())
@@ -98,4 +95,14 @@ fn shareable(document: Option<String>, app: &tauri::AppHandle) -> Result<Shareab
         pdf,
         organizer,
     })
+}
+
+fn the_document(handle: Option<String>, app: &tauri::AppHandle) -> Result<Document, Failure> {
+    match handle {
+        Some(handle) => Ok(app.state::<DocumentsRoot>().opened_document(&handle)?),
+        None => {
+            let landing = app.state::<SigningRoot>().signed_document()?;
+            Ok(Document::passing_through(landing))
+        }
+    }
 }

@@ -51,7 +51,7 @@ fn whoever_signed_with_a_certificate_of_theirs_organizes_under_its_holder_name()
     let signatures = signed_by(vec![a_foreign_signature(), a_signature_of(&mine)]);
 
     assert_eq!(
-        organizer_of(&signatures, seen_with(&[mine.clone()])),
+        organizer_of(&signatures, seen_with(std::slice::from_ref(&mine))),
         Some(holder_of(mine.subject().as_deref()).0)
     );
 }
@@ -62,7 +62,10 @@ fn a_document_signed_only_by_others_is_not_offered() {
 
     for signatures in [vec![], vec![a_foreign_signature()]] {
         assert_eq!(
-            organizer_of(&signed_by(signatures), seen_with(&[mine.clone()])),
+            organizer_of(
+                &signed_by(signatures),
+                seen_with(std::slice::from_ref(&mine))
+            ),
             None
         );
     }
@@ -120,7 +123,7 @@ fn an_expired_signature_is_no_obstacle_and_an_invalid_one_is() {
         };
         organizer_of(
             &signed_by(vec![earlier, a_signature_of(&mine)]),
-            seen_with(&[mine.clone()]),
+            seen_with(std::slice::from_ref(&mine)),
         )
     };
 

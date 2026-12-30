@@ -146,17 +146,13 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         triphase: Arc::new(site::adapters::triphase_server::HttpTriphaseServer::default()),
         portal: dialogs.clone(),
     };
-    let rounds = RoundsRoot {
-        access: Arc::new(rounds::adapters::session::NoGoogleSession),
-        drive: rounds::adapters::drive::DriveService::of_google(),
-    };
     Roots {
         identity,
         documents,
         desktop,
         signing,
         site,
-        rounds,
+        rounds: RoundsRoot::on_google(),
         dialogs,
         prompter,
     }
