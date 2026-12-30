@@ -70,3 +70,31 @@ fn the_number_goes_after_the_suffix_and_before_the_extension() {
 fn the_first_namesake_is_the_second_file_because_the_first_carries_no_number() {
     assert_eq!(FIRST_NUMBER, 2);
 }
+
+#[test]
+fn a_name_from_outside_never_brings_a_folder_nor_what_a_disk_rejects() {
+    for (proposed, name) in [
+        ("Contrato de alquiler.pdf", "Contrato de alquiler.pdf"),
+        ("ACTA.PDF", "ACTA.pdf"),
+        ("/etc/cron.d/contrato.pdf", "contrato.pdf"),
+        ("../../contrato.pdf", "contrato.pdf"),
+        ("C:\\Windows\\contrato.pdf", "contrato.pdf"),
+        ("C:contrato.pdf", "C_contrato.pdf"),
+        ("..", "documento.pdf"),
+        ("carpeta/", "documento.pdf"),
+        (" .bashrc", "bashrc.pdf"),
+        ("contrato.exe", "contrato.exe.pdf"),
+        ("contrato\u{202e}fdp\n.exe", "contratofdp.exe.pdf"),
+        ("¿seguro? <sí>.pdf", "¿seguro_ _sí_.pdf"),
+    ] {
+        assert_eq!(safe_name(proposed), name, "{proposed:?}");
+    }
+}
+
+#[test]
+fn a_very_long_name_from_outside_leaves_room_for_the_suffix() {
+    let name = signed_name(&safe_name(&"ñ".repeat(1000)));
+
+    assert!(name.starts_with("ññ") && name.ends_with("ñ-firmado.pdf"));
+    assert!(name.len() <= 200, "{}", name.len());
+}

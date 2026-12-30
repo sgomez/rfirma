@@ -325,6 +325,7 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::sign_round,
             rounds::adapters::tauri::cancel_round_signing,
             rounds::adapters::tauri::check_round_signature,
+            rounds::adapters::tauri::save_round_document,
             site::adapters::tauri::close_site_window,
             site::adapters::tauri::site_identify,
             site::adapters::tauri::site_decline,

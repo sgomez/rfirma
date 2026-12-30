@@ -1,4 +1,4 @@
-//! Las órdenes de la ronda de firmas: compartir un documento y crear la ronda, el mensaje por correo, la sesión de Google y el cliente propio de quien organiza, abrir una ronda, la lista de las recordadas, quién es la persona, firmar en ella, comprobar una firma y dejar de compartirla.
+//! Las órdenes de la ronda de firmas: compartir un documento y crear la ronda, el mensaje por correo, la sesión de Google y el cliente propio, abrir una ronda, la lista de las recordadas, quién es la persona, firmar, comprobar una firma, guardar el PDF final y dejar de compartirla.
 
 use std::io::Read as _;
 use std::sync::Arc;
@@ -11,6 +11,7 @@ use super::views::{
     RoundProgressView, RoundSigningProgressView, RoundSigningView, RoundView,
 };
 use crate::crossing::Failure;
+use crate::documents::adapters::views::OpenedDocumentView;
 use crate::documents::domain::document::Document;
 use crate::documents::DocumentsRoot;
 use crate::identity::IdentityRoot;
@@ -338,6 +339,24 @@ fn told(id: &str, outcome: Outcome, app: &tauri::AppHandle) -> Result<RoundSigni
     Ok(RoundSigningView {
         outcome: outcome.into(),
         round: RoundView::of(id.to_owned(), &round),
+    })
+}
+
+/// Pregunta dónde guardar el PDF de una firma conjunta que han firmado todos y lo deja ahí, abierto tras su asa; nada si se cerró el diálogo.
+#[tauri::command(async)]
+pub fn save_round_document(
+    id: String,
+    app_handle: tauri::AppHandle,
+) -> Result<Option<OpenedDocumentView>, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let signing = app_handle.state::<SigningRoot>();
+        let documents = app_handle.state::<DocumentsRoot>();
+        let saved = app_handle.state::<RoundsRoot>().save_signed_by_all(
+            &id,
+            &BridgeVersions(&signing.isolate),
+            |name, pdf| documents.save_a_copy(name, pdf).map_err(Failure::from),
+        )?;
+        Ok(saved.map(OpenedDocumentView::from))
     })
 }
 

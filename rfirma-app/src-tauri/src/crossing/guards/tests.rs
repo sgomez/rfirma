@@ -218,6 +218,7 @@ fn the_list_of_commands_is_closed_and_this_is_how_long_it_is() {
 #[test]
 fn every_command_that_touches_the_portal_runs_off_the_main_thread() {
     for (file, command) in [
+        ("rounds/adapters/tauri.rs", "pub fn save_round_document("),
         ("documents/adapters/tauri.rs", "pub fn open_document("),
         ("documents/adapters/tauri.rs", "pub fn read_document("),
         (

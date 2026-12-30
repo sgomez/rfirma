@@ -14,6 +14,7 @@ mod support;
 
 use std::sync::Arc;
 
+use fake_drive::Collision;
 use fake_pkcs11::FakeCard;
 use rfirma_lib::crossing::Failure;
 use rfirma_lib::desktop::adapters::paths::Paths;
@@ -24,16 +25,17 @@ use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
 use rfirma_lib::identity::domain::store::Store;
 use rfirma_lib::identity::ports::{SecretPromptError, SecretPromptRequest, SecretPrompter};
 use rfirma_lib::rounds::adapters::versions::BridgeVersions;
-use rfirma_lib::rounds::{participant_of, OpenRound, Outcome};
+use rfirma_lib::rounds::{participant_of, OpenRound, Outcome, Participant};
 use rfirma_lib::signing::domain::document_signatures::Validity;
 use rfirma_lib::signing::domain::{SigningChoice, VisibleContent};
 use rfirma_lib::Roots;
 
 use revisions::{a_long_pdf, signed_by, the_isolate};
-use round_on_drive::{rounds_on, RoundOnDrive};
-use support::{a_config_of, certificate_labelled, signing_certificate, PIN};
+use round_on_drive::{rounds_on, RoundOnDrive, GUESTS};
+use support::{a_config_of, certificate_labelled, signing_certificate, ACTIVE_EC, PIN};
 
 const EXPIRED: &str = "FNMT-CADUCADO-99999999R";
+const REVOKED: &str = "FNMT-REVOCADO-99999999R";
 
 /// El diálogo del PIN: contesta lo que se le diga y apunta quién tenía el turno al salir.
 struct Prompter {
@@ -62,11 +64,16 @@ fn opened(round: &RoundOnDrive) -> Arc<OpenRound> {
 }
 
 fn a_round() -> (Arc<RoundOnDrive>, Vec<u8>) {
+    a_round_with(&GUESTS)
+}
+
+fn a_round_with(guests: &[&str]) -> (Arc<RoundOnDrive>, Vec<u8>) {
     let organizer = signing_certificate();
     let choice = SigningChoice::for_the_site(false);
     let original = signed_by(&organizer, &a_long_pdf(), &choice, true);
     let (name, _) = holder_of(organizer.subject().as_deref());
-    (Arc::new(RoundOnDrive::of(&original, &name)), original)
+    let round = RoundOnDrive::with_guests(&original, &name, guests);
+    (Arc::new(round), original)
 }
 
 fn an_rfirma(
@@ -170,4 +177,92 @@ fn closing_the_pin_leaves_the_turn_free() {
     let after = opened(&round);
     assert!(after.standing.signing.is_none());
     assert!(after.standing.latest == original);
+}
+
+/// Insiste como quien pulsa «Firmar» hasta que se le dice que ha firmado, y entonces su firma tiene que estar.
+fn insists(round: &Arc<RoundOnDrive>, certificate: &TokenCertificate, signer: usize) {
+    let (_home, roots) = an_rfirma(round, Some(PIN));
+    loop {
+        let outcome = signs(&roots, round, certificate, signer, &visible())
+            .unwrap_or_else(|failure| panic!("{signer}: {failure:?}"));
+        if outcome == Outcome::Signed {
+            let truth = participant_of(&opened(round), certificate, None);
+            assert_eq!(truth, Participant::AlreadySigned(signer), "se le miente");
+            return;
+        }
+    }
+}
+
+/// Lo que guardaría ese equipo, que abre la ronda por su cuenta.
+fn saved_by_another_computer(round: &Arc<RoundOnDrive>) -> Vec<u8> {
+    let (_home, roots) = an_rfirma(round, None);
+    let versions = BridgeVersions(&roots.signing.isolate);
+    let saved: Result<_, Failure> = roots
+        .rounds
+        .open(&round.link, &versions)
+        .map_err(Failure::from)
+        .and_then(|(id, _)| {
+            let bytes = |_: &str, pdf: &[u8]| Ok(pdf.to_vec());
+            roots.rounds.save_signed_by_all(&id, &versions, bytes)
+        });
+    saved.unwrap_or_else(|failure| panic!("se guarda: {failure:?}"))
+}
+
+/// Tres invitados chocan al reservar y el PDF final lleva una firma de cada persona, y nada más.
+fn everyone_ends_up_in_the_final_pdf_when_reservations(collision: Collision) {
+    let guests = [EXPIRED, REVOKED, ACTIVE_EC];
+    let (round, original) = a_round_with(&["Ana Ruiz", "Luis Peña", "Eva Gil"]);
+    for (turn, writers) in [
+        (0, 3),
+        (1, if collision == Collision::Burn { 3 } else { 2 }),
+    ] {
+        let contested = round.turn(turn).reservation.id;
+        round.drive.collide_on(&contested, collision, writers);
+    }
+    let certificates = guests.map(certificate_labelled);
+
+    std::thread::scope(|scope| {
+        for (guest, certificate) in certificates.iter().enumerate() {
+            let round = &round;
+            scope.spawn(move || insists(round, certificate, guest + 1));
+        }
+    });
+
+    let pdf = saved_by_another_computer(&round);
+    for _ in &guests {
+        assert!(saved_by_another_computer(&round) == pdf, "no es el mismo");
+    }
+    assert!(pdf.starts_with(&original));
+    let done = opened(&round);
+    assert!(done.standing.latest == pdf);
+    let signatures = done.signatures.signatures();
+    assert_eq!(signatures.len(), 4, "una por persona y ninguna más");
+    let mut places: Vec<_> = done.signed_at.iter().flatten().copied().collect();
+    let validities: Vec<_> = places.iter().map(|at| signatures[*at].validity).collect();
+    let (valid, expired) = (Validity::Valid, Validity::Expired);
+    assert_eq!(validities, [valid, expired, valid, valid]);
+    places.sort_unstable();
+    assert_eq!(places, [0, 1, 2, 3], "cada persona tiene la suya");
+    for (guest, certificate) in certificates.iter().enumerate() {
+        let whose = participant_of(&done, certificate, None);
+        assert_eq!(whose, Participant::AlreadySigned(guest + 1));
+    }
+}
+
+#[test]
+#[ignore = "grada C: necesita el token y librfirma_crypto.so (just test-native)"]
+fn everyone_ends_up_in_the_final_pdf_when_the_winner_is_told_it_lost() {
+    everyone_ends_up_in_the_final_pdf_when_reservations(Collision::Win);
+}
+
+#[test]
+#[ignore = "grada C: necesita el token y librfirma_crypto.so (just test-native)"]
+fn everyone_ends_up_in_the_final_pdf_when_a_collision_wastes_the_turn() {
+    everyone_ends_up_in_the_final_pdf_when_reservations(Collision::Burn);
+}
+
+#[test]
+#[ignore = "grada C: necesita el token y librfirma_crypto.so (just test-native)"]
+fn everyone_ends_up_in_the_final_pdf_when_the_reservation_shows_up_late() {
+    everyone_ends_up_in_the_final_pdf_when_reservations(Collision::Late);
 }
