@@ -1,6 +1,6 @@
 # Mapa del backend (Rust / Tauri)
 
-Este índice **sustituye a explorar el árbol**. El backend son cinco contextos,
+Este índice **sustituye a explorar el árbol**. El backend son varios contextos,
 cada uno con su mapa —`<contexto>/AGENTS.md`— y sus capas a la vista en la ruta
 (ADR-0017): `domain/` (reglas puras), `ports.rs` (los `trait` del contexto),
 `application/` (casos de uso) y `adapters/` (todo lo que toca el mundo,
@@ -13,6 +13,7 @@ incluidas las órdenes y las vistas de Tauri).
 | `documents/` | Destino, soltados, abiertos, recientes, rúbrica, documento en curso. | `documents/AGENTS.md` |
 | `identity/` | PKCS#11, certificados, listados, `.p12`. | `identity/AGENTS.md` |
 | `desktop/` | Canal de distribución, manejadores, invocación, versión publicada, rutas. | `desktop/AGENTS.md` |
+| `rounds/` | La ronda de firmas: varias personas firman un PDF en el Drive de quien organiza. | `rounds/AGENTS.md` |
 
 **La regla de la dirección se lee de la ruta y no tiene excepciones**: `domain/`
 no importa nada del crate; `application/` importa `domain/` y `ports.rs` del

@@ -163,6 +163,7 @@ reqwest = { version = "0.13", default-features = false, features = [
     "native-tls",
     "form",
     "cookies",
+    "query",
 ] }
 # El registro de los tipos que cruzan a la ventana (ADR-0011): cada `crossing!`
 # deja su descripcion en una seccion del enlazador y de ahi salen el contrato y
@@ -179,6 +180,9 @@ ecb = "0.2.1"
 sys-locale = "0.3"
 # La fecha declarada de `verify -v`, en hora local y con su desplazamiento.
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+# Lo que la ronda de firmas deja en Drive va cifrado con `age`, y su identidad se escribe en bech32.
+age = { version = "0.13", default-features = false }
+bech32 = { version = "0.12", default-features = false, features = ["alloc"] }
 # Tras la feature `rades`: CMS y CAdES firmados en Rust.
 rades = { version = "0.2", optional = true }
 

@@ -23,6 +23,7 @@ pub mod relay;
 pub mod scratch;
 pub mod service;
 pub mod servlets;
+pub mod site_transport;
 pub mod tauri;
 pub mod tls;
 pub mod trace;

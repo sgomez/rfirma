@@ -109,7 +109,7 @@ fn types_named_by(signature: &str) -> Vec<&str> {
 }
 
 /// Tipos de salida que no contienen información procedente de un documento.
-const OUTPUTS_WITH_NO_DOCUMENT_BEHIND: [&str; 45] = [
+const OUTPUTS_WITH_NO_DOCUMENT_BEHIND: [&str; 46] = [
     "StatusView",
     "CertificateView",
     "StoreMarkView",
@@ -155,6 +155,7 @@ const OUTPUTS_WITH_NO_DOCUMENT_BEHIND: [&str; 45] = [
     "TerminalStageView",
     "TerminalNoCertificateView",
     "MassSigningPhaseView",
+    "RoundProgressView",
 ];
 
 /// Ruta de prueba simulando un enlace concedido por el portal.
@@ -400,9 +401,25 @@ fn crossings_from_a_portal_document() -> Vec<Serialised> {
             &RecentDocumentView::from(row),
         ));
     }
+    crossings.push(Serialised::of("CreatedRoundView", &a_created_round()));
     crossings.extend(mass_signing::crossings_from_a_folder_of_the_portal());
 
     crossings
+}
+
+/// Una ronda recién creada, con un enlace cualquiera.
+fn a_created_round() -> crate::rounds::adapters::views::CreatedRoundView {
+    use crate::rounds::domain::key::{RoundKey, RoundLink};
+    use crate::rounds::domain::round::CreatedRound;
+
+    CreatedRound {
+        link: RoundLink {
+            invitation: "1fake".to_owned(),
+            key: RoundKey::generated().expect("hay aleatoriedad"),
+        },
+        expires_at: 1_700_000_000,
+    }
+    .into()
 }
 
 /// Lista los ficheros Rust dentro de un directorio y sus subdirectorios.
