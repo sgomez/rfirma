@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::identity::domain::keyring::KeyringError;
 use crate::lock;
-use crate::rounds::application::following::Checkpoint;
+use crate::rounds::application::following::{CheckInProgress, Checkpoint};
 use crate::rounds::application::opening::OpenRound;
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::key::RoundLink;
@@ -23,6 +23,7 @@ pub struct Remembered {
     /// Si la persona ha negado el llavero: la consulta periódica no se lo vuelve a pedir.
     denied: AtomicBool,
     pub(super) checkpoints: Mutex<BTreeMap<String, Checkpoint>>,
+    pub(in crate::rounds) checking: CheckInProgress,
 }
 
 impl Remembered {
@@ -37,6 +38,7 @@ impl Remembered {
             links: Mutex::default(),
             denied: AtomicBool::new(false),
             checkpoints: Mutex::default(),
+            checking: CheckInProgress::default(),
         }
     }
 
@@ -110,10 +112,13 @@ impl Remembered {
     /// El enlace va delante: una ronda sin él no se podría volver a abrir.
     fn keep(&self, link: &RoundLink, round: RememberedRound) {
         let id = round.id.clone();
+        let was_there = self.memory.rounds().find(&id).is_some();
         if self.keeper.keep(&id, link).is_err() {
+            if was_there {
+                lock(&self.links).insert(id, link.clone());
+            }
             return;
         }
-        let was_there = self.memory.rounds().find(&id).is_some();
         let mut new = Some(round);
         let written = was_there
             || self
@@ -171,11 +176,12 @@ impl Remembered {
     }
 
     /// El enlace, sin insistir a quien ya ha negado el llavero.
-    pub(super) fn link_without_insisting(&self, id: &str) -> Option<RoundLink> {
+    pub(super) fn link_without_insisting(&self, id: &str) -> Result<RoundLink, RoundError> {
         if self.denied.load(Ordering::Relaxed) {
-            return lock(&self.links).get(id).cloned();
+            let known = lock(&self.links).get(id).cloned();
+            return known.ok_or_else(|| closed(KeyringError::AccessDenied));
         }
-        self.link_of(id).ok()
+        self.link_of(id)
     }
 
     /// Lo que lleva el mensaje de una ronda que organiza la persona, para volver a darlo.
@@ -218,8 +224,12 @@ impl Remembered {
         lock(&self.checkpoints).remove(id);
         self.memory
             .update(&mut |rounds| rounds.rounds.retain(|round| round.id != id))
-            .map_err(|_| RoundError::new(Situation::Unexpected, "no se ha podido guardar la lista"))
+            .map_err(|_| not_saved())
     }
+}
+
+pub(super) fn not_saved() -> RoundError {
+    RoundError::new(Situation::Unexpected, "no se ha podido guardar la lista")
 }
 
 pub(super) fn closed(error: KeyringError) -> RoundError {

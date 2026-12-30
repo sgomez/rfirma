@@ -14,7 +14,7 @@ use adapters::way_back::Loopback;
 pub use application::admission::Ownership;
 use application::client::Clients;
 pub use application::following::keep_checking;
-use application::following::{Reading, RoundNews};
+use application::following::{CheckMoment, Reading, RoundsCheck};
 pub use application::opening::{OpenRound, OpenRounds};
 pub use application::participant::{participant_of, Participant};
 pub use application::remembering::Remembered;
@@ -113,15 +113,24 @@ impl RoundsRoot {
         Ok((id, round))
     }
 
-    /// Consulta las rondas recordadas y cuenta lo que ha cambiado, si ha cambiado algo.
-    pub fn check(&self, versions: &(dyn VersionReader + Sync)) -> Option<RoundNews> {
-        outside_the_runtime(|| {
-            let reader = LinkDrive::of(self.drive.clone()).ok()?;
-            self.remembered.check(&Reading {
-                reader: &reader,
-                versions,
-                upload_origin: self.drive.upload_origin(),
-            })
+    /// Consulta las rondas recordadas y lo cuenta con `tell`, o se une a la consulta que ya esté en marcha; se puede llamar desde tokio.
+    pub fn check(
+        &self,
+        versions: &(dyn VersionReader + Sync),
+        tell: &dyn Fn(CheckMoment<'_>),
+    ) -> Arc<RoundsCheck> {
+        self.remembered.checking.join(|| {
+            tell(CheckMoment::Started);
+            let check = outside_the_runtime(|| match LinkDrive::of(self.drive.clone()) {
+                Ok(reader) => self.remembered.check(&Reading {
+                    reader: &reader,
+                    versions,
+                    upload_origin: self.drive.upload_origin(),
+                }),
+                Err(error) => self.remembered.unchecked(&error),
+            });
+            tell(CheckMoment::Finished(&check));
+            check
         })
     }
 

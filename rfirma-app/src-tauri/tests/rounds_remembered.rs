@@ -4,60 +4,38 @@
 #[path = "support/fake_drive.rs"]
 mod fake_drive;
 #[allow(dead_code)]
+#[path = "support/round_machine.rs"]
+mod round_machine;
+#[allow(dead_code)]
 #[path = "support/round_on_drive.rs"]
 mod round_on_drive;
 #[path = "support/versions_by_hand.rs"]
 mod versions_by_hand;
 
-use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 
-use fake_drive::{FakeDrive, GOOGLE_DATE};
+use fake_drive::GOOGLE_DATE;
 use rfirma_lib::desktop::adapters::paths::Paths;
 use rfirma_lib::identity::domain::keyring::KeyringError;
-use rfirma_lib::rounds::application::following::{RoundNews, SomeoneSigned};
+use rfirma_lib::rounds::application::following::SomeoneSigned;
 use rfirma_lib::rounds::domain::error::{RoundError, Situation};
-use rfirma_lib::rounds::domain::remembered::{RememberedRound, RoundStatus};
-use rfirma_lib::rounds::domain::round::NewRound;
-use rfirma_lib::rounds::{keep_checking, Outcome, Participant, RoundsRoot};
+use rfirma_lib::rounds::domain::remembered::RoundStatus;
+use rfirma_lib::rounds::{Outcome, Participant, RoundsRoot};
 use rfirma_lib::signing::adapters::memory::Memory;
 use rfirma_lib::signing::application::configuration_memory::Configuration;
-use round_on_drive::round_memory::{remembered_in, FakeKeyring};
-use round_on_drive::{rounds_on, RoundOnDrive, DOCUMENT, GUESTS};
-use tempfile::TempDir;
+use round_machine::{
+    a_round, check, nobody_answers, only_one, open, organized_on, signs, the_original, who_signed,
+    Machine, ANA, LUIS,
+};
+use round_on_drive::round_memory::FakeKeyring;
+use round_on_drive::{DOCUMENT, GUESTS};
 use versions_by_hand::{signed_over, ByHand};
 
-const ORGANIZER: &str = "GIL LOPEZ MARTA";
-const ANA: usize = 1;
-const LUIS: usize = 2;
 const SEVEN_DAYS: u64 = 604_800;
 const EIGHT_DAYS: u64 = 8 * 24 * 60 * 60;
 
-/// Un equipo: su carpeta personal y su llavero, que sobreviven a cerrar rFirma.
-struct Machine {
-    home: TempDir,
-    keyring: FakeKeyring,
-}
-
-impl Machine {
-    fn new() -> Self {
-        Self {
-            home: tempfile::tempdir().expect("hay directorio temporal"),
-            keyring: FakeKeyring::default(),
-        }
-    }
-
-    /// rFirma recién abierto en este equipo.
-    fn started(&self, drive: &FakeDrive) -> RoundsRoot {
-        RoundsRoot {
-            remembered: remembered_in(self.home.path(), &self.keyring),
-            ..rounds_on(drive)
-        }
-    }
-
-    fn everything_on_disk(&self) -> Vec<(PathBuf, String)> {
-        files_under(self.home.path())
-    }
+fn everything_on_disk(machine: &Machine) -> Vec<(PathBuf, String)> {
+    files_under(machine.home.path())
 }
 
 fn files_under(folder: &Path) -> Vec<(PathBuf, String)> {
@@ -74,60 +52,9 @@ fn files_under(folder: &Path) -> Vec<(PathBuf, String)> {
     found
 }
 
-fn the_original() -> Vec<u8> {
-    signed_over(b"%PDF-1.7 el contrato\n", "2026-03-10T08", ORGANIZER)
-}
-
-fn a_round() -> RoundOnDrive {
-    RoundOnDrive::of(&the_original(), ORGANIZER)
-}
-
-/// La ronda que organiza este equipo.
-fn organized_on(machine: &Machine) -> RoundOnDrive {
-    let drive = FakeDrive::that(fake_drive::Behaviour::Ordinary);
-    let guests = GUESTS.map(str::to_owned);
-    let pdf = the_original();
-    let round = NewRound::of(&pdf, DOCUMENT, ORGANIZER, &guests).expect("cabe");
-    let created = machine
-        .started(&drive)
-        .create(&round, &|_| {})
-        .expect("la ronda se crea");
-    let link = created.link.to_string();
-    RoundOnDrive { drive, link }
-}
-
-/// Firma en ese turno sobre esa versión y devuelve la nueva.
-fn signs(round: &RoundOnDrive, turn: usize, signer: usize, base: &[u8]) -> Vec<u8> {
-    let version = signed_over(base, &format!("2026-03-1{turn}T09"), GUESTS[signer - 1]);
-    round.reserve(turn, signer, base, 5);
-    round.upload(turn, &version);
-    version
-}
-
-fn open(rounds: &RoundsRoot, round: &RoundOnDrive) -> String {
-    match rounds.open(&round.link, &ByHand) {
-        Ok((id, _)) => id,
-        Err(error) => panic!("se abre: {error}"),
-    }
-}
-
-fn only_one(rounds: &RoundsRoot) -> RememberedRound {
-    let mut listed = rounds.remembered.list();
-    assert_eq!(listed.len(), 1);
-    listed.remove(0)
-}
-
 fn how_it_goes(rounds: &RoundsRoot) -> (RoundStatus, usize) {
     let round = only_one(rounds);
     (round.status(), round.missing())
-}
-
-fn who_signed(news: Option<RoundNews>) -> Vec<String> {
-    news.expect("ha cambiado")
-        .signed
-        .into_iter()
-        .map(|signed| signed.name)
-        .collect()
 }
 
 #[test]
@@ -182,7 +109,7 @@ fn the_link_is_only_in_the_keyring() {
 
     let kept = machine.keyring.kept();
 
-    let on_disk = machine.everything_on_disk();
+    let on_disk = everything_on_disk(&machine);
     assert!(!on_disk.is_empty());
     for round in [&mine, &theirs] {
         assert!(kept.values().any(|secret| *secret == round.link));
@@ -214,7 +141,7 @@ fn without_a_keyring_the_round_opens_and_nothing_is_saved() {
     open(&rounds, &mine);
 
     assert!(rounds.remembered.list().is_empty());
-    assert!(machine.everything_on_disk().is_empty());
+    assert!(everything_on_disk(&machine).is_empty());
 }
 
 #[test]
@@ -254,22 +181,22 @@ fn a_round_goes_through_every_status_of_the_list() {
     assert_eq!(how_it_goes(&rounds), (RoundStatus::AwaitsThePerson, 2));
 
     let first = signs(&round, 0, ANA, &the_original());
-    rounds.check(&ByHand);
+    check(&rounds);
     assert_eq!(how_it_goes(&rounds), (RoundStatus::AwaitsOthers, 1));
 
     round.drive.set_the_clock(GOOGLE_DATE + EIGHT_DAYS);
-    rounds.check(&ByHand);
+    check(&rounds);
     assert_eq!(how_it_goes(&rounds), (RoundStatus::Expired, 1));
 
     round.drive.set_the_clock(GOOGLE_DATE);
     signs(&round, 1, LUIS, &first);
     open(&rounds, &round);
     round.drive.set_the_clock(GOOGLE_DATE + EIGHT_DAYS);
-    rounds.check(&ByHand);
+    check(&rounds);
     assert_eq!(how_it_goes(&rounds), (RoundStatus::SignedByAll, 0));
 
     round.drive.delete_everything();
-    rounds.check(&ByHand);
+    check(&rounds);
     assert_eq!(how_it_goes(&rounds).0, RoundStatus::NoLongerShared);
 }
 
@@ -299,10 +226,10 @@ fn whoever_signs_in_a_round_of_this_person_is_told_once_with_the_document() {
     let machine = Machine::new();
     let round = organized_on(&machine);
     let rounds = machine.started(&round.drive);
-    assert!(rounds.check(&ByHand).is_none(), "nadie ha firmado todavía");
+    assert!(check(&rounds).is_none(), "nadie ha firmado todavía");
     let first = signs(&round, 0, LUIS, &the_original());
 
-    let news = rounds.check(&ByHand).expect("ha firmado Luis");
+    let news = check(&rounds).expect("ha firmado Luis");
 
     let id = only_one(&rounds).id;
     assert!(
@@ -314,9 +241,9 @@ fn whoever_signs_in_a_round_of_this_person_is_told_once_with_the_document() {
             }]
     );
     assert!(news.rounds == rounds.remembered.list());
-    assert!(rounds.check(&ByHand).is_none(), "ya se ha dicho");
+    assert!(check(&rounds).is_none(), "ya se ha dicho");
     signs(&round, 1, ANA, &first);
-    assert_eq!(who_signed(rounds.check(&ByHand)), [GUESTS[0]]);
+    assert_eq!(who_signed(check(&rounds)), [GUESTS[0]]);
 }
 
 #[test]
@@ -326,7 +253,7 @@ fn whoever_signed_while_rfirma_was_closed_is_told_on_starting() {
     signs(&round, 0, LUIS, &the_original());
 
     assert_eq!(
-        who_signed(machine.started(&round.drive).check(&ByHand)),
+        who_signed(check(&machine.started(&round.drive))),
         [GUESTS[1]]
     );
 }
@@ -339,7 +266,7 @@ fn in_a_round_of_somebody_else_the_change_is_marked_but_nobody_is_named() {
     open(&rounds, &round);
     signs(&round, 0, LUIS, &the_original());
 
-    let news = rounds.check(&ByHand);
+    let news = check(&rounds);
 
     assert!(who_signed(news).is_empty());
     assert!(only_one(&rounds).news);
@@ -352,8 +279,8 @@ fn the_mark_of_a_change_lasts_until_the_round_is_opened() {
     let rounds = machine.started(&round.drive);
     assert!(!only_one(&rounds).news);
     signs(&round, 0, LUIS, &the_original());
-    rounds.check(&ByHand);
-    rounds.check(&ByHand);
+    check(&rounds);
+    check(&rounds);
 
     let rounds = machine.started(&round.drive);
     let marked = only_one(&rounds);
@@ -373,7 +300,7 @@ fn without_connection_the_last_known_status_stays() {
     let mut rounds = machine.started(&round.drive);
     rounds.drive = nobody_answers();
 
-    let news = rounds.check(&ByHand);
+    let news = check(&rounds);
 
     assert!(news.is_none());
     assert_eq!(how_it_goes(&rounds), (RoundStatus::AwaitsThePerson, 1));
@@ -381,15 +308,6 @@ fn without_connection_the_last_known_status_stays() {
     let failure = rounds.open_again(&id, &ByHand).err().expect("no se abre");
     assert_eq!(failure.situation(), Situation::Unreachable);
     assert_eq!(how_it_goes(&rounds), (RoundStatus::AwaitsThePerson, 1));
-}
-
-fn nobody_answers() -> rfirma_lib::rounds::adapters::drive::DriveService {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("hay puerto");
-    let gone = listener.local_addr().expect("tiene direccion");
-    let mut service = a_round().drive.service();
-    service.api = format!("http://{gone}");
-    service.download = format!("http://{gone}/uc");
-    service
 }
 
 #[test]
@@ -404,35 +322,6 @@ fn opening_a_round_that_is_no_longer_shared_leaves_it_told_in_the_list() {
 
     assert_eq!(failure.situation(), Situation::LinkGone);
     assert_eq!(how_it_goes(&rounds).0, RoundStatus::NoLongerShared);
-}
-
-#[test]
-fn a_round_that_has_not_changed_is_checked_without_downloading_the_document_again() {
-    let machine = Machine::new();
-    let round = organized_on(&machine);
-    let rounds = machine.started(&round.drive);
-    rounds.check(&ByHand);
-    let original = round.invitation().original;
-    let downloads = || {
-        let asked = round.drive.received();
-        asked
-            .iter()
-            .filter(|asked| asked.path.contains(&original))
-            .count()
-    };
-    let before = downloads();
-
-    rounds.check(&ByHand);
-    assert_eq!(downloads(), before);
-
-    round.reserve(0, LUIS, &the_original(), 5);
-    rounds.check(&ByHand);
-    round.drive.set_the_clock(GOOGLE_DATE + 3_600);
-    rounds.check(&ByHand);
-    let late = signed_over(&the_original(), "2026-03-10T09", GUESTS[1]);
-    round.upload(0, &late);
-
-    assert_eq!(who_signed(rounds.check(&ByHand)), [GUESTS[1]]);
 }
 
 #[test]
@@ -515,10 +404,7 @@ fn signing_leaves_the_list_up_to_date_without_waiting_for_the_check() {
     assert_eq!(outcome, Ok(Outcome::Signed));
     assert_eq!(how_it_goes(&rounds), (RoundStatus::AwaitsOthers, 1));
     assert!(!only_one(&rounds).news);
-    assert!(
-        rounds.check(&ByHand).is_none(),
-        "no es novedad para quien firma"
-    );
+    assert!(check(&rounds).is_none(), "no es novedad para quien firma");
 }
 
 #[test]
@@ -566,51 +452,4 @@ fn without_a_keyring_the_open_round_still_gives_the_message_back() {
 
     assert_eq!(again.link.to_string(), mine.link);
     assert_eq!(again.expires_at, GOOGLE_DATE + SEVEN_DAYS);
-}
-
-#[test]
-fn whoever_denies_the_keyring_is_not_asked_again_by_the_periodic_check() {
-    let machine = Machine::new();
-    let round = a_round();
-    open(&machine.started(&round.drive), &round);
-    let rounds = machine.started(&round.drive);
-    machine.keyring.fail_with(Some(KeyringError::AccessDenied));
-    let before = machine.keyring.times_asked();
-
-    rounds.check(&ByHand);
-    rounds.check(&ByHand);
-
-    assert_eq!(machine.keyring.times_asked(), before + 1);
-    machine.keyring.fail_with(None);
-    let id = only_one(&rounds).id;
-    assert!(rounds.open_again(&id, &ByHand).is_ok());
-}
-
-#[test]
-fn it_is_checked_on_starting_and_after_each_wait() {
-    let round = a_round();
-    let machine = Machine::new();
-    let rounds = machine.started(&round.drive);
-    open(&rounds, &round);
-    let first = signs(&round, 0, LUIS, &the_original());
-    let waits = Cell::new(0);
-    let told = RefCell::new(Vec::new());
-
-    keep_checking(
-        || rounds.check(&ByHand),
-        || {
-            waits.set(waits.get() + 1);
-            if waits.get() == 2 {
-                signs(&round, 1, ANA, &first);
-            }
-            waits.get() < 4
-        },
-        |news| {
-            told.borrow_mut()
-                .push((waits.get(), news.rounds[0].missing()))
-        },
-    );
-
-    assert_eq!(told.into_inner(), [(0, 1), (2, 0)]);
-    assert_eq!(waits.get(), 4);
 }

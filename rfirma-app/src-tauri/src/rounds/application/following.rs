@@ -1,8 +1,10 @@
-//! Cómo van las rondas recordadas: se consultan todas cada cierto tiempo y se cuenta lo que ha cambiado; lo que no contesta se queda como estaba.
+//! Cómo van las rondas recordadas: se consultan todas, sin que haya dos consultas a la vez, y se cuenta cómo ha ido con cada una y lo que ha cambiado; lo que no contesta se queda como estaba.
+
+use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::lock;
 use crate::rounds::application::opening::{as_gone, open, OpenRound};
-use crate::rounds::application::remembering::Remembered;
+use crate::rounds::application::remembering::{not_saved, Remembered};
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::invitation::{WorkFile, LARGEST_INVITATION};
 use crate::rounds::domain::key::RoundLink;
@@ -23,11 +25,74 @@ pub struct SomeoneSigned {
 }
 
 /// Lo que ha cambiado en una consulta.
+#[derive(Clone)]
 pub struct RoundNews {
     /// La lista, tal como queda.
     pub rounds: Vec<RememberedRound>,
     /// Las firmas nuevas en las rondas que organiza la persona.
     pub signed: Vec<SomeoneSigned>,
+}
+
+/// Cómo ha ido la consulta de una ronda.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CheckOutcome {
+    /// Se sabe cómo va, con novedades o sin ellas.
+    Checked,
+    /// Drive no contesta.
+    Offline,
+    /// No se ha podido por otra causa.
+    Failed,
+}
+
+impl From<&RoundError> for CheckOutcome {
+    fn from(error: &RoundError) -> Self {
+        match error.situation() {
+            Situation::LinkGone => Self::Checked,
+            Situation::Unreachable => Self::Offline,
+            _ => Self::Failed,
+        }
+    }
+}
+
+/// Una ronda consultada.
+pub struct CheckedRound {
+    /// La huella de la ronda.
+    pub id: String,
+    /// Cómo ha ido.
+    pub outcome: CheckOutcome,
+}
+
+/// Lo que sale de una consulta.
+pub struct RoundsCheck {
+    /// Cómo ha ido con cada ronda.
+    pub rounds: Vec<CheckedRound>,
+    /// Lo que ha cambiado, si ha cambiado algo.
+    pub news: Option<RoundNews>,
+}
+
+/// Lo que se cuenta mientras se consulta.
+pub enum CheckMoment<'a> {
+    /// Empieza.
+    Started,
+    /// Ha terminado.
+    Finished(&'a RoundsCheck),
+}
+
+/// La consulta en marcha, que comparten todos los que la piden a la vez.
+#[derive(Default)]
+pub struct CheckInProgress(Mutex<Arc<OnceLock<Arc<RoundsCheck>>>>);
+
+impl CheckInProgress {
+    /// Lo que salga de la consulta en marcha o, si no la hay, de `check`.
+    pub fn join(&self, check: impl FnOnce() -> RoundsCheck) -> Arc<RoundsCheck> {
+        let joined = lock(&self.0).clone();
+        let result = joined.get_or_init(|| Arc::new(check())).clone();
+        let mut current = lock(&self.0);
+        if Arc::ptr_eq(&current, &joined) {
+            *current = Arc::default();
+        }
+        result
+    }
 }
 
 /// Dónde mirar para saber si una ronda ya leída ha cambiado, sin volver a descargar el documento.
@@ -106,35 +171,71 @@ impl Reading<'_> {
 }
 
 impl Remembered {
-    /// Consulta todas las rondas y cuenta lo que ha cambiado, si ha cambiado algo.
-    pub fn check(&self, reading: &Reading<'_>) -> Option<RoundNews> {
+    /// Consulta todas las rondas y cuenta cómo ha ido con cada una y lo que ha cambiado.
+    pub fn check(&self, reading: &Reading<'_>) -> RoundsCheck {
         let mut has_changed = false;
         let mut signed = Vec::new();
+        let mut rounds = Vec::new();
         for known in self.memory.rounds().rounds {
-            let Some((now, round)) = self.last_known_now(reading, &known) else {
-                continue;
+            let outcome = match self.check_one(reading, &known) {
+                Ok(Some(changes)) => {
+                    has_changed = true;
+                    signed.extend(changes);
+                    CheckOutcome::Checked
+                }
+                Ok(None) => CheckOutcome::Checked,
+                Err(error) => CheckOutcome::from(&error),
             };
-            if !self.is_noted(&known, &now) {
-                continue;
-            }
-            has_changed |= now != known.last;
-            if let Some(round) = round {
-                signed.extend(who_signed_since(&known, &now, &round));
-                lock(&self.checkpoints).insert(known.id, Checkpoint::of(&round));
-            }
+            rounds.push(CheckedRound {
+                id: known.id,
+                outcome,
+            });
         }
-        has_changed.then(|| RoundNews {
+        let news = has_changed.then(|| RoundNews {
             rounds: self.list(),
             signed,
-        })
+        });
+        RoundsCheck { rounds, news }
     }
 
-    /// Cómo va ahora esa ronda, con lo leído si ha hecho falta leerla; nada, si no se puede saber.
+    /// La consulta que no ha podido ni empezar, por ese fallo.
+    pub fn unchecked(&self, error: &RoundError) -> RoundsCheck {
+        let rounds = self.memory.rounds().rounds.into_iter();
+        RoundsCheck {
+            rounds: rounds
+                .map(|known| CheckedRound {
+                    id: known.id,
+                    outcome: error.into(),
+                })
+                .collect(),
+            news: None,
+        }
+    }
+
+    /// Consulta esa ronda, la apunta y, si ha cambiado, dice quién ha firmado.
+    fn check_one(
+        &self,
+        reading: &Reading<'_>,
+        known: &RememberedRound,
+    ) -> Result<Option<Vec<SomeoneSigned>>, RoundError> {
+        let (now, round) = self.last_known_now(reading, known)?;
+        if !self.is_noted(known, &now)? {
+            return Ok(None);
+        }
+        let signed = round.map(|round| {
+            let signed = who_signed_since(known, &now, &round);
+            lock(&self.checkpoints).insert(known.id.clone(), Checkpoint::of(&round));
+            signed
+        });
+        Ok((now != known.last).then(|| signed.unwrap_or_default()))
+    }
+
+    /// Cómo va ahora esa ronda, con lo leído si ha hecho falta leerla.
     fn last_known_now(
         &self,
         reading: &Reading<'_>,
         known: &RememberedRound,
-    ) -> Option<(LastKnown, Option<OpenRound>)> {
+    ) -> Result<(LastKnown, Option<OpenRound>), RoundError> {
         let link = self.link_without_insisting(&known.id)?;
         let has_finished = known.last.expired || known.missing() == 0;
         let checkpoint = lock(&self.checkpoints)
@@ -145,19 +246,19 @@ impl Remembered {
             lock(&self.checkpoints).insert(known.id.clone(), checkpoint);
         }
         match read {
-            Ok(Some(round)) => Some((round.last_known(), Some(round))),
-            Ok(None) => Some((still(known, true), None)),
+            Ok(Some(round)) => Ok((round.last_known(), Some(round))),
+            Ok(None) => Ok((still(known, true), None)),
             Err(error) if error.situation() == Situation::LinkGone => {
-                Some((still(known, false), None))
+                Ok((still(known, false), None))
             }
-            Err(_) => None,
+            Err(error) => Err(error),
         }
     }
 
     /// Apunta lo que ha cambiado, si nadie ha abierto ni quitado la ronda mientras se consultaba.
-    fn is_noted(&self, known: &RememberedRound, now: &LastKnown) -> bool {
+    fn is_noted(&self, known: &RememberedRound, now: &LastKnown) -> Result<bool, RoundError> {
         if *now == known.last {
-            return true;
+            return Ok(true);
         }
         let mut was_there = false;
         let written = self.memory.update(&mut |rounds| {
@@ -170,7 +271,8 @@ impl Remembered {
                 was_there = true;
             }
         });
-        written.is_ok() && was_there
+        written.map_err(|_| not_saved())?;
+        Ok(was_there)
     }
 }
 
@@ -200,16 +302,10 @@ fn who_signed_since(
         .collect()
 }
 
-/// Consulta ya y después de cada espera, hasta que `wait` diga que no hay más, y cuenta cada novedad.
-pub fn keep_checking(
-    check: impl Fn() -> Option<RoundNews>,
-    wait: impl Fn() -> bool,
-    tell: impl Fn(RoundNews),
-) {
+/// Consulta ya y después de cada espera, hasta que `wait` diga que no hay más.
+pub fn keep_checking(check: impl Fn(), wait: impl Fn() -> bool) {
     loop {
-        if let Some(news) = check() {
-            tell(news);
-        }
+        check();
         if !wait() {
             return;
         }

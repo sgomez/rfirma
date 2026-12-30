@@ -181,7 +181,7 @@ fn the_others_see_it_as_no_longer_shared() {
         .started(&round.drive)
         .stop_sharing(&id)
         .expect("se cancela");
-    theirs.check(&ByHand);
+    theirs.check(&ByHand, &|_| {});
 
     let listed = theirs.remembered.list();
     assert_eq!(listed[0].status(), RoundStatus::NoLongerShared);
