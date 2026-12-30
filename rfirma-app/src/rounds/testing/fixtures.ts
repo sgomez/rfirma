@@ -105,6 +105,7 @@ export const STORY_GUEST_CERTIFICATE = {
   stampedSigner: "RUIZ GIL ANA",
   givenName: "Ana",
   surname: "Ruiz Gil",
+  certificateSerialNumber: "3",
 };
 
 /** El de quien está en la lista por su apodo, que no lleva su certificado. */
@@ -114,6 +115,7 @@ export const STORY_NICKNAMED_CERTIFICATE = {
   stampedSigner: "VIDAL GIL MARIA CONCEPCION",
   givenName: "María Concepción",
   surname: "Vidal Gil",
+  certificateSerialNumber: "4",
 };
 
 /** El documento compartido abierto por esa persona, la segunda si no se dice otra; `null`, si no se sabe quién es. */
@@ -160,7 +162,6 @@ export const STORY_SIGNED_BY_GUEST: SharedRound = {
     ...STORY_SHARED.signatures.signatures,
     aSignatureBy(STORY_GUEST_CERTIFICATE, {
       name: "RUIZ GIL ANA",
-      certificateSerialNumber: "3",
       signingDate: { kind: "declared", at: ANA_SIGNED_AT.toISOString() },
     }),
   ]),
