@@ -23,6 +23,13 @@ pub const CREDENTIAL: &str = "8jAkPZfRw2mQxN4TbYuL";
 /// Lo que tarda de más una respuesta que no va a llegar.
 pub const PATIENCE: Duration = Duration::from_secs(10);
 
+/// El puerto fijo del protocolo 3, de una prueba en una: es el mismo para todo el proceso.
+pub fn the_third_protocol_port_alone() -> std::sync::MutexGuard<'static, ()> {
+    static PORT: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    PORT.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 /// Canal levantado sobre un puerto efímero.
 pub struct AChannel {
     pub channel: OpenChannel,

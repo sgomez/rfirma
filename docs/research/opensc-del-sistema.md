@@ -307,7 +307,7 @@ tendrá que salir de otro sitio (existencia del socket, por ejemplo), no del mó
 
 ### La costura ya existe
 
-`tests/pkcs11_token.rs:86` ya lee **`RFIRMA_PKCS11_MODULE`** para elegir el módulo, con
+`tests/integration/support/softhsm.rs` ya lee **`RFIRMA_PKCS11_MODULE`** para elegir el módulo, con
 SoftHSM por omisión, y `stores::from_environment` respeta la misma variable y, cuando está
 puesta, manda ella sola. No hay que inventar ningún mecanismo: hay que decidir **qué se
 ejecuta** cuando esa variable apunta a OpenSC.

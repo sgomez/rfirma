@@ -108,7 +108,8 @@ de clase tarjeta. **No lo añadas a `CANDIDATE_MODULES` ni a un paquete**
 (ADR-0004), y no pongas ningún trait entre el adaptador y `cryptoki`. Cada
 `FakeCard` es independiente y registra sus llamadas (`calls_to("C_Login")`).
 Sus pruebas de conducta están en `fake-pkcs11/tests/`; las del backend contra
-él, en `tests/fake_card.rs` (grada B) y `tests/native_fake_card.rs` (grada C).
+él, en `tests/integration/fake_card.rs` (grada B) y
+`tests/integration/native_fake_card.rs` (grada C).
 Un almacén de clase tarjeta nunca hace el login a ciegas al listar.
 
 ## Las pruebas de integración
@@ -117,6 +118,10 @@ Van en un solo binario, `tests/integration/`: una prueba nueva es un fichero de
 esa carpeta dado de alta con su `mod` en `main.rs`, y `just test-one-rust
 <fichero>::` corre solo las suyas. El andamio de varios módulos va en `support/`
 y se importa con `crate::support::…`; el de uno solo, en un submódulo suyo.
+
+Todas comparten proceso con `cargo test`. La que use el token de SoftHSM pide el
+módulo a `support/softhsm.rs`, desde su propio hilo: ahí se queda el token hasta
+que acaba. Un `pre_exec` se bloquea en macOS contra un `dlopen` de otra prueba.
 
 ## Las pruebas que se leen a sí mismas
 

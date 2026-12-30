@@ -66,6 +66,7 @@ fn a_retry_over_another_connection_brings_the_window_forward_and_is_still_refuse
 
 #[test]
 fn a_relaunch_of_the_third_protocol_brings_forward_the_window_of_the_first_instance() {
+    let _port = the_third_protocol_port_alone();
     let a_launch = |idsession: &str| format!("afirma://websocket?v=3&idsession={idsession}");
     let site = ALaunch::of(&a_launch(CREDENTIAL), LONG, ADesk::default());
     let mut first = site.a_client();

@@ -403,6 +403,7 @@ async fn a_websocket_launch_prepares_the_window_and_timer_before_accepting_conne
 
 #[test]
 fn a_relaunch_of_the_third_protocol_leaves_the_errand_to_the_instance_already_serving() {
+    let _port = the_third_protocol_port_alone();
     let folder = tempfile::tempdir().expect("carpeta");
     let slot = |name: &str| {
         CaFiles::new(

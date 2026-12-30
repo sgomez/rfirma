@@ -226,7 +226,7 @@ class FilterBridgeTest {
                 FilterBridge.select(filters("filters=ssl:ffffffffffffffff"), listing));
     }
 
-    /** Su veredicto sobre los certificados del DNIe lo prueba la tarjeta falsa en rfirma-app/src-tauri/tests/native_fake_card.rs. */
+    /** Su veredicto sobre los certificados del DNIe lo prueba la tarjeta falsa en rfirma-app/src-tauri/tests/integration/native_fake_card.rs. */
     @Test
     void dnie_criterion_leaves_out_the_certificates_of_another_hierarchy() throws Exception {
         final List<X509Certificate> listing =
