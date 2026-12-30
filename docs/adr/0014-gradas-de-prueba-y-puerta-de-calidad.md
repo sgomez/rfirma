@@ -332,6 +332,9 @@ así que el umbral, el baseline y la regla tienen un único sitio, el fichero de
 porque una guarda de estas que saltaba en el CI costaba una vuelta entera de más de diez minutos
 por algo que se ve leyendo el árbol.
 
+Las demás pruebas de integración van en un solo binario, y cargo no descubre ninguna por su cuenta:
+el motivo, en el [ADR-0057](0057-las-pruebas-de-integracion-del-backend-van-en-un-solo-binario.md).
+
 Las guardas corren además en un `pre-commit`, solas. Tardan 0,6 segundos, y en el push eran el
 rojo más frecuente: al commitear, el rojo llega en el mismo paso y no después de lanzar el push y
 de un commit de arreglo. El `pre-push` las conserva, porque un commit hecho con `--no-verify` o
