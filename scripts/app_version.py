@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""La versión de la aplicación: `propose`, `bump`, `check`, `changelog` y `title`; no la de las herramientas fijadas."""
+"""La versión de la aplicación y su changelog, que sale de los títulos de las PR; no la de las herramientas fijadas."""
 
 from __future__ import annotations
 
@@ -72,7 +72,10 @@ class Title:
         )
 
     def line(self, reference: str = "") -> str:
-        return f"- {self.description[0].upper()}{self.description[1:]}{reference}."
+        first_word = self.description.split()[0]
+        is_a_name = any(letter.isupper() for letter in first_word[1:])
+        initial = self.description[0] if is_a_name else self.description[0].upper()
+        return f"- {initial}{self.description[1:]}{reference}."
 
 
 def parse_title(title: str) -> Title | None:
@@ -297,11 +300,9 @@ def changes_since(root: Path, since: str, titles: dict[int, str]) -> list[Change
     return [change_of(*commit, titles) for commit in reversed(commits)]
 
 
-def pending_lines(changes: list[Change]) -> list[str]:
+def not_understood(changes: list[Change]) -> list[Change]:
     return [
-        f"- #{change.pr}: `{change.title.replace('`', chr(39))}`"
-        for change in changes
-        if change.pr is not None and change.parsed is None
+        change for change in changes if change.pr is not None and change.parsed is None
     ]
 
 
@@ -465,6 +466,8 @@ def propose(
     changes = changes_since(root, f"v{current}", titles)
     version = chosen or next_version(current, changes)
     if not any(change.visible for change in changes):
+        if asked:
+            raise VersionError(f"no hay nada visible que publicar en la {asked}")
         return None, nothing_to_propose(changes)
     bump(root, version, today, section_body(root, changes))
     return version, pr_body(version, chosen, changes)
@@ -477,13 +480,16 @@ def nothing_to_propose(changes: list[Change]) -> str:
 
 
 def pending_notice(changes: list[Change]) -> list[str]:
-    pending = pending_lines(changes)
+    pending = not_understood(changes)
     if not pending:
         return []
     return [
         "### Títulos por corregir",
         "El changelog no entiende el título de estas PR y no las anuncia:",
-        "\n".join(pending),
+        "\n".join(
+            f"- #{change.pr}: `{change.title.replace('`', chr(39))}`"
+            for change in pending
+        ),
     ]
 
 
@@ -519,8 +525,8 @@ def read_titles(path: Path) -> dict[int, str]:
 def check_section(root: Path, version: str, titles: dict[int, str]) -> list[str]:
     changes = changes_since(root, previous_tag(root, version), titles)
     failures = [
-        f"el changelog no entiende el título de una PR, {line.removeprefix('- ')}"
-        for line in pending_lines(changes)
+        f"el changelog no entiende el título de #{change.pr}, «{change.title}»"
+        for change in not_understood(changes)
     ]
     if section_body(root, changes) != changelog_section(root, version):
         failures.append(

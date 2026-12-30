@@ -4,6 +4,10 @@ name: Version PR
 on:
   push:
     branches: [main]
+  # Al acabar una entrega ya se sabe si toca otra versión o repetir esa.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
     inputs:
       version:
@@ -26,6 +30,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: version-pr
+    permissions:
+      actions: read
     steps:
       # El token del workflow no sirve: la PR que abre no pasa el CI (ADR-0015).
       - name: Token de la App
@@ -48,12 +54,22 @@ jobs:
         id: propose
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          RUNS_TOKEN: ${{ github.token }}
           CHOSEN: ${{ inputs.version }}
           TEMP_DIR: ${{ runner.temp }}
         run: |
           set -euo pipefail
-          gh pr list --state merged --base main --limit 1000 --json number,title > "$TEMP_DIR/titles.json"
+          tag="v$(scripts/app_version.py check)"
+          # Antes que las Releases: si acaba entre las dos consultas, su borrador ya se ve.
+          delivering="$(GH_TOKEN="$RUNS_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?branch=$tag" \
+            --jq 'any(.workflow_runs[]; .status != "completed")')"
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name' > "$TEMP_DIR/releases"
+          if [ "$delivering" = true ] && ! grep -qxF "$tag" "$TEMP_DIR/releases"; then
+            echo "La entrega de $tag está en curso: la PR de versión se queda como está." | tee -a "$GITHUB_STEP_SUMMARY"
+            [ -z "$CHOSEN" ] || { echo "Vuelve a pedir la $CHOSEN cuando acabe." >&2; exit 1; }
+            exit 0
+          fi
+          gh pr list --state merged --base main --limit 1000 --json number,title > "$TEMP_DIR/titles.json"
           gh pr list --state open --base main --head "$BRANCH" --json number,body,isCrossRepository \
             --jq 'map(select(.isCrossRepository | not))[0] // {}' > "$TEMP_DIR/open.json"
           jq -r '.body // ""' "$TEMP_DIR/open.json" > "$TEMP_DIR/open-body.md"

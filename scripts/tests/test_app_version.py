@@ -302,6 +302,10 @@ class Bump(AppVersionTree):
 class Propose(AppVersionTree):
     """La versión de main, 0.3.0, ya tiene Release salvo que la prueba diga otra cosa."""
 
+    def setUp(self) -> None:
+        super().setUp()
+        self.body = ""
+
     def propose(
         self,
         titles: dict[int, str] | None = None,
@@ -318,9 +322,7 @@ class Propose(AppVersionTree):
             encoding="utf-8",
         )
         (data / "releases").write_text(releases, encoding="utf-8")
-        (data / "open-body.md").write_text(
-            getattr(self, "body", ""), encoding="utf-8", newline=""
-        )
+        (data / "open-body.md").write_text(self.body, encoding="utf-8", newline="")
         result = self.run_verb(
             "propose",
             *("--titles", str(data / "titles.json")),
@@ -412,6 +414,14 @@ class ProposedVersion(Propose):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn("X.Y.Z posterior a la 0.3.0", result.stderr)
                 self.assertEqual(self.read("CHANGELOG.md"), CHANGELOG)
+
+    def test_refuses_to_choose_a_version_with_nothing_visible_to_publish(self) -> None:
+        self.merge_pr(10, "ci: cachea maven")
+        result = self.propose(choose="0.4.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("nada visible que publicar en la 0.4.0", result.stderr)
+        self.assertEqual(self.read("CHANGELOG.md"), CHANGELOG)
 
     def test_a_title_cannot_choose_the_version(self) -> None:
         self.merge_pr(10, "fix: no se cuelga")
@@ -542,7 +552,7 @@ class CheckAgainstTitles(Propose):
         self.merge_pr(12, "La ventana de sede")
         result = self.check([])
         self.assertEqual(result.returncode, 1)
-        self.assertIn("#12: `La ventana de sede`", result.stderr)
+        self.assertIn("#12, «La ventana de sede»", result.stderr)
 
 
 class Title(AppVersionTree):
@@ -556,6 +566,14 @@ class Title(AppVersionTree):
             "feat(ui): firma con rúbrica", "Added: - Firma con rúbrica."
         )
         self.assert_accepted("fix!: otra carpeta.", "Fixed: - Otra carpeta.")
+
+    def test_leaves_alone_a_first_word_that_is_a_name_with_its_own_capitals(
+        self,
+    ) -> None:
+        self.assert_accepted(
+            "fix: rFirma funciona sin AVX2", "Fixed: - rFirma funciona sin AVX2."
+        )
+        self.assert_accepted("fix: el SAF_45 tapa", "Fixed: - El SAF_45 tapa.")
 
     def test_says_when_the_title_leaves_no_line(self) -> None:
         for title in ("docs: guía", "refactor!: sin Java", "fix(ci): el carril"):
