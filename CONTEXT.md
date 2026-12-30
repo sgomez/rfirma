@@ -164,6 +164,40 @@ Un valor que la firma visible toma del certificado o de la firma: el firmante
 *Personalizada* viaja como dato, nunca como comodín `$$…$$`.
 _Avoid_: comodín, variable, etiqueta, campo
 
+### Ronda de firmas
+
+**Ronda de firmas** (Rust `rounds`):
+La firma de un solo PDF por varias personas, cada una en su equipo, que acaba
+en un único PDF con todas las firmas (ADR-0056).
+_Avoid_: petición de firma (es lo que pide una sede), lote, firma masiva,
+circuito, portafirmas
+
+**Organizador**:
+Quien crea la ronda y en cuyo Drive vive. Ha firmado el PDF antes de crearla.
+_Avoid_: creador, propietario, administrador
+
+**Invitado**:
+Quien firma en una ronda sin haberla creado.
+_Avoid_: destinatario, firmante a secas
+
+**Firma conjunta**:
+El nombre de la función en pantalla, y el de cada documento que se firma así.
+En la interfaz se dice «firma conjunta», «enlace» o «compartir».
+_Avoid_: ronda en un texto de la interfaz
+
+**Invitación**:
+El fichero cifrado de Drive, uno por ronda, con lo necesario para firmar.
+_Avoid_: mensaje de invitación (es el texto que lleva el enlace)
+
+**Enlace de la ronda**:
+`rfirma://ronda/<id>#<clave>`, el mismo para todos: dónde está la invitación y
+la clave que la abre.
+_Avoid_: enlace de invitación, URL de la ronda
+
+**Reserva**:
+El turno que toma quien va a firmar, para que nadie más firme la misma versión.
+_Avoid_: lock, bloqueo
+
 ### Identidad y claves
 
 **Certificado** (TS `Certificate` · Rust `TokenCertificate`):
