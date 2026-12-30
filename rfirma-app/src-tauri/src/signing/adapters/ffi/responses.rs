@@ -11,7 +11,7 @@ use crate::signing::domain::bridge::{
 use crate::signing::domain::document_signatures::{
     DocumentFinding, DocumentSignature, DocumentSignatures, SigningDate, Validity, ValidityReason,
 };
-use crate::signing::domain::SessionSeal;
+use crate::signing::domain::{SessionSeal, VersionExtension};
 
 const PRESIGN_LIST_KEY: &str = "pres";
 const UNREGISTERED_SIGNATURES_KIND: &str = "pdfHasUnregisteredSignatures";
@@ -134,6 +134,23 @@ pub fn parse_verdict(json: &str) -> Result<SignatureVerdict, BridgeError> {
         }),
         other => Err(BridgeError::MalformedResponse(format!(
             "veredicto desconocido «{other}»"
+        ))),
+    }
+}
+
+/// Parsea si una versión de un PDF extiende a otra.
+pub fn parse_version_extension(json: &str) -> Result<VersionExtension, BridgeError> {
+    let response = parse_response(json)?;
+    match field(&response, "extension")? {
+        "extends" => Ok(VersionExtension::Extends),
+        "previousBytesLost" => Ok(VersionExtension::PreviousBytesLost),
+        "notOneMoreSignature" => Ok(VersionExtension::NotOneMoreSignature),
+        "brokenSignature" => Ok(VersionExtension::BrokenSignature),
+        "documentNotCovered" => Ok(VersionExtension::DocumentNotCovered),
+        "contentChanged" => Ok(VersionExtension::ContentChanged),
+        "notComparable" => Ok(VersionExtension::NotComparable),
+        other => Err(BridgeError::MalformedResponse(format!(
+            "comparación de versiones desconocida «{other}»"
         ))),
     }
 }

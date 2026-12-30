@@ -25,6 +25,7 @@ fn minimal() -> SignatureConfig {
         layer2_text: Some("Firmado por: Ada Lovelace Byron".to_owned()),
         rubric_image: None,
         allow_unregistered_signatures: false,
+        always_create_revision: false,
     }
 }
 
@@ -32,13 +33,14 @@ fn complete() -> SignatureConfig {
     SignatureConfig {
         rubric_image: Some("/9j/4AAQSkZJRg==".to_owned()),
         allow_unregistered_signatures: true,
+        always_create_revision: true,
         ..minimal()
     }
 }
 
 #[test]
 fn closes_the_configuration_and_this_is_how_many_settings_it_has() {
-    assert_eq!(Setting::ALL.len(), 6);
+    assert_eq!(Setting::ALL.len(), 7);
 }
 
 #[test]
@@ -62,7 +64,7 @@ fn emits_no_key_outside_the_settings() {
 fn emits_every_key_the_settings_declare() {
     // La dirección contraria a la de arriba: una clave declarada en
     // `Setting::keys()` que `extra_params` no llegue a emitir nunca sería
-    // una promesa muerta. `complete()` tiene los seis ajustes puestos, así
+    // una promesa muerta. `complete()` tiene todos los ajustes puestos, así
     // que sobre ella la contención va en los dos sentidos.
     let declared: HashSet<&str> = Setting::ALL
         .iter()
@@ -193,6 +195,23 @@ fn says_nothing_to_the_bridge_about_unregistered_signatures_until_someone_consen
         consented
             .extra_params()
             .get("allowCosigningUnregisteredSignatures"),
+        Some(&"true".to_owned())
+    );
+}
+
+#[test]
+fn asks_for_an_incremental_revision_only_when_it_is_chosen() {
+    assert!(!minimal()
+        .extra_params()
+        .contains_key("alwaysCreateRevision"));
+
+    let incremental = SignatureConfig {
+        always_create_revision: true,
+        ..minimal()
+    };
+
+    assert_eq!(
+        incremental.extra_params().get("alwaysCreateRevision"),
         Some(&"true".to_owned())
     );
 }
