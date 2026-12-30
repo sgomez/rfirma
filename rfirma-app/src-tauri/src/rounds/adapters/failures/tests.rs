@@ -15,6 +15,7 @@ fn each_situation_reaches_the_window_under_its_own_name() {
         (Situation::LinkMissing, "roundLinkMissing"),
         (Situation::LinkCut, "roundLinkCut"),
         (Situation::LinkGone, "roundLinkGone"),
+        (Situation::NewerAppNeeded, "roundNeedsNewerApp"),
         (Situation::LinkLost, "roundLinkLost"),
         (Situation::KeyringClosed, "roundKeyringClosed"),
         (Situation::KeyringDenied, "keyringAccessDenied"),

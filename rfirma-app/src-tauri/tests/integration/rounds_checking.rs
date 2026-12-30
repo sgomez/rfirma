@@ -207,3 +207,36 @@ fn a_remembered_round_opened_with_its_message_is_checked_without_the_keyring() {
     assert_eq!(outcomes(&checked), [(id, CheckOutcome::Checked)]);
     assert_eq!(machine.keyring.times_asked(), before);
 }
+
+#[test]
+fn a_round_of_a_newer_format_keeps_its_state_and_link_and_the_others_are_checked() {
+    let machine = Machine::new();
+    let newer = a_round();
+    let rounds = machine.started(&newer.drive);
+    let id = open(&rounds, &newer);
+    let before = only_one(&rounds);
+    let mut invitation = newer.invitation();
+    invitation.version += 1;
+    newer.replace_the_invitation(&serde_json::to_vec(&invitation).expect("se escribe"));
+    let rounds = machine.started(&newer.drive);
+    let guests = GUESTS.map(str::to_owned);
+    let pdf = signed_over(b"%PDF-1.7 el otro\n", "2026-03-10T08", ORGANIZER);
+    let another = NewRound::of(&pdf, "Otro.pdf", ORGANIZER, &guests).expect("cabe");
+    let another = rounds.create(&another, &|_| {}).expect("la ronda se crea");
+
+    let checked = rounds.check(&ByHand, &|_| {});
+    let failed = rounds.open_again(&id, &ByHand).err().expect("no se abre");
+
+    assert_eq!(
+        outcomes(&checked),
+        [
+            (another.link.fingerprint(), CheckOutcome::Checked),
+            (id.clone(), CheckOutcome::Failed),
+        ]
+    );
+    assert_eq!(failed.situation(), Situation::NewerAppNeeded);
+    let after = rounds.remembered.list();
+    let after = after.iter().find(|round| round.id == id);
+    assert!(after == Some(&before));
+    assert!(rounds.remembered.link_of(&id).is_ok());
+}
