@@ -195,6 +195,12 @@ const signedAll = reportOf([
   unsignedOutcome(third.id, "documentUnreadable"),
 ]);
 
+const everythingVisible = reportOf([
+  signedOutcome(first.id, first.name),
+  signedOutcome(second.id, second.name),
+  signedOutcome(third.id, third.name),
+]);
+
 const twoLeft = reportOf([
   signedOutcome(first.id, first.name),
   unsignedOutcome(second.id, "documentUnreadable"),
@@ -302,16 +308,17 @@ describe("App, el resultado de la Firma masiva", () => {
     expect(await screen.findByRole("button", { name: "Reintentar los que faltan" })).toBeVisible();
   });
 
+  it("does not count documents without a visible signature when there are none", async () => {
+    const user = userEvent.setup();
+    await finished(user, everythingVisible);
+
+    await screen.findByText("3 de 3 firmados");
+    expect(screen.queryByText(/sin firma visible/)).not.toBeInTheDocument();
+  });
+
   it("does not offer retrying when everything was signed", async () => {
     const user = userEvent.setup();
-    await finished(
-      user,
-      reportOf([
-        signedOutcome(first.id, first.name),
-        signedOutcome(second.id, second.name),
-        signedOutcome(third.id, third.name),
-      ]),
-    );
+    await finished(user, everythingVisible);
 
     await screen.findByText("3 de 3 firmados");
     expect(screen.queryByRole("button", { name: /Reintentar/ })).not.toBeInTheDocument();
