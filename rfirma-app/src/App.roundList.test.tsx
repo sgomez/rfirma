@@ -376,6 +376,23 @@ describe("opening one from the list", () => {
     );
   });
 
+  it("asks to update for one made by a newer rFirma, and keeps its row to press again", async () => {
+    const openAgain = vi.fn<RoundsBackend["openAgain"]>(async () =>
+      Promise.reject({ situation: "roundNeedsNewerApp", detail: "x" }),
+    );
+    const { user } = start([MINUTES], { openAgain });
+    const row = async () => within(await center()).getByRole("button", { name: /^Acta/ });
+
+    await user.click(await row());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Necesitas una versión más nueva de rFirma. Actualiza rFirma y vuelve a abrir el enlace.",
+    );
+    expect(screen.queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
+    await user.click(await row());
+    expect(openAgain).toHaveBeenCalledTimes(2);
+  });
+
   it("asks for the message of one whose link the keyring has lost", async () => {
     const { user } = start([MINUTES], {
       openAgain: async () => Promise.reject({ situation: "roundLinkLost", detail: "x" }),

@@ -155,5 +155,5 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
 }
 
 function canBeRetried({ situation }: NamedFailure): boolean {
-  return situation !== "roundLinkGone" && situation !== "roundLinkLost";
+  return !["roundLinkGone", "roundLinkLost", "roundNeedsNewerApp"].includes(situation);
 }

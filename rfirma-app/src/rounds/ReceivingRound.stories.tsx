@@ -313,6 +313,11 @@ export const Gone: Story = {
   args: { link: aPastedLink(STORY_LINK, "roundLinkGone") },
 };
 
+export const Outdated: Story = {
+  name: "Problema · hace falta un rFirma más nuevo",
+  args: { link: aPastedLink(STORY_LINK, "roundNeedsNewerApp") },
+};
+
 export const Offline: Story = {
   name: "Problema · sin conexión al abrir",
   args: { link: aPastedLink(STORY_LINK, "driveUnreachable") },

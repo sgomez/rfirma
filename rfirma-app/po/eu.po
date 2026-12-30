@@ -2076,6 +2076,12 @@ msgstr "Kopiatu mezu osoa."
 msgid "errors.messages.roundLinkGone.title"
 msgstr "Esteka honek ez du funtzionatzen jada"
 
+msgid "errors.messages.roundNeedsNewerApp.title"
+msgstr "rFirma bertsio berriago bat behar duzu"
+
+msgid "errors.messages.roundNeedsNewerApp.body"
+msgstr "Eguneratu rFirma eta ireki esteka berriro."
+
 #. El llavero ya no guarda el enlace de un documento de la lista.
 msgid "errors.messages.roundLinkLost.title"
 msgstr "Ordenagailu honek jada ez du esteka"

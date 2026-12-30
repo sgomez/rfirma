@@ -86,7 +86,9 @@ Historias: «2 · Te llega un enlace».
 
 1. **«Enlace…»** abre un diálogo donde se pega el mensaje entero. En cuanto
    reconoce el enlace, abre el documento, sin botón de aceptar. Si no lo hay,
-   está cortado, no funciona o no hay conexión, lo dice ahí.
+   está cortado, no funciona, no hay conexión o la firma conjunta se creó con un
+   rFirma más nuevo —«Necesitas una versión más nueva de rFirma», sin
+   «Reintentar»—, lo dice ahí.
 2. **«¿Quién eres?»**, a la derecha, es un desplegable como el del certificado,
    con «Elige tu nombre» y quienes faltan por firmar y no están firmando. Al
    elegir, el certificado, la firma visible y «Firmar» aparecen debajo, el foco
@@ -131,6 +133,8 @@ Historias: «5 · Encuentras las que tienes en marcha».
 - **Los estados de la fila**: «Falta tu firma», «Faltan N firmas», «Firmado por
   todos», «Caducado» y «Ya no se comparte». Esta última sale atenuada y no se
   abre, como un reciente que no se encuentra.
+- **Una creada con un rFirma más nuevo** sigue en la lista y se puede pulsar: al
+  abrirla, el aviso flotante pide actualizar, sin «Reintentar».
 - **«Quitar de la lista»**, una × al pasar el ratón o llegar con el teclado, en
   las que comparte otra persona. Cierra su pestaña si está abierta; para
   recuperarla se pega otra vez el mensaje. Las tuyas no la llevan: salen con
