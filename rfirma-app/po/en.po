@@ -1632,6 +1632,23 @@ msgstr ""
 msgid "sede.repair.retry"
 msgstr "Once allowed, go back to the site and press Retry."
 
+msgid "sede.repair.caNotRecognised"
+msgstr "It looks like your browser doesn't recognise the rFirma local CA."
+
+msgid "sede.repair.chromeSettings"
+msgstr "Allow local network access in the browser settings:"
+
+msgid "sede.repair.chromeStillThere"
+msgstr "If the prompt is still there, press Allow."
+
+msgid "sede.repair.firefoxRestart"
+msgstr "If it isn't there either, restart Firefox."
+
+msgid "sede.repair.caRetry"
+msgstr ""
+"Then go back to the site and press Retry. If it still fails, restart the "
+"browser."
+
 #. El PDF no trae título en sus metadatos, y el nombre de fichero no viaja
 #. nunca en la petición.
 msgid "sede.consent.untitled"

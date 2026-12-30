@@ -5,6 +5,7 @@ mod support;
 #[cfg(not(windows))]
 mod card_readers;
 mod channel_client;
+mod channel_diagnosis;
 mod channel_operations;
 mod channel_retry;
 mod command_line;
@@ -36,6 +37,7 @@ mod installed_p12_password;
 mod installed_p12_removal;
 mod installed_signing;
 mod invoice_scheme_lives_in_the_site_process;
+mod local_ca_repair;
 mod local_ca_trust;
 #[cfg(unix)]
 mod masssign_cut;

@@ -110,13 +110,13 @@ describe("cada momento que llega se convierte en lo que la ventana espera", () =
     expect(errandOf(view).stage).toEqual({ kind: "oldWebClient" });
   });
 
-  it("turns unreachable into the unreachable moment", () => {
+  it("turns unreachable into the unreachable moment, with its probable cause", () => {
     const view: SiteErrandView = {
       origin: null,
-      stage: { kind: "unreachable" },
+      stage: { kind: "unreachable", probableCause: { kind: "firefoxPermission" } },
     };
 
-    expect(errandOf(view).stage).toEqual({ kind: "unreachable" });
+    expect(errandOf(view).stage).toEqual(view.stage);
   });
 
   it("names a refusal the catalogue does not know as unknown", () => {

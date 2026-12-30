@@ -87,7 +87,7 @@ function stageOf(
     case "waiting":
       return { kind: "waiting" };
     case "unreachable":
-      return { kind: "unreachable" };
+      return { kind: "unreachable", probableCause: stage.probableCause };
     case "oldWebClient":
       return { kind: "oldWebClient" };
     case "noChannel":

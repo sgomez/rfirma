@@ -51,8 +51,11 @@ pub fn repair_the_local_ca(trust: &LocalCaTrust, held: &HeldChannel, live: &Live
     )
     .is_ok_and(|outcome| !outcome.nowhere());
 
-    let moment = what_the_repair_leaves(in_some_store, channel_is_serving);
-    live.note(moment.clone());
+    let moment = live
+        .note_unless_a_request_goes_on(what_the_repair_leaves(in_some_store, channel_is_serving));
+    if moment == Moment::Waiting {
+        live.rearm_backing_timeout();
+    }
     moment
 }
 

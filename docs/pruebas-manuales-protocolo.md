@@ -29,11 +29,17 @@ página carga **sin aviso** en los dos.
 ### 2. El permiso de red local
 
 Conceder el permiso desde una sede y comprobar que el trámite sigue. Después **denegarlo**, y
-comprobar qué enseña rfirma.
+comprobar qué enseña rfirma, al vencer los 30 segundos:
+
+| Caso | Receta esperada |
+|---|---|
+| Chromium, aviso sin contestar | Permiso de Chromium, con «Permitir» primero |
+| Chromium, permiso bloqueado o aviso cerrado | Permiso de Chromium, con el ajuste primero |
+| Firefox, sin contestar o bloqueado | Permiso de Firefox |
+| Navegador que no reconoce la CA local | CA local, con «Instalar» |
 
 *Por qué no cabe en una grada*: el permiso lo concede una persona en una interfaz del navegador,
-y el [#309](https://github.com/sgomez/rfirma/issues/309) midió que **rfirma no puede
-diagnosticar la denegación** —ocurre entera dentro del navegador—.
+y rfirma solo deduce la causa de cómo el navegador deja la conexión.
 
 ### 3. El `afirma://` disparado desde una página, en los tres canales
 

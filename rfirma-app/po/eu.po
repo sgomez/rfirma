@@ -1634,6 +1634,23 @@ msgstr ""
 msgid "sede.repair.retry"
 msgstr "Baimendu ondoren, itzuli egoitzara eta sakatu Berriro saiatu."
 
+msgid "sede.repair.caNotRecognised"
+msgstr "Badirudi zure nabigatzaileak ez duela rFirmaren tokiko CA ezagutzen."
+
+msgid "sede.repair.chromeSettings"
+msgstr "Baimendu tokiko sarerako sarbidea nabigatzailearen ezarpenetan:"
+
+msgid "sede.repair.chromeStillThere"
+msgstr "Oharra hor badago oraindik, sakatu Baimendu."
+
+msgid "sede.repair.firefoxRestart"
+msgstr "Han ere agertzen ez bada, berrabiarazi Firefox."
+
+msgid "sede.repair.caRetry"
+msgstr ""
+"Gero, itzuli egoitzara eta sakatu Berriro saiatu. Oraindik ez badabil, "
+"berrabiarazi nabigatzailea."
+
 #. El PDF no trae título en sus metadatos, y el nombre de fichero no viaja
 #. nunca en la petición.
 msgid "sede.consent.untitled"

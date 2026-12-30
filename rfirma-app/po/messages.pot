@@ -1602,6 +1602,21 @@ msgstr ""
 msgid "sede.repair.retry"
 msgstr ""
 
+msgid "sede.repair.caNotRecognised"
+msgstr ""
+
+msgid "sede.repair.chromeSettings"
+msgstr ""
+
+msgid "sede.repair.chromeStillThere"
+msgstr ""
+
+msgid "sede.repair.firefoxRestart"
+msgstr ""
+
+msgid "sede.repair.caRetry"
+msgstr ""
+
 #. El PDF no trae título en sus metadatos, y el nombre de fichero no viaja
 #. nunca en la petición.
 msgid "sede.consent.untitled"

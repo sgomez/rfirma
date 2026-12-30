@@ -98,7 +98,7 @@ rades_allow := "src/signing/application/rades.rs"
 
 # Los modulos del binario unico que miden los carriles de Windows y macOS, en su propia
 # pasada: el filtro de `cargo test` se aplicaria tambien a `--lib`.
-local_channel_tests := "channel_client:: channel_operations:: service_acknowledgement::"
+local_channel_tests := "channel_client:: channel_diagnosis:: channel_operations:: service_acknowledgement::"
 
 autoscript_sha256 := "567998128f1cd8017c304a8c187f6912a0c56b0feebb02fffa2aa33732e40439"
 autoscript_url := "https://raw.githubusercontent.com/ctt-gob-es/clienteafirma/v" + autofirma_version + "/afirma-ui-miniapplet-deploy/src/main/webapp/js/autoscript.js"

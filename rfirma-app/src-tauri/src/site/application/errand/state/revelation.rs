@@ -37,6 +37,48 @@ impl LiveErrand {
         self.arm_expiring_wait(window, threshold, RevelationAction::Show);
     }
 
+    /// Guarda el plazo de respaldo del arranque, para volver a armarlo con el mismo.
+    pub fn keep_the_backing_threshold(&self, threshold: Duration) {
+        *crate::lock(&self.backing_threshold) = Some(threshold);
+    }
+
+    /// Vuelve a armar el temporizador de respaldo si el trámite aún espera a su navegador.
+    pub fn rearm_backing_timeout(&self) {
+        let awaited = self
+            .current()
+            .is_some_and(|errand| errand.arrival() == ArrivalMode::Awaited);
+        let threshold = *crate::lock(&self.backing_threshold);
+        if let (true, false, Some(window), Some(threshold)) = (
+            awaited,
+            self.has_the_browser_arrived(),
+            self.the_window(),
+            threshold,
+        ) {
+            self.forget_the_signs();
+            self.arm_backing_timeout(window, threshold);
+            if self.has_the_browser_arrived() {
+                self.cancel_backing_timeout();
+            }
+        }
+    }
+
+    /// Anota `moment` si el navegador no ha llegado; si ha llegado, conserva el momento de su petición. Devuelve el que queda.
+    pub fn note_unless_a_request_goes_on(&self, moment: Moment) -> Moment {
+        let mut current = crate::lock(&self.moment);
+        let arrived = self.has_the_browser_arrived();
+        let left = match current.take() {
+            Some(Moment::NoChannel(_) | Moment::Unreachable(_)) if arrived => Moment::Waiting,
+            Some(kept) if arrived => kept,
+            _ => moment,
+        };
+        *current = Some(left.clone());
+        left
+    }
+
+    fn has_the_browser_arrived(&self) -> bool {
+        self.arrived.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
     /// Arma la espera de que se sirva un rechazo retenido por el canal, que se enseña al
     /// cumplirse o al vencer el plazo.
     pub fn arm_channel_refusal_wait(&self, window: Arc<dyn SiteWindow>, threshold: Duration) {
@@ -67,6 +109,7 @@ impl LiveErrand {
         let timer_state = Arc::clone(&state);
         let timer_window = Arc::clone(&window);
         let timer_moment = Arc::clone(&self.moment);
+        let timer_signs = Arc::clone(&self.signs);
 
         std::thread::spawn(move || {
             let (lock, cvar) = &*timer_state;
@@ -83,7 +126,8 @@ impl LiveErrand {
                 drop(inner);
                 match action {
                     RevelationAction::Show => {
-                        *timer_moment.lock().unwrap() = Some(Moment::Unreachable);
+                        let cause = crate::lock(&timer_signs).probable_cause();
+                        *timer_moment.lock().unwrap() = Some(Moment::Unreachable(cause));
                         timer_window.show();
                     }
                     RevelationAction::ShowTheRefusal => timer_window.show(),

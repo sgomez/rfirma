@@ -1628,6 +1628,23 @@ msgstr ""
 msgid "sede.repair.retry"
 msgstr "Tras permitir, volve á sede e preme Reintentar."
 
+msgid "sede.repair.caNotRecognised"
+msgstr "Parece que o teu navegador non recoñece a CA local de rFirma."
+
+msgid "sede.repair.chromeSettings"
+msgstr "Permite o acceso á rede local nos axustes do navegador:"
+
+msgid "sede.repair.chromeStillThere"
+msgstr "Se o aviso segue aí, preme Permitir."
+
+msgid "sede.repair.firefoxRestart"
+msgstr "Se tampouco sae aí, reinicia Firefox."
+
+msgid "sede.repair.caRetry"
+msgstr ""
+"Despois, volve á sede e preme Reintentar. Se segue sen funcionar, reinicia o "
+"navegador."
+
 #. El PDF no trae título en sus metadatos, y el nombre de fichero no viaja
 #. nunca en la petición.
 msgid "sede.consent.untitled"

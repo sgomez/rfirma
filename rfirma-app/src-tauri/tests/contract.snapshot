@@ -665,12 +665,8 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       NoCertificate { reason: NoCertificateView, owned: usize }
       Saving { filename: Option<String> }
       Loading { multiple: bool }
-      Unreachable
+      Unreachable { probableCause: Option<ProbableCauseView> }
       OldWebClient
-
-  pub enum NoChannelView
-      ChannelNotOpened
-      LocalCaMissing
 
   pub enum DocumentTypeView
       Pdf
@@ -699,6 +695,15 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       signing: SigningKindView
       round: SignatureRoundView
       precalculatedHash: bool
+
+  pub enum NoChannelView
+      ChannelNotOpened
+      LocalCaMissing
+
+  pub enum ProbableCauseView   (serde: etiqueta "kind")
+      ChromiumPermission { promptPending: bool }
+      FirefoxPermission
+      LocalCaNotRecognised
 
   pub enum SiteOutcomeView   (serde: etiqueta "kind")
       Refused { situation: RefusalSituationView, detail: String, server: Option<String> }

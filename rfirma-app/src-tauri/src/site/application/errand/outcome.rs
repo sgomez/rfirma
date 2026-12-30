@@ -6,6 +6,7 @@ use crate::identity::domain::certificate::ListedCertificate;
 use crate::signing::domain::bridge::Format;
 use crate::site::application::session::SiteRefusal;
 use crate::site::domain::batch::LocalBatch;
+use crate::site::domain::connection_signs::ProbableCause;
 use crate::site::domain::protocol::{
     type_of, AfirmaUrl, AskedAlgorithm, BatchRequest, DocumentType, PendingSignRequest, Refusal,
     RequestedFormat, SignAndSaveRequest, SignatureRound, SiteFilter, SiteVisibleSignature,
@@ -496,8 +497,8 @@ pub enum Moment {
     ShowingTheRefusal(Refusal),
     /// Fallo de un servicio de la sede que espera a que la persona cierre la ventana para salir al canal.
     ShowingTheServiceRefusal(ServiceRefusal),
-    /// Canal abierto pero el navegador nunca envió el mensaje inicial tras expirar el tiempo de espera.
-    Unreachable,
+    /// Canal abierto pero el navegador no envió el mensaje inicial a tiempo, con la causa probable si la hay.
+    Unreachable(Option<ProbableCause>),
     /// Aviso de que la página usa un cliente web anterior al mínimo; el canal se abre al descartarlo.
     OldWebClient,
 }

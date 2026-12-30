@@ -17,6 +17,7 @@ use crate::signing::domain::bridge::{
 use crate::site::domain::batch::{BatchFormat, TriphaseData};
 use crate::site::domain::batch_error::BatchError;
 use crate::site::domain::channel::{ChannelDuty, ChannelError, ChannelLocation, OpenChannel};
+use crate::site::domain::connection_signs::{ConnectionId, ConnectionSign};
 use crate::site::domain::local_ca::LocalCa;
 use crate::site::domain::protocol::{
     AfirmaUrl, AskedAlgorithm, RequestedFormat, SafCode, SignatureRound, XadesEnvelope,
@@ -127,6 +128,7 @@ pub struct Inbox {
     first_client_left: Arc<dyn Fn() + Send + Sync>,
     channel_went_idle: Arc<dyn Fn() + Send + Sync>,
     site_called_again: Arc<dyn Fn() + Send + Sync>,
+    connection_gave: Arc<dyn Fn(ConnectionId, ConnectionSign) + Send + Sync>,
 }
 
 impl Inbox {
@@ -142,6 +144,7 @@ impl Inbox {
             first_client_left: Arc::new(|| {}),
             channel_went_idle: Arc::new(|| {}),
             site_called_again: Arc::new(|| {}),
+            connection_gave: Arc::new(|_, _| {}),
         }
     }
 
@@ -182,6 +185,22 @@ impl Inbox {
     /// Notifica un mensaje admitido por el WebSocket con una operación en vuelo.
     pub fn site_called_again(&self) {
         (self.site_called_again)();
+    }
+
+    /// El mismo buzón, avisando de cómo queda cada conexión del WebSocket que no trae petición.
+    pub fn when_a_connection_gives_a_sign(
+        self,
+        gave: impl Fn(ConnectionId, ConnectionSign) + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            connection_gave: Arc::new(gave),
+            ..self
+        }
+    }
+
+    /// Notifica cómo ha quedado una conexión del WebSocket que no ha traído petición.
+    pub fn connection_gave(&self, connection: ConnectionId, sign: ConnectionSign) {
+        (self.connection_gave)(connection, sign);
     }
 
     /// Crea un buzón que solo atiende operaciones (para pruebas y servidor intermedio).

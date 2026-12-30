@@ -1,6 +1,6 @@
 //! Los trámites de sede que montan las pruebas de la ventana, uno por momento y variante.
 
-import type { Errand, ErrandStage, SiteOutcome } from "../../errand";
+import type { Errand, ErrandStage, ProbableCause, SiteOutcome } from "../../errand";
 import { previousSignature, previousSignaturesReport } from "./previousSignatures";
 import { LOCAL_BATCH_DOCUMENTS, MIXED_LOCAL_BATCH_DOCUMENTS } from "./received";
 import { sedeErrand } from "./sedeView";
@@ -27,7 +27,24 @@ export const OldWebClient = errandStory(sedeErrand({ kind: "oldWebClient" }));
 
 export const Waiting = errandStory(sedeErrand({ kind: "waiting" }, { origin: null }));
 
-export const Unreachable = errandStory(sedeErrand({ kind: "unreachable" }));
+export const Unreachable = errandStory(sedeErrand({ kind: "unreachable", probableCause: null }));
+
+const unreachableBecause = (probableCause: ProbableCause) =>
+  errandStory(sedeErrand({ kind: "unreachable", probableCause }));
+
+export const ChromiumPromptPending = unreachableBecause({
+  kind: "chromiumPermission",
+  promptPending: true,
+});
+
+export const ChromiumPromptClosed = unreachableBecause({
+  kind: "chromiumPermission",
+  promptPending: false,
+});
+
+export const FirefoxPermission = unreachableBecause({ kind: "firefoxPermission" });
+
+export const LocalCaNotRecognised = unreachableBecause({ kind: "localCaNotRecognised" });
 
 export const NoChannel = errandStory(sedeErrand({ kind: "noChannel", reason: "channelNotOpened" }));
 

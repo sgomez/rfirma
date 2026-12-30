@@ -33,6 +33,47 @@ impl LocalTlsAcceptor {
     }
 }
 
+/// Las alertas TLS con las que un navegador no acepta un certificado, por su número en el protocolo.
+const CERTIFICATE_ALERTS: [u8; 6] = [
+    42, // bad_certificate
+    43, // unsupported_certificate
+    44, // certificate_revoked
+    45, // certificate_expired
+    46, // certificate_unknown
+    48, // unknown_ca
+];
+
+/// Si el saludo falló porque el navegador no aceptó el certificado.
+pub(crate) fn rejected_the_certificate(error: &io::Error) -> bool {
+    alert_received(error).is_some_and(|alert| CERTIFICATE_ALERTS.contains(&alert))
+}
+
+#[cfg(target_os = "linux")]
+fn alert_received(error: &io::Error) -> Option<u8> {
+    use openssl::error::ErrorStack;
+    use std::error::Error;
+
+    /// `SSL_AD_REASON_OFFSET`: OpenSSL suma el número de la alerta recibida a este motivo.
+    const FIRST_ALERT: i32 = 1000;
+
+    let first: Option<&(dyn Error + 'static)> = error.source();
+    std::iter::successors(first, |error| (*error).source())
+        .find_map(|error| error.downcast_ref::<ErrorStack>())?
+        .errors()
+        .iter()
+        .find_map(|error| u8::try_from(error.reason_code() - FIRST_ALERT).ok())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn alert_received(error: &io::Error) -> Option<u8> {
+    use tokio_rustls::rustls::Error;
+
+    match error.get_ref()?.downcast_ref::<Error>()? {
+        Error::AlertReceived(alert) => Some(u8::from(*alert)),
+        _ => None,
+    }
+}
+
 #[cfg(target_os = "linux")]
 async fn handshake(acceptor: &Inner, stream: TcpStream) -> io::Result<LocalTlsStream> {
     acceptor.accept(stream).await.map_err(io::Error::other)

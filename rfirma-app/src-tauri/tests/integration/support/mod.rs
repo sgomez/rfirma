@@ -16,5 +16,6 @@ pub mod round_on_drive;
 pub mod schema;
 #[cfg(unix)]
 pub mod secret_pipe;
+pub mod site;
 pub mod softhsm;
 pub mod versions_by_hand;

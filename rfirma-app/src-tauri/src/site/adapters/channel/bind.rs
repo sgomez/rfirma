@@ -3,6 +3,7 @@
 use std::io::{self, ErrorKind};
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener};
 
+use crate::site::adapters::channel::before_the_request::PortKind;
 use crate::site::domain::channel::{ChannelError, ChannelLocation, Situation};
 
 pub use crate::site::domain::protocol::THE_PORT_OF_THE_THIRD_PROTOCOL;
@@ -12,12 +13,18 @@ pub use crate::site::domain::protocol::THE_PORT_OF_THE_THIRD_PROTOCOL;
 pub struct LoopbackListeners {
     ipv4: TcpListener,
     ipv6: Option<TcpListener>,
+    kind: PortKind,
 }
 
 impl LoopbackListeners {
     /// El puerto que comparten.
     pub fn port(&self) -> io::Result<u16> {
         Ok(self.ipv4.local_addr()?.port())
+    }
+
+    /// Si el puerto lo sorteó la sede o es el fijo.
+    pub(super) fn kind(&self) -> PortKind {
+        self.kind
     }
 
     /// Las direcciones en las que escuchan, la de IPv4 primero.
@@ -43,7 +50,11 @@ impl LoopbackListeners {
 
 impl From<TcpListener> for LoopbackListeners {
     fn from(ipv4: TcpListener) -> Self {
-        Self { ipv4, ipv6: None }
+        Self {
+            ipv4,
+            ipv6: None,
+            kind: PortKind::Drawn,
+        }
     }
 }
 
@@ -71,7 +82,7 @@ impl LoopbackAcceptor {
 /// `service`, con el mismo filtro—, o el puerto fijo tal cual (ADR-0005).
 pub fn bind_first_free(location: &ChannelLocation) -> Result<LoopbackListeners, ChannelError> {
     match location {
-        ChannelLocation::Fixed(port) => bind(*port).map_err(|error| {
+        ChannelLocation::Fixed(port) => bind(*port, PortKind::Fixed).map_err(|error| {
             ChannelError::new(Situation::NoDrawnPortIsFree, format!("{port}: {error}"))
         }),
         ChannelLocation::Drawn(ports) | ChannelLocation::Service(ports) => bind_first_of(ports),
@@ -90,7 +101,7 @@ fn bind_first_of(ports: &[u16]) -> Result<LoopbackListeners, ChannelError> {
         .copied()
         .filter(|port| *port != THE_PORT_OF_THE_THIRD_PROTOCOL)
     {
-        match bind(port) {
+        match bind(port, PortKind::Drawn) {
             Ok(listeners) => return Ok(listeners),
             Err(error) => refused.push(format!("{port}: {error}")),
         }
@@ -106,14 +117,14 @@ fn bind_first_of(ports: &[u16]) -> Result<LoopbackListeners, ChannelError> {
     ))
 }
 
-fn bind(port: u16) -> io::Result<LoopbackListeners> {
+fn bind(port: u16, kind: PortKind) -> io::Result<LoopbackListeners> {
     let ipv4 = TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, port)))?;
     let ipv6 = match TcpListener::bind(SocketAddr::from((Ipv6Addr::LOCALHOST, port))) {
         Ok(listener) => Some(listener),
         Err(error) if error.kind() == ErrorKind::AddrInUse => return Err(error),
         Err(_) => None,
     };
-    Ok(LoopbackListeners { ipv4, ipv6 })
+    Ok(LoopbackListeners { ipv4, ipv6, kind })
 }
 
 #[cfg(test)]

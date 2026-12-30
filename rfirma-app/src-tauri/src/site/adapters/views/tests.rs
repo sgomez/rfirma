@@ -2,6 +2,7 @@ use super::{CounterTarget, Format, LocalBatchItem, Moment, SignatureRound, Signa
 use super::{DocumentTypeView, NoCertificateView, NoChannelView, SiteErrandView};
 use crate::signing::domain::bridge::XadesVariant;
 use crate::site::application::errand::ReceivedDocument;
+use crate::site::domain::connection_signs::ProbableCause;
 use crate::site::domain::protocol::DocumentType;
 use crate::site::domain::site_origin::SiteOrigin;
 
@@ -406,14 +407,32 @@ fn what_is_signed_crosses_named_after_the_format_the_site_asked_for() {
 }
 
 #[test]
-fn unreachable_crosses_named() {
-    assert_eq!(
-        serde_json::to_value(SiteErrandView::from(&Moment::Unreachable)).expect("cruza"),
-        serde_json::json!({
-            "origin": null,
-            "stage": { "kind": "unreachable" },
-        })
-    );
+fn unreachable_crosses_with_its_probable_cause_or_none() {
+    for (cause, expected) in [
+        (None, serde_json::Value::Null),
+        (
+            Some(ProbableCause::ChromiumPermission {
+                prompt_pending: true,
+            }),
+            serde_json::json!({ "kind": "chromiumPermission", "promptPending": true }),
+        ),
+        (
+            Some(ProbableCause::FirefoxPermission),
+            serde_json::json!({ "kind": "firefoxPermission" }),
+        ),
+        (
+            Some(ProbableCause::LocalCaNotRecognised),
+            serde_json::json!({ "kind": "localCaNotRecognised" }),
+        ),
+    ] {
+        assert_eq!(
+            serde_json::to_value(SiteErrandView::from(&Moment::Unreachable(cause))).expect("cruza"),
+            serde_json::json!({
+                "origin": null,
+                "stage": { "kind": "unreachable", "probableCause": expected },
+            })
+        );
+    }
 }
 
 #[test]

@@ -5,6 +5,7 @@ mod chosen_document;
 mod consent;
 mod raising;
 mod revelation;
+mod signs;
 
 use crate::site::application::startup::{HeldLaunch, SiteWindow};
 use std::path::PathBuf;
@@ -13,6 +14,7 @@ use std::time::Duration;
 
 use crate::identity::domain::certificate::CertificateRef;
 use crate::site::domain::channel::{ArrivalMode, ChannelTenure, Delivery};
+use crate::site::domain::connection_signs::ConnectionSigns;
 use crate::site::domain::protocol::{AfirmaUrl, NegotiatedCredential};
 use crate::site::domain::site_origin::SiteOrigin;
 
@@ -42,7 +44,9 @@ pub struct LiveErrand {
     asked: Mutex<Option<AfirmaUrl>>,
     consent: Mutex<Option<PendingConsent>>,
     moment: Arc<Mutex<Option<Moment>>>,
+    signs: Arc<Mutex<ConnectionSigns>>,
     revelation: Mutex<Option<RevelationHandle>>,
+    backing_threshold: Mutex<Option<Duration>>,
     window: Mutex<Option<Arc<dyn SiteWindow>>>,
     raising: Mutex<Raising>,
     delivered: Mutex<Option<Acknowledgement>>,

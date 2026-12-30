@@ -117,7 +117,7 @@ fn a_websocket_operation_shows_the_window_and_hides_it_when_it_answers_unseen() 
     let scratch = home.path().join("errand");
     let neighbours = a_neighbourhood(home.path(), &listed, &opened_documents, &memory);
     let desk = a_desk(&engine, &policies, &neighbours, &scratch);
-    live.note(Moment::Unreachable);
+    live.note(Moment::Unreachable(None));
 
     let (handle, _wire) = the_wire();
     let _ = attend(&desk, an_operation(""), handle, &live);
