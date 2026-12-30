@@ -203,7 +203,7 @@ fn saved_by_another_computer(round: &Arc<RoundOnDrive>) -> Vec<u8> {
         .map_err(Failure::from)
         .and_then(|(id, _)| {
             let bytes = |_: &str, pdf: &[u8]| Ok(pdf.to_vec());
-            roots.rounds.save_signed_by_all(&id, &versions, &bytes)
+            roots.rounds.save_signed_by_all(&id, &versions, bytes)
         });
     saved.unwrap_or_else(|failure| panic!("se guarda: {failure:?}"))
 }

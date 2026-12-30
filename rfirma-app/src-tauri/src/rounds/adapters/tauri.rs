@@ -342,7 +342,7 @@ pub fn save_round_document(
         let saved = app_handle.state::<RoundsRoot>().save_signed_by_all(
             &id,
             &BridgeVersions(&signing.isolate),
-            &|name, pdf| documents.save_a_copy(name, pdf).map_err(Failure::from),
+            |name, pdf| documents.save_a_copy(name, pdf).map_err(Failure::from),
         )?;
         Ok(saved.map(OpenedDocumentView::from))
     })

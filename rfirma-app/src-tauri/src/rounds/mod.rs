@@ -187,7 +187,7 @@ impl RoundsRoot {
         &self,
         handle: &str,
         versions: &(dyn VersionReader + Sync),
-        save: &dyn Fn(&str, &[u8]) -> Result<T, E>,
+        save: impl FnOnce(&str, &[u8]) -> Result<T, E>,
     ) -> Result<T, E> {
         let link = self.opened.get(handle)?.link.clone();
         let (_, round) =

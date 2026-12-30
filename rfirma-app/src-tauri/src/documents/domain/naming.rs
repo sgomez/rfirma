@@ -37,7 +37,7 @@ pub fn safe_name(proposed: &str) -> String {
         })
         .collect();
     let stem = trimmed(without_pdf(trimmed(&shown)));
-    let stem = trimmed(&stem[..stem.floor_char_boundary(LONGEST_STEM)]);
+    let stem = trimmed(cut(stem));
     let stem = if stem.is_empty() { FALLBACK_STEM } else { stem };
     format!("{stem}.pdf")
 }
@@ -50,6 +50,12 @@ pub fn numbered(name: &str, number: u32) -> String {
 
 fn trimmed(name: &str) -> &str {
     name.trim_matches(|character: char| character == '.' || character.is_whitespace())
+}
+
+fn cut(stem: &str) -> &str {
+    let ends = stem.char_indices().map(|(at, first)| at + first.len_utf8());
+    let end = ends.take_while(|end| *end <= LONGEST_STEM).last();
+    &stem[..end.unwrap_or_default()]
 }
 
 fn without_pdf(name: &str) -> &str {

@@ -84,7 +84,7 @@ impl Computer {
     fn saves(&self, id: &str) -> Result<Option<OpenedDocument>, Failure> {
         self.roots
             .rounds
-            .save_signed_by_all(id, &ByHand, &|name, pdf| {
+            .save_signed_by_all(id, &ByHand, |name, pdf| {
                 Ok(self.roots.documents.save_a_copy(name, pdf)?)
             })
     }
