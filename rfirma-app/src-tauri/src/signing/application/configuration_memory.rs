@@ -50,6 +50,8 @@ pub struct Configuration {
     pub honour_automatic_selection: bool,
     /// Indica si se permite firmar con SHA-1 fuera de XML.
     pub allow_sha1: bool,
+    /// El identificador del cliente de Google propio; su secreto está en el llavero (ADR-0056).
+    pub google_client_id: Option<String>,
 }
 
 impl Default for Configuration {
@@ -67,6 +69,7 @@ impl Default for Configuration {
             show_welcome: true,
             honour_automatic_selection: false,
             allow_sha1: false,
+            google_client_id: None,
         }
     }
 }

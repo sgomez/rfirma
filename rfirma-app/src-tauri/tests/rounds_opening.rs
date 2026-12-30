@@ -13,11 +13,13 @@ use std::sync::Arc;
 
 use fake_drive::{FakeDrive, GOOGLE_DATE};
 use rfirma_lib::crossing::Failure;
+use rfirma_lib::desktop::adapters::paths::Paths;
 use rfirma_lib::identity::domain::keyring::KeyringError;
 use rfirma_lib::rounds::adapters::google::GoogleService;
 use rfirma_lib::rounds::domain::error::{RoundError, Situation};
 use rfirma_lib::rounds::domain::invitation::{Invitation, LARGEST_INVITATION};
 use rfirma_lib::rounds::{GoogleSession, OpenRound, RoundsRoot};
+use rfirma_lib::signing::adapters::memory::Memory;
 use round_on_drive::{rounds_on, RoundOnDrive, DOCUMENT, GUESTS};
 use versions_by_hand::{signed_over, ByHand};
 
@@ -119,6 +121,7 @@ fn a_guest_opens_the_round_without_a_google_client_nor_a_session() {
         None,
         GoogleService::of_google(),
         Arc::new(|| Err(KeyringError::NoKeyring)),
+        Arc::new(Memory::at(&Paths::under("/nonexistent"))),
     );
     let guest = RoundsRoot {
         access: Arc::new(nobody_signed_in),

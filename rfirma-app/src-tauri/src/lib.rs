@@ -82,10 +82,10 @@ fn keyring_with_the_pin(
 }
 
 /// La sesión de Google de quien organiza, sobre el llavero del escritorio.
-fn google_session() -> Arc<GoogleSession> {
-    Arc::new(GoogleSession::of_this_build(Arc::new(|| {
-        Ok(Box::new(identity::adapters::DesktopKeyring::new()?))
-    })))
+fn google_session(memory: Arc<signing::adapters::memory::Memory>) -> Arc<GoogleSession> {
+    let secrets: identity::ports::NamedSecretsFactory =
+        Arc::new(|| Ok(Box::new(identity::adapters::DesktopKeyring::new()?)));
+    Arc::new(GoogleSession::of_this_build(secrets, memory))
 }
 
 /// Compone las raíces, con la invocación pendiente del escritorio o vacía en rol de sede.
@@ -126,6 +126,7 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         memory: memory.clone(),
         paths,
     };
+    let google = google_session(memory.clone());
     let signing = SigningRoot {
         memory,
         isolate: signing::adapters::isolate::Isolate::start(),
@@ -157,7 +158,6 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         triphase: Arc::new(site::adapters::triphase_server::HttpTriphaseServer::default()),
         portal: dialogs.clone(),
     };
-    let google = google_session();
     Roots {
         identity,
         documents,
@@ -312,6 +312,9 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::sign_in_to_google,
             rounds::adapters::tauri::cancel_google_sign_in,
             rounds::adapters::tauri::sign_out_of_google,
+            rounds::adapters::tauri::read_own_google_client,
+            rounds::adapters::tauri::choose_own_google_client,
+            rounds::adapters::tauri::remove_own_google_client,
             rounds::adapters::tauri::open_round,
             rounds::adapters::tauri::read_round_document,
             rounds::adapters::tauri::round_participant,

@@ -3,7 +3,7 @@
 pub mod drive;
 pub mod failures;
 pub mod google;
-pub mod session_keyring;
+pub mod kept_secret;
 pub mod tauri;
 pub mod versions;
 pub mod views;

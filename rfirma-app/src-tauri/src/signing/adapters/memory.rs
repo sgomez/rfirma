@@ -224,6 +224,20 @@ impl crate::identity::ports::CertificateMemory for Memory {
     }
 }
 
+impl crate::rounds::ports::OwnClientMemory for Memory {
+    fn own_client_id(&self) -> Option<String> {
+        lock(&self.live).google_client_id.clone()
+    }
+
+    fn remember_own_client_id(&self, id: Option<&str>) -> Result<(), MemoryError> {
+        let next = Configuration {
+            google_client_id: id.map(str::to_owned),
+            ..self.configuration()
+        };
+        self.remember_configuration(&next)
+    }
+}
+
 impl crate::desktop::ports::VersionMemory for Memory {
     fn last_version_check(&self) -> Option<VersionCheck> {
         self.state().ok()?.into_value().version_check

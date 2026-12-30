@@ -45,7 +45,7 @@ fn traces_in(source: &str) -> Vec<&str> {
         .map(str::trim)
         .filter(|line| !line.starts_with("//"))
         .filter(|line| {
-            let line = line.replace("catalog::", "");
+            let line = line.replace("catalog::", "").replace("dialog::", "");
             WHAT_LEAVES_A_TRACE.iter().any(|trace| line.contains(trace))
         })
         .collect()
@@ -93,6 +93,7 @@ fn the_guard_sees_what_it_looks_for() {
     );
     assert_eq!(traces_in("catalog::translated(log::info!(a))").len(), 1);
     assert!(traces_in("use crate::signing::domain::catalog::translated;").is_empty());
+    assert!(traces_in("use tauri_plugin_dialog::DialogExt;").is_empty());
     assert_eq!(
         talkative_types_in("#[derive(Clone, Debug)]\npub struct A {\n    upload_url: String,\n}\n")
             .len(),

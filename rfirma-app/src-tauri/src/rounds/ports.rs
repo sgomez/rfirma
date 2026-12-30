@@ -1,9 +1,10 @@
-//! Puertos de la ronda de firmas: la sesión de Google de quien organiza, lo que se hace en su Drive con ella, lo que se lee y se escribe sin ninguna y quién juzga las versiones del documento.
+//! Puertos de la ronda de firmas: la sesión de Google, el Drive de quien organiza, lo que se lee y se escribe sin ella, dónde se recuerda el cliente propio y quién juzga las versiones del documento.
 
 use std::time::Duration;
 
 use crate::identity::domain::keyring::KeyringError;
 use crate::identity::domain::protected_secret::ProtectedSecret;
+use crate::memory_error::MemoryError;
 use crate::rounds::domain::access::AccessToken;
 use crate::rounds::domain::error::RoundError;
 use crate::rounds::domain::google::{GoogleClient, Reply};
@@ -52,9 +53,9 @@ pub trait GoogleAuthorization {
     fn revoke(&self, refresh: &ProtectedSecret) -> Result<(), RoundError>;
 }
 
-/// Donde se guarda la sesión de Google entre arranques.
-pub trait SessionKeyring {
-    /// El *refresh token* guardado; `None`, si no hay ninguno.
+/// Un secreto de Google que se guarda entre arranques.
+pub trait KeptSecret {
+    /// El guardado; `None`, si no hay ninguno.
     fn read(&self) -> Result<Option<ProtectedSecret>, KeyringError>;
 
     /// Lo guarda, en lugar del que hubiera.
@@ -62,6 +63,15 @@ pub trait SessionKeyring {
 
     /// Lo borra; no falla si ya no está.
     fn forget(&self) -> Result<(), KeyringError>;
+}
+
+/// Donde la configuración recuerda el cliente de Google propio de quien organiza.
+pub trait OwnClientMemory {
+    /// El identificador del cliente propio, si hay uno puesto.
+    fn own_client_id(&self) -> Option<String>;
+
+    /// Lo recuerda, o lo olvida con `None`.
+    fn remember_own_client_id(&self, id: Option<&str>) -> Result<(), MemoryError>;
 }
 
 /// La dirección de este equipo a la que vuelve el navegador.

@@ -115,6 +115,7 @@ fn the_configuration_holds_no_path_to_the_rubric_the_user_chose() {
             "consent_countdown",
             "destination",
             "destination_mode",
+            "google_client_id",
             "honour_automatic_selection",
             "language",
             "notify_new_version",
