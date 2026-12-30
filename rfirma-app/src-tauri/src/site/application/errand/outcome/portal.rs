@@ -1,4 +1,4 @@
-//! Los diálogos del portal que abre la sede: el de guardado, con las pistas de `signandsave`, y el selector de carga.
+//! Los diálogos del portal que abre la sede: el de guardado, con las pistas de `signandsave`, el selector de carga y la carpeta en la que se abren, también al descargar.
 
 use std::path::PathBuf;
 
@@ -56,14 +56,14 @@ pub struct SavingConsent {
 impl SavingConsent {
     /// La carpeta en la que se abre el diálogo: la que declaró la sede o, si no, la que se conozca.
     pub fn dialog_folder(&self, folders: &KnownFolders) -> Option<PathBuf> {
-        folders.unless_declared(self.starting_folder.as_deref())
+        folders.declared_or_known(self.starting_folder.as_deref())
     }
 }
 
 impl LoadingConsent {
     /// La carpeta en la que se abre el selector: la que declaró la sede o, si no, la que se conozca.
     pub fn dialog_folder(&self, folders: &KnownFolders) -> Option<PathBuf> {
-        folders.unless_declared(self.starting_folder.as_deref())
+        folders.declared_or_known(self.starting_folder.as_deref())
     }
 }
 
@@ -79,10 +79,10 @@ pub struct KnownFolders {
 impl KnownFolders {
     /// La carpeta en la que se abre el diálogo de descargar.
     pub fn download_folder(&self) -> Option<PathBuf> {
-        self.unless_declared(None)
+        self.declared_or_known(None)
     }
 
-    fn unless_declared(&self, declared: Option<&str>) -> Option<PathBuf> {
+    fn declared_or_known(&self, declared: Option<&str>) -> Option<PathBuf> {
         declared
             .map(PathBuf::from)
             .or_else(|| self.destination.clone())

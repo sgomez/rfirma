@@ -54,7 +54,7 @@ impl DocumentsRoot {
 
     /// La carpeta de destino, o la de documentos por omisión, solo si existe.
     pub fn existing_chosen_folder(&self) -> Option<PathBuf> {
-        application::documents::existing_folder(self.files.as_ref(), &self.chosen_folder())
+        application::documents::existing_destination(self.files.as_ref(), &self.chosen_folder())
     }
 
     /// El documento abierto tras el asa.
