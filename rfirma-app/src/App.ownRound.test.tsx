@@ -1,0 +1,228 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { inMemoryGoogleAccount } from "./rounds/googleAccount";
+import {
+  inMemoryRounds,
+  type RememberedRound,
+  type RoundSigner,
+  type RoundsBackend,
+  type SharedRound,
+} from "./rounds/round";
+import { CONTRACT, column, openShared } from "./rounds/testing/harness";
+import { aRememberedRound } from "./rounds/testing/remembered";
+import type { SignedDocumentOpener } from "./signing/destination";
+import { pdfsOf, renderApp } from "./testing/harness";
+
+const LINK = "rfirma://ronda/abc#def";
+const COPY = "Copiar mensaje con el enlace";
+const MAIL = "Enviar por correo";
+const STOP = "Dejar de compartir…";
+const SAVE = "Guardar PDF firmado…";
+
+const signersIn = (states: readonly RoundSigner["state"][]): SharedRound["signers"] =>
+  CONTRACT.signers.map((each, position) => ({ ...each, state: states[position] ?? "pending" }));
+
+const HALF: SharedRound = { ...CONTRACT, signers: signersIn(["signed", "pending", "pending"]) };
+const FULL: SharedRound = {
+  ...CONTRACT,
+  signers: signersIn(["signed", "signed", "signed", "signed"]),
+};
+
+const remembered = (yours: boolean, extra: Partial<RememberedRound> = {}) =>
+  aRememberedRound("Contrato.pdf", { id: CONTRACT.id, yours, ...extra });
+
+interface Start {
+  round?: SharedRound;
+  yours?: boolean;
+  overrides?: Partial<RoundsBackend>;
+  options?: Parameters<typeof renderApp>[0];
+}
+
+async function openIt({ round = HALF, yours = true, overrides = {}, options = {} }: Start = {}) {
+  const user = userEvent.setup();
+  const backend = inMemoryRounds({
+    list: async () => [remembered(yours)],
+    open: async () => round,
+    shareAgain: vi.fn(async () => ({ link: LINK, expiresAt: round.expiresAt })),
+    stopSharing: vi.fn(async () => {}),
+    openMail: vi.fn(async () => {}),
+    ...overrides,
+  });
+  renderApp({
+    rounds: backend,
+    pdfs: pdfsOf({ "Contrato.pdf": 4 }),
+    googleAccount: inMemoryGoogleAccount("signedIn"),
+    ...options,
+  });
+  await openShared(user);
+  return { user, backend };
+}
+
+const moreActions = async () =>
+  within(await column()).findByRole("button", { name: "Más acciones" });
+
+describe("following a document one shares", () => {
+  it("offers the message, the mail and stopping only to who organizes it", async () => {
+    const { user } = await openIt();
+    const own = await column();
+
+    expect(await within(own).findByRole("button", { name: COPY })).toBeInTheDocument();
+    expect(within(own).getByRole("button", { name: MAIL })).toBeInTheDocument();
+    await user.click(await moreActions());
+    expect(screen.getByRole("menuitem", { name: STOP })).toBeInTheDocument();
+  });
+
+  it("offers none of them to a guest", async () => {
+    await openIt({ yours: false });
+    const theirs = await column();
+
+    expect(within(theirs).queryByRole("button", { name: COPY })).not.toBeInTheDocument();
+    expect(within(theirs).queryByRole("button", { name: MAIL })).not.toBeInTheDocument();
+    expect(within(theirs).queryByRole("button", { name: "Más acciones" })).not.toBeInTheDocument();
+  });
+
+  it("copies the whole message again and opens the mail program with it", async () => {
+    const { user, backend } = await openIt();
+
+    await user.click(await within(await column()).findByRole("button", { name: COPY }));
+
+    expect(await navigator.clipboard.readText()).toContain(`\n\n${LINK}\n\n`);
+    expect(await within(await column()).findByRole("button", { name: "Copiado" })).toBeVisible();
+    await user.click(within(await column()).getByRole("button", { name: MAIL }));
+    expect(backend.openMail).toHaveBeenCalledOnce();
+  });
+
+  it("shows the organizer as signed, without asking who they are", async () => {
+    await openIt();
+    const own = await column();
+
+    await waitFor(() => expect(within(own).getByText("Marta Soler (tú)")).toBeInTheDocument());
+    expect(within(own).queryByText("¿Quién eres?")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Firmar" })).not.toBeInTheDocument();
+  });
+
+  it("keeps only stopping once it has expired", async () => {
+    const { user } = await openIt({ round: { ...HALF, expired: true } });
+    const own = await column();
+
+    await user.click(await moreActions());
+
+    expect(screen.getByRole("menuitem", { name: STOP })).toBeInTheDocument();
+    expect(within(own).queryByRole("button", { name: COPY })).not.toBeInTheDocument();
+    expect(within(own).queryByRole("button", { name: MAIL })).not.toBeInTheDocument();
+  });
+});
+
+describe("saving the PDF everyone has signed", () => {
+  const SAVED = { id: "guardado", name: "Contrato.pdf", path: "/home/x/Documentos/Contrato.pdf" };
+
+  it.each([
+    ["who organizes it", true],
+    ["a guest", false],
+  ])("lets %s save it and then open it", async (_who, yours) => {
+    const save = vi.fn(async () => SAVED);
+    const opener: SignedDocumentOpener = {
+      openDocument: vi.fn(async () => {}),
+      openFolder: vi.fn(async () => {}),
+    };
+    const { user } = await openIt({
+      round: FULL,
+      yours,
+      overrides: { save },
+      options: { opener },
+    });
+
+    await user.click(await screen.findByRole("button", { name: SAVE }));
+
+    expect(save).toHaveBeenCalledWith(CONTRACT.id);
+    expect(await screen.findByText("Guardado en Documentos")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Abrir el PDF" }));
+    expect(opener.openDocument).toHaveBeenCalledWith("guardado");
+  });
+
+  it("is not offered while someone is missing", async () => {
+    await openIt();
+
+    expect(await screen.findByRole("region", { name: "Firmas del documento" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: SAVE })).not.toBeInTheDocument();
+  });
+
+  it("stays as it was when the save dialog is closed", async () => {
+    const { user } = await openIt({ round: FULL, overrides: { save: async () => null } });
+
+    await user.click(await screen.findByRole("button", { name: SAVE }));
+
+    expect(screen.getByRole("button", { name: SAVE })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: "Abrir el PDF" })).not.toBeInTheDocument();
+  });
+
+  it("says why it could not be saved", async () => {
+    const save = () => Promise.reject({ situation: "driveUnreachable", detail: "sin red" });
+    const { user } = await openIt({ round: FULL, overrides: { save } });
+
+    await user.click(await screen.findByRole("button", { name: SAVE }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sin conexión");
+  });
+});
+
+describe("stopping sharing", () => {
+  const ask = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await moreActions());
+    await user.click(screen.getByRole("menuitem", { name: STOP }));
+    return screen.findByRole("alertdialog", { name: "¿Dejar de compartir?" });
+  };
+
+  it("asks first, saying that the signatures of the others are lost", async () => {
+    const { user, backend } = await openIt();
+
+    const dialog = await ask(user);
+
+    expect(dialog).toHaveTextContent(
+      "El enlace dejará de funcionar y se perderán las firmas de los demás.",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Volver" }));
+    expect(dialog).not.toBeInTheDocument();
+    expect(backend.stopSharing).not.toHaveBeenCalled();
+  });
+
+  it("says, once everyone has signed, that whoever has not saved it loses the PDF", async () => {
+    const { user } = await openIt({ round: FULL });
+
+    expect(await ask(user)).toHaveTextContent(
+      "Quien no haya guardado el PDF firmado se quedará sin él.",
+    );
+  });
+
+  it("stops and closes the tab", async () => {
+    const { user, backend } = await openIt();
+
+    await user.click(within(await ask(user)).getByRole("button", { name: "Dejar de compartir" }));
+
+    expect(backend.stopSharing).toHaveBeenCalledWith(CONTRACT.id);
+    await waitFor(() => expect(screen.queryByRole("tab")).not.toBeInTheDocument());
+  });
+
+  it("signs in first when there is no Google session", async () => {
+    const googleAccount = inMemoryGoogleAccount("signedOut");
+    const signIn = vi.spyOn(googleAccount, "signIn");
+    const { user, backend } = await openIt({ options: { googleAccount } });
+
+    await user.click(within(await ask(user)).getByRole("button", { name: "Dejar de compartir" }));
+
+    await waitFor(() => expect(backend.stopSharing).toHaveBeenCalled());
+    expect(signIn).toHaveBeenCalledOnce();
+  });
+
+  it("says why it could not stop, and keeps the tab", async () => {
+    const stopSharing = () => Promise.reject({ situation: "driveUnreachable", detail: "sin red" });
+    const { user } = await openIt({ overrides: { stopSharing } });
+    const dialog = await ask(user);
+
+    await user.click(within(dialog).getByRole("button", { name: "Dejar de compartir" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Sin conexión");
+    expect(screen.getByRole("tab", { name: "Contrato.pdf" })).toBeInTheDocument();
+  });
+});

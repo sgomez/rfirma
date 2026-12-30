@@ -3,6 +3,7 @@ use std::sync::Arc;
 use tempfile::tempdir;
 
 use super::*;
+use crate::identity::ports::Keyring as _;
 
 /// El llavero de fichero del propio crate `oo7`, en un directorio temporal, sin D-Bus.
 fn a_file_backed_keyring() -> (tempfile::TempDir, RealKeyring) {
@@ -56,6 +57,100 @@ async fn get_or_create_pin_from_within_an_async_tokio_context_does_not_panic() {
     let read = keyring.pin().expect("lee el PIN creado");
 
     assert_eq!(pin, read);
+}
+
+fn secret(text: &str) -> ProtectedSecret {
+    ProtectedSecret::from_str(text)
+}
+
+#[test]
+fn a_name_never_saved_has_no_secret_even_with_others_saved() {
+    let (_directory, keyring) = a_file_backed_keyring();
+    keyring
+        .save(&KeyringEntry::named("sesion"), &secret("uno"))
+        .expect("guarda");
+
+    assert_eq!(keyring.read(&KeyringEntry::named("otra")), Ok(None));
+}
+
+#[test]
+fn several_named_secrets_and_the_pin_live_side_by_side() {
+    let (_directory, keyring) = a_file_backed_keyring();
+    let pin = keyring.create_pin().expect("crea el PIN");
+    let (first, second) = (
+        KeyringEntry::named("ronda-a"),
+        KeyringEntry::named("ronda-A"),
+    );
+
+    keyring.save(&first, &secret("uno")).expect("guarda");
+    keyring.save(&second, &secret("dos")).expect("guarda");
+
+    assert_eq!(keyring.read(&first), Ok(Some(secret("uno"))));
+    assert_eq!(keyring.read(&second), Ok(Some(secret("dos"))));
+    assert_eq!(keyring.pin(), Ok(pin));
+}
+
+#[test]
+fn saving_again_replaces_the_secret() {
+    let (_directory, keyring) = a_file_backed_keyring();
+    let entry = KeyringEntry::named("sesion");
+    keyring.save(&entry, &secret("viejo")).expect("guarda");
+
+    keyring.save(&entry, &secret("nuevo")).expect("sustituye");
+
+    assert_eq!(keyring.read(&entry), Ok(Some(secret("nuevo"))));
+    keyring.forget(&entry).expect("borra");
+    assert_eq!(keyring.read(&entry), Ok(None), "no queda el viejo debajo");
+}
+
+#[test]
+fn forgetting_a_secret_leaves_the_others_and_can_be_repeated() {
+    let (_directory, keyring) = a_file_backed_keyring();
+    let (gone, kept) = (KeyringEntry::named("una"), KeyringEntry::named("otra"));
+    keyring.save(&gone, &secret("uno")).expect("guarda");
+    keyring.save(&kept, &secret("dos")).expect("guarda");
+
+    keyring.forget(&gone).expect("borra");
+    keyring
+        .forget(&gone)
+        .expect("borrar lo que no está no falla");
+
+    assert_eq!(keyring.read(&gone), Ok(None));
+    assert_eq!(keyring.read(&kept), Ok(Some(secret("dos"))));
+}
+
+const ATTRIBUTES_OF_THE_PIN_ALREADY_SAVED: [(&str, &str); 1] = [("purpose", "rfirma-almacen-pin")];
+
+#[test]
+fn the_pin_saved_by_an_earlier_version_is_still_read() {
+    let (_directory, keyring) = a_file_backed_keyring();
+    let attributes = HashMap::from(ATTRIBUTES_OF_THE_PIN_ALREADY_SAVED);
+    block_on(
+        keyring
+            .backend
+            .create_item("Almacén de rFirma", &attributes, "ya guardado", true),
+    )
+    .expect("guarda como la versión anterior");
+
+    assert_eq!(keyring.get_or_create_pin(), Ok(secret("ya guardado")));
+}
+
+#[test]
+fn each_item_is_labelled_for_whoever_looks_at_the_keyring() {
+    let (_directory, keyring) = a_file_backed_keyring();
+    keyring.create_pin().expect("crea el PIN");
+    keyring
+        .save(&KeyringEntry::named("sesion"), &secret("uno"))
+        .expect("guarda");
+
+    let mut labels: Vec<_> = block_on(keyring.backend.as_file().items())
+        .expect("lista")
+        .into_iter()
+        .map(|item| item.expect("se descifra").label().to_owned())
+        .collect();
+    labels.sort();
+
+    assert_eq!(labels, ["Almacén de rFirma", "rFirma: sesion"]);
 }
 
 fn portal_answer(response: oo7::ashpd::desktop::ResponseError) -> oo7::Error {

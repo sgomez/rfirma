@@ -36,6 +36,31 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async install_certificate() -> Result<bool, Failure>
   async remove_certificate(id: String) -> Result<(), Failure>
   async empty_installed_store() -> Result<(), Failure>
+  async round_organizer(document: Option<String>) -> Result<Option<String>, Failure>
+  async create_round(document: Option<String>, guests: Vec<String>) -> Result<CreatedRoundView, Failure>
+  async open_round_mail(subject: String, message: String) -> Result<(), Failure>
+  async read_google_session() -> Result<GoogleSessionView, Failure>
+  async read_google_account_email() -> Result<String, Failure>
+  async sign_in_to_google() -> Result<GoogleSessionView, Failure>
+  async cancel_google_sign_in() -> Result<(), Failure>
+  async sign_out_of_google() -> Result<GoogleSessionView, Failure>
+  async read_own_google_client() -> Result<Option<String>, Failure>
+  async choose_own_google_client() -> Result<Option<String>, Failure>
+  async remove_own_google_client() -> Result<GoogleSessionView, Failure>
+  async open_round(text: String) -> Result<RoundView, Failure>
+  async read_round_document(id: String) -> Result<tauri::ipc::Response, Failure>
+  async look_at_round(id: String) -> Result<RoundView, Failure>
+  async preview_round_signature(order: SigningOrder) -> Result<tauri::ipc::Response, Failure>
+  async round_participant(id: String, certificate: String, chosen: Option<usize>) -> Result<RoundParticipantView, Failure>
+  async list_rounds() -> Result<Vec<RememberedRoundView>, Failure>
+  async open_remembered_round(id: String) -> Result<RoundView, Failure>
+  async share_round_again(id: String) -> Result<CreatedRoundView, Failure>
+  async stop_sharing_round(id: String) -> Result<(), Failure>
+  async forget_round(id: String) -> Result<(), Failure>
+  async sign_round(order: SigningOrder, chosen: Option<usize>) -> Result<RoundSigningView, Failure>
+  async cancel_round_signing(id: String) -> Result<(), Failure>
+  async check_round_signature(id: String) -> Result<RoundSigningView, Failure>
+  async save_round_document(id: String) -> Result<Option<OpenedDocumentView>, Failure>
         begin_signing(order: SigningOrder) -> Result<SecretView, Failure>
   async sign_with_pin(pin: String) -> Result<(), Failure>
         finish_signing(destination: Option<String>) -> Result<SignedDocumentView, Failure>
@@ -143,6 +168,25 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       handler: WithdrawalView
       stores: Vec<StoreWithdrawalView>
 
+  pub struct TerminalChoiceView
+      document: String
+      detected: DocumentTypeView
+      signing: SigningKindView
+      stage: TerminalStageView
+
+  pub enum TerminalStageView   (serde: etiqueta "kind")
+      AskingToSign { certificates: Vec<CertificateView> }
+      NoCertificate { reason: TerminalNoCertificateView, owned: usize }
+
+  pub enum TerminalNoCertificateView
+      None
+      AllExpired
+      Excluded
+
+  pub struct InvokedDocumentView
+      opened: DroppedDocumentView
+      intent: WindowIntent
+
   pub enum TitlebarActionView   (serde: etiqueta "action")
       Open
       Status
@@ -152,6 +196,9 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       ClearRecents
       MassSigningFolder
       Recent { path: String }
+      OpenLink
+      OpenRound { id: String }
+      RemoveRound { id: String }
 
   pub struct TitlebarLabelsView
       open: String
@@ -176,30 +223,30 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       signed: bool
       found: bool
 
+  pub struct TitlebarRoundView
+      id: String
+      name: String
+      status: String
+      awaitsYou: bool
+      news: bool
+      dimmed: bool
+      removable: bool
+
+  pub struct TitlebarOpenEntriesView
+      pdf: String
+      folder: String
+      link: String
+      roundsHeading: String
+      removeRound: String
+      roundNews: String
+      rounds: Vec<TitlebarRoundView>
+
   pub struct TitlebarStateView
       openVisible: bool
       warningVisible: bool
       labels: TitlebarLabelsView
       recents: Vec<TitlebarRecentView>
-
-  pub struct TerminalChoiceView
-      document: String
-      detected: DocumentTypeView
-      signing: SigningKindView
-      stage: TerminalStageView
-
-  pub enum TerminalStageView   (serde: etiqueta "kind")
-      AskingToSign { certificates: Vec<CertificateView> }
-      NoCertificate { reason: TerminalNoCertificateView, owned: usize }
-
-  pub enum TerminalNoCertificateView
-      None
-      AllExpired
-      Excluded
-
-  pub struct InvokedDocumentView
-      opened: DroppedDocumentView
-      intent: WindowIntent
+      openEntries: Option<TitlebarOpenEntriesView>
 
   pub struct RubricView
       base64: String
@@ -308,6 +355,89 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
   pub struct ReaderNewsView
       reader: ReaderStatusView
       certificates: Option<Vec<CertificateView>>
+
+  pub struct CreatedRoundView
+      link: String
+      expiresAt: u64
+
+  pub struct RoundProgressView
+      done: usize
+      total: usize
+
+  pub enum GoogleSessionView
+      NoClient
+      SignedOut
+      SignedIn
+      SignedInUntilExit
+
+  pub struct RoundView
+      id: String
+      documentName: String
+      signers: Vec<RoundSignerView>
+      expiresAt: u64
+      expired: bool
+      turnEndsAt: Option<u64>
+      signatures: PreviousSignaturesReportView
+
+  pub struct RoundSignerView
+      name: String
+      organizer: bool
+      state: RoundSignerStateView
+      signature: Option<usize>
+
+  pub enum RoundSignerStateView
+      Pending
+      Signing
+      Signed
+
+  pub struct RoundParticipantView
+      signer: Option<usize>
+      signed: bool
+
+  pub enum RoundSigningStepView
+      WaitingForTurn
+      Signing
+      Sending
+
+  pub struct RoundSigningProgressView
+      id: String
+      step: RoundSigningStepView
+
+  pub enum RoundOutcomeView
+      Signed
+      NotCounted
+      Unknown
+      SomeoneElseIsSigning
+      Cancelled
+
+  pub struct RoundSigningView
+      outcome: RoundOutcomeView
+      round: RoundView
+
+  pub struct RememberedRoundView
+      id: String
+      documentName: String
+      status: RememberedRoundStatusView
+      missing: usize
+      news: bool
+      yours: bool
+      person: Option<usize>
+
+  pub enum RememberedRoundStatusView
+      AwaitsYou
+      AwaitsOthers
+      SignedByAll
+      Expired
+      NoLongerShared
+
+  pub struct RoundNewsView
+      rounds: Vec<RememberedRoundView>
+      signed: Vec<RoundSignedView>
+
+  pub struct RoundSignedView
+      id: String
+      documentName: String
+      name: String
 
   pub enum DatumOrder
       Signer

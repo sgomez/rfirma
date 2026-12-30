@@ -23,7 +23,8 @@ historia no enseña.
   no la tenía.
 - **Con la preferencia desactivada, o al cerrar la última pestaña a mitad de
   sesión**, el visor enseña la [zona de soltar](visor-de-documento.md) sola,
-  centrada y sin recientes: la historia `Empty` del visor. La bienvenida es para
+  centrada y sin recientes: la historia `Empty` del visor. Debajo van las
+  [firmas conjuntas](firma-conjunta.md) en marcha, si hay alguna. La bienvenida es para
   el arranque, no para cada vez que la ventana se queda vacía.
 - **Sin parpadeo**: la decisión se toma con la preferencia que ya se leyó antes
   del primer pintado, no con la relectura posterior de las preferencias.
@@ -37,7 +38,10 @@ dos; al pie, la casilla.
 - **«Empezar»**: «Estado de rFirma» abre el [panel de estado](panel-de-estado.md).
   Debajo, la zona de soltar, la misma que la del visor vacío: se arrastra un PDF
   o una carpeta a la ventana, o se pulsa «Abrir PDF…» (el diálogo de las
-  pestañas y Ctrl+O) o «Abrir carpeta…», que lleva a la Firma masiva.
+  pestañas y Ctrl+O), «Abrir carpeta…», que lleva a la Firma masiva, o «Abrir
+  enlace…», para una [firma conjunta](firma-conjunta.md).
+- **Firmas conjuntas**, encima de los recientes y solo si hay alguna en marcha,
+  también sin actividad recordada ([firma conjunta](firma-conjunta.md)).
 - **Recientes**: la sección de recientes de siempre
   ([pestañas de documentos](pestanas-de-documentos.md)); seleccionar uno lo abre
   y «Vaciar la lista» la vacía.

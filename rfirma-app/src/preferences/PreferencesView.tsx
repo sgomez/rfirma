@@ -1,4 +1,4 @@
-//! La vista del cuerpo con los ajustes: el índice de cuatro secciones, el guardado al momento y el aviso del ajuste que el disco rechaza, en su sección.
+//! La vista del cuerpo con los ajustes: el índice de secciones, el guardado al momento y el aviso del ajuste que el disco rechaza, en su sección.
 
 import { type KeyboardEvent, type ReactNode, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,6 +8,7 @@ import { Dialog } from "../design-system/Dialog";
 import { Row } from "../design-system/Row";
 import { classify, type NamedFailure } from "../errors/classify";
 import { useLanguage } from "../i18n/LanguageProvider";
+import type { GoogleAccount } from "../rounds/googleAccount";
 import type { Certificate } from "../signing/certificate";
 import "./PreferencesView.css";
 import {
@@ -17,9 +18,10 @@ import {
   SigningSection,
 } from "./PreferencesSections";
 import type { Preferences } from "./preferences";
+import { RoundsSection } from "./RoundsSection";
 
-/** Las cuatro secciones del índice, en el orden en que se apilan. */
-const SECTIONS = ["general", "signing", "certificates", "appearance"] as const;
+/** Las secciones del índice, en el orden en que se apilan. */
+const SECTIONS = ["general", "signing", "certificates", "rounds", "appearance"] as const;
 
 export type Section = (typeof SECTIONS)[number];
 
@@ -59,6 +61,8 @@ interface PreferencesViewProps {
   onRemoveCertificate: (id: string) => Promise<void>;
   /** Vacía el Almacén de rFirma entero, ya confirmado por la persona (ADR-0034). */
   onEmptyStore: () => Promise<void>;
+  /** La cuenta de Google de quien organiza una firma conjunta. */
+  googleAccount: GoogleAccount;
   onClose: () => void;
   /** La sección con la que se abre; por omisión, *General*. */
   initialSection?: Section;
@@ -89,7 +93,7 @@ interface PreferencesViewProps {
  *
  * **Los dos fallos se pintan en su sección**: el de guardar el ajuste,
  * donde se pulsó; el de vaciar la lista, siempre en *Privacidad* y pegado a su
- * botón. No hay un aviso común arriba: con tres secciones obligaría a leer el
+ * botón. No hay un aviso común arriba: con un aviso común habría que leer el
  * texto para saber qué se rompió.
  *
  * **El índice es el patrón ARIA de pestañas** (`tablist` / `tab` / `tabpanel`):
@@ -128,6 +132,7 @@ export function PreferencesView({
   onInstallCertificate,
   onRemoveCertificate,
   onEmptyStore,
+  googleAccount,
   onClose,
   initialSection = "general",
 }: PreferencesViewProps) {
@@ -312,6 +317,7 @@ export function PreferencesView({
         onEmptyStoreClick={() => void emptyStore()}
       />
     ),
+    rounds: <RoundsSection titleId={titleId} google={googleAccount} />,
     appearance: (
       <AppearanceSection
         titleId={titleId}

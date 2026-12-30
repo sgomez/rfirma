@@ -181,11 +181,20 @@ export function tauriVisibleSignatureMemory(): VisibleSignatureMemory {
  * imitación de nada, es el mismo compositor y el mismo lector.
  */
 export function tauriStampComposer(): StampComposer {
+  return stampComposerOver("preview_signature");
+}
+
+/** El sello sobre el documento de una firma conjunta abierta, que no está en el disco. */
+export function tauriRoundStampComposer(): StampComposer {
+  return stampComposerOver("preview_round_signature");
+}
+
+function stampComposerOver(command: string): StampComposer {
   const loader = pdfjsLoader();
   return {
     compose: async (order) => {
       try {
-        const bytes = await invoke<ArrayBuffer>("preview_signature", { order });
+        const bytes = await invoke<ArrayBuffer>(command, { order });
         return { ok: true, pdf: await loader.load(new Uint8Array(bytes)) };
       } catch (thrown) {
         // La vista previa **no es una puerta**: el fallo se cuenta y

@@ -29,11 +29,10 @@ guardado—. La regla completa son cuatro piezas y no se separan:
 Al añadir capacidad nueva el orden es: **el puerto en su módulo de dominio → `tauri.ts` →
 `main.tsx`**. Esa frase, en seis líneas, es «La regla del puerto» del mapa de la interfaz.
 
-## El backend: cinco contextos
+## El backend: seis contextos
 
 El primer nivel de `src-tauri/src/` se parte por **lo que el producto hace**, no por mecanismo
-ni por capa. Son los cinco contextos que ya nombra el glosario (`CONTEXT.md`), y cada uno es
-una carpeta con su propio mapa:
+ni por capa. Cada contexto es una carpeta con su propio mapa:
 
 | Contexto | Qué es |
 |---|---|
@@ -42,8 +41,9 @@ una carpeta con su propio mapa:
 | `documents/` | Por dónde entra el documento y dónde cae: destino, soltados, abiertos, recientes, rúbrica y el documento en curso. |
 | `identity/` | Quién firma: PKCS#11, los certificados que hay, los listados con su asa y el `.p12`. |
 | `desktop/` | El escritorio de la persona: canal de distribución, manejadores de `afirma://`, invocación desde fuera, versión publicada y rutas de la máquina. |
+| `rounds/` | La ronda de firmas (ADR-0056): sus reglas puras en `domain/`, el almacén remoto y la sesión de Google como puertos, y Drive como adaptador. Firma y lee firmas por la fachada de `signing/`; no reutiliza nada de `site/` ni de la Firma masiva. |
 
-Fuera de los cinco solo cuelgan de la raíz `lib.rs` (la composición), `main.rs`,
+Fuera de los contextos solo cuelgan de la raíz `lib.rs` (la composición), `main.rs`,
 `crossing.rs` (el rasgo y el registro de lo que cruza a la ventana, con `Failure`, que todos
 los contextos producen y ninguno posee), `memory_error.rs` (`MemoryError` y su `Situation`:
 la memoria entre sesiones es una sola, ADR-0010, y los puertos de cuatro contextos hablan de
@@ -89,8 +89,8 @@ porque un `std::fs::read` no se ve en el grafo de `use crate::`.
 Cada contexto tiene su **raíz de composición** en `<contexto>/mod.rs`: el `struct` que
 junta sus adaptadores, su estado de proceso y sus puertos ya instanciados, y la fachada con
 la que los adaptadores de otro contexto le piden lo que necesitan. La raíz global es `lib.rs`:
-construye las cinco en orden de dependencia sobre la misma memoria, las registra con cinco
-`manage()`, y es **el único sitio que junta contextos**.
+construye las de todos los contextos en orden de dependencia sobre la misma memoria, registra cada
+una con su `manage()`, y es **el único sitio que junta contextos**.
 
 ## La regla de la dirección, aplicada por rutas
 

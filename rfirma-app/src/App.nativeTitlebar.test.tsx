@@ -19,7 +19,7 @@ import { inMemoryVersionCheck } from "./updates/newVersion";
 import { unavailablePdfSource } from "./viewer/source";
 
 const SPANISH_LABELS = {
-  open: "Abrir PDF…",
+  open: "Abrir",
   openTooltip: "Ctrl+O",
   warning: "Estado de rFirma: requiere atención",
   menu: "Menú",
@@ -96,7 +96,7 @@ describe("App with the native titlebar", () => {
 
     const strip = await screen.findByRole("navigation", { name: "Documentos abiertos" });
     expect(within(strip).getByRole("tab", { name: "factura.pdf" })).toBeInTheDocument();
-    expect(within(strip).queryByRole("button", { name: "Abrir PDF…" })).toBeNull();
+    expect(within(strip).queryByRole("button", { name: "Abrir" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Menú" })).toBeNull();
     expect(screen.queryByText("rFirma")).toBeNull();
   });
@@ -121,6 +121,15 @@ describe("App with the native titlebar", () => {
       warningVisible: false,
       labels: SPANISH_LABELS,
       recents: [],
+      openEntries: {
+        pdf: "PDF…",
+        folder: "Carpeta…",
+        link: "Enlace…",
+        roundsHeading: "Firmas conjuntas",
+        removeRound: "Quitar de la lista",
+        roundNews: "Hay novedades",
+        rounds: [],
+      },
     });
   });
 
@@ -154,7 +163,7 @@ describe("App with the native titlebar", () => {
     await user.click(screen.getByRole("combobox", { name: "Idioma" }));
     await user.click(screen.getByRole("option", { name: "English" }));
 
-    await waitFor(() => expect(titlebar.latest?.labels.open).toBe("Open PDF…"));
+    await waitFor(() => expect(titlebar.latest?.labels.open).toBe("Open"));
     expect(titlebar.latest?.labels.menu).toBe("Menu");
   });
 

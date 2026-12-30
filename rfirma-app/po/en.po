@@ -26,6 +26,9 @@ msgstr "Remove"
 msgid "actions.dismiss"
 msgstr "Dismiss"
 
+msgid "actions.view"
+msgstr "View"
+
 msgid "actions.copy"
 msgstr "Copy"
 
@@ -181,7 +184,7 @@ msgid "errors.messages.reopenDocument.title"
 msgstr "The document couldn't be read"
 
 msgid "errors.messages.reopenDocument.body"
-msgstr "Open it again with “Open PDF…”."
+msgstr "Open it again with “Open”."
 
 msgid "errors.messages.droppedSomeDiscarded.title"
 msgstr "Some files weren't added"
@@ -228,13 +231,19 @@ msgid "errors.messages.keyringAccessDenied.title"
 msgstr "You didn't give access to the keyring"
 
 msgid "errors.messages.keyringAccessDenied.body"
-msgstr "Nothing was done because you didn't give access to the desktop keyring. You can try again."
+msgstr ""
+"Nothing was done because you didn't give access to the desktop keyring. You "
+"can try again."
 
 msgid "errors.messages.keyringKeyNotDelivered.title"
 msgstr "The keyring didn't hand over the key"
 
 msgid "errors.messages.keyringKeyNotDelivered.body"
-msgstr "Your session probably signs in without a password and has no \"login\" keyring. Create it in Passwords and Keys, with a new keyring named \"login\", and try again. Meanwhile, you can import the .p12 in Firefox and sign from its NSS Store."
+msgstr ""
+"Your session probably signs in without a password and has no \"login\" "
+"keyring. Create it in Passwords and Keys, with a new keyring named "
+"\"login\", and try again. Meanwhile, you can import the .p12 in Firefox and "
+"sign from its NSS Store."
 
 msgid "errors.messages.keyringPinMissing.title"
 msgstr "The keyring lost the Store PIN"
@@ -321,11 +330,31 @@ msgstr "Close {{name}}"
 msgid "tabs.lockedWhileSigning"
 msgstr "Wait for the signature to finish."
 
-#. Texto del segmento principal del botón partido de abrir.
+#. Texto del segmento principal del botón partido de abrir: pulsarlo abre un PDF.
+msgid "tabs.open"
+msgstr "Open"
+
+#. Entrada del menú «Abrir».
+msgid "tabs.pdf"
+msgstr "PDF…"
+
+#. Entrada del menú «Abrir» que elige una carpeta para la Firma masiva.
+msgid "tabs.folder"
+msgstr "Folder…"
+
+#. Entrada del menú «Abrir» donde se pega el mensaje de una firma conjunta; el mensaje la cita con este nombre.
+msgid "tabs.link"
+msgstr "Link…"
+
+#. Botón de la zona de soltar que abre el diálogo donde se pega el mensaje.
+msgid "tabs.openLink"
+msgstr "Open link…"
+
+#. Botón de la zona de soltar que abre un PDF.
 msgid "tabs.openPdf"
 msgstr "Open PDF…"
 
-#. Entrada del menú de abrir y botón de la zona de soltar que elige una carpeta para la Firma masiva.
+#. Botón de la zona de soltar y entrada de «Añadir…» que elige una carpeta para la Firma masiva.
 msgid "tabs.openFolder"
 msgstr "Open folder…"
 
@@ -1728,7 +1757,9 @@ msgstr ""
 "that doesn't allow it."
 
 msgid "sede.refusalCauses.untrustedServerCertificate"
-msgstr "The certificate of {{server}} is not trusted by this system. The problem is with the site or the system, not with you."
+msgstr ""
+"The certificate of {{server}} is not trusted by this system. The problem is "
+"with the site or the system, not with you."
 
 msgid "sede.siteNotes.sha1"
 msgstr "Ask for SHA256withRSA or higher."
@@ -1951,3 +1982,399 @@ msgstr[2] "View sent documents"
 #. El botón del pie que pliega la vista ampliada y vuelve a la compacta.
 msgid "sede.consent.hideDocuments"
 msgstr "Hide"
+
+#. La página que queda en el navegador tras aceptar o rechazar el inicio de sesión en Google, sin decir cuál de las dos.
+msgid "googleSignIn.backToRfirma"
+msgstr "You can close this page and go back to rFirma."
+
+msgid "errors.messages.driveUnreachable.title"
+msgstr "No connection"
+
+msgid "errors.messages.driveLinkSharingForbidden.title"
+msgstr "Your Google account doesn't allow sharing links"
+
+#. Se compiló sin cliente de Google: hay que poner uno propio.
+msgid "errors.messages.googleClientMissing.title"
+msgstr "This version of rFirma can't sign in to Google on its own"
+
+msgid "errors.messages.googleClientMissing.body"
+msgstr "To create links, use your own Google client."
+
+msgid "errors.messages.roundDocumentTooLarge.title"
+msgstr "The PDF is too large to share"
+
+msgid "errors.messages.roundDocumentTooLarge.body"
+msgstr "It can be 10 MB at most."
+
+msgid "errors.messages.roundNotReadyToShare.title"
+msgstr "This PDF can't be shared"
+
+msgid "errors.messages.roundNotReadyToShare.body"
+msgstr ""
+"It must carry your signature and allow more. If you signed with a card, "
+"connect it."
+
+#. Lo pegado no lleva el enlace de una firma conjunta.
+msgid "errors.messages.roundLinkMissing.title"
+msgstr "There is no link there"
+
+msgid "errors.messages.roundLinkCut.title"
+msgstr "The link is cut off"
+
+msgid "errors.messages.roundLinkCut.body"
+msgstr "Copy the whole message."
+
+#. No se sabe si está equivocado o si han dejado de compartir el documento.
+msgid "errors.messages.roundLinkGone.title"
+msgstr "This link no longer works"
+
+#. El llavero ya no guarda el enlace de un documento de la lista.
+msgid "errors.messages.roundLinkLost.title"
+msgstr "This computer no longer has the link"
+
+msgid "errors.messages.roundLinkLost.body"
+msgstr "Paste the message again."
+
+#. El último botón del panel derecho, tras firmar o al reabrir un PDF ya firmado.
+msgid "rounds.start"
+msgstr "Start joint signing…"
+
+msgid "rounds.whoElse"
+msgstr "Who else is signing?"
+
+#. Distintivo de una función que puede cambiar.
+msgid "rounds.experimental"
+msgstr "Experimental"
+
+#. Nombre accesible de la lista de personas, no un título visible.
+msgid "rounds.signers"
+msgstr "Signers"
+
+msgid "rounds.you"
+msgstr "{{name}} (you)"
+
+#. {{when}} es la hora si fue hoy y, si no, la fecha.
+msgid "rounds.signedWhen"
+msgstr "Signed, {{when}}"
+
+msgid "rounds.signed"
+msgstr "Signed"
+
+msgid "rounds.unsigned"
+msgstr "Not signed"
+
+msgid "rounds.name"
+msgstr "Full name"
+
+#. Nombre accesible del campo de cada persona.
+msgid "rounds.person"
+msgstr "Person {{number}}"
+
+msgid "rounds.removePerson"
+msgstr "Remove {{name}}"
+
+msgid "rounds.tooMany"
+msgstr "At most {{max}} people, including you."
+
+msgid "rounds.notice"
+msgstr ""
+"It is stored encrypted in your Google Drive. Anyone with the link can read "
+"and sign it."
+
+msgid "rounds.createLink"
+msgstr "Create link"
+
+msgid "rounds.signInToGoogle"
+msgstr "Sign in to your Google account in the browser"
+
+msgid "rounds.openAgain"
+msgstr "Open again"
+
+msgid "rounds.creating"
+msgstr "Creating the link…"
+
+msgid "rounds.notCreated"
+msgstr "The link has not been created."
+
+msgid "rounds.otherAccount"
+msgstr "Use another account"
+
+#. Abre Preferencias, donde se carga un cliente de Google propio.
+msgid "rounds.ownClient"
+msgstr "Use mine…"
+
+#. Encabezado de las firmas conjuntas en el menú «Abrir».
+msgid "rounds.heading"
+msgstr "Joint signings"
+
+msgid "rounds.removeFromList"
+msgstr "Remove from the list"
+
+#. Lo que anuncia el punto de una firma conjunta que ha cambiado desde que se abrió.
+msgid "rounds.news"
+msgstr "There is news"
+
+#. Cómo va un documento de la lista cuando espera la firma de quien la mira.
+msgid "rounds.awaitsYou"
+msgstr "Your signature is missing"
+
+#. {{count}} son las firmas que faltan, siempre de otras personas.
+msgid "rounds.awaitsOthers"
+msgid_plural "rounds.awaitsOthers"
+msgstr[0] "One signature missing"
+msgstr[1] "{{count}} signatures missing"
+msgstr[2] "{{count}} signatures missing"
+
+msgid "rounds.expired"
+msgstr "Expired"
+
+#. Nombre accesible de la × de una fila; {{name}} es el documento.
+msgid "rounds.removeNamed"
+msgstr "Remove {{name}} from the list"
+
+#. {{name}} es la persona y {{document}}, el nombre del fichero.
+msgid "rounds.someoneSigned"
+msgstr "{{name}} has signed {{document}}"
+
+#. Nombre accesible del diálogo donde se pega el mensaje.
+msgid "rounds.openLink"
+msgstr "Open link"
+
+msgid "rounds.pasteMessage"
+msgstr "Paste the message you received"
+
+msgid "rounds.opening"
+msgstr "Opening…"
+
+#. Cómo va la firma de una persona que está firmando ahora.
+msgid "rounds.signing"
+msgstr "Signing…"
+
+msgid "rounds.signedByAll"
+msgstr "Signed by everyone"
+
+#. {{date}} es el día y el mes, ya con su formato.
+msgid "rounds.expiredOn"
+msgstr "Expired on {{date}}"
+
+msgid "rounds.noLongerShared"
+msgstr "No longer shared"
+
+#. Ha caducado o han dejado de compartirlo.
+msgid "rounds.closed"
+msgstr "It can no longer be signed"
+
+msgid "rounds.askForNewLink"
+msgstr "Ask for a new link."
+
+#. Nombre accesible de la columna, no un título visible.
+msgid "rounds.whoSigns"
+msgstr "Who is signing"
+
+#. {{signed}} son las que van y {{count}}, las que hacen falta; siempre dos o más.
+msgid "rounds.signedCount"
+msgid_plural "rounds.signedCount"
+msgstr[0] "{{signed}} of {{count}} signature"
+msgstr[1] "{{signed}} of {{count}} signatures"
+msgstr[2] "{{signed}} of {{count}} signatures"
+
+#. {{date}} es el día y el mes, ya con su formato.
+msgid "rounds.until"
+msgstr "Until {{date}}"
+
+#. Botón de la fila de la persona, para decir que es otra.
+msgid "rounds.notMe"
+msgstr "That's not me"
+
+#. Encabeza la lista de personas cuando hay que elegirse en ella.
+msgid "rounds.whoAreYou"
+msgstr "Who are you?"
+
+#. Solo firma una persona a la vez.
+msgid "rounds.waitingForTurn"
+msgstr "Waiting for your turn…"
+
+msgid "rounds.cancelling"
+msgstr "Cancelling…"
+
+msgid "rounds.sending"
+msgstr "Sending the signature…"
+
+#. Lo que suele tardar «Esperando turno…».
+msgid "rounds.usualTurn"
+msgstr "About 15 seconds"
+
+#. Lo que suele tardar «Enviando la firma…».
+msgid "rounds.usualSending"
+msgstr "About 10 seconds"
+
+msgid "rounds.slow"
+msgstr "Taking longer than usual"
+
+msgid "rounds.someoneIsSigning"
+msgstr "{{name}} is signing"
+
+#. Detrás de «{{name}} está firmando».
+msgid "rounds.weWillTellYou"
+msgstr "We'll let you know when they finish."
+
+#. La otra persona ha terminado.
+msgid "rounds.youCanSign"
+msgstr "You can sign now"
+
+#. La firma no cuenta.
+msgid "rounds.signAgain"
+msgstr "You need to sign again"
+
+msgid "rounds.tooLate"
+msgstr "You took more than 10 minutes."
+
+msgid "rounds.overtaken"
+msgstr "You took more than 10 minutes and {{name}} signed first."
+
+msgid "rounds.notArrived"
+msgstr "Your signature did not arrive."
+
+#. Detrás de «Sin conexión».
+msgid "rounds.notSigned"
+msgstr "It has not been signed."
+
+#. Detrás de «Sin conexión», cuando se corta al enviar la firma.
+msgid "rounds.inDoubt"
+msgstr "We don't know whether your signature arrived."
+
+#. Botón que mira si la firma ha llegado.
+msgid "rounds.check"
+msgstr "Check"
+
+#. Al cerrar la pestaña o la ventana mientras se espera el turno.
+msgid "rounds.closing.waiting"
+msgstr "Cancel signing and close?"
+
+msgid "rounds.closing.cancelAndClose"
+msgstr "Cancel and close"
+
+#. Al cerrar la pestaña o la ventana con el turno ya tomado: la firma no se puede parar.
+msgid "rounds.closing.signing"
+msgstr "Signing has not finished. Close when it does?"
+
+msgid "rounds.closing.closeWhenDone"
+msgstr "Close when done"
+
+msgid "rounds.created"
+msgstr "Link created"
+
+msgid "rounds.sendIt"
+msgstr ""
+"Send it to the people who still have to sign. They have until {{date}}."
+
+msgid "rounds.copyMessage"
+msgstr "Copy message"
+
+msgid "rounds.copyMessageWithLink"
+msgstr "Copy message with the link"
+
+msgid "rounds.copied"
+msgstr "Copied"
+
+msgid "rounds.sendByMail"
+msgstr "Send by email"
+
+msgid "rounds.mailNotOpened"
+msgstr "The email program could not be opened. Copy the message instead."
+
+msgid "rounds.moreActions"
+msgstr "More actions"
+
+msgid "rounds.stop.item"
+msgstr "Stop sharing…"
+
+msgid "rounds.stop.question"
+msgstr "Stop sharing?"
+
+msgid "rounds.stop.losesTheSignatures"
+msgstr "The link will stop working and the others' signatures will be lost."
+
+msgid "rounds.stop.losesThePdf"
+msgstr "Anyone who has not saved the signed PDF will be left without it."
+
+msgid "rounds.stop.confirm"
+msgstr "Stop sharing"
+
+msgid "rounds.saveSigned"
+msgstr "Save signed PDF…"
+
+msgid "rounds.savedIn"
+msgstr "Saved in {{folder}}"
+
+msgid "rounds.saved"
+msgstr "PDF saved"
+
+#. Asunto del correo con el mensaje.
+msgid "rounds.message.subject"
+msgstr "Signing “{{name}}”"
+
+#. Primer párrafo del mensaje para todas las personas que firman.
+msgid "rounds.message.what"
+msgstr "“{{name}}” needs to be signed before {{date}}."
+
+#. Segundo párrafo del mensaje; detrás va el enlace, solo en su línea.
+msgid "rounds.message.how"
+msgstr ""
+"On your computer, open rFirma, choose “Link…” in the “Open” menu and paste "
+"this message:"
+
+msgid "rounds.message.install"
+msgstr "If you don't have rFirma: {{url}}"
+
+msgid "rounds.message.doNotForward"
+msgstr ""
+"Don't forward it: anyone with the link can read the document and sign it."
+
+msgid "preferences.sections.rounds"
+msgstr "Joint signing"
+
+msgid "preferences.rounds.account"
+msgstr "Google account"
+
+msgid "preferences.rounds.signedIn"
+msgstr "Signed in"
+
+msgid "preferences.rounds.signedOut"
+msgstr "Not signed in"
+
+msgid "preferences.rounds.needsOwnClient"
+msgstr "This version needs a client of your own."
+
+msgid "preferences.rounds.signIn"
+msgstr "Sign in…"
+
+msgid "preferences.rounds.signOut"
+msgstr "Sign out"
+
+msgid "preferences.rounds.untilExit"
+msgstr "The session will end when you quit rFirma."
+
+msgid "preferences.rounds.ownClient"
+msgstr "Use my own Google client"
+
+msgid "preferences.rounds.clientFile"
+msgstr "The JSON of a “desktop app” client."
+
+msgid "preferences.rounds.chooseFile"
+msgstr "Choose file…"
+
+msgid "preferences.rounds.inUse"
+msgstr "Client in use"
+
+msgid "preferences.rounds.change"
+msgstr "Change…"
+
+msgid "preferences.rounds.closesSession"
+msgstr "You will be signed out of Google"
+
+msgid "errors.messages.googleClientNotDesktop.title"
+msgstr "The file is not from a “desktop app”"
+
+msgid "errors.messages.googleClientFileInvalid.title"
+msgstr "The file is not a Google client file"

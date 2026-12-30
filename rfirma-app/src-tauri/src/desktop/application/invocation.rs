@@ -28,12 +28,11 @@ impl Invocation {
             .find(|argument| AfirmaUrl::is_a_protocol_url(argument))
     }
 
-    fn foreign_launch(&self) -> Option<&str> {
+    fn is_a_foreign_launch(&self) -> bool {
         self.command_line
             .iter()
             .skip(1)
-            .map(String::as_str)
-            .find(|argument| has_a_foreign_scheme(argument))
+            .any(|argument| has_a_foreign_scheme(argument))
     }
 }
 
@@ -398,8 +397,8 @@ pub enum Role {
     Site(String),
     /// La terminal, con los argumentos que siguen al ejecutable, empezando por la orden.
     Terminal(Vec<String>),
-    /// Ninguno: una URL de otro esquema no abre ventana, como en el original.
-    Foreign(String),
+    /// Ninguno: una URL de otro esquema no abre ventana, como en el original; puede llevar una clave, así que no se guarda.
+    Foreign,
 }
 
 /// Decide el rol de este proceso. Una URL `afirma://`, si la hay, gana siempre; cualquier
@@ -415,10 +414,10 @@ pub fn role_of(invocation: Invocation) -> Role {
     {
         return Role::Terminal(arguments.to_vec());
     }
-    match invocation.foreign_launch() {
-        Some(url) => Role::Foreign(url.to_owned()),
-        None => Role::Desktop(invocation),
+    if invocation.is_a_foreign_launch() {
+        return Role::Foreign;
     }
+    Role::Desktop(invocation)
 }
 
 /// Lo que hace un proceso con las URL que el sistema le entrega fuera de su línea de órdenes.

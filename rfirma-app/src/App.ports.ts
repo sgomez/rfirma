@@ -6,6 +6,8 @@ import type { DocumentPicker } from "./documents/picker";
 import type { RecentsStore } from "./documents/recents";
 import type { PreferencesStore } from "./preferences/preferences";
 import type { WindowTheme } from "./preferences/theme";
+import type { GoogleAccount } from "./rounds/googleAccount";
+import type { RoundsBackend } from "./rounds/round";
 import type { NativeTitlebar } from "./shell/nativeTitlebar";
 import type { WindowClosing } from "./shell/windowClosing";
 import type { CertificateStore } from "./signing/certificate";
@@ -40,6 +42,12 @@ export interface MainWindowPorts {
   opener: SignedDocumentOpener;
   /** Quien lleva la lista de la Firma masiva. */
   massSigning: MassSigningBackend;
+  /** Quien crea las firmas conjuntas. */
+  rounds: RoundsBackend;
+  /** Quien compone el sello en el documento de una firma conjunta. */
+  roundStamps: StampComposer;
+  /** La sesión de Google con la que se comparten. */
+  googleAccount: GoogleAccount;
   /** Si hay una versión nueva publicada. */
   versions: VersionCheck;
   /** Quien abre destinos externos fuera de la aplicación. */

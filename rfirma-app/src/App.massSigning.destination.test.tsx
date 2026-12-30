@@ -9,10 +9,7 @@ const first = aMassSigningRow("Contrato-001.pdf", { folder: "Contratos/enero", p
 const second = aMassSigningRow("Contrato-002.pdf", { folder: "Contratos/enero", pages: 5 });
 const PAGES = { "Contrato-001.pdf": 4, "Contrato-002.pdf": 5 };
 
-async function enterMassSigning(
-  user: ReturnType<typeof userEvent.setup>,
-  gesture: "Abrir carpeta…",
-) {
+async function enterMassSigning(user: ReturnType<typeof userEvent.setup>, gesture: "Carpeta…") {
   await user.click(await screen.findByRole("button", { name: "Más formas de abrir" }));
   await user.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: gesture }));
 }
@@ -33,7 +30,7 @@ describe("App, el destino de la Firma masiva", () => {
       pdfs: pdfsOf(PAGES),
     });
 
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
 
     const panel = await screen.findByRole("region", { name: "Panel de firma" });
     expect(await within(panel).findByText("Junto a cada original")).toBeInTheDocument();
@@ -55,7 +52,7 @@ describe("App, el destino de la Firma masiva", () => {
       pdfs: pdfsOf(PAGES),
     });
 
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
 
     const panel = await screen.findByRole("region", { name: "Panel de firma" });
     expect(await within(panel).findByText("Firmados")).toBeInTheDocument();
@@ -77,7 +74,7 @@ describe("App, el destino de la Firma masiva", () => {
       pdfs: pdfsOf(PAGES),
     });
 
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
 
     const panel = await screen.findByRole("region", { name: "Panel de firma" });
     expect(await within(panel).findByText("Firmados")).toBeInTheDocument();
@@ -102,7 +99,7 @@ describe("App, el destino de la Firma masiva", () => {
       },
     });
     renderApp({ massSigning, pdfs: pdfsOf(PAGES) });
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     const panel = await screen.findByRole("region", { name: "Panel de firma" });
     expect(await within(panel).findByText("Junto a cada original")).toBeInTheDocument();
 
@@ -127,7 +124,7 @@ describe("App, el destino de la Firma masiva", () => {
       }),
       pdfs: pdfsOf(PAGES),
     });
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     const panel = await screen.findByRole("region", { name: "Panel de firma" });
 
     await user.click(await within(panel).findByRole("button", { name: "Cambiar" }));

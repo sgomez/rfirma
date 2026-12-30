@@ -375,3 +375,15 @@ fn saving_from_the_window_before_finishing_the_setup_wizard_keeps_asking_for_it(
 
     assert!(!wizard_seen_in(&merged(&live, &view)));
 }
+
+#[test]
+fn saving_the_preferences_keeps_the_own_google_client() {
+    let live = Configuration {
+        google_client_id: Some("1111-propio".to_owned()),
+        ..Configuration::default()
+    };
+
+    let next = merged(&live, &shown(&live, std::path::Path::new("/documentos")));
+
+    assert_eq!(next.google_client_id, live.google_client_id);
+}

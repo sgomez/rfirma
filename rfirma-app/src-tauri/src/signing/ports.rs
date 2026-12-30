@@ -10,6 +10,7 @@ use crate::identity::domain::secret::{PinWarning, StoreSecret};
 use crate::signing::domain::bridge::{BridgeError, PostSignRequest, PreSignRequest, PreSignature};
 use crate::signing::domain::document_signatures::DocumentSignatures;
 use crate::signing::domain::isolate_gone::IsolateGone;
+use crate::signing::domain::version_extension::VersionExtension;
 
 /// El puente nativo visto desde el ciclo: prefirma y postfirma, y ninguna entrada que firme (ADR-0001).
 pub trait Bridge {
@@ -24,6 +25,16 @@ pub trait Bridge {
 pub trait PreviousSignaturesEngine {
     /// El informe de firmas previas del PDF de entrada, en Base64.
     fn previous_signatures(&self, document_b64: &str) -> Result<DocumentSignatures, BridgeError>;
+}
+
+/// La comparación de dos versiones de un PDF.
+pub trait VersionExtensionEngine {
+    /// Si `next_b64` extiende a `previous_b64`, los dos en Base64.
+    fn version_extension(
+        &self,
+        previous_b64: &str,
+        next_b64: &str,
+    ) -> Result<VersionExtension, BridgeError>;
 }
 
 /// El hilo dueño del puente: corre una tarea con el puente delante y devuelve lo que salió (ADR-0003).

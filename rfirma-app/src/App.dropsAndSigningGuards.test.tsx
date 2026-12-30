@@ -128,7 +128,7 @@ describe("App, al soltar ficheros en la ventana", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("No se ha podido leer el documento");
-    expect(alert).toHaveTextContent("Ábrelo de nuevo con «Abrir PDF…»");
+    expect(alert).toHaveTextContent("Ábrelo de nuevo con «Abrir»");
     // Y el detalle crudo sigue ahí, sin traducir, para el informe de fallo.
     expect(alert).toHaveTextContent("os error 2");
   });

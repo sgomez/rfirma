@@ -9,18 +9,21 @@ use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
+use crate::crossing::Failure;
 use crate::documents::domain::document::Document;
 use crate::identity::domain::certificate::TokenCertificate;
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::identity::domain::secret::StoreSecret;
-use crate::identity::ports::SecretPrompter;
+use crate::identity::ports::{OriginWindow, SecretPrompter};
+use adapters::files::DocumentInMemory;
 use adapters::isolate::Isolate;
 use adapters::memory::Memory;
 use application::configuration_memory::Configuration;
 use application::session::{CycleFailure, DocumentToSign, Signed, SigningSession};
 
 pub use application::session::DeclaredByTheSite;
-use domain::DocumentSignatures;
+use base64::Engine;
+use domain::{DocumentSignatures, SigningChoice, VersionExtension};
 use ports::Signer;
 
 /// La raíz de `signing`: la memoria entre sesiones, el hilo del aislado y la sesión de firma.
@@ -83,6 +86,54 @@ impl SigningRoot {
         )
     }
 
+    /// La firma local de unos bytes como revisión incremental, que empieza por todos ellos; pide el PIN si hace falta y no toca la firma a medias.
+    pub fn signed_as_incremental_revision(
+        &self,
+        pdf: &[u8],
+        chosen: &TokenCertificate,
+        choice: &SigningChoice,
+        signer: &dyn Signer,
+    ) -> Result<Vec<u8>, Failure> {
+        let session = SigningSession::default();
+        application::session::begin_as_incremental_revision(
+            &DocumentInMemory(pdf),
+            DocumentToSign {
+                handle: String::new(),
+                document: Document::passing_through(PathBuf::new()),
+            },
+            chosen,
+            choice,
+            signer,
+            &self.isolate,
+            &session,
+        )?;
+        adapters::prompted_secret::sign_on_token_with_prompter(
+            signer,
+            &session,
+            self.prompter.as_ref(),
+            self.configuration().language,
+            OriginWindow::Main,
+        )?;
+        let signed = application::session::finish(&self.isolate, &session)?;
+        Ok(signed.completed.into_signed_document())
+    }
+
+    /// La previsualización de esos bytes con su firma visible, sin firmar ni pedir el PIN.
+    pub fn previewed(
+        &self,
+        pdf: &[u8],
+        chosen: &TokenCertificate,
+        choice: &SigningChoice,
+    ) -> Result<Vec<u8>, CycleFailure> {
+        application::preview::compose(
+            &DocumentInMemory(pdf),
+            &Document::passing_through(PathBuf::new()),
+            chosen,
+            choice,
+            &self.isolate,
+        )
+    }
+
     /// Fase de firma en el token con el secreto ya conocido (ADR-0001).
     pub fn sign_on_token(
         &self,
@@ -104,4 +155,14 @@ pub fn read_signatures(
     engine: &dyn ports::PreviousSignaturesEngine,
 ) -> Result<DocumentSignatures, application::cycle::CycleError> {
     application::reading::signatures_of(document, engine)
+}
+
+/// Si `next` extiende a `previous` con exactamente una firma y sin alterar lo que se ve.
+pub fn version_extension(
+    previous: &[u8],
+    next: &[u8],
+    engine: &dyn ports::VersionExtensionEngine,
+) -> Result<VersionExtension, application::cycle::CycleError> {
+    let encoded = |pdf: &[u8]| base64::engine::general_purpose::STANDARD.encode(pdf);
+    Ok(engine.version_extension(&encoded(previous), &encoded(next))?)
 }

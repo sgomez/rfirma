@@ -1,5 +1,6 @@
 //! La columna derecha antes de firmar: la zona que se desliza con todo lo que se decide y el pie fijo con el botón de firmar.
 
+import type { ReactNode } from "react";
 import { ErrorNotice } from "../errors/ErrorNotice";
 import type { PlacementBlockState } from "../placement/PlacementBlock";
 import { CertificateExits } from "./CertificateExits";
@@ -36,7 +37,8 @@ interface SigningPanelProps {
   /** La colocación de la firma visible, tal y como la entrega su estado. */
   placementState: PlacementBlockState;
   rubric: RubricSection;
-  destination: DestinationSection;
+  /** `null`, si la firma no se guarda en el equipo. */
+  destination: DestinationSection | null;
   signing: SigningSection;
   failure: SigningFailure | null;
   onOpenHelp?: () => void;
@@ -44,6 +46,10 @@ interface SigningPanelProps {
   onEmptyStore?: () => void;
   /** La plataforma de la ayuda para una tarjeta ilegible; sin ella, la del WebView. */
   platform?: CardHelpPlatform;
+  /** Lo que hay que saber antes de volver a firmar, sobre el certificado. */
+  lead?: ReactNode;
+  /** El botón que cierra el pie. */
+  lastAction?: ReactNode;
 }
 
 /**
@@ -75,6 +81,8 @@ export function SigningPanel({
   onOpenHelp,
   onEmptyStore,
   platform,
+  lead,
+  lastAction,
 }: SigningPanelProps) {
   const certificate = certificateSection.state;
   const { value: signature, change: onChangeSignature } = signatureSection;
@@ -102,6 +110,7 @@ export function SigningPanel({
           />
         ) : (
           <>
+            {lead}
             <div className={signing ? "panel__controls--dim" : undefined}>
               <CertificateSelect
                 certificates={
@@ -168,9 +177,9 @@ export function SigningPanel({
 
       <PanelFooter
         failure={failure}
-        destination={destination.value}
+        destination={destination?.value ?? null}
         documentName={document.name}
-        onChangeDestination={destination.chooseSingle && (() => void destination.chooseSingle?.())}
+        onChangeDestination={destination?.chooseSingle && (() => void destination.chooseSingle?.())}
         signing={signing}
         blocked={blocked}
         closed={previousSignatures.closed === true}
@@ -179,6 +188,7 @@ export function SigningPanel({
         signDisabled={signingSection.disabled === true}
         onSign={() => void signingSection.sign()}
         onBack={signingSection.back}
+        lastAction={failure ? undefined : lastAction}
       />
     </div>
   );

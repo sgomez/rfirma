@@ -38,11 +38,13 @@ export {
   tauriTerminalPreferences,
   tauriWindowTheme,
 } from "./tauriPreferences";
+export { tauriGoogleAccount, tauriRounds } from "./tauriRounds";
 export { tauriSiteErrands, tauriTerminalErrands } from "./tauriSede";
 export {
   tauriCertificateStore,
   tauriDestinations,
   tauriMassSigning,
+  tauriRoundStampComposer,
   tauriRubricPicker,
   tauriSignedDocumentOpener,
   tauriSigningBackend,

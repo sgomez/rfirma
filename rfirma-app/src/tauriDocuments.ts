@@ -261,7 +261,8 @@ function rowOf(view: RecentDocumentView): RecentDocument {
  */
 export function tauriPdfSource(): PdfSource {
   return pdfjsSource(async (document) => {
-    const bytes = await invoke<ArrayBuffer>("read_document", { id: document.id });
+    const command = document.shared ? "read_round_document" : "read_document";
+    const bytes = await invoke<ArrayBuffer>(command, { id: document.id });
     return new Uint8Array(bytes);
   });
 }

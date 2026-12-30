@@ -28,7 +28,19 @@ type ErrorMessage =
   | "noKeyring"
   | "keyringPinMissing"
   | "keyringAccessDenied"
-  | "keyringKeyNotDelivered";
+  | "keyringKeyNotDelivered"
+  | "driveUnreachable"
+  | "driveLinkSharingForbidden"
+  | "googleClientMissing"
+  | "googleClientNotDesktop"
+  | "googleClientFileInvalid"
+  | "roundDocumentTooLarge"
+  | "roundNotReadyToShare"
+  | "roundLinkMissing"
+  | "roundLinkCut"
+  | "roundLinkGone"
+  | "roundClosed"
+  | "roundLinkLost";
 
 /** Cada situación que puede mandar el backend, con el mensaje que la cuenta. */
 export const MESSAGE_OF = {
@@ -85,6 +97,25 @@ export const MESSAGE_OF = {
   keyringPinMissing: "keyringPinMissing",
   keyringAccessDenied: "keyringAccessDenied",
   keyringKeyNotDelivered: "keyringKeyNotDelivered",
+  roundNobodyInvited: "retry",
+  roundTooManySigners: "retry",
+  roundWhoIsSigning: "retry",
+  googleSessionNeeded: "retry",
+  driveRefused: "retry",
+  driveUnreachable: "driveUnreachable",
+  driveLinkSharingForbidden: "driveLinkSharingForbidden",
+  googleClientMissing: "googleClientMissing",
+  googleClientNotDesktop: "googleClientNotDesktop",
+  googleClientFileInvalid: "googleClientFileInvalid",
+  roundDocumentTooLarge: "roundDocumentTooLarge",
+  roundNotReadyToShare: "roundNotReadyToShare",
+  roundLinkMissing: "roundLinkMissing",
+  roundLinkCut: "roundLinkCut",
+  roundLinkGone: "roundLinkGone",
+  roundExpired: "roundClosed",
+  roundNoTurnsLeft: "roundClosed",
+  roundLinkLost: "roundLinkLost",
+  roundKeyringClosed: "noKeyring",
 } as const satisfies Record<string, ErrorMessage>;
 
 /** Lo que el backend sabe nombrar de un fallo. */
@@ -212,6 +243,45 @@ export function errorText(situation: string, t: TFunction): ErrorText {
       return {
         title: t("errors.messages.keyringKeyNotDelivered.title"),
         body: t("errors.messages.keyringKeyNotDelivered.body"),
+      };
+    case "driveUnreachable":
+      return { title: t("errors.messages.driveUnreachable.title") };
+    case "driveLinkSharingForbidden":
+      return { title: t("errors.messages.driveLinkSharingForbidden.title") };
+    case "googleClientMissing":
+      return {
+        title: t("errors.messages.googleClientMissing.title"),
+        body: t("errors.messages.googleClientMissing.body"),
+      };
+    case "googleClientNotDesktop":
+      return { title: t("errors.messages.googleClientNotDesktop.title") };
+    case "googleClientFileInvalid":
+      return { title: t("errors.messages.googleClientFileInvalid.title") };
+    case "roundDocumentTooLarge":
+      return {
+        title: t("errors.messages.roundDocumentTooLarge.title"),
+        body: t("errors.messages.roundDocumentTooLarge.body"),
+      };
+    case "roundNotReadyToShare":
+      return {
+        title: t("errors.messages.roundNotReadyToShare.title"),
+        body: t("errors.messages.roundNotReadyToShare.body"),
+      };
+    case "roundLinkMissing":
+      return { title: t("errors.messages.roundLinkMissing.title") };
+    case "roundLinkCut":
+      return {
+        title: t("errors.messages.roundLinkCut.title"),
+        body: t("errors.messages.roundLinkCut.body"),
+      };
+    case "roundLinkGone":
+      return { title: t("errors.messages.roundLinkGone.title") };
+    case "roundClosed":
+      return { title: t("rounds.closed"), body: t("rounds.askForNewLink") };
+    case "roundLinkLost":
+      return {
+        title: t("errors.messages.roundLinkLost.title"),
+        body: t("errors.messages.roundLinkLost.body"),
       };
     case "keyringPinMissing":
       return {

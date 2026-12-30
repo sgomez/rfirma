@@ -40,6 +40,11 @@
    su `width: 100%` se quedaría en el ancho de su texto. */
 .viewer--drop {
   grid-template-columns: minmax(0, 520px);
+  place-content: safe center;
+}
+
+.viewer--drop > .rounds-section {
+  margin-top: 8px;
 }
 
 /* El desplazamiento del documento es de la barra de scroll y de la rueda: no

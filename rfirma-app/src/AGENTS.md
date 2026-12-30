@@ -55,6 +55,7 @@ sus comentarios a las formas que admite la regla 6 de `CLAUDE.md`.
 | `signing/` | La firma, en el lado de la interfaz. |
 | `journey/` | El recorrido de la firma en la ventana principal, plano y hermano de `placement/`: el orden de firma, la geometría de la página, la firma visible, las firmas previas, el destino, los avisos previos al PIN, el acuse y el fallo. Solo la raíz lo importa. |
 | `placement/` | El vocabulario de la colocación de la firma visible: el recuadro en espacio de usuario, el conjunto de páginas, sus modos y el conjunto tecleado, y el estado de la colocación que comparten las dos ventanas, con su vista, el bloque «Colocación». No sabe de píxeles ni de gestos, ni importa nada del visor: la posición estándar del recuadro se la pasa cada ventana. |
+| `rounds/` | La firma conjunta, en el lado de la interfaz: iniciarla, compartir el enlace y abrir el recibido. En pantalla no se dice «ronda». Ficha: `docs/design/firma-conjunta.md`. |
 | `viewer/` | El visor de PDF: los píxeles y los gestos sobre el recuadro. |
 | `status/` | El estado de la instalación. |
 | `preferences/` | Los ajustes. |

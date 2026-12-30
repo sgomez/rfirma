@@ -26,6 +26,9 @@ msgstr "Kendu"
 msgid "actions.dismiss"
 msgstr "Baztertu"
 
+msgid "actions.view"
+msgstr "Ikusi"
+
 msgid "actions.copy"
 msgstr "Kopiatu"
 
@@ -181,7 +184,7 @@ msgid "errors.messages.reopenDocument.title"
 msgstr "Ezin izan da dokumentua irakurri"
 
 msgid "errors.messages.reopenDocument.body"
-msgstr "Ireki berriro «Ireki PDFa…» botoiarekin."
+msgstr "Ireki berriro «Ireki» botoiarekin."
 
 msgid "errors.messages.droppedSomeDiscarded.title"
 msgstr "Fitxategi batzuk ez dira gehitu"
@@ -229,13 +232,19 @@ msgid "errors.messages.keyringAccessDenied.title"
 msgstr "Ez diozu giltzatzarako sarbiderik eman"
 
 msgid "errors.messages.keyringAccessDenied.body"
-msgstr "Ez da ezer egin, ez zenuelako mahaigaineko giltzatzarako sarbiderik eman. Berriro saia zaitezke."
+msgstr ""
+"Ez da ezer egin, ez zenuelako mahaigaineko giltzatzarako sarbiderik eman. "
+"Berriro saia zaitezke."
 
 msgid "errors.messages.keyringKeyNotDelivered.title"
 msgstr "Giltzatzak ez du gakoa eman"
 
 msgid "errors.messages.keyringKeyNotDelivered.body"
-msgstr "Seguruenik zure saioa pasahitzik gabe hasten da eta ez du «login» giltzatzarik. Sortu ezazu Pasahitzak eta gakoak atalean, «login» izeneko giltzatza berri batekin, eta saiatu berriro. Bitartean, .p12 Firefox-en inportatu eta bere NSS Biltegitik sina dezakezu."
+msgstr ""
+"Seguruenik zure saioa pasahitzik gabe hasten da eta ez du «login» "
+"giltzatzarik. Sortu ezazu Pasahitzak eta gakoak atalean, «login» izeneko "
+"giltzatza berri batekin, eta saiatu berriro. Bitartean, .p12 Firefox-en "
+"inportatu eta bere NSS Biltegitik sina dezakezu."
 
 msgid "errors.messages.keyringPinMissing.title"
 msgstr "Gako-sortak Biltegiaren PINa galdu du"
@@ -322,11 +331,31 @@ msgstr "Itxi {{name}}"
 msgid "tabs.lockedWhileSigning"
 msgstr "Itxaron sinadura amaitu arte."
 
-#. Texto del segmento principal del botón partido de abrir.
+#. Texto del segmento principal del botón partido de abrir: pulsarlo abre un PDF.
+msgid "tabs.open"
+msgstr "Ireki"
+
+#. Entrada del menú «Abrir».
+msgid "tabs.pdf"
+msgstr "PDFa…"
+
+#. Entrada del menú «Abrir» que elige una carpeta para la Firma masiva.
+msgid "tabs.folder"
+msgstr "Karpeta…"
+
+#. Entrada del menú «Abrir» donde se pega el mensaje de una firma conjunta; el mensaje la cita con este nombre.
+msgid "tabs.link"
+msgstr "Esteka…"
+
+#. Botón de la zona de soltar que abre el diálogo donde se pega el mensaje.
+msgid "tabs.openLink"
+msgstr "Ireki esteka…"
+
+#. Botón de la zona de soltar que abre un PDF.
 msgid "tabs.openPdf"
 msgstr "Ireki PDFa…"
 
-#. Entrada del menú de abrir y botón de la zona de soltar que elige una carpeta para la Firma masiva.
+#. Botón de la zona de soltar y entrada de «Añadir…» que elige una carpeta para la Firma masiva.
 msgid "tabs.openFolder"
 msgstr "Ireki karpeta…"
 
@@ -1733,7 +1762,9 @@ msgstr ""
 "onartzen ez duen dokumentu mota batean."
 
 msgid "sede.refusalCauses.untrustedServerCertificate"
-msgstr "{{server}} zerbitzariaren ziurtagiria ez da fidagarria sistema honentzat. Akatsa egoitzarena edo sistemarena da, ez zurea."
+msgstr ""
+"{{server}} zerbitzariaren ziurtagiria ez da fidagarria sistema honentzat. "
+"Akatsa egoitzarena edo sistemarena da, ez zurea."
 
 msgid "sede.siteNotes.sha1"
 msgstr "Eskatu SHA256withRSA edo handiagoa."
@@ -1960,3 +1991,398 @@ msgstr[2] "Ikusi bidalitako dokumentuak"
 #. El botón del pie que pliega la vista ampliada y vuelve a la compacta.
 msgid "sede.consent.hideDocuments"
 msgstr "Ezkutatu"
+
+#. La página que queda en el navegador tras aceptar o rechazar el inicio de sesión en Google, sin decir cuál de las dos.
+msgid "googleSignIn.backToRfirma"
+msgstr "Orri hau itxi eta rFirmara itzul zaitezke."
+
+msgid "errors.messages.driveUnreachable.title"
+msgstr "Konexiorik gabe"
+
+msgid "errors.messages.driveLinkSharingForbidden.title"
+msgstr "Zure Google kontuak ez du estekak partekatzen uzten"
+
+#. Se compiló sin cliente de Google: hay que poner uno propio.
+msgid "errors.messages.googleClientMissing.title"
+msgstr "rFirma bertsio hau ezin da bere kabuz Googlen sartu"
+
+msgid "errors.messages.googleClientMissing.body"
+msgstr "Estekak sortzeko, erabili zure Google bezeroa."
+
+msgid "errors.messages.roundDocumentTooLarge.title"
+msgstr "PDFa handiegia da partekatzeko"
+
+msgid "errors.messages.roundDocumentTooLarge.body"
+msgstr "Gehienez 10 MB izan ditzake."
+
+msgid "errors.messages.roundNotReadyToShare.title"
+msgstr "PDF hau ezin da partekatu"
+
+msgid "errors.messages.roundNotReadyToShare.body"
+msgstr ""
+"Zure sinadura izan behar du, eta gehiago onartu. Txartel batekin sinatu "
+"bazenuen, konektatu."
+
+#. Lo pegado no lleva el enlace de una firma conjunta.
+msgid "errors.messages.roundLinkMissing.title"
+msgstr "Hor ez dago estekarik"
+
+msgid "errors.messages.roundLinkCut.title"
+msgstr "Esteka moztuta dago"
+
+msgid "errors.messages.roundLinkCut.body"
+msgstr "Kopiatu mezu osoa."
+
+#. No se sabe si está equivocado o si han dejado de compartir el documento.
+msgid "errors.messages.roundLinkGone.title"
+msgstr "Esteka honek ez du funtzionatzen jada"
+
+#. El llavero ya no guarda el enlace de un documento de la lista.
+msgid "errors.messages.roundLinkLost.title"
+msgstr "Ordenagailu honek jada ez du esteka"
+
+msgid "errors.messages.roundLinkLost.body"
+msgstr "Itsatsi berriro mezua."
+
+#. El último botón del panel derecho, tras firmar o al reabrir un PDF ya firmado.
+msgid "rounds.start"
+msgstr "Hasi baterako sinadura…"
+
+msgid "rounds.whoElse"
+msgstr "Nork gehiagok sinatuko du?"
+
+#. Distintivo de una función que puede cambiar.
+msgid "rounds.experimental"
+msgstr "Esperimentala"
+
+#. Nombre accesible de la lista de personas, no un título visible.
+msgid "rounds.signers"
+msgstr "Sinatzaileak"
+
+msgid "rounds.you"
+msgstr "{{name}} (zu)"
+
+#. {{when}} es la hora si fue hoy y, si no, la fecha.
+msgid "rounds.signedWhen"
+msgstr "Sinatuta, {{when}}"
+
+msgid "rounds.signed"
+msgstr "Sinatuta"
+
+msgid "rounds.unsigned"
+msgstr "Sinatu gabe"
+
+msgid "rounds.name"
+msgstr "Izen-abizenak"
+
+#. Nombre accesible del campo de cada persona.
+msgid "rounds.person"
+msgstr "{{number}}. pertsona"
+
+msgid "rounds.removePerson"
+msgstr "Kendu {{name}}"
+
+msgid "rounds.tooMany"
+msgstr "Gehienez, {{max}} pertsona zurekin."
+
+msgid "rounds.notice"
+msgstr ""
+"Zifratuta gordetzen da zure Google Driven. Esteka duen edonork irakurri eta "
+"sinatu ahal izango du."
+
+msgid "rounds.createLink"
+msgstr "Sortu esteka"
+
+msgid "rounds.signInToGoogle"
+msgstr "Sartu zure Google kontuan nabigatzailean"
+
+msgid "rounds.openAgain"
+msgstr "Ireki berriro"
+
+msgid "rounds.creating"
+msgstr "Esteka sortzen…"
+
+msgid "rounds.notCreated"
+msgstr "Ez da esteka sortu."
+
+msgid "rounds.otherAccount"
+msgstr "Erabili beste kontu bat"
+
+#. Abre Preferencias, donde se carga un cliente de Google propio.
+msgid "rounds.ownClient"
+msgstr "Erabili nirea…"
+
+#. Encabezado de las firmas conjuntas en el menú «Abrir».
+msgid "rounds.heading"
+msgstr "Baterako sinadurak"
+
+msgid "rounds.removeFromList"
+msgstr "Kendu zerrendatik"
+
+#. Lo que anuncia el punto de una firma conjunta que ha cambiado desde que se abrió.
+msgid "rounds.news"
+msgstr "Berritasunak daude"
+
+#. Cómo va un documento de la lista cuando espera la firma de quien la mira.
+msgid "rounds.awaitsYou"
+msgstr "Zure sinadura falta da"
+
+#. {{count}} son las firmas que faltan, siempre de otras personas.
+msgid "rounds.awaitsOthers"
+msgid_plural "rounds.awaitsOthers"
+msgstr[0] "Sinadura bat falta da"
+msgstr[1] "{{count}} sinadura falta dira"
+msgstr[2] "{{count}} sinadura falta dira"
+
+msgid "rounds.expired"
+msgstr "Iraungita"
+
+#. Nombre accesible de la × de una fila; {{name}} es el documento.
+msgid "rounds.removeNamed"
+msgstr "Kendu {{name}} zerrendatik"
+
+#. {{name}} es la persona y {{document}}, el nombre del fichero.
+msgid "rounds.someoneSigned"
+msgstr "{{name}}: {{document}} sinatu du"
+
+#. Nombre accesible del diálogo donde se pega el mensaje.
+msgid "rounds.openLink"
+msgstr "Ireki esteka"
+
+msgid "rounds.pasteMessage"
+msgstr "Itsatsi jaso duzun mezua"
+
+msgid "rounds.opening"
+msgstr "Irekitzen…"
+
+#. Cómo va la firma de una persona que está firmando ahora.
+msgid "rounds.signing"
+msgstr "Sinatzen…"
+
+msgid "rounds.signedByAll"
+msgstr "Guztiek sinatuta"
+
+#. {{date}} es el día y el mes, ya con su formato.
+msgid "rounds.expiredOn"
+msgstr "Iraungita: {{date}}"
+
+msgid "rounds.noLongerShared"
+msgstr "Jada ez da partekatzen"
+
+#. Ha caducado o han dejado de compartirlo.
+msgid "rounds.closed"
+msgstr "Jada ezin da sinatu"
+
+msgid "rounds.askForNewLink"
+msgstr "Eskatu esteka berri bat."
+
+#. Nombre accesible de la columna, no un título visible.
+msgid "rounds.whoSigns"
+msgstr "Nork sinatzen du"
+
+#. {{signed}} son las que van y {{count}}, las que hacen falta; siempre dos o más.
+msgid "rounds.signedCount"
+msgid_plural "rounds.signedCount"
+msgstr[0] "{{count}} sinaduratik {{signed}}"
+msgstr[1] "{{count}} sinaduratik {{signed}}"
+msgstr[2] "{{count}} sinaduratik {{signed}}"
+
+#. {{date}} es el día y el mes, ya con su formato.
+msgid "rounds.until"
+msgstr "Epemuga: {{date}}"
+
+#. Botón de la fila de la persona, para decir que es otra.
+msgid "rounds.notMe"
+msgstr "Ez naiz ni"
+
+#. Encabeza la lista de personas cuando hay que elegirse en ella.
+msgid "rounds.whoAreYou"
+msgstr "Nor zara?"
+
+#. Solo firma una persona a la vez.
+msgid "rounds.waitingForTurn"
+msgstr "Txandaren zain…"
+
+msgid "rounds.cancelling"
+msgstr "Bertan behera uzten…"
+
+msgid "rounds.sending"
+msgstr "Sinadura bidaltzen…"
+
+#. Lo que suele tardar «Esperando turno…».
+msgid "rounds.usualTurn"
+msgstr "15 segundo inguru"
+
+#. Lo que suele tardar «Enviando la firma…».
+msgid "rounds.usualSending"
+msgstr "10 segundo inguru"
+
+msgid "rounds.slow"
+msgstr "Ohi baino gehiago ari da irauten"
+
+msgid "rounds.someoneIsSigning"
+msgstr "{{name}} sinatzen ari da"
+
+#. Detrás de «{{name}} está firmando».
+msgid "rounds.weWillTellYou"
+msgstr "Amaitu bezain laster jakinaraziko dizugu."
+
+#. La otra persona ha terminado.
+msgid "rounds.youCanSign"
+msgstr "Orain sina dezakezu"
+
+#. La firma no cuenta.
+msgid "rounds.signAgain"
+msgstr "Berriro sinatu behar duzu"
+
+msgid "rounds.tooLate"
+msgstr "10 minutu baino gehiago behar izan dituzu."
+
+msgid "rounds.overtaken"
+msgstr ""
+"10 minutu baino gehiago behar izan dituzu, eta {{name}} lehenago sinatu du."
+
+msgid "rounds.notArrived"
+msgstr "Zure sinadura ez da iritsi."
+
+#. Detrás de «Sin conexión».
+msgid "rounds.notSigned"
+msgstr "Ez da sinatu."
+
+#. Detrás de «Sin conexión», cuando se corta al enviar la firma.
+msgid "rounds.inDoubt"
+msgstr "Ez dakigu zure sinadura iritsi den."
+
+#. Botón que mira si la firma ha llegado.
+msgid "rounds.check"
+msgstr "Egiaztatu"
+
+#. Al cerrar la pestaña o la ventana mientras se espera el turno.
+msgid "rounds.closing.waiting"
+msgstr "Sinadura bertan behera utzi eta itxi?"
+
+msgid "rounds.closing.cancelAndClose"
+msgstr "Utzi bertan behera eta itxi"
+
+#. Al cerrar la pestaña o la ventana con el turno ya tomado: la firma no se puede parar.
+msgid "rounds.closing.signing"
+msgstr "Sinadura ez da amaitu. Amaitzean itxi?"
+
+msgid "rounds.closing.closeWhenDone"
+msgstr "Itxi amaitzean"
+
+msgid "rounds.created"
+msgstr "Esteka sortu da"
+
+msgid "rounds.sendIt"
+msgstr "Bidali sinatzeko falta direnei. Epemuga: {{date}}."
+
+msgid "rounds.copyMessage"
+msgstr "Kopiatu mezua"
+
+msgid "rounds.copyMessageWithLink"
+msgstr "Kopiatu mezua estekarekin"
+
+msgid "rounds.copied"
+msgstr "Kopiatuta"
+
+msgid "rounds.sendByMail"
+msgstr "Bidali posta bidez"
+
+msgid "rounds.mailNotOpened"
+msgstr "Ezin izan da posta-programa ireki. Kopiatu mezua."
+
+msgid "rounds.moreActions"
+msgstr "Ekintza gehiago"
+
+msgid "rounds.stop.item"
+msgstr "Utzi partekatzeari…"
+
+msgid "rounds.stop.question"
+msgstr "Partekatzeari utzi?"
+
+msgid "rounds.stop.losesTheSignatures"
+msgstr "Estekak funtzionatzeari utziko dio eta besteen sinadurak galduko dira."
+
+msgid "rounds.stop.losesThePdf"
+msgstr "Sinatutako PDFa gorde ez duena hura gabe geratuko da."
+
+msgid "rounds.stop.confirm"
+msgstr "Utzi partekatzeari"
+
+msgid "rounds.saveSigned"
+msgstr "Gorde sinatutako PDFa…"
+
+msgid "rounds.savedIn"
+msgstr "Hemen gordeta: {{folder}}"
+
+msgid "rounds.saved"
+msgstr "PDFa gordeta"
+
+#. Asunto del correo con el mensaje.
+msgid "rounds.message.subject"
+msgstr "«{{name}}» sinatzea"
+
+#. Primer párrafo del mensaje para todas las personas que firman.
+msgid "rounds.message.what"
+msgstr "«{{name}}» sinatu behar da. Epemuga: {{date}}."
+
+#. Segundo párrafo del mensaje; detrás va el enlace, solo en su línea.
+msgid "rounds.message.how"
+msgstr ""
+"Ordenagailuan, ireki rFirma, aukeratu «Esteka…» «Ireki» menuan eta itsatsi "
+"mezu hau:"
+
+msgid "rounds.message.install"
+msgstr "rFirma ez baduzu: {{url}}"
+
+msgid "rounds.message.doNotForward"
+msgstr "Ez birbidali: estekarekin, edonork irakur eta sina dezake dokumentua."
+
+msgid "preferences.sections.rounds"
+msgstr "Sinadura bateratua"
+
+msgid "preferences.rounds.account"
+msgstr "Google kontua"
+
+msgid "preferences.rounds.signedIn"
+msgstr "Saioa hasita"
+
+msgid "preferences.rounds.signedOut"
+msgstr "Saioa hasi gabe"
+
+msgid "preferences.rounds.needsOwnClient"
+msgstr "Bertsio honek bezero propioa behar du."
+
+msgid "preferences.rounds.signIn"
+msgstr "Hasi saioa…"
+
+msgid "preferences.rounds.signOut"
+msgstr "Itxi saioa"
+
+msgid "preferences.rounds.untilExit"
+msgstr "Saioa rFirmatik irtetean itxiko da."
+
+msgid "preferences.rounds.ownClient"
+msgstr "Erabili nire Google bezeroa"
+
+msgid "preferences.rounds.clientFile"
+msgstr "«Mahaigaineko aplikazio» motako bezero baten JSON fitxategia."
+
+msgid "preferences.rounds.chooseFile"
+msgstr "Aukeratu fitxategia…"
+
+msgid "preferences.rounds.inUse"
+msgstr "Erabiltzen ari den bezeroa"
+
+msgid "preferences.rounds.change"
+msgstr "Aldatu…"
+
+msgid "preferences.rounds.closesSession"
+msgstr "Google saioa itxi egingo da"
+
+msgid "errors.messages.googleClientNotDesktop.title"
+msgstr "Fitxategia ez da «mahaigaineko aplikazio» batena"
+
+msgid "errors.messages.googleClientFileInvalid.title"
+msgstr "Fitxategia ez da Google bezero batena"

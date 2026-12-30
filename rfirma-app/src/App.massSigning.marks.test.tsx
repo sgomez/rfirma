@@ -9,7 +9,7 @@ type User = ReturnType<typeof userEvent.setup>;
 
 // Grada A: las casillas de la Firma masiva, sobre la aplicación entera con sus puertos doblados.
 
-async function enterMassSigning(user: User, gesture: "Abrir carpeta…") {
+async function enterMassSigning(user: User, gesture: "Carpeta…") {
   await user.click(await screen.findByRole("button", { name: "Más formas de abrir" }));
   await user.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: gesture }));
 }
@@ -38,7 +38,7 @@ describe("App, las casillas de la Firma masiva", () => {
       pdfs: pdfsOf(PAGES_4),
       certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
     });
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await screen.findByRole("treegrid", { name: "Documentos de la Firma masiva" });
     return { user, massSigning };
   }
@@ -60,7 +60,7 @@ describe("App, las casillas de la Firma masiva", () => {
       pdfs: pdfsOf(PAGES_4),
     });
 
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
 
     const [, header] = await screen.findAllByText("2 documentos");
     expect(header).toBeInTheDocument();
@@ -138,7 +138,7 @@ describe("App, las casillas de la Firma masiva", () => {
       const user = userEvent.setup();
       const massSigning = inMemoryMassSigning({ folder: [contract, receipt] });
       renderApp({ massSigning, pdfs: pdfsOf({ "Contrato-001.pdf": 4, "Recibo.pdf": 1 }) });
-      await enterMassSigning(user, "Abrir carpeta…");
+      await enterMassSigning(user, "Carpeta…");
       await screen.findByRole("checkbox", { name: "Incluir enero" });
       return { user, massSigning };
     }
@@ -185,7 +185,7 @@ describe("App, las casillas de la Firma masiva", () => {
       pdfs: pdfsOf(PAGES_4),
     });
 
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
 
     const box = await screen.findByRole("checkbox", { name: "Incluir Cifrado.pdf" });
     expect(box).toBeDisabled();

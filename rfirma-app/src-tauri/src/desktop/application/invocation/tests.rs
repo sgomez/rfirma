@@ -411,10 +411,7 @@ fn a_readable_command_line_reruns_nothing() {
 fn a_url_of_a_foreign_scheme_gives_no_role_and_opens_nothing() {
     let url = "other://websocket?ports=54391,54392,54393&v=4";
 
-    assert_eq!(
-        role_of(invoked_with_the_url(url)),
-        Role::Foreign(url.to_owned())
-    );
+    assert_eq!(role_of(invoked_with_the_url(url)), Role::Foreign);
 }
 
 #[test]

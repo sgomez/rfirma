@@ -1,6 +1,6 @@
 //! La barra de título nativa de GTK de la ventana principal en Linux, con la composición de WebKitGTK que piden sus popovers, y nada en el resto; solo se prueba cuándo aplicar un estado y qué dice cada reciente.
 
-use super::views::TitlebarStateView;
+use super::views_titlebar::TitlebarStateView;
 
 /// Nombre del evento con el que cada control de la barra llega a la ventana.
 pub const TITLEBAR_ACTION: &str = "titlebar-action";
@@ -121,7 +121,7 @@ impl<T: PartialEq + Clone> Pacing<T> {
 /// La segunda línea de la fila de un reciente: su ubicación, «No se encuentra» o nada.
 #[cfg(any(target_os = "linux", test))]
 pub fn second_line<'a>(
-    recent: &'a super::views::TitlebarRecentView,
+    recent: &'a super::views_titlebar::TitlebarRecentView,
     not_found: &'a str,
 ) -> &'a str {
     if recent.found {
@@ -133,7 +133,7 @@ pub fn second_line<'a>(
 
 /// Lo que la fila de un reciente anuncia al lector de pantalla.
 #[cfg(any(target_os = "linux", test))]
-pub fn announcement(recent: &super::views::TitlebarRecentView, not_found: &str) -> String {
+pub fn announcement(recent: &super::views_titlebar::TitlebarRecentView, not_found: &str) -> String {
     let signed = if recent.signed { " \u{2713}" } else { "" };
     match second_line(recent, not_found) {
         "" => format!("{}{signed}", recent.name),
@@ -144,7 +144,7 @@ pub fn announcement(recent: &super::views::TitlebarRecentView, not_found: &str) 
 /// La ruta absoluta del documento de un reciente, con `~/` desplegado; nada si no tiene ubicación.
 #[cfg(any(target_os = "linux", test))]
 pub fn tooltip(
-    recent: &super::views::TitlebarRecentView,
+    recent: &super::views_titlebar::TitlebarRecentView,
     home: Option<&std::path::Path>,
 ) -> Option<String> {
     let location = recent.location.as_deref()?;
@@ -153,6 +153,61 @@ pub fn tooltip(
         _ => location.to_owned(),
     };
     Some(format!("{}/{}", folder.trim_end_matches('/'), recent.name))
+}
+
+/// El rótulo que encabeza las entradas de abrir, que solo existe mientras no llegan las nuevas.
+#[cfg(any(target_os = "linux", test))]
+pub fn head_heading(state: &TitlebarStateView) -> Option<&str> {
+    match state.open_entries {
+        Some(_) => None,
+        None => Some(&state.labels.mass_signing),
+    }
+}
+
+/// Las entradas que encabezan el menú del botón de abrir, como acción y texto, en orden.
+#[cfg(any(target_os = "linux", test))]
+pub fn head_entries(state: &TitlebarStateView) -> Vec<(&'static str, &str)> {
+    match &state.open_entries {
+        Some(entries) => vec![
+            ("hdr.open", &entries.pdf),
+            ("hdr.mass-signing-folder", &entries.folder),
+            ("hdr.open-link", &entries.link),
+        ],
+        None => vec![("hdr.mass-signing-folder", &state.labels.mass_signing_folder)],
+    }
+}
+
+/// Las firmas conjuntas que pinta el menú; ninguna si la ventana no las manda.
+#[cfg(any(target_os = "linux", test))]
+pub fn rounds(state: &TitlebarStateView) -> &[super::views_titlebar::TitlebarRoundView] {
+    state
+        .open_entries
+        .as_ref()
+        .map_or(&[], |entries| &entries.rounds)
+}
+
+/// El identificador que abre una fila; ninguno si está atenuada.
+#[cfg(any(target_os = "linux", test))]
+pub fn opens(round: &super::views_titlebar::TitlebarRoundView) -> Option<&str> {
+    (!round.dimmed).then_some(&round.id)
+}
+
+/// Lo que la fila de una firma conjunta anuncia al lector de pantalla.
+#[cfg(any(target_os = "linux", test))]
+pub fn round_announcement(round: &super::views_titlebar::TitlebarRoundView, news: &str) -> String {
+    let line = format!("{}, {}", round.name, round.status);
+    if round.news {
+        format!("{line}, {news}")
+    } else {
+        line
+    }
+}
+
+/// El alto máximo de las firmas conjuntas y de los recientes: cada lista cede a la otra hasta la mitad, sin bajar de `floor`.
+#[cfg(any(target_os = "linux", test))]
+pub fn share_room(room: i32, rounds: i32, recents: i32, floor: i32) -> (i32, i32) {
+    let left_by = |other: i32| (room - other.min(room / 2)).max(floor);
+    (left_by(recents), left_by(rounds))
 }
 
 #[cfg(target_os = "linux")]

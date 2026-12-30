@@ -1023,7 +1023,7 @@ final class PreviousSignaturesBridge {
         return false;
     }
 
-    private static boolean isTimestamp(final AcroFields fields, final String name) {
+    static boolean isTimestamp(final AcroFields fields, final String name) {
         final Object subFilter = fields.getSignatureDictionary(name).get(PdfName.SUBFILTER);
         return ETSI_RFC3161.equals(subFilter) || DOC_TIMESTAMP.equals(subFilter);
     }

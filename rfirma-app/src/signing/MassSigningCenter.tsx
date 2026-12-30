@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
 import { Menu, MenuItem } from "../design-system/Menu";
 import { ProgressBar } from "../design-system/ProgressBar";
-import { MassSigningMenuItems } from "../documents/DocumentTabs";
 import { errorText } from "../errors/errorMessage";
 import { MassSigningTree, type RowState } from "./MassSigningTree";
 import type {
@@ -174,12 +173,14 @@ function AddMenu({ onAdd }: { onAdd: (gesture: MassSigningGesture) => void }) {
         >
           {t("massSigning.files")}
         </MenuItem>
-        <MassSigningMenuItems
-          onChoose={(gesture) => {
+        <MenuItem
+          onClick={() => {
             close();
-            onAdd(gesture);
+            onAdd("folder");
           }}
-        />
+        >
+          {t("tabs.openFolder")}
+        </MenuItem>
       </Menu>
     </div>
   );

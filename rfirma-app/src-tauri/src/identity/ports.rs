@@ -1,4 +1,4 @@
-//! Puertos del contexto de identidad: el token, el vigilante de los lectores, el almacén de los `.p12` instalados, el certificado recordado, el diálogo que pide un secreto y el llavero del PIN del Almacén de rFirma (ADR-0001, ADR-0014, ADR-0034).
+//! Puertos del contexto de identidad: el token, el vigilante de los lectores, el almacén de los `.p12` instalados, el certificado recordado, el diálogo que pide un secreto y el llavero (`NamedSecrets`), con el PIN del Almacén de rFirma (`Keyring`) (ADR-0001, ADR-0014, ADR-0034).
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -8,7 +8,7 @@ use crate::identity::domain::algorithm::SignatureAlgorithm;
 use crate::identity::domain::certificate::{CertificateRef, ListedCertificate, TokenCertificate};
 use crate::identity::domain::error::TokenError;
 use crate::identity::domain::holder::PromptedHolder;
-use crate::identity::domain::keyring::KeyringError;
+use crate::identity::domain::keyring::{generate_pin, KeyringEntry, KeyringError};
 use crate::identity::domain::listed::{Listed, ListedSkipping};
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::identity::domain::readers::{Listing, Reader, UnsupportedDnie};
@@ -181,6 +181,18 @@ pub trait CertificateMemory {
     fn forget_the_certificate(&self) -> Result<(), MemoryError>;
 }
 
+/// Los secretos de rFirma en el llavero del escritorio, cada uno con su nombre (ADR-0034).
+pub trait NamedSecrets {
+    /// El secreto guardado con ese nombre; `None`, si el llavero responde y no lo tiene.
+    fn read(&self, entry: &KeyringEntry) -> Result<Option<ProtectedSecret>, KeyringError>;
+
+    /// Guarda el secreto con ese nombre, en lugar del que hubiera.
+    fn save(&self, entry: &KeyringEntry, secret: &ProtectedSecret) -> Result<(), KeyringError>;
+
+    /// Borra el secreto de ese nombre; no falla si ya no está.
+    fn forget(&self, entry: &KeyringEntry) -> Result<(), KeyringError>;
+}
+
 /// El PIN del Almacén de rFirma en el llavero del escritorio (ADR-0034).
 pub trait Keyring {
     /// El PIN si el llavero ya lo tiene, sin crear nada.
@@ -198,9 +210,26 @@ pub trait Keyring {
     }
 }
 
+impl<S: NamedSecrets + ?Sized> Keyring for S {
+    fn pin(&self) -> Result<ProtectedSecret, KeyringError> {
+        self.read(&KeyringEntry::store_pin())?
+            .ok_or(KeyringError::PinMissing)
+    }
+
+    fn create_pin(&self) -> Result<ProtectedSecret, KeyringError> {
+        let pin = generate_pin();
+        self.save(&KeyringEntry::store_pin(), &pin)?;
+        Ok(pin)
+    }
+}
+
 /// Alcanza el llavero del escritorio bajo demanda: instalar y firmar lo invocan solo cuando hace falta, nunca al listar ni al elegir certificado (ADR-0034).
 pub type KeyringFactory =
     Arc<dyn Fn() -> Result<Box<dyn Keyring + Send + Sync>, KeyringError> + Send + Sync>;
+
+/// Alcanza los secretos con nombre del llavero bajo demanda, como `KeyringFactory` el PIN.
+pub type NamedSecretsFactory =
+    Arc<dyn Fn() -> Result<Box<dyn NamedSecrets + Send + Sync>, KeyringError> + Send + Sync>;
 
 /// La ventana que pidió el secreto, sobre la que el diálogo se hace modal.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
