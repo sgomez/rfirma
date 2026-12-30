@@ -4,10 +4,14 @@
 pub mod dnie;
 pub mod failures;
 pub mod folder;
+#[cfg(target_os = "macos")]
+pub mod keychain_dialogs;
 #[cfg(target_os = "linux")]
 pub mod keyring;
 #[cfg(target_os = "macos")]
 pub mod macos_keychain;
+#[cfg(target_os = "macos")]
+pub mod macos_status;
 #[cfg(target_os = "macos")]
 pub mod macos_store;
 #[cfg(any(target_os = "linux", windows, target_os = "macos"))]

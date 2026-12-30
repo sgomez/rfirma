@@ -3,10 +3,9 @@
 rFirma compila también en macOS para Apple Silicon (`aarch64-apple-darwin`). Entra igual que
 Windows (ADR-0035): Linux no cambia, las dependencias van por target, los condicionales de
 sistema viven en la lista cerrada de `tests/single_cfg_os_site.rs`, y cada pieza que solo existe
-en un escritorio Linux tiene en macOS un **adaptador pendiente** que respeta el puerto, falla
-como fallaría Linux sin el servicio y dice en su nombre qué falta.
+en un escritorio Linux tiene en macOS su propio adaptador detrás del mismo puerto.
 
-## Lo que ya funciona y lo que queda pendiente
+## Qué sustituye a cada pieza de Linux
 
 | Pieza en Linux | En macOS |
 | --- | --- |

@@ -1,6 +1,5 @@
 //! `MacosToken`, el Almacén de macOS detrás del puerto `Token`, por Security.framework; los módulos PKCS#11 siguen en `RealToken` (ADR-0040).
 
-pub(super) mod dialogs;
 mod installs;
 mod keychain;
 

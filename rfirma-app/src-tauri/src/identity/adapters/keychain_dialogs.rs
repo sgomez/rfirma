@@ -1,4 +1,4 @@
-//! `Dialogs`, los diálogos del llavero, que se apagan en todo el proceso al listar certificados: mientras, leer un secreto que necesita permiso falla sin preguntar.
+//! `Dialogs`, los diálogos del llavero de macOS, que listar certificados apaga en todo el proceso: mientras, lo que necesite permiso falla sin preguntar.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{PoisonError, RwLock, RwLockReadGuard};
@@ -6,13 +6,12 @@ use std::sync::{PoisonError, RwLock, RwLockReadGuard};
 use security_framework::base::Error;
 use security_framework::os::macos::keychain::{KeychainUserInteractionLock, SecKeychain};
 
-const AUTH_FAILED: i32 = -25293;
-const INTERACTION_NOT_ALLOWED: i32 = -25308;
+use super::macos_status::{AUTH_FAILED, INTERACTION_NOT_ALLOWED};
 
-/// Los de este proceso.
+/// Los diálogos del llavero en este proceso.
 pub static DIALOGS: Dialogs = Dialogs::new();
 
-/// Cuándo han estado apagados.
+/// Si los diálogos están apagados y cuántas veces lo han estado.
 pub struct Dialogs {
     off: RwLock<()>,
     times_off: AtomicU64,
@@ -42,18 +41,21 @@ impl Dialogs {
         })
     }
 
-    /// El `OSStatus` de `attempt`, repetido una vez si falló sin poder preguntar.
-    pub fn able_to_ask(&self, mut attempt: impl FnMut() -> i32) -> i32 {
-        let before = self.times_off_once_back_on();
-        let status = attempt();
-        let refused = matches!(status, AUTH_FAILED | INTERACTION_NOT_ALLOWED);
-        if refused && self.times_off_once_back_on() != before {
+    /// Ejecuta `attempt`, que falla con un `OSStatus`, y lo repite una vez si pudo fallar por estar apagados.
+    pub fn run_retrying_if_turned_off<T>(
+        &self,
+        mut attempt: impl FnMut() -> Result<T, i32>,
+    ) -> Result<T, i32> {
+        let before = self.wait_until_on_and_count();
+        let outcome = attempt();
+        let refused = matches!(outcome, Err(AUTH_FAILED | INTERACTION_NOT_ALLOWED));
+        if refused && self.wait_until_on_and_count() != before {
             return attempt();
         }
-        status
+        outcome
     }
 
-    fn times_off_once_back_on(&self) -> u64 {
+    fn wait_until_on_and_count(&self) -> u64 {
         let _on = self.off.write().unwrap_or_else(PoisonError::into_inner);
         self.times_off.load(Ordering::SeqCst)
     }

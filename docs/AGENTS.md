@@ -44,7 +44,7 @@ Busca en este índice, y si aun así necesitas el fichero, entra con
 | 0037 | Los servicios de la sede se esperan sin límite una vez conectados: 30 s para conectar, ninguno para contestar |
 | 0038 | Las cookies de la sede duran una operación, compartidas por los cuatro clientes HTTP |
 | 0039 | Un servicio de la sede con un certificado TLS no reconocido falla: sin el diálogo de confianza del original |
-| 0040 | macOS en Apple Silicon como tercera plataforma: `.dylib` en `Contents/Frameworks`, `.dmg` sin notarizar y adaptadores pendientes |
+| 0040 | macOS en Apple Silicon como tercera plataforma: `.dylib` en `Contents/Frameworks`, `.dmg` sin notarizar y adaptadores propios |
 | 0041 | La línea de órdenes sigue a la de AutoFirma, sin la contraseña en argv |
 | 0042 | La lista de `-certtui` habla por `/dev/tty` y la pinta ratatui |
 | 0043 | La validez de una firma: tres valores, gana el peor problema y el sello de tiempo prueba la fecha |
