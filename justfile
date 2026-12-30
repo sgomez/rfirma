@@ -236,6 +236,12 @@ test-softhsm-kit:
 keychain-certs action:
     ./testdata/keychain/certs.sh {{ action }}
 
+# Atiende los jobs de macOS del CI en máquinas virtuales de un solo uso: `just macos-runner setup|serve`.
+[macos]
+[group('dev')]
+macos-runner action:
+    caffeinate -i {{ root }}/scripts/macos-runner.sh {{ action }}
+
 # Descarga (a etiqueta y sha fijados) el autoscript.js del banco de conformidad.
 [group('ci')]
 [script('bash')]

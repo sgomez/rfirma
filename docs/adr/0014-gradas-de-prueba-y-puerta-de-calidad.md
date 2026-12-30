@@ -514,6 +514,13 @@ se acepta. Como corre sobre `refs/heads/main`, es también quien guarda las cach
 biblioteca nativa de Windows y macOS que restauran los PR. El cron semanal de `ci.yml` las
 mantiene vivas cuando `main` pasa más de siete días sin moverse.
 
+**Dónde corre macOS.** Lo programado, el calentador de cachés y la entrega de una etiqueta `v*`, en
+los runners de GitHub: así la atestación de procedencia (ADR-0015) no depende de una máquina propia.
+Los PR y las ejecuciones a mano, en la etiqueta de runner que diga la variable de repositorio
+`MACOS_RUNNER`, que atiende un Mac propio con `just macos-runner serve`; sin la variable, también en
+GitHub, que cancela el job si no le encuentra máquina en 15 minutos. Cada job estrena una máquina
+virtual: `verify-cask.sh` instala y desinstala la app, y un PR de Dependabot ejecuta código ajeno.
+
 **El aviso no lo da el CI de un PR.** El job que abre la issue escribe issues y vive en
 `nightly.yml`, que no ejecuta código de nadie; `check-workflows.sh` falla si un workflow de
 `pull_request` pide `issues: write`.
