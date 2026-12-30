@@ -4,6 +4,8 @@ name: CodeQL
 on:
   pull_request:
     branches: [main]
+    # `closed` no prueba nada: cancela, por la concurrencia, lo que la PR tuviera en marcha.
+    types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
   workflow_dispatch:
@@ -14,14 +16,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 jobs:
   rust-scope:
     name: Alcance de Rust
     # La PR de versión no prueba nada: es main con otro número, y al fusionarla lo prueba el push (ADR-0014).
-    if: github.head_ref != 'release/next-version' || github.event.pull_request.head.repo.fork
+    if: github.event.action != 'closed' && (github.head_ref != 'release/next-version' || github.event.pull_request.head.repo.fork)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

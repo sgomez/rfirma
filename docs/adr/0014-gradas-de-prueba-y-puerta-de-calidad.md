@@ -488,13 +488,17 @@ corren solo si algún fichero les concierne.
 | --- | --- | --- |
 | PR | por ficheros del PR | por ficheros del PR, o con la etiqueta `ci-windows`, `ci-macos` o `ci-full` |
 | PR de versión (ADR-0015) | nunca | nunca |
-| push a `main` | por ficheros del intervalo `before...sha` | nunca |
+| push a `main` | por ficheros desde el último push en verde | nunca |
 | nocturna (`nightly.yml`) | — | los dos, si `main` se ha movido desde la anterior |
 | cron semanal y a mano | todos | todos |
 
 Sin lista de ficheros —la etiqueta `ci-full`, más ficheros de los que lista la API (3000 en un
-PR, 300 en la comparación de un push), un push sin commit anterior o un fallo de la API— corren
+PR, 300 en la comparación de un push), un push sin otro anterior en verde o un fallo de la API— corren
 todos los carriles de Linux. Un PR sin lista corre también los de plataforma; un push, no.
+
+**Un push a `main` cancela el anterior**, y cerrar una PR, lo que tuviera en marcha. Por eso el push
+compara con el último que acabó en verde y no con `before`: lo que tocaba uno cancelado, o uno en
+rojo, lo vuelve a probar el siguiente. El precio es que un rojo puede ser de varios merges a la vez.
 
 **Qué concierne a una plataforma** es el código que nombra esa plataforma y lo que cambia cómo
 se compila allí: `Cargo.toml`, `build.rs`, `mise.toml` y su lockfile, `platforms.yml`, la acción
