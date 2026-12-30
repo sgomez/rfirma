@@ -114,6 +114,9 @@ pub trait OrganizerDrive: Sync {
     /// Una URL de un solo uso para escribir el fichero sin cuenta.
     fn upload_url(&self, file: &str) -> Result<String, RoundError>;
 
+    /// La carpeta en la que está el fichero; nada, si la cuenta no lo alcanza.
+    fn folder_of(&self, file: &str) -> Result<Option<String>, RoundError>;
+
     /// Borra la carpeta con todo lo que hay dentro.
     fn delete(&self, folder: &str) -> Result<(), RoundError>;
 }

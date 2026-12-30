@@ -1,4 +1,4 @@
-//! Las órdenes de la ronda de firmas: compartir un documento y crear la ronda, el mensaje por correo, la sesión de Google y el cliente propio de quien organiza, abrir una ronda, la lista de las recordadas, quién es la persona, firmar en ella y comprobar una firma.
+//! Las órdenes de la ronda de firmas: compartir un documento y crear la ronda, el mensaje por correo, la sesión de Google y el cliente propio de quien organiza, abrir una ronda, la lista de las recordadas, quién es la persona, firmar en ella, comprobar una firma y dejar de compartirla.
 
 use std::io::Read as _;
 use std::sync::Arc;
@@ -253,6 +253,12 @@ pub fn share_round_again(
         let rounds = app_handle.state::<RoundsRoot>();
         Ok(rounds.remembered.to_share_again(&id)?.into())
     })
+}
+
+/// Deja de compartir una firma conjunta: borra su carpeta del Drive de quien organiza y la olvida.
+#[tauri::command(async)]
+pub fn stop_sharing_round(id: String, app_handle: tauri::AppHandle) -> Result<(), Failure> {
+    crate::crossing::unless_it_panics(|| Ok(app_handle.state::<RoundsRoot>().stop_sharing(&id)?))
 }
 
 /// Quita de la lista una firma conjunta que organiza otra persona, con su enlace.

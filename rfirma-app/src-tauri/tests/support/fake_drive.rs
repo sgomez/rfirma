@@ -93,6 +93,7 @@ struct Shelf {
     cuts: BTreeMap<String, Cut>,
     is_down: bool,
     cuts_this_answer: bool,
+    is_disowned: bool,
 }
 
 /// El Drive falso, vivo mientras viva la prueba.
@@ -194,6 +195,11 @@ impl FakeDrive {
         self.shelf().clock
     }
 
+    /// Desde ahora la cuenta no alcanza lo guardado, como con otra cuenta; por enlace se sigue leyendo.
+    pub fn belongs_to_another_account(&self) {
+        self.shelf().is_disowned = true;
+    }
+
     /// Borra todo, como quien cancela la ronda.
     pub fn delete_everything(&self) {
         self.shelf().stored.clear();
@@ -259,6 +265,7 @@ impl FakeDrive {
             ("GET", "/drive/v3/about") if query.starts_with("fields=user") => {
                 Answer::json(200, &json!({"user": {"emailAddress": ACCOUNT}}))
             }
+            ("GET" | "DELETE", _) if shelf.is_disowned => Answer::status(404),
             ("POST", "/drive/v3/files") => shelf.created(&metadata_in(body), Vec::new()),
             ("POST", "/upload/drive/v3/files") => {
                 let (metadata, content) = split_multipart(&kind, body);
@@ -273,6 +280,7 @@ impl FakeDrive {
                     Answer::status(404)
                 }
             }
+            ("GET", _) if query == "fields=parents" => shelf.parents_of(last_segment(path)),
             ("DELETE", _) => shelf.deleted(last_segment(path)),
             _ => Answer::status(400),
         }
@@ -401,9 +409,19 @@ impl Shelf {
         if matches!(self.behaviour, Behaviour::BreaksForGoodAfter(_)) {
             return Answer::status(503);
         }
+        if !self.stored.contains_key(id) {
+            return Answer::status(404);
+        }
         self.stored
             .retain(|own, stored| own != id && stored.parent.as_deref() != Some(id));
         Answer::status(204)
+    }
+
+    fn parents_of(&self, id: &str) -> Answer {
+        match self.stored.get(id) {
+            Some(stored) => Answer::json(200, &json!({ "parents": [stored.parent] })),
+            None => Answer::status(404),
+        }
     }
 
     /// Lo que contesta una URL de subida a la que solo se le pregunta cuánto tiene.

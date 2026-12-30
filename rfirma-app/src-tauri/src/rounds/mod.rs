@@ -133,6 +133,21 @@ impl RoundsRoot {
         participant
     }
 
+    /// Deja de compartir la ronda: borra su carpeta con la cuenta de quien organiza y la olvida; se puede llamar desde tokio.
+    pub fn stop_sharing(&self, id: &str) -> Result<(), RoundError> {
+        let link = match self.opened.get(id) {
+            Ok(round) => round.link.clone(),
+            Err(_) => self.remembered.link_of(id)?,
+        };
+        self.with_the_account(|drive| {
+            let reader = LinkDrive::of(self.drive.clone())?;
+            application::cancelling::cancel(drive, &reader, &link)
+        })?;
+        self.remembered.stopped_sharing(id)?;
+        self.opened.close(id);
+        Ok(())
+    }
+
     /// Quita de la lista una ronda que organiza otra persona, con su enlace.
     pub fn forget(&self, id: &str) -> Result<(), RoundError> {
         self.remembered.forget(id)?;
