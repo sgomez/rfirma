@@ -12,7 +12,22 @@ import type {
 
 export type TitlebarHandlers = Record<TitlebarActionName, () => void> & {
   recent: (id: string) => void;
+  openLink?: () => void;
+  openRound?: (id: string) => void;
+  removeRound?: (id: string) => void;
 };
+
+function dispatch(handlers: TitlebarHandlers, received: TitlebarAction) {
+  switch (received.action) {
+    case "recent":
+      return handlers.recent(received.path);
+    case "openRound":
+    case "removeRound":
+      return handlers[received.action]?.(received.id);
+    default:
+      return handlers[received.action]?.();
+  }
+}
 
 function recentEntry(row: RecentDocument): TitlebarRecent {
   return {
@@ -60,11 +75,7 @@ export function useNativeTitlebar(
   const latest = useRef(handlers);
   latest.current = handlers;
   useEffect(
-    () =>
-      titlebar.onAction((received: TitlebarAction) => {
-        if (received.action === "recent") latest.current.recent(received.path);
-        else latest.current[received.action]();
-      }),
+    () => titlebar.onAction((received: TitlebarAction) => dispatch(latest.current, received)),
     [titlebar],
   );
 }

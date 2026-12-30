@@ -23,4 +23,5 @@ pub mod tauri_certgui;
 pub mod terminal;
 pub mod titlebar;
 pub mod views;
+pub mod views_titlebar;
 pub mod webkit_renderer;
