@@ -144,6 +144,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  box-sizing: border-box;
+  /* Lo que mide con el botón, que se va mientras se actualiza. */
+  min-height: 53px;
   padding: 4px 8px 4px 16px;
   border-bottom: 1px solid var(--rf-border-subtle);
 }
