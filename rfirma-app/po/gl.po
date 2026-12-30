@@ -2177,13 +2177,21 @@ msgstr[2] "{{signed}} de {{count}} sinaturas"
 msgid "rounds.until"
 msgstr "Ata o {{date}}"
 
-#. Botón de la fila de la persona, para decir que es otra.
-msgid "rounds.notMe"
-msgstr "Non son eu"
-
-#. Encabeza la lista de personas cuando hay que elegirse en ella.
+#. Rótulo del desplegable, sobre el panel de firma, donde la persona se elige en la lista.
 msgid "rounds.whoAreYou"
 msgstr "Quen es?"
+
+#. Desplegable «¿Quién eres?», mientras no se ha elegido a nadie.
+msgid "rounds.chooseYourName"
+msgstr "Escolle o teu nome"
+
+#. Texto de ayuda del buscador de «¿Quién eres?».
+msgid "rounds.searchYourName"
+msgstr "Busca o teu nome"
+
+#. Buscador de «¿Quién eres?», cuando nadie se llama así.
+msgid "rounds.noNameMatches"
+msgstr "Ningún nome coincide"
 
 #. Solo firma una persona a la vez.
 msgid "rounds.waitingForTurn"

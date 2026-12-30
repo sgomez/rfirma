@@ -7,9 +7,11 @@ import type { Documents } from "./documents/useDocuments";
 import type { SigningJourney } from "./journey/useSigningJourney";
 import { OpenLinkDialog } from "./rounds/OpenLinkDialog";
 import { RoundSigningLead } from "./rounds/RoundSigningLead";
+import { RoundWho } from "./rounds/RoundWho";
 import type { RememberedRound, RoundsBackend, SharedRound } from "./rounds/round";
 import {
   asOrganizer,
+  isWhoSettled,
   meIn,
   type RoundInHand,
   rivalIn,
@@ -130,10 +132,12 @@ export function useSharedRoundView({
   const idle = inFront?.step === null;
   const round = inFront?.round;
   const chosen = inFront?.chosen;
+  // Hasta encontrar los certificados no se sabe si alguno ya ha firmado, y no se pregunta.
+  const searching = state.kind === "loading";
   // biome-ignore lint/correctness/useExhaustiveDependencies: la respuesta depende de cómo va y de quién ha dicho que es.
   useEffect(() => {
-    if (id !== null && certificate !== null && idle) void identify(id, certificate);
-  }, [identify, id, certificate, idle, round, chosen]);
+    if (id !== null && !searching && idle) void identify(id, certificate);
+  }, [identify, id, certificate, searching, idle, round, chosen]);
 
   if (inFront === null) return null;
   const { identified, notice } = inFront;
@@ -143,12 +147,12 @@ export function useSharedRoundView({
     identified.certificate === certificate &&
     identified.chosen === inFront.chosen &&
     identified.round === inFront.round;
+  const isKnownWho = isWhoSettled(inFront);
+  const failure = notice?.kind === "failed" ? notice.failure : journey.failure;
   return {
     column: (
       <SharedRoundColumn
         inHand={inFront}
-        onChoose={(signer) => inHand.choose(documentId, signer)}
-        onNotMe={() => inHand.notMe(documentId)}
         onStopWaiting={() => inHand.stopWaiting(documentId)}
         owner={sharing.owner}
       />
@@ -166,8 +170,14 @@ export function useSharedRoundView({
           certificate={journey.certificate}
           signature={journey.signature}
           destination={null}
-          lead={<RoundSigningLead notice={notice} />}
-          failure={notice?.kind === "failed" ? notice.failure : journey.failure}
+          lead={
+            <>
+              <RoundSigningLead notice={notice} />
+              <RoundWho inHand={inFront} onChoose={(signer) => inHand.choose(documentId, signer)} />
+            </>
+          }
+          onlyLead={!isKnownWho}
+          failure={isKnownWho ? failure : null}
           signing={{
             running: inFront.step !== null,
             disabled:

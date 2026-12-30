@@ -23,8 +23,9 @@ import { RoundFrame } from "./RoundFrame";
 import { RoundsInMenu, RoundsSection } from "./RoundRows";
 import { RoundSaveFoot } from "./RoundSaveFoot";
 import { RoundSigningLead } from "./RoundSigningLead";
+import { RoundWho } from "./RoundWho";
 import type { RememberedRound } from "./round";
-import { meIn, type RoundInHand, rivalIn } from "./roundInHand";
+import { isWhoSettled, type RoundInHand, rivalIn } from "./roundInHand";
 import { SharedRoundColumn } from "./SharedRoundColumn";
 import { SharedRoundPanel } from "./SharedRoundPanel";
 import {
@@ -36,6 +37,7 @@ import {
   STORY_LINK,
   STORY_NICKNAMED,
   STORY_NICKNAMED_CERTIFICATE,
+  STORY_ONLY_ONE_LEFT,
   STORY_SHARED,
   STORY_SIGNED_BY_GUEST,
 } from "./testing/fixtures";
@@ -97,16 +99,7 @@ function Receive({
         }
         viewer={
           inHand ? (
-            <RoundFrame
-              column={
-                <SharedRoundColumn
-                  inHand={inHand}
-                  onChoose={fn()}
-                  onNotMe={fn()}
-                  onStopWaiting={fn()}
-                />
-              }
-            >
+            <RoundFrame column={<SharedRoundColumn inHand={inHand} onStopWaiting={fn()} />}>
               <DocumentViewer pdf={PDF} placement={null} onOpen={fn()} />
             </RoundFrame>
           ) : (
@@ -152,11 +145,17 @@ function Receive({
                 placementState={placementStateOf({ pageCount: 4 })}
                 rubric={aRubricSection()}
                 destination={null}
-                lead={<RoundSigningLead notice={inHand.notice} />}
+                lead={
+                  <>
+                    <RoundSigningLead notice={inHand.notice} />
+                    <RoundWho inHand={inHand} onChoose={fn()} />
+                  </>
+                }
+                onlyLead={!isWhoSettled(inHand)}
                 failure={null}
                 signing={aSigningSection({
                   running: inHand.step !== null,
-                  disabled: meIn(inHand) === null || rivalIn(inHand) !== null,
+                  disabled: rivalIn(inHand) !== null,
                 })}
               />
             </SharedRoundPanel>
@@ -215,9 +214,25 @@ export const Opening: Story = {
   args: { link: { ...aPastedLink(STORY_LINK), stage: { kind: "opening" } } },
 };
 
-export const Document: Story = {
-  name: "3 · Ves el documento",
-  args: { inHand: aRoundInHand() },
+export const Asking: Story = {
+  name: "3 · Ves el documento y te pregunta quién eres",
+  args: {
+    inHand: aRoundInHand({ round: STORY_NICKNAMED }, null),
+    certificate: STORY_NICKNAMED_CERTIFICATE,
+  },
+};
+
+export const Chosen: Story = {
+  name: "3 · Has dicho quién eres",
+  args: {
+    inHand: aRoundInHand({ round: STORY_NICKNAMED }),
+    certificate: STORY_NICKNAMED_CERTIFICATE,
+  },
+};
+
+export const OnlyOneLeft: Story = {
+  name: "3 · Solo faltas tú: no pregunta",
+  args: { inHand: aRoundInHand({ round: STORY_ONLY_ONE_LEFT }) },
 };
 
 export const Turn: Story = {
@@ -243,14 +258,6 @@ export const Signed: Story = {
 export const Complete: Story = {
   name: "9 · Han firmado todos",
   args: { inHand: aRoundInHand({ round: STORY_COMPLETE }) },
-};
-
-export const Unknown: Story = {
-  name: "Tu certificado no coincide con ningún nombre",
-  args: {
-    inHand: aRoundInHand({ round: STORY_NICKNAMED }, null),
-    certificate: STORY_NICKNAMED_CERTIFICATE,
-  },
 };
 
 export const Later: Story = {

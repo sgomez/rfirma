@@ -34,7 +34,7 @@ import { usePlacement } from "./placement/usePlacement";
 import { PreferencesView } from "./preferences/PreferencesView";
 import { RoundFrame } from "./rounds/RoundFrame";
 import { RoundsInMenu, RoundsSection } from "./rounds/RoundRows";
-import { offersToSign } from "./rounds/roundInHand";
+import { isWhoSettled, offersToSign } from "./rounds/roundInHand";
 import { useRoundList } from "./rounds/useRoundList";
 import { MainWindow } from "./shell/MainWindow";
 import { type MenuAnchor, menuAnchorFor } from "./shell/menuAnchor";
@@ -260,7 +260,7 @@ export function App({
   const besideTheRound =
     sharedInFront === null
       ? startedRound !== null && !startedRound.keepsBox
-      : !offersToSign(sharedInFront) || sharedInFront.step !== null;
+      : !offersToSign(sharedInFront) || sharedInFront.step !== null || !isWhoSettled(sharedInFront);
   const dragging = useDragging(drops);
   const { dropNotice, invocation } = useDropNotices(
     drops,

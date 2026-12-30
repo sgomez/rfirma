@@ -13,6 +13,7 @@ import {
 import {
   choosing,
   failedAs,
+  guessedIn,
   identifiedAs,
   lookedAtAgain,
   meIn,
@@ -40,13 +41,12 @@ export interface RoundsInHand {
   isGone: (id: string) => void;
   /** Olvida cómo iba, también si no se sabía si la firma había llegado. */
   forget: (id: string) => void;
-  notMe: (id: string) => void;
   choose: (id: string, signer: number) => void;
   sign: (order: SigningOrder) => Promise<void>;
   stopWaiting: (id: string) => void;
   check: (id: string) => Promise<void>;
   dismiss: (id: string) => void;
-  identify: (id: string, certificate: string) => Promise<void>;
+  identify: (id: string, certificate: string | null) => Promise<void>;
 }
 
 /** `onNewVersion` avisa de que el documento lleva una firma más; solo se espera por los de `openIds`. */
@@ -107,12 +107,20 @@ export function useRoundsInHand(
     };
   }, [rounds, waiting, change]);
 
+  // Para no ofrecer a quien ha firmado mientras tanto.
+  const readAgain = async (id: string) => {
+    const round = await rounds.lookAgain(id).catch(() => null);
+    if (round !== null) change(id, (was) => lookedAtAgain(was, round));
+  };
+
   const settling = async (id: string, checked: boolean, action: Promise<RoundSigningResult>) => {
     try {
       const result = await action;
       change(id, (was) => settledAs(was, result, checked));
     } catch (thrown) {
-      change(id, (was) => failedAs(was, classify(thrown), checked));
+      const failure = classify(thrown);
+      change(id, (was) => failedAs(was, failure, checked));
+      if (failure.situation === "roundWhoIsSigning") await readAgain(id);
     }
   };
 
@@ -134,7 +142,6 @@ export function useRoundsInHand(
       now.current = rest;
       setById(rest);
     },
-    notMe: (id) => change(id, (was) => ({ ...was, asking: true })),
     choose: (id, signer) => change(id, (was) => choosing(was, signer)),
     sign: async (order) => {
       const id = order.document;
@@ -163,7 +170,7 @@ export function useRoundsInHand(
         lastCertificate.current = certificate;
         const { signer, signed } = await rounds
           .participant(id, certificate, chosen)
-          .catch(() => ({ signer: chosen, signed: false }));
+          .catch(() => ({ signer: guessedIn(round, chosen), signed: false }));
         if (lastCertificate.current !== certificate) return;
         change(id, (was) =>
           was.chosen === chosen && was.round === round && was.step === null
