@@ -18,7 +18,7 @@ const ignored: TitlebarHandlers = {
 
 function listen(handlers: Partial<TitlebarHandlers>) {
   const titlebar = inMemoryNativeTitlebar();
-  renderHook(() => useNativeTitlebar(titlebar, true, false, [], { ...ignored, ...handlers }), {
+  renderHook(() => useNativeTitlebar(titlebar, true, false, [], [], { ...ignored, ...handlers }), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <CatalogProvider language="es">{children}</CatalogProvider>
     ),

@@ -63,7 +63,21 @@ export interface RoundSigningResult {
 export interface RememberedRound {
   /** La misma asa que tiene al abrirla. */
   id: string;
+  documentName: string;
   status: "awaitsYou" | "awaitsOthers" | "signedByAll" | "expired" | "noLongerShared";
+  /** Cuántas firmas faltan. */
+  missing: number;
+  /** Si ha cambiado desde la última vez que se abrió. */
+  news: boolean;
+  /** Si la organiza la persona: entonces no se quita de la lista. */
+  yours: boolean;
+}
+
+/** Alguien ha firmado en una que organiza la persona. */
+export interface SomeoneSigned {
+  id: string;
+  documentName: string;
+  name: string;
 }
 
 /** Quien organiza y nueve más. */
@@ -82,6 +96,16 @@ export interface RoundsBackend {
   openMail(subject: string, message: string): Promise<void>;
   /** Abre la del enlace que haya en el texto pegado, sin reservar ni firmar nada. */
   open(text: string): Promise<SharedRound>;
+  /** Las recordadas, primero las que esperan la firma de la persona. */
+  list(): Promise<readonly RememberedRound[]>;
+  /** Vuelve a abrir una recordada, sin su mensaje. */
+  openAgain(id: string): Promise<SharedRound>;
+  /** Olvida una recordada que organiza otra persona, con su enlace. */
+  forget(id: string): Promise<void>;
+  /** Escucha las recordadas cada vez que alguna cambia, con quién ha firmado en las que organiza la persona; devuelve con qué dejar de escuchar. */
+  onChanged(
+    listener: (rounds: readonly RememberedRound[], signed: readonly SomeoneSigned[]) => void,
+  ): () => void;
   /** Vuelve a leer una abierta. */
   lookAgain(id: string): Promise<SharedRound>;
   /** Quién es la persona con ese certificado, propuesta o la posición que haya elegido. */
@@ -96,8 +120,6 @@ export interface RoundsBackend {
   cancelSigning(id: string): Promise<void>;
   /** Mira si cuenta la firma que no se sabía si había llegado. */
   checkSignature(id: string): Promise<RoundSigningResult>;
-  /** Escucha las recordadas cada vez que alguna cambia; devuelve con qué dejar de escuchar. */
-  onChanged(listener: (rounds: readonly RememberedRound[]) => void): () => void;
 }
 
 /** Un doble que no ofrece ninguna mientras no se diga otra cosa. */
@@ -107,6 +129,9 @@ export function inMemoryRounds(overrides: Partial<RoundsBackend> = {}): RoundsBa
     create: () => Promise.reject(new Error("no hay quien cree firmas conjuntas")),
     openMail: async () => {},
     open: () => Promise.reject(new Error("no hay quien abra firmas conjuntas")),
+    list: async () => [],
+    openAgain: () => Promise.reject(new Error("no hay quien abra firmas conjuntas")),
+    forget: async () => {},
     lookAgain: () => Promise.reject(new Error("no hay quien lea firmas conjuntas")),
     participant: async () => ({ signer: null, signed: false }),
     sign: () => Promise.reject(new Error("no hay quien firme en firmas conjuntas")),

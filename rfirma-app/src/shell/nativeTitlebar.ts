@@ -43,7 +43,7 @@ export interface TitlebarRecent {
 }
 
 /** Una firma conjunta de la barra, con lo que pinta su fila. */
-interface TitlebarRound {
+export interface TitlebarRound {
   id: string;
   name: string;
   status: string;

@@ -20,7 +20,9 @@ import { DocumentViewer } from "../viewer/DocumentViewer";
 import { storyPdf } from "../viewer/testing/storyPdf";
 import { OpenLinkDialog } from "./OpenLinkDialog";
 import { RoundFrame } from "./RoundFrame";
+import { RoundsInMenu, RoundsSection } from "./RoundRows";
 import { RoundSigningLead } from "./RoundSigningLead";
+import type { RememberedRound } from "./round";
 import { meIn, type RoundInHand, rivalIn } from "./roundInHand";
 import { SharedRoundColumn } from "./SharedRoundColumn";
 import { SharedRoundPanel } from "./SharedRoundPanel";
@@ -35,6 +37,7 @@ import {
   STORY_SHARED,
   STORY_SIGNED_BY_GUEST,
 } from "./testing/fixtures";
+import { aRememberedRound } from "./testing/remembered";
 import type { PastedLink } from "./usePastedLink";
 
 const PDF = storyPdf(4);
@@ -45,10 +48,18 @@ interface ReceiveProps {
   /** El documento compartido que hay abierto. */
   inHand?: RoundInHand;
   certificate?: Certificate;
+  /** Las que hay en la lista. */
+  known?: readonly RememberedRound[];
 }
 
-function Receive({ link, inHand, certificate = STORY_GUEST_CERTIFICATE }: ReceiveProps) {
+function Receive({
+  link,
+  inHand,
+  certificate = STORY_GUEST_CERTIFICATE,
+  known = [],
+}: ReceiveProps) {
   const round = inHand?.round;
+  const list = { rounds: known, onSelect: fn(), onRemove: fn() };
   return (
     <>
       <MainWindow
@@ -74,6 +85,7 @@ function Receive({ link, inHand, certificate = STORY_GUEST_CERTIFICATE }: Receiv
             }
             activeId={round?.id ?? null}
             recents={storyRecents}
+            roundsInMenu={<RoundsInMenu {...list} />}
             onActivate={fn()}
             onClose={fn()}
             onOpen={fn()}
@@ -98,6 +110,7 @@ function Receive({ link, inHand, certificate = STORY_GUEST_CERTIFICATE }: Receiv
           ) : (
             <Welcome
               recents={storyRecents}
+              beforeRecents={<RoundsSection {...list} />}
               rememberActivity
               showWelcome
               onShowWelcomeChange={fn()}
@@ -218,6 +231,13 @@ export const Unknown: Story = {
   args: {
     inHand: aRoundInHand({ round: STORY_NICKNAMED }, null),
     certificate: STORY_NICKNAMED_CERTIFICATE,
+  },
+};
+
+export const Later: Story = {
+  name: "8 · Vuelves otro día: está en «Firmas conjuntas»",
+  args: {
+    known: [aRememberedRound(STORY_SHARED.documentName, { status: "signedByAll", missing: 0 })],
   },
 };
 

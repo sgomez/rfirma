@@ -26,6 +26,9 @@ msgstr "Remove"
 msgid "actions.dismiss"
 msgstr "Dismiss"
 
+msgid "actions.view"
+msgstr "View"
+
 msgid "actions.copy"
 msgstr "Copy"
 
@@ -2025,6 +2028,13 @@ msgstr "Copy the whole message."
 msgid "errors.messages.roundLinkGone.title"
 msgstr "This link no longer works"
 
+#. El llavero ya no guarda el enlace de un documento de la lista.
+msgid "errors.messages.roundLinkLost.title"
+msgstr "This computer no longer has the link"
+
+msgid "errors.messages.roundLinkLost.body"
+msgstr "Paste the message again."
+
 #. El último botón del panel derecho, tras firmar o al reabrir un PDF ya firmado.
 msgid "rounds.start"
 msgstr "Start joint signing…"
@@ -2103,6 +2113,28 @@ msgstr "Remove from the list"
 #. Lo que anuncia el punto de una firma conjunta que ha cambiado desde que se abrió.
 msgid "rounds.news"
 msgstr "There is news"
+
+#. Cómo va un documento de la lista cuando espera la firma de quien la mira.
+msgid "rounds.awaitsYou"
+msgstr "Your signature is missing"
+
+#. {{count}} son las firmas que faltan, siempre de otras personas.
+msgid "rounds.awaitsOthers"
+msgid_plural "rounds.awaitsOthers"
+msgstr[0] "One signature missing"
+msgstr[1] "{{count}} signatures missing"
+msgstr[2] "{{count}} signatures missing"
+
+msgid "rounds.expired"
+msgstr "Expired"
+
+#. Nombre accesible de la × de una fila; {{name}} es el documento.
+msgid "rounds.removeNamed"
+msgstr "Remove {{name}} from the list"
+
+#. {{name}} es la persona y {{document}}, el nombre del fichero.
+msgid "rounds.someoneSigned"
+msgstr "{{name}} has signed {{document}}"
 
 #. Nombre accesible del diálogo donde se pega el mensaje.
 msgid "rounds.openLink"

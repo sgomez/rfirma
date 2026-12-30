@@ -28,6 +28,10 @@ export interface RoundsInHand {
   /** El que se está firmando; de uno en uno. */
   signing: { id: string; round: RoundInHand } | null;
   opened: (round: SharedRound) => void;
+  /** Pone al día uno abierto que alguien ha vuelto a leer. */
+  update: (round: SharedRound) => void;
+  /** Han dejado de compartir uno que está abierto. */
+  isGone: (id: string) => void;
   notMe: (id: string) => void;
   choose: (id: string, signer: number) => void;
   sign: (order: SigningOrder) => Promise<void>;
@@ -115,6 +119,8 @@ export function useRoundsInHand(
       now.current = { ...now.current, [round.id]: openedAs(round, now.current[round.id]) };
       setById(now.current);
     },
+    update: (round) => change(round.id, (was) => lookedAtAgain(was, round)),
+    isGone: (id) => change(id, (was) => ({ ...was, life: "noLongerShared" })),
     notMe: (id) => change(id, (was) => ({ ...was, asking: true })),
     choose: (id, signer) => change(id, (was) => choosing(was, signer)),
     sign: async (order) => {

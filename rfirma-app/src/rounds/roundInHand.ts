@@ -180,9 +180,10 @@ export function failedAs(was: RoundInHand, failure: NamedFailure, checked: boole
   }
 }
 
-/** Tras volver a leerlo mientras otra persona firmaba. */
+/** Tras volver a leerlo, sin que la persona haya hecho nada. */
 export function lookedAtAgain(was: RoundInHand, round: SharedRound): RoundInHand {
   if (was.step !== null || isInDoubt(was)) return was;
   const next = { ...was, ...readAs(round) };
-  return rivalIn(next) === null ? { ...next, notice: { kind: "canSign" } } : next;
+  const isFreeNow = rivalIn(was) !== null && rivalIn(next) === null && canStillSign(next);
+  return isFreeNow ? { ...next, notice: { kind: "canSign" } } : next;
 }

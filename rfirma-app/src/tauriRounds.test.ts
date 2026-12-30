@@ -57,11 +57,14 @@ describe("the rounds ports over Tauri", () => {
     ],
     ["cancel_round_signing", () => tauriRounds().cancelSigning("contrato"), { id: "contrato" }],
     ["check_round_signature", () => tauriRounds().checkSignature("contrato"), { id: "contrato" }],
+    ["list_rounds", () => tauriRounds().list(), undefined],
+    ["open_remembered_round", () => tauriRounds().openAgain("acta"), { id: "acta" }],
+    ["forget_round", () => tauriRounds().forget("acta"), { id: "acta" }],
     ["open_round_mail", () => tauriRounds().openMail("a", "b"), { subject: "a", message: "b" }],
   ])("asks the backend for %s", async (command, call, args) => {
     invoke.mockResolvedValue(null);
     await call();
-    expect(invoke).toHaveBeenCalledExactlyOnceWith(command, args);
+    expect(invoke).toHaveBeenCalledExactlyOnceWith(...(args ? [command, args] : [command]));
   });
 
   it("tells the steps of the round being signed and not those of another", async () => {
@@ -90,15 +93,16 @@ describe("the rounds ports over Tauri", () => {
     listen.mockResolvedValue(stop);
     const heard: unknown[] = [];
     const rounds = [{ id: "contrato", status: "expired" }];
+    const signed = [{ id: "contrato", documentName: "Contrato.pdf", name: "Luis Peña" }];
 
-    const stopListening = tauriRounds().onChanged((told) => heard.push(told));
+    const stopListening = tauriRounds().onChanged((...told) => heard.push(told));
     expect(listen).toHaveBeenCalledWith("rounds-changed", expect.any(Function));
-    const emit = () => listen.mock.calls[0]?.[1]({ payload: { rounds, signed: [] } });
+    const emit = () => listen.mock.calls[0]?.[1]({ payload: { rounds, signed } });
     emit();
     stopListening();
     emit();
 
-    expect(heard).toEqual([rounds]);
+    expect(heard).toEqual([[rounds, signed]]);
     await vi.waitFor(() => expect(stop).toHaveBeenCalledOnce());
   });
 

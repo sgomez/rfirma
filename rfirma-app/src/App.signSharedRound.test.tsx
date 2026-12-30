@@ -11,6 +11,7 @@ import {
   type SharedRound,
 } from "./rounds/round";
 import { CONTRACT, column, openShared } from "./rounds/testing/harness";
+import { aRememberedRound } from "./rounds/testing/remembered";
 import { LOOK_AGAIN_MS } from "./rounds/useRoundsInHand";
 import { inMemoryWindowClosing } from "./shell/windowClosing";
 import type { Certificate } from "./signing/certificate";
@@ -356,6 +357,33 @@ describe("someone else signing", () => {
     expect(lookAgain).toHaveBeenCalledTimes(looks);
   });
 
+  it("tells they have finished also when the list brings the news", async () => {
+    const news = { ...aRememberedRound("Contrato.pdf", { id: "contrato" }), news: true };
+    let tell: Parameters<RoundsBackend["onChanged"]>[0] = () => {};
+    let listed: (typeof news)[] = [];
+    const { user } = start({
+      open: async () => BUSY,
+      openAgain: async () => ROUND,
+      list: async () => listed,
+      onChanged: (listener) => {
+        const before = tell;
+        tell = (...change) => {
+          before(...change);
+          listener(...change);
+        };
+        return () => {};
+      },
+    });
+    await openShared(user);
+    expect(await screen.findByText("Luis Peña está firmando")).toBeInTheDocument();
+
+    listed = [news];
+    await act(async () => tell(listed, []));
+
+    expect(await screen.findByText("Ya puedes firmar")).toBeInTheDocument();
+    await readyToSign();
+  });
+
   it("is found out on pressing «Firmar»", async () => {
     const signing = aSigning();
     const { user } = start({ sign: signing.sign });
@@ -522,11 +550,16 @@ describe("closing in the middle of a signature", () => {
 
   it("does not leave its document for another one meanwhile", async () => {
     const signing = aSigning();
-    const { user } = start({ sign: signing.sign }, { documents: [document("otro.pdf")] });
+    const { user } = start(
+      { sign: signing.sign },
+      { documents: [document("otro.pdf"), document("tercero.pdf")] },
+    );
     await openPdf(user);
     await pressSign(user);
 
     expect(screen.getByRole("tab", { name: "otro.pdf" })).toBeDisabled();
+    await user.keyboard("{Control>}o{/Control}");
+    expect(screen.queryByRole("tab", { name: "tercero.pdf" })).not.toBeInTheDocument();
     await signing.finish("cancelled");
     expect(screen.getByRole("tab", { name: "otro.pdf" })).toBeEnabled();
   });

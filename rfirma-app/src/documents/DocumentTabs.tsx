@@ -1,6 +1,14 @@
 //! La tira de pestañas, con la de la Firma masiva, el menú «+N» de las ocultas y el botón partido de abrir salvo en Linux.
 
-import { type RefObject, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
 import { Icon } from "../design-system/icons";
@@ -36,6 +44,8 @@ interface DocumentTabsProps {
   onMassSigning?: (gesture: MassSigningGesture) => void;
   /** Pegar el mensaje de una firma conjunta. */
   onOpenLink?: () => void;
+  /** El apartado de las firmas conjuntas del menú de abrir, delante de los recientes. */
+  roundsInMenu?: ReactNode;
   /** La pestaña de la Firma masiva, si está abierta. */
   massSigning?: {
     total: number;
@@ -59,6 +69,7 @@ export function DocumentTabs({
   withOpenButton = true,
   onMassSigning = () => {},
   onOpenLink = () => {},
+  roundsInMenu = null,
   massSigning = null,
 }: DocumentTabsProps) {
   const { t } = useTranslation();
@@ -78,6 +89,7 @@ export function DocumentTabs({
           onClearRecents={onClearRecents}
           onMassSigning={onMassSigning}
           onOpenLink={onOpenLink}
+          roundsInMenu={roundsInMenu}
         />
       )}
       <Tabs className="document-tabs__list">
@@ -235,6 +247,7 @@ interface OpenMenuProps {
   onClearRecents: () => void;
   onMassSigning: (gesture: MassSigningGesture) => void;
   onOpenLink: () => void;
+  roundsInMenu: ReactNode;
 }
 
 /** El botón partido de abrir: «Abrir», que abre un PDF, y la flecha con las demás formas y «Abiertos recientemente». */
@@ -246,6 +259,7 @@ function SplitOpenButton({
   onClearRecents,
   onMassSigning,
   onOpenLink,
+  roundsInMenu,
 }: OpenMenuProps) {
   const { t } = useTranslation();
   const [alignRight, setAlignRight] = useState(false);
@@ -270,6 +284,7 @@ function SplitOpenButton({
       </MenuItem>
       <MenuItem onClick={() => onMassSigning("folder")}>{t("tabs.folder")}</MenuItem>
       <MenuItem onClick={onOpenLink}>{t("tabs.link")}</MenuItem>
+      {roundsInMenu}
       {recents.length > 0 && (
         <>
           <hr className="rf-divider" />

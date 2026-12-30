@@ -14,7 +14,13 @@ import { usePastedLink } from "./rounds/usePastedLink";
 import { type RoundsInHand, useRoundsInHand } from "./rounds/useRoundsInHand";
 import { SigningPanel } from "./signing/SigningPanel";
 
-interface SharedRounds {
+export interface SharedRounds {
+  /** Trae delante un documento compartido recién abierto. */
+  show: (round: SharedRound) => Promise<void>;
+  /** Pone al día uno que ya está abierto, sin traerlo delante. */
+  update: (round: SharedRound) => void;
+  /** Han dejado de compartir uno que está abierto. */
+  isGone: (id: string) => void;
   openLink: () => void;
   /** «Abrir enlace», si está delante. */
   dialog: ReactNode;
@@ -46,6 +52,9 @@ export function useSharedRounds(
   };
 
   return {
+    show,
+    update: inHand.update,
+    isGone: inHand.isGone,
     openLink: () => setAsking(true),
     dialog: asking ? (
       <PastingLink

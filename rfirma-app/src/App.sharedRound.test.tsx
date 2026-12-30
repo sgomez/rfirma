@@ -19,6 +19,7 @@ import {
   openShared,
   paste,
 } from "./rounds/testing/harness";
+import { aRememberedRound } from "./rounds/testing/remembered";
 import { inMemoryNativeTitlebar } from "./shell/nativeTitlebar";
 import { inMemoryMassSigning } from "./signing/massSigning";
 import { aMassSigningRow } from "./signing/testing/fixtures";
@@ -319,7 +320,7 @@ describe("the tab of a shared document", () => {
     ["noLongerShared", "Ya no se comparte"],
     ["expired", `Caducó el ${lastDay(EXPIRES_AT, "es")}`],
   ])("learns while it is open that it is %s, and nothing else changes it", async (status, text) => {
-    const listeners: ((rounds: readonly RememberedRound[]) => void)[] = [];
+    const listeners: Parameters<RoundsBackend["onChanged"]>[0][] = [];
     const user = start({
       onChanged: (listener) => {
         listeners.push(listener);
@@ -329,16 +330,16 @@ describe("the tab of a shared document", () => {
     await openShared(user);
     const tell = (rounds: readonly RememberedRound[]) =>
       act(() => {
-        for (const listener of listeners) listener(rounds);
+        for (const listener of listeners) listener(rounds, []);
       });
 
     tell([
-      { id: "acta", status },
-      { id: "contrato", status: "awaitsYou" },
+      aRememberedRound("Acta.pdf", { id: "acta", status }),
+      aRememberedRound("Contrato.pdf", { id: "contrato", status: "awaitsYou" }),
     ]);
     expect(within(await column()).getByText("Hasta el 5 de enero")).toBeInTheDocument();
 
-    tell([{ id: "contrato", status }]);
+    tell([aRememberedRound("Contrato.pdf", { id: "contrato", status })]);
     expect(within(await column()).getByText(text)).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Ya no se puede firmar");
   });
