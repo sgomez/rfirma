@@ -248,7 +248,7 @@ pub fn restart_mass_signing(
     })
 }
 
-/// Abre la carpeta de destino de la Firma masiva (ADR-0011).
+/// Abre la carpeta donde están los firmados de la Firma masiva (ADR-0011).
 #[tauri::command(async)]
 pub fn open_mass_signing_destination(
     app_handle: tauri::AppHandle,
@@ -257,10 +257,10 @@ pub fn open_mass_signing_destination(
     crate::crossing::unless_it_panics(|| {
         use tauri_plugin_opener::OpenerExt;
 
-        let destination = documents.mass_signing_destination()?;
+        let folder = documents.mass_signing_folder_of_the_signed()?;
         app_handle
             .opener()
-            .open_path(destination.path().to_string_lossy(), None::<&str>)
+            .open_path(folder.path().to_string_lossy(), None::<&str>)
             .map_err(|error| Failure::new("unknown", error.to_string()))
     })
 }

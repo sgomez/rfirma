@@ -104,7 +104,7 @@ export interface MassSigningBackend {
   onProgress(listener: (progress: MassSigningProgress) => void): () => void;
   /** Pide detener: el documento en curso termina y los pendientes quedan sin firmar. */
   stop(): Promise<void>;
-  /** Abre la carpeta de destino. */
+  /** Abre la carpeta donde están los firmados. */
   openDestination(): Promise<void>;
   /** Escucha cuándo lo soltado en la ventana es para la Firma masiva; devuelve con qué dejar de escuchar. */
   onDropped(listener: () => void): () => void;

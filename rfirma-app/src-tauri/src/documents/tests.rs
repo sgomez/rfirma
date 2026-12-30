@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::adapters::rubric::RubricStore;
@@ -8,6 +8,10 @@ use super::application::tests::{InMemoryFiles, SavingDialog};
 use super::domain::destination::{DestinationFolder, DestinationMode, FolderFact};
 use super::domain::document::Document;
 use super::domain::error::DocumentError;
+use super::domain::mass_signing::{
+    signed_one_by_one, DocumentOutcome, Inspection, MassDocument, MassSigningSteps, StepFailure,
+    WriteRefusal,
+};
 use super::ports::{DocumentFiles, DocumentsMemory};
 use super::DocumentsRoot;
 use crate::signing::adapters::memory::Memory;
@@ -331,4 +335,106 @@ fn the_last_folder_used_on_the_desktop_does_not_change_the_chosen_one() {
     );
 
     assert_eq!(desk.root.existing_chosen_folder(), Some(DOCUMENTS.into()));
+}
+
+struct SigningEverything<'a>(&'a InMemoryFiles);
+
+impl MassSigningSteps for SigningEverything<'_> {
+    fn signed(&mut self, _document: &MassDocument) -> Result<Vec<u8>, StepFailure> {
+        Ok(SIGNED.to_vec())
+    }
+
+    fn write_new(&mut self, path: &Path, bytes: &[u8]) -> Result<(), WriteRefusal> {
+        self.0.write_new(path, bytes)
+    }
+
+    fn finished(&mut self, _position: usize, _total: usize, _outcome: &DocumentOutcome) {}
+}
+
+fn opened_after_signing(desk: &Desk, dropped: &[&str]) -> PathBuf {
+    *crate::lock(&desk.root.dropped_for_mass_signing) = dropped.iter().map(PathBuf::from).collect();
+    desk.root
+        .mass_signing_with_the_dropped(&|_| Inspection::Admitted {
+            previous_signatures: false,
+            page_count: Some(1),
+        })
+        .expect("se añade");
+    let (_, plan, _) = desk.root.mass_signing_begun().expect("empieza");
+    let report = signed_one_by_one(&plan, &mut SigningEverything(&desk.files)).expect("firma");
+    assert!(report.all_signed());
+    desk.root.mass_signing_finished(&report);
+    desk.root
+        .mass_signing_folder_of_the_signed()
+        .expect("se abre")
+        .path()
+        .to_path_buf()
+}
+
+#[test]
+fn next_to_each_original_the_folder_that_entered_is_the_one_opened_after_signing() {
+    let desk = next_to_the_original(a_disk());
+
+    assert_eq!(
+        opened_after_signing(&desk, &[CONTRACTS]),
+        Path::new(CONTRACTS)
+    );
+}
+
+#[test]
+fn signed_beside_originals_in_several_places_the_first_signed_decides_the_folder_opened() {
+    const LOOSE: &str = "/home/quien/Descargas/suelto.pdf";
+    let disk = || {
+        a_disk()
+            .with_folder("/home/quien/Descargas")
+            .with_file(LOOSE, b"%PDF-1.4\n")
+    };
+
+    assert_eq!(
+        opened_after_signing(&next_to_the_original(disk()), &[LOOSE, CONTRACTS]),
+        Path::new("/home/quien/Descargas")
+    );
+    assert_eq!(
+        opened_after_signing(&next_to_the_original(disk()), &[CONTRACTS, LOOSE]),
+        Path::new(CONTRACTS)
+    );
+}
+
+#[test]
+fn a_folder_signed_only_in_its_subfolders_opens_the_folder_that_entered() {
+    let desk = next_to_the_original(
+        InMemoryFiles::new()
+            .with_folder(DOCUMENTS)
+            .with_folder(CONTRACTS)
+            .with_folder("/home/quien/Contratos/2024")
+            .with_file("/home/quien/Contratos/2024/b.pdf", b"%PDF-1.4\n"),
+    );
+
+    assert_eq!(
+        opened_after_signing(&desk, &[CONTRACTS]),
+        Path::new(CONTRACTS)
+    );
+}
+
+#[test]
+fn in_the_destination_folder_the_destination_is_the_one_opened_after_signing() {
+    let desk = a_desk(
+        DestinationMode::InTheDestinationFolder,
+        a_disk(),
+        SavingDialog::closed(),
+    );
+
+    assert_eq!(
+        opened_after_signing(&desk, &[CONTRACTS]),
+        Path::new(DOCUMENTS)
+    );
+}
+
+#[test]
+fn a_mass_signing_from_the_portal_opens_the_destination() {
+    let desk = next_to_the_original(a_disk().with_file(A_PORTAL_DOCUMENT, b"%PDF-1.4\n"));
+
+    assert_eq!(
+        opened_after_signing(&desk, &[A_PORTAL_DOCUMENT]),
+        Path::new(DOCUMENTS)
+    );
 }
