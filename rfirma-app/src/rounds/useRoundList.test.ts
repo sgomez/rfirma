@@ -67,6 +67,20 @@ describe("the list of joint signings", () => {
     expect(result.current.rounds).toEqual([MINE]);
   });
 
+  it("no longer says that it awaits the person once their certificate is recognized", async () => {
+    const list = vi
+      .fn<RoundsBackend["list"]>()
+      .mockResolvedValueOnce([{ ...MINE, status: "awaitsYou", yours: false }])
+      .mockResolvedValue([MINE]);
+    const source = inMemoryRounds({ list, participant: async () => ({ signer: 0, signed: true }) });
+    const { result } = renderHook(() => useRoundList(source));
+    await waitFor(() => expect(result.current.rounds[0]?.status).toBe("awaitsYou"));
+
+    await act(async () => void (await result.current.backend.participant(MINE.id, "cert", null)));
+
+    expect(result.current.rounds).toEqual([MINE]);
+  });
+
   it("stays as it was when it cannot be read", async () => {
     const list = vi
       .fn<RoundsBackend["list"]>()

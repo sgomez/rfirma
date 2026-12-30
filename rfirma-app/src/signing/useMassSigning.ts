@@ -1,6 +1,6 @@
 //! La pestaña de la Firma masiva mientras se revisa: la lista, si está delante, el documento de la plantilla y el recuadro que vale para todos.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DocumentInHand } from "../documents/document";
 import { classify, type NamedFailure } from "../errors/classify";
 import type { PageSet, Placement } from "../placement/pageSets";
@@ -39,8 +39,8 @@ function templateOf(row: MassSigningRow, placement: Placement | null): DocumentI
   };
 }
 
-/** La Firma masiva de la ventana principal: entrar, añadir, cerrar y elegir la plantilla. */
-export function useMassSigning(backend: MassSigningBackend) {
+/** La Firma masiva de la ventana principal: entrar, añadir, cerrar y elegir la plantilla; con `frontHeld` no se pone delante. */
+export function useMassSigning(backend: MassSigningBackend, frontHeld?: RefObject<boolean>) {
   const [list, setList] = useState<MassSigningList | null>(null);
   const [active, setActive] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
@@ -50,12 +50,15 @@ export function useMassSigning(backend: MassSigningBackend) {
   const placement = useRef<Placement | null>(null);
   const idle = run.kind === "idle";
 
-  const listed = useCallback((next: MassSigningList | null) => {
-    if (next === null) return;
-    setList(next);
-    setActive(true);
-    setRevision((was) => was + 1);
-  }, []);
+  const listed = useCallback(
+    (next: MassSigningList | null) => {
+      if (next === null) return;
+      setList(next);
+      if (!frontHeld?.current) setActive(true);
+      setRevision((was) => was + 1);
+    },
+    [frontHeld],
+  );
 
   const enter = useCallback(
     (gesture: MassSigningGesture) => {

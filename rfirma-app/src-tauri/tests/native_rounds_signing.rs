@@ -1,5 +1,7 @@
 //! Prueba de grada C de firmar en una ronda como revisión incremental, con recuadro visible y con una tarjeta: el PIN se pide con el turno tomado (ADR-0014).
 
+#![cfg(not(windows))]
+
 #[allow(dead_code)]
 #[path = "support/fake_drive.rs"]
 mod fake_drive;

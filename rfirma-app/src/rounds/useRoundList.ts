@@ -37,6 +37,7 @@ export function useRoundList(source: RoundsBackend): RoundList {
       open: (text) => noted(source.open(text)).then(asRead),
       openAgain: (id) => noted(source.openAgain(id)).then(asRead),
       lookAgain: (id) => noted(source.lookAgain(id)).then(asRead),
+      participant: (...asked) => noted(source.participant(...asked)),
       sign: (...order) => noted(source.sign(...order)),
       checkSignature: (id) => noted(source.checkSignature(id)),
       forget: (id) => noted(source.forget(id)),

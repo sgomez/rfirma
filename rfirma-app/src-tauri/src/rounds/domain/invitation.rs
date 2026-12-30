@@ -6,7 +6,7 @@ use std::ops::RangeInclusive;
 use serde::{Deserialize, Serialize};
 
 use super::error::{RoundError, Situation};
-use super::round::{turns_for, LIFETIME_SECONDS, MOST_SIGNERS};
+use super::round::{turns_for, LIFETIME_SECONDS, LONGEST_NAME, MOST_SIGNERS};
 use super::version::is_a_sha256;
 
 /// La versión del formato que escribe este rFirma.
@@ -15,7 +15,6 @@ pub const FORMAT_VERSION: u32 = 1;
 /// Lo más que ocupa una invitación sin cifrar, en bytes.
 pub const LARGEST_INVITATION: usize = 512 * 1024;
 
-const LONGEST_NAME: usize = 1000;
 const LONGEST_URL: usize = 4096;
 
 /// Lo que puede durar una reserva, en segundos.

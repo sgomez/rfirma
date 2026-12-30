@@ -32,6 +32,8 @@ export interface SharedRounds {
   update: (round: SharedRound) => void;
   /** Han dejado de compartir uno que está abierto. */
   isGone: (id: string) => void;
+  /** Se ha quitado de la lista. */
+  forget: (id: string) => void;
   openLink: () => void;
   /** «Abrir enlace», si está delante. */
   dialog: ReactNode;
@@ -68,7 +70,7 @@ export function useSharedRounds(
     inHand.opened(round);
     await accept(inHandOf(round));
     // La pestaña puede estar ya delante, con una versión anterior del documento.
-    reopen();
+    reopen(round.id);
   };
 
   const stored = front?.shared ? (inHand.byId[front.id] ?? null) : null;
@@ -88,6 +90,7 @@ export function useSharedRounds(
     yours,
     update: inHand.update,
     isGone: inHand.isGone,
+    forget: inHand.forget,
     openLink: () => setAsking(true),
     dialog: asking ? (
       <PastingLink

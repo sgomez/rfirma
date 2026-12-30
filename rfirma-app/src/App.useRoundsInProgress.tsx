@@ -15,9 +15,11 @@ import type { RoundList } from "./rounds/useRoundList";
 interface RoundsInProgressInput {
   roundList: RoundList;
   documents: Pick<Documents, "tabs" | "activate" | "close">;
-  shared: Pick<SharedRounds, "show" | "update" | "isGone">;
+  shared: Pick<SharedRounds, "show" | "update" | "isGone" | "forget">;
   /** La que la persona está viendo, o `null`. */
   inFrontId: string | null;
+  /** Hay una firma o un enlace a medias, y no se puede poner otro documento delante. */
+  locked: boolean;
   /** Deja a la vista los documentos, si los tapaba otra cosa. */
   onUncover: () => void;
 }
@@ -36,6 +38,7 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
   const {
     roundList: { rounds, backend },
     inFrontId,
+    locked,
   } = input;
   const { t } = useTranslation();
   const [signed, setSigned] = useState<readonly SomeoneSigned[]>([]);
@@ -76,6 +79,7 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
 
   const select = async (id: string) => {
     const { documents, shared, onUncover } = latest.current;
+    if (latest.current.locked) return;
     onUncover();
     setTrouble(null);
     attempts.current += 1;
@@ -106,6 +110,7 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
     try {
       await backend.forget(id);
       latest.current.documents.close(id);
+      latest.current.shared.forget(id);
     } catch (thrown) {
       setTrouble({ failure: classify(thrown), retry: () => void remove(id) });
     }
@@ -118,7 +123,9 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
         <RoundToast
           failed
           action={
-            canBeRetried(trouble.failure) ? { label: t("actions.retry"), run: trouble.retry } : null
+            !locked && canBeRetried(trouble.failure)
+              ? { label: t("actions.retry"), run: trouble.retry }
+              : null
           }
           onDismiss={() => setTrouble(null)}
         >
@@ -137,7 +144,7 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
     if (news === undefined) return null;
     return (
       <RoundToast
-        action={{ label: t("actions.view"), run: () => void select(news.id) }}
+        action={locked ? null : { label: t("actions.view"), run: () => void select(news.id) }}
         onDismiss={() => setSigned((was) => was.slice(1))}
       >
         {t("rounds.someoneSigned", { name: news.name, document: news.documentName })}
@@ -148,6 +155,7 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
   return {
     list: {
       rounds,
+      locked,
       onSelect: (id) => void select(id),
       onRemove: (id) => void remove(id),
     },

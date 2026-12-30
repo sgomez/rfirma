@@ -6,6 +6,9 @@ use super::key::RoundLink;
 /// Cuántas personas firman como mucho en una ronda, contando a quien organiza.
 pub const MOST_SIGNERS: usize = 10;
 
+/// Lo más que ocupa un nombre, en caracteres.
+pub const LONGEST_NAME: usize = 1000;
+
 /// Lo que puede ocupar el PDF, porque Drive interpone una página al descargar sin cuenta uno grande.
 pub const LARGEST_DOCUMENT: usize = 10 * 1024 * 1024;
 
@@ -41,7 +44,7 @@ pub struct NewRound<'a> {
 }
 
 impl<'a> NewRound<'a> {
-    /// La ronda de ese PDF con quien lo firmó delante; los nombres en blanco no cuentan.
+    /// La ronda de ese PDF con quien lo firmó delante; los nombres en blanco no cuentan y los larguísimos se recortan.
     pub fn of(
         pdf: &'a [u8],
         document_name: &'a str,
@@ -51,7 +54,7 @@ impl<'a> NewRound<'a> {
         let signers: Vec<String> = std::iter::once(organizer)
             .chain(guests.iter().map(|guest| guest.trim()))
             .filter(|name| !name.is_empty())
-            .map(str::to_owned)
+            .map(|name| name.chars().take(LONGEST_NAME).collect())
             .collect();
         let refused = |situation, detail: String| Err(RoundError::new(situation, detail));
         if signers.len() < 2 {

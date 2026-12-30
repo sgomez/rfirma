@@ -32,6 +32,8 @@ export interface RoundsInHand {
   update: (round: SharedRound) => void;
   /** Han dejado de compartir uno que está abierto. */
   isGone: (id: string) => void;
+  /** Olvida cómo iba, también si no se sabía si la firma había llegado. */
+  forget: (id: string) => void;
   notMe: (id: string) => void;
   choose: (id: string, signer: number) => void;
   sign: (order: SigningOrder) => Promise<void>;
@@ -121,6 +123,11 @@ export function useRoundsInHand(
     },
     update: (round) => change(round.id, (was) => lookedAtAgain(was, round)),
     isGone: (id) => change(id, (was) => ({ ...was, life: "noLongerShared" })),
+    forget: (id) => {
+      const { [id]: _, ...rest } = now.current;
+      now.current = rest;
+      setById(rest);
+    },
     notMe: (id) => change(id, (was) => ({ ...was, asking: true })),
     choose: (id, signer) => change(id, (was) => choosing(was, signer)),
     sign: async (order) => {

@@ -253,7 +253,7 @@ fn the_turn(
         }
         let held = reserved(desk, &round, signer)?;
         (desk.wait)(SETTLING);
-        let round = (desk.read)()?;
+        let round = (desk.read)().inspect_err(|_| held.release(desk, &round))?;
         if held.is_still_ours(&round) {
             if cancelled.load(Ordering::SeqCst) {
                 held.release(desk, &round);

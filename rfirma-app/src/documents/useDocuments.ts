@@ -1,6 +1,6 @@
 //! El estado de las pestañas abiertas, la activa y los recientes.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import type { Placement } from "../placement/pageSets";
 import type { DocumentInHand } from "./document";
 import type { DocumentPicker } from "./picker";
@@ -19,7 +19,7 @@ export interface Documents {
   open: () => Promise<void>;
   /** Abre en una pestaña, y la activa, un documento que ya viene abierto. */
   accept: (document: DocumentInHand) => Promise<void>;
-  /** Pone un documento ya abierto en la pestaña de otro, y la activa. */
+  /** Pone un documento ya abierto en la pestaña de otro, sin traerla delante si no lo estaba. */
   replace: (id: string, document: DocumentInHand) => void;
   /** Abre en una pestaña un documento que ya viene abierto, sin activarla. */
   enter: (document: DocumentInHand) => Promise<void>;
@@ -29,21 +29,22 @@ export interface Documents {
   activate: (id: string) => void;
   /** Cierra una pestaña; si era la activa, pasa a la de al lado. */
   close: (id: string) => void;
-  /** Vuelve a leer del disco el documento activo, sin cambiar de pestaña. */
-  reopen: () => void;
+  /** Vuelve a leer el documento activo, sin cambiar de pestaña; con `id`, solo si es ese. */
+  reopen: (id?: string) => void;
   /** Apunta dónde ha caído el recuadro del documento activo. */
   place: (placement: Placement | null) => Promise<void>;
   /** Vacía los recientes; lo abierto sigue abierto, pero deja de recordarse. */
   clearRecents: () => Promise<void>;
-  /** Vacía los recientes y cierra todas las pestañas. */
-  forgetAll: () => Promise<void>;
+  /** Vacía los recientes y cierra todas las pestañas, salvo la de `keptId`. */
+  forgetAll: (keptId?: string) => Promise<void>;
 }
 
-/** El estado de los documentos abiertos y de los recientes. */
+/** El estado de los documentos abiertos y de los recientes; con `frontHeld`, lo que se abre no quita de delante al activo. */
 export function useDocuments(
   store: RecentsStore,
   picker: DocumentPicker,
   remember = true,
+  frontHeld?: RefObject<boolean>,
 ): Documents {
   const [recents, setRecents] = useState<RecentDocument[]>([]);
   const [tabs, setTabs] = useState<DocumentInHand[]>([]);
@@ -90,11 +91,11 @@ export function useDocuments(
     (document: DocumentInHand, front: boolean) => {
       const existing = tabsNow.current.find((tab) => tab.id === document.id);
       if (existing === undefined) commitTabs([...tabsNow.current, document]);
-      if (!front) return;
+      if (!front || (frontHeld?.current && activeNow.current !== null)) return;
       setBroughtToFront((times) => times + 1);
       if (activeNow.current?.id !== document.id) commitActive(existing ?? document);
     },
-    [commitTabs, commitActive],
+    [commitTabs, commitActive, frontHeld],
   );
 
   const noted = useCallback(
@@ -119,10 +120,10 @@ export function useDocuments(
 
   const replace = useCallback(
     (id: string, document: DocumentInHand) => {
-      if (tabsNow.current.every((tab) => tab.id !== id)) return show(document, true);
-      commitTabs(tabsNow.current.map((tab) => (tab.id === id ? document : tab)));
-      setBroughtToFront((times) => times + 1);
-      commitActive(document);
+      const isOpen = tabsNow.current.some((tab) => tab.id === id);
+      if (isOpen) commitTabs(tabsNow.current.map((tab) => (tab.id === id ? document : tab)));
+      else show(document, false);
+      if (activeNow.current === null || activeNow.current.id === id) commitActive(document);
     },
     [show, commitTabs, commitActive],
   );
@@ -160,12 +161,15 @@ export function useDocuments(
     commitTabs(tabsNow.current.map((tab) => ({ ...tab, remembered: false })));
   }, [store, commitTabs]);
 
-  const forgetAll = useCallback(async () => {
-    await store.clear();
-    setRecents(await store.list());
-    commitTabs([]);
-    commitActive(null);
-  }, [store, commitTabs, commitActive]);
+  const forgetAll = useCallback(
+    async (keptId?: string) => {
+      await store.clear();
+      setRecents(await store.list());
+      commitTabs(tabsNow.current.filter((tab) => tab.id === keptId));
+      if (activeNow.current?.id !== keptId) commitActive(null);
+    },
+    [store, commitTabs, commitActive],
+  );
 
   // El documento activo no cambia al colocar el recuadro: cambiarlo volvería a
   // abrir el PDF en cada arrastre. Lo que cambia es su pestaña y su fila.
@@ -182,12 +186,15 @@ export function useDocuments(
     [store, remember, commitTabs],
   );
 
-  const reopen = useCallback(() => {
-    const current = activeNow.current;
-    if (current === null) return;
-    const tab = tabsNow.current.find((one) => one.id === current.id);
-    commitActive({ ...(tab ?? current) });
-  }, [commitActive]);
+  const reopen = useCallback(
+    (id?: string) => {
+      const current = activeNow.current;
+      if (current === null || (id !== undefined && current.id !== id)) return;
+      const tab = tabsNow.current.find((one) => one.id === current.id);
+      commitActive({ ...(tab ?? current) });
+    },
+    [commitActive],
+  );
 
   return {
     recents,

@@ -38,6 +38,8 @@ interface DocumentTabsProps {
   onClearRecents: () => void;
   /** Mientras una firma está en curso, las demás pestañas no se activan. */
   signingLocked?: boolean;
+  /** Mientras el documento de delante no se puede dejar, no se abre otro. */
+  openLocked?: boolean;
   /** En Linux el botón partido va en la barra de título GTK, no aquí. */
   withOpenButton?: boolean;
   /** Entra en la Firma masiva eligiendo ficheros o una carpeta. */
@@ -66,6 +68,7 @@ export function DocumentTabs({
   onSelectRecent,
   onClearRecents,
   signingLocked = false,
+  openLocked = false,
   withOpenButton = true,
   onMassSigning = () => {},
   onOpenLink = () => {},
@@ -82,6 +85,7 @@ export function DocumentTabs({
     <nav className="document-tabs" aria-label={t("tabs.label")} ref={strip}>
       {withOpenButton && (
         <SplitOpenButton
+          locked={openLocked}
           recents={recents}
           openIds={new Set(tabs.map((tab) => tab.id))}
           onOpen={onOpen}
@@ -133,7 +137,9 @@ export function DocumentTabs({
         })}
         {massSigning && <MassSigningTabItem tab={massSigning} locked={signingLocked} />}
       </Tabs>
-      {hidden.length > 0 && <HiddenTabsMenu hidden={hidden} onActivate={onActivate} />}
+      {hidden.length > 0 && (
+        <HiddenTabsMenu hidden={hidden} locked={signingLocked} onActivate={onActivate} />
+      )}
     </nav>
   );
 }
@@ -180,11 +186,12 @@ function MassSigningTabItem({
 
 interface HiddenTabsMenuProps {
   hidden: readonly DocumentInHand[];
+  locked: boolean;
   onActivate: (id: string) => void;
 }
 
 /** El menú de las pestañas ocultas, desde «+N ▾». */
-function HiddenTabsMenu({ hidden, onActivate }: HiddenTabsMenuProps) {
+function HiddenTabsMenu({ hidden, locked, onActivate }: HiddenTabsMenuProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const container = useRef<HTMLDivElement>(null);
@@ -220,7 +227,8 @@ function HiddenTabsMenu({ hidden, onActivate }: HiddenTabsMenuProps) {
           <MenuItem
             key={tab.id}
             className="hidden-tab-row"
-            title={tab.name}
+            disabled={locked}
+            title={locked ? t("tabs.lockedWhileSigning") : tab.name}
             onClick={() => {
               close();
               onActivate(tab.id);
@@ -240,6 +248,7 @@ function HiddenTabsMenu({ hidden, onActivate }: HiddenTabsMenuProps) {
 }
 
 interface OpenMenuProps {
+  locked: boolean;
   recents: readonly RecentDocument[];
   openIds: ReadonlySet<string>;
   onOpen: () => void;
@@ -252,6 +261,7 @@ interface OpenMenuProps {
 
 /** El botón partido de abrir: «Abrir», que abre un PDF, y la flecha con las demás formas y «Abiertos recientemente». */
 function SplitOpenButton({
+  locked,
   recents,
   openIds,
   onOpen,
@@ -305,7 +315,8 @@ function SplitOpenButton({
         variant="ghost"
         className="document-tabs__split"
         menuClassName={alignRight ? "open-menu open-menu--right" : "open-menu"}
-        title={t("tabs.openPdfShortcut")}
+        disabled={locked}
+        title={locked ? t("tabs.lockedWhileSigning") : t("tabs.openPdfShortcut")}
         onAction={onOpen}
         menuLabel={t("tabs.openMenu")}
         items={items}

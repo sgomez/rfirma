@@ -341,6 +341,23 @@ fn without_connection_before_sending_nothing_is_signed_and_it_is_not_a_doubt() {
 }
 
 #[test]
+fn a_cut_after_reserving_leaves_the_turn_free() {
+    let round = Arc::new(a_round());
+    let mut rounds = rounds_on(&round.drive);
+    let (passes, other) = (rounds.drive.wait.clone(), Arc::clone(&round));
+    rounds.drive.wait = Arc::new(move |time: Duration| {
+        passes(time);
+        other.drive.misses_the_next();
+    });
+    let ana = Person::with(rounds, &round, ANA);
+
+    let outcome = ana.signs_telling(&|_| {}, &never_asked);
+
+    assert_eq!(situation(outcome), Situation::Unreachable);
+    assert_eq!(turn_in(&round), (None, Some(1)));
+}
+
+#[test]
 fn whoever_has_already_signed_does_not_sign_twice() {
     let round = a_round();
     let ana = Person::at(&round, ANA);

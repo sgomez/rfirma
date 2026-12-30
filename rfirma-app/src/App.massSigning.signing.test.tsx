@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { inMemoryRounds, type RoundsBackend } from "./rounds/round";
 import { inMemoryWindowClosing } from "./shell/windowClosing";
 import {
   inMemoryMassSigning,
@@ -42,7 +43,12 @@ function aHeldSigning() {
   };
 }
 
-async function startSigning(user: User, held = aHeldSigning(), extra = {}) {
+async function startSigning(
+  user: User,
+  held = aHeldSigning(),
+  extra = {},
+  rounds = inMemoryRounds(),
+) {
   const massSigning = inMemoryMassSigning({
     files: [first, second, third],
     sign: held.sign,
@@ -52,6 +58,7 @@ async function startSigning(user: User, held = aHeldSigning(), extra = {}) {
   const { drops } = renderApp({
     massSigning,
     windowClosing,
+    rounds,
     pdfs: pdfsOf({ ...PAGES, "suelto.pdf": 2 }),
     certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
   });
@@ -148,6 +155,26 @@ describe("App, firmando la Firma masiva", () => {
     expect(tab).not.toBeDisabled();
     expect(screen.getByRole("button", { name: "Detener" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "suelto.pdf" })).toBeDisabled();
+  });
+
+  it("does not offer to see a joint signing while it signs", async () => {
+    const user = userEvent.setup();
+    let change: Parameters<RoundsBackend["onChanged"]>[0] = () => {};
+    const rounds = inMemoryRounds({
+      onChanged: (listener) => {
+        change = listener;
+        return () => {};
+      },
+    });
+    const { held } = await startSigning(user, aHeldSigning(), {}, rounds);
+    await screen.findByText("Firmando 1 de 3");
+
+    act(() => change([], [{ id: "acta", documentName: "Acta.pdf", name: "Luis Peña" }]));
+
+    expect(await screen.findByText("Luis Peña ha firmado Acta.pdf")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ver" })).not.toBeInTheDocument();
+    await held.finish(reportOf([signedOutcome(first.id, first.name)]));
+    expect(await screen.findByRole("button", { name: "Ver" })).toBeInTheDocument();
   });
 
   it("refuses to add documents while it signs, with a notice", async () => {

@@ -1,6 +1,8 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { inMemoryDocumentDrops } from "./documents/drops";
+import { inMemoryRecents } from "./documents/recents";
 import {
   inMemoryRounds,
   type RoundParticipant,
@@ -13,12 +15,15 @@ import {
 import { CONTRACT, column, openShared } from "./rounds/testing/harness";
 import { aRememberedRound } from "./rounds/testing/remembered";
 import { LOOK_AGAIN_MS } from "./rounds/useRoundsInHand";
+import { inMemoryNativeTitlebar } from "./shell/nativeTitlebar";
 import { inMemoryWindowClosing } from "./shell/windowClosing";
 import type { Certificate } from "./signing/certificate";
 import type { SigningOrder } from "./signing/flow";
+import { inMemoryMassSigning } from "./signing/massSigning";
+import { aMassSigningRow } from "./signing/testing/fixtures";
 import { previousSignatureOf, reportOf } from "./signing/testing/harness";
 import { DEFAULT_VISIBLE_SIGNATURE } from "./signing/visibleSignature";
-import { aCertificate, document, openPdf, pdfsOf, renderApp } from "./testing/harness";
+import { aCertificate, document, openPdf, pdfsOf, renderApp, row } from "./testing/harness";
 
 const [MARTA, ANA_RUIZ, ANA_FERRER, LUIS] = [0, 1, 2, 3];
 const TODAY = new Date();
@@ -563,4 +568,131 @@ describe("closing in the middle of a signature", () => {
     await signing.finish("cancelled");
     expect(screen.getByRole("tab", { name: "otro.pdf" })).toBeEnabled();
   });
+});
+
+describe("while a shared document is being signed", () => {
+  const inFront = () => screen.getByRole("tab", { selected: true });
+  const aFolder = () =>
+    inMemoryMassSigning({ dropped: [aMassSigningRow("Uno.pdf"), aMassSigningRow("Dos.pdf")] });
+
+  it("opens nothing else from the menu", async () => {
+    const signing = aSigning();
+    const { user } = start({ sign: signing.sign });
+    await pressSign(user);
+
+    expect(screen.getByRole("button", { name: "Abrir" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Más formas de abrir" })).toBeDisabled();
+    await signing.finish("cancelled");
+    expect(screen.getByRole("button", { name: "Abrir" })).toBeEnabled();
+  });
+
+  it("opens no recent and no folder from the native titlebar", async () => {
+    const signing = aSigning();
+    const titlebar = inMemoryNativeTitlebar();
+    const user = userEvent.setup();
+    const massSigning = aFolder();
+    const chooseFolder = vi.spyOn(massSigning, "chooseFolder");
+    renderApp({
+      rounds: inMemoryRounds({
+        open: async () => ROUND,
+        participant: async () => AS_RUIZ,
+        sign: signing.sign,
+      }),
+      certificates: { list: async () => [mine] },
+      pdfs: pdfsOf({ "Contrato.pdf": 4, "otro.pdf": 2 }),
+      recents: inMemoryRecents([row("otro.pdf")]),
+      massSigning,
+      titlebar,
+    });
+    await waitFor(() => expect(titlebar.latest?.recents).toHaveLength(1));
+    act(() => titlebar.press({ action: "openLink" }));
+    await user.click(await screen.findByRole("textbox", { name: /^Pega/ }));
+    await user.paste("rfirma://ronda/abc#def");
+    await user.click(await readyToSign());
+
+    await act(async () => titlebar.press({ action: "recent", path: "id-otro.pdf" }));
+    await act(async () => titlebar.press({ action: "massSigningFolder" }));
+
+    expect(chooseFolder).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
+    expect(inFront()).toHaveTextContent("Contrato.pdf");
+  });
+
+  it("leaves what is dropped behind, a PDF or a folder", async () => {
+    const signing = aSigning();
+    const drops = inMemoryDocumentDrops(null);
+    const massSigning = aFolder();
+    const { user } = start({ sign: signing.sign }, { drops, massSigning });
+    await pressSign(user);
+
+    act(() =>
+      drops.drop({
+        document: document("otro.pdf"),
+        alsoEntering: [],
+        failure: null,
+        discarded: 0,
+      }),
+    );
+    expect(await screen.findByRole("tab", { name: "otro.pdf" })).toBeDisabled();
+    act(() => massSigning.drop());
+    expect(await screen.findByRole("tab", { name: "2 documentos" })).toBeDisabled();
+
+    expect(inFront()).toHaveTextContent("Contrato.pdf");
+    expect(signing.sign).toHaveBeenCalledOnce();
+  });
+
+  it("tells that someone signed another one without offering to go there", async () => {
+    const signing = aSigning();
+    let change: Parameters<RoundsBackend["onChanged"]>[0] = () => {};
+    const { user } = start({
+      sign: signing.sign,
+      onChanged: (listener) => {
+        change = listener;
+        return () => {};
+      },
+    });
+    await pressSign(user);
+
+    act(() => change([], [{ id: "acta", documentName: "Acta.pdf", name: "Luis Peña" }]));
+
+    expect(await screen.findByText("Luis Peña ha firmado Acta.pdf")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ver" })).not.toBeInTheDocument();
+    await signing.finish("cancelled");
+    expect(screen.getByRole("button", { name: "Ver" })).toBeInTheDocument();
+  });
+
+  it("keeps its tab when the activity is forgotten", async () => {
+    const signing = aSigning();
+    const { user } = start({ sign: signing.sign }, { documents: [document("otro.pdf")] });
+    await openPdf(user);
+    await pressSign(user);
+
+    await user.click(screen.getByRole("button", { name: "Menú" }));
+    await user.click(screen.getByRole("menuitem", { name: "Preferencias…" }));
+    await user.click(await screen.findByRole("switch", { name: /Recordar mi actividad/ }));
+    await user.click(screen.getByRole("button", { name: "Borrar y apagar" }));
+    await user.click(screen.getByRole("button", { name: "Cerrar" }));
+
+    expect(await screen.findByRole("tab", { name: "Contrato.pdf" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "otro.pdf" })).not.toBeInTheDocument();
+    await signing.finish("unknown");
+    expect(await screen.findByRole("button", { name: "Comprobar" })).toBeInTheDocument();
+  });
+});
+
+it("forgets the doubt about a signature with the document taken off the list", async () => {
+  const signing = aSigning();
+  const listed = aRememberedRound("Contrato.pdf", { id: "contrato", status: "awaitsYou" });
+  const { user } = start({ sign: signing.sign, list: async () => [listed] });
+  await pressSign(user);
+  await signing.finish("unknown");
+  expect(await screen.findByRole("button", { name: "Comprobar" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Más formas de abrir" }));
+  await user.click(screen.getByRole("menuitem", { name: "Quitar Contrato.pdf de la lista" }));
+  await waitFor(() => expect(screen.queryByRole("tab")).not.toBeInTheDocument());
+
+  await openShared(user);
+
+  expect(await readyToSign()).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Comprobar" })).not.toBeInTheDocument();
 });

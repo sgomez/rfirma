@@ -10,6 +10,8 @@ import { roundStatus } from "./roundStatus";
 
 export interface RoundRowsProps {
   rounds: readonly RememberedRound[];
+  /** Mientras no se puede poner otro documento delante, no se abre ninguna. */
+  locked?: boolean;
   onSelect: (id: string) => void;
   /** Solo la ofrecen las que organiza otra persona. */
   onRemove: (id: string) => void;
@@ -17,6 +19,7 @@ export interface RoundRowsProps {
 
 function RoundRows({
   rounds,
+  locked = false,
   onSelect,
   onRemove,
   inMenu = false,
@@ -30,7 +33,7 @@ function RoundRows({
         <Row
           type="button"
           className="recent-row round-row"
-          disabled={status === "noLongerShared"}
+          disabled={locked || status === "noLongerShared"}
           onClick={() => onSelect(id)}
         >
           <span className="recent-row__text">

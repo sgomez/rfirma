@@ -87,3 +87,20 @@ fn the_window_receives_the_list_as_it_is_now_and_who_has_signed() {
         })
     );
 }
+
+#[test]
+fn the_window_receives_each_outcome_by_its_name() {
+    let told = [
+        (Outcome::Signed, "signed"),
+        (Outcome::NotCounted, "notCounted"),
+        (Outcome::Unknown, "unknown"),
+        (Outcome::SomeoneElseIsSigning, "someoneElseIsSigning"),
+        (Outcome::Cancelled, "cancelled"),
+    ];
+
+    for (outcome, name) in told {
+        let view = serde_json::to_value(RoundOutcomeView::from(outcome)).expect("se escribe");
+
+        assert_eq!(view, name);
+    }
+}

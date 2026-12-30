@@ -23,6 +23,7 @@ export type SplitButtonProps = {
   menuLabel: string;
   /** Las entradas del menú (`MenuItem`); sin ellas solo se pinta la acción. */
   items?: ReactNode;
+  disabled?: boolean;
   title?: string;
   className?: string;
   menuClassName?: MenuProps["className"];
@@ -35,6 +36,7 @@ export function SplitButton({
   onAction,
   menuLabel,
   items,
+  disabled = false,
   title,
   className,
   menuClassName,
@@ -53,7 +55,13 @@ export function SplitButton({
 
   return (
     <div className={classNames("rf-split", className)} ref={container}>
-      <Button variant={variant} className="rf-split__action" title={title} onClick={onAction}>
+      <Button
+        variant={variant}
+        className="rf-split__action"
+        title={title}
+        disabled={disabled}
+        onClick={onAction}
+      >
         {children}
       </Button>
       {hasMenu && (
@@ -63,6 +71,7 @@ export function SplitButton({
             ref={trigger}
             variant={variant}
             className="rf-split__arrow"
+            disabled={disabled}
             title={menuLabel}
             aria-label={menuLabel}
             aria-haspopup="menu"

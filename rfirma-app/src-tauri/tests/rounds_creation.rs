@@ -292,6 +292,22 @@ fn a_round_needs_somebody_else_and_blank_names_are_nobody() {
 }
 
 #[test]
+fn a_name_too_long_is_cut_so_that_the_link_still_opens() {
+    let drive = FakeDrive::that(Behaviour::Ordinary);
+    let round = NewRound::of(PDF, DOCUMENT, ORGANIZER, &["ñ".repeat(1001)]).expect("cabe");
+
+    let created = rounds_on(&drive)
+        .create(&round, &|_| {})
+        .expect("la ronda se crea");
+
+    let (invitation, _) = behind(&created.link.to_string(), &drive);
+    let written = serde_json::to_vec(&invitation).expect("se escribe");
+    let origin = drive.service().upload_origin().to_owned();
+    let read = Invitation::read(&written, &origin).expect("quien recibe el enlace la lee");
+    assert_eq!(read.signers[1], "ñ".repeat(1000));
+}
+
+#[test]
 fn without_a_session_nothing_is_asked_to_drive() {
     let drive = FakeDrive::that(Behaviour::Ordinary);
     let rounds = RoundsRoot {

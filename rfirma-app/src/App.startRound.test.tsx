@@ -665,6 +665,28 @@ describe("once the link exists", () => {
     signatures: reportOf([MINE]),
   };
 
+  it("does not leave the document that came to the front while Google was asked", async () => {
+    const google = inMemoryGoogleAccount("signedOut");
+    const gate = deferred<GoogleSession>();
+    google.signIn = () => gate.promise;
+    const user = await reopenSigned({
+      rounds: rounds({ open: async () => SHARED }),
+      googleAccount: google,
+    });
+    await createLink(user);
+    await openPdf(user);
+    await screen.findByRole("tab", { name: "otro.pdf", selected: true });
+
+    gate.resolve("signedIn");
+
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "contrato-firmado.pdf" })).toBeEnabled(),
+    );
+    expect(screen.getByRole("tab", { name: "otro.pdf" })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("tab", { name: "contrato-firmado.pdf" }));
+    expect(await screen.findByRole("dialog", { name: "Enlace creado" })).toBeInTheDocument();
+  });
+
   it("turns the tab into the one of the shared document, with its message", async () => {
     const open = vi.fn(async () => SHARED);
     const user = await reopenSigned({ rounds: rounds({ open }) });

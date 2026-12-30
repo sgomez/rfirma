@@ -12,7 +12,7 @@ import {
 import { aRememberedRound } from "./rounds/testing/remembered";
 import { inMemoryNativeTitlebar } from "./shell/nativeTitlebar";
 import { reportOf } from "./signing/testing/harness";
-import { document, openPdf, pdfsOf, renderApp, row } from "./testing/harness";
+import { aCertificate, document, openPdf, pdfsOf, renderApp, row } from "./testing/harness";
 
 const MINUTES = aRememberedRound("Acta.pdf", { status: "awaitsYou", missing: 3 });
 const CONTRACT = aRememberedRound("Contrato.pdf", { missing: 2, yours: true });
@@ -305,6 +305,55 @@ describe("opening one from the list", () => {
 
     expect(await tab("Contrato.pdf")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("does not take the place of a document being signed, which keeps its outcome", async () => {
+    let arrive: (round: SharedRound) => void = () => {};
+    let finish: () => void = () => {};
+    const openAgain = () => new Promise<SharedRound>((resolve) => (arrive = resolve));
+    const { user } = start(
+      [MINUTES],
+      { openAgain },
+      {
+        documents: [
+          document("otro.pdf", {
+            placement: { rect: { x0: 9, y0: 9, x1: 99, y1: 99 }, pages: "all" },
+          }),
+        ],
+        certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
+        signer: {
+          presign: async () => ({ ok: true, value: { kind: "typedOnScreen" } }),
+          sign: async () => ({ ok: true, value: undefined }),
+          postsign: () =>
+            new Promise((resolve) => {
+              finish = () =>
+                resolve({
+                  ok: true,
+                  value: { name: "otro-firmado.pdf", folder: "Documentos", sizeBytes: 1200 },
+                });
+            }),
+          padesLowerLeft: async (placement) => [placement.rect[0], placement.rect[1]],
+          previousSignatures: async () => reportOf([]),
+          signedDocumentSignatures: async () => reportOf([]),
+          discard: async () => {},
+        },
+      },
+    );
+    await center();
+    await openPdf(user);
+    await tab("otro.pdf");
+    const open = await menu(user);
+    await user.click(open.getByRole("menuitem", { name: /^Acta/ }));
+    const sign = await screen.findByRole("button", { name: "Firmar" });
+    await waitFor(() => expect(sign).toBeEnabled());
+    await user.click(sign);
+
+    await act(async () => arrive(sharedOf(MINUTES)));
+    await act(async () => finish());
+
+    expect(await screen.findByRole("button", { name: "Abrir el PDF" })).toBeInTheDocument();
+    expect(await tab("otro.pdf")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Acta.pdf" })).toBeEnabled();
   });
 
   it("dims the row of one whose link opens nothing any more", async () => {

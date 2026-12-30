@@ -36,12 +36,21 @@ export async function tauriAppVersion(): Promise<string> {
 /** El cierre de la ventana principal: se puede vetar la petición, y cerrar de verdad la destruye. */
 export function tauriWindowClosing(): WindowClosing {
   const window = getCurrentWindow();
+  const vetoes = new Set<() => boolean>();
+  let listening: Promise<() => void> | null = null;
   return {
+    // Tauri destruye la ventana por cada oyente suyo que no vete: solo puede haber uno.
     onRequested: (veto) => {
-      const listening = window.onCloseRequested((event) => {
-        if (veto()) event.preventDefault();
+      vetoes.add(veto);
+      listening ??= window.onCloseRequested((event) => {
+        if ([...vetoes].map((asked) => asked()).some(Boolean)) event.preventDefault();
       });
-      return () => void listening.then((stop) => stop());
+      return () => {
+        vetoes.delete(veto);
+        if (vetoes.size > 0) return;
+        void listening?.then((stop) => stop());
+        listening = null;
+      };
     },
     close: () => {
       window.destroy().catch((failure) => console.error("no se pudo cerrar la ventana", failure));

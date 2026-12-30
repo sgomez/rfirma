@@ -92,6 +92,7 @@ struct Shelf {
     appearing: Vec<(u64, String, Vec<u8>)>,
     cuts: BTreeMap<String, Cut>,
     is_down: bool,
+    misses_the_next: bool,
     cuts_this_answer: bool,
     is_disowned: bool,
 }
@@ -190,6 +191,11 @@ impl FakeDrive {
         self.shelf().is_down = !answers;
     }
 
+    /// Deja sin contestar la próxima petición, y solo esa.
+    pub fn misses_the_next(&self) {
+        self.shelf().misses_the_next = true;
+    }
+
     /// La hora de Google.
     pub fn now(&self) -> u64 {
         self.shelf().clock
@@ -223,7 +229,8 @@ impl FakeDrive {
         let Some((received, headers, body)) = read_request(&connection) else {
             return;
         };
-        if self.shelf().is_down {
+        let is_missed = std::mem::take(&mut self.shelf().misses_the_next);
+        if is_missed || self.shelf().is_down {
             return;
         }
         let answer = self.answer(&received, &headers, &body);
