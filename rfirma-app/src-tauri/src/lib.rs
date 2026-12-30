@@ -317,6 +317,7 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::list_rounds,
             rounds::adapters::tauri::open_remembered_round,
             rounds::adapters::tauri::share_round_again,
+            rounds::adapters::tauri::stop_sharing_round,
             rounds::adapters::tauri::forget_round,
             rounds::adapters::tauri::read_round_document,
             rounds::adapters::tauri::round_participant,
