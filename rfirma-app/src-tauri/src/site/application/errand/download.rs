@@ -40,7 +40,7 @@ pub fn download_one(
         .find(|document| document.handle == handle)
         .ok_or_else(|| DownloadError::NotReceived(handle.to_owned()))?;
     let download = downloaded(&received, read)?;
-    written_where_chosen(&download, choose, scratch)
+    written_where_chosen(live, &download, choose, scratch)
 }
 
 /// Guarda en un `.zip` todos los documentos del consentimiento y su `SHA256SUMS`; `false` si la persona cerró el diálogo.
@@ -62,7 +62,7 @@ pub fn download_all(
         name: ARCHIVE_NAME.to_owned(),
         bytes: archive_of(&files).map_err(DownloadError::Unpackable)?,
     };
-    written_where_chosen(&archive, choose, scratch)
+    written_where_chosen(live, &archive, choose, scratch)
 }
 
 /// Los documentos que enseña el momento en curso, los únicos que la ventana puede pedir.
@@ -106,11 +106,16 @@ fn downloaded(
 }
 
 fn written_where_chosen(
+    live: &LiveErrand,
     download: &Download,
     choose: impl FnOnce(&Download) -> Result<Option<PathBuf>, String>,
     scratch: &dyn Scratch,
 ) -> Result<bool, DownloadError> {
-    let Some(path) = choose(download).map_err(DownloadError::NoDialog)? else {
+    let chosen = {
+        let _dialog = live.a_dialog_opens();
+        choose(download).map_err(DownloadError::NoDialog)?
+    };
+    let Some(path) = chosen else {
         return Ok(false);
     };
     scratch

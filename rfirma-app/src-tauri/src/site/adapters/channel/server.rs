@@ -20,7 +20,7 @@ use crate::site::domain::channel::{ChannelError, Situation};
 use crate::site::domain::channel::{ChannelLocation, Delivery, OpenChannel, Shutdown};
 use crate::site::domain::site_origin::SiteOrigin;
 
-use crate::site::ports::Inbox;
+use crate::site::ports::{Acknowledged, Acknowledgement, Inbox, ReplyHandle};
 
 /// Manejador que atiende la operación recibida por el canal.
 pub type SiteOperations = Inbox;
@@ -125,6 +125,10 @@ impl Clients {
     fn take_the_turn(&self) -> Option<Turn> {
         (!self.busy.swap(true, Ordering::SeqCst)).then(|| Turn(Arc::clone(&self.busy)))
     }
+
+    fn have_an_operation_in_flight(&self) -> bool {
+        self.busy.load(Ordering::SeqCst)
+    }
 }
 
 /// La operación en vuelo del canal; se libera al soltarla.
@@ -173,6 +177,7 @@ async fn wait_for_the_reply(
     socket: &mut Socket,
     mut reply: oneshot::Receiver<String>,
     queued: &mut VecDeque<String>,
+    received_meanwhile: impl Fn(&str),
 ) -> Waited {
     loop {
         tokio::select! {
@@ -181,11 +186,25 @@ async fn wait_for_the_reply(
                 return answered.map_or(Waited::NoReply, Waited::Reply);
             }
             received = next_text(socket) => match received {
-                Ok(Some(text)) => queued.push_back(text),
+                Ok(Some(text)) => {
+                    received_meanwhile(&text);
+                    queued.push_back(text);
+                }
                 Ok(None) | Err(_) => return Waited::ClientGone,
             }
         }
     }
+}
+
+/// El asa que entrega la respuesta al socket, y quien cumple su acuse.
+fn reply_sent_through(sender: oneshot::Sender<String>) -> (Acknowledged, ReplyHandle) {
+    let (acknowledged, acknowledgement) = Acknowledgement::pair();
+    let reply = ReplyHandle::of(move |text| {
+        OperationCookies::of_the_process().forget();
+        let _ = sender.send(text);
+        acknowledgement
+    });
+    (acknowledged, reply)
 }
 
 /// Acepta el saludo TLS ya cifrado, tomando el `Origin` que trae; nunca lo rechaza por su valor.
@@ -222,12 +241,21 @@ async fn attend(
         .is_the_first()
         .then(|| FirstClient(operations.clone()));
     let mut queued = VecDeque::new();
+    let tell_if_the_site_calls_again = |text: &str| {
+        if clients.have_an_operation_in_flight() && answer(duty, from_loopback, text).is_admitted()
+        {
+            operations.site_called_again();
+        }
+    };
 
     loop {
         let text = match queued.pop_front() {
             Some(text) => text,
             None => match next_text(&mut socket).await? {
-                Some(text) => text,
+                Some(text) => {
+                    tell_if_the_site_calls_again(&text);
+                    text
+                }
                 None => break,
             },
         };
@@ -258,18 +286,19 @@ async fn attend(
                     continue;
                 };
                 let (sender, receiver) = oneshot::channel();
-                let (acknowledged, acknowledgement) = crate::site::ports::Acknowledgement::pair();
-                let reply = crate::site::ports::ReplyHandle::of(move |text| {
-                    OperationCookies::of_the_process().forget();
-                    let _ = sender.send(text);
-                    acknowledgement
-                });
-                let operations = operations.clone();
+                let (acknowledged, reply) = reply_sent_through(sender);
+                let inbox = operations.clone();
                 let origin = origin.clone();
                 // Fuera del hilo del socket: lo que el token deja en la cola de errores de
                 // OpenSSL de su hilo haría fallar la siguiente lectura TLS del canal.
-                tokio::task::spawn_blocking(move || operations.deliver(url, origin, reply));
-                let waited = wait_for_the_reply(&mut socket, receiver, &mut queued).await;
+                tokio::task::spawn_blocking(move || inbox.deliver(url, origin, reply));
+                let waited = wait_for_the_reply(
+                    &mut socket,
+                    receiver,
+                    &mut queued,
+                    tell_if_the_site_calls_again,
+                )
+                .await;
                 drop(turn);
                 match waited {
                     Waited::Reply(reply) => {

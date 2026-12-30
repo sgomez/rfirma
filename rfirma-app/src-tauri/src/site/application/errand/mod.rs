@@ -157,6 +157,7 @@ fn remembered(live: &LiveErrand, step: ErrandStep) -> ErrandStep {
         ErrandStep::Answering(_) => {}
     }
 
+    live.wait_for_the_person();
     if let Some(moment) = step.moment() {
         live.note(moment);
     }
@@ -191,6 +192,7 @@ pub fn consent<E: FilterEngine, P: PolicyEngine>(
     certificate: &str,
     live: &LiveErrand,
 ) -> Result<Consented, ConsentError> {
+    live.the_person_consents();
     if let Some((filter, sticky)) = live.what_the_site_asked() {
         let outcome = identify_with(
             desk.engine,

@@ -32,6 +32,8 @@ pub trait SiteWindow: Send + Sync + 'static {
     fn open(&self, content: SiteWindowContent<'_>);
     /// Muestra y da foco a la ventana.
     fn show(&self);
+    /// Trae la ventana delante y le da el foco, sin volver a publicar el momento (ADR-0020).
+    fn raise(&self);
     /// Oculta la ventana sin cerrarla, a la espera de la siguiente operación.
     fn hide(&self);
     /// Cierra la ventana, y con ella el proceso.
@@ -47,6 +49,9 @@ impl<T: SiteWindow + ?Sized> SiteWindow for Arc<T> {
     }
     fn show(&self) {
         (**self).show();
+    }
+    fn raise(&self) {
+        (**self).raise();
     }
     fn hide(&self) {
         (**self).hide();

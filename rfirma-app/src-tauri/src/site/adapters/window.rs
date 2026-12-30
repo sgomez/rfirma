@@ -123,6 +123,13 @@ impl crate::site::application::startup::SiteWindow for TauriSiteWindow {
         show_the_site_window(&self.app);
     }
 
+    fn raise(&self) {
+        if let Some(window) = self.app.get_webview_window(SITE_WINDOW) {
+            let _ = window.unminimize();
+            let _ = window.set_focus();
+        }
+    }
+
     fn hide(&self) {
         if let Some(window) = self.app.get_webview_window(SITE_WINDOW) {
             let _ = window.hide();
@@ -210,6 +217,7 @@ pub fn the_inbox(app: &tauri::AppHandle) -> crate::site::ports::Inbox {
     let arrived_handle = app.clone();
     let left_handle = app.clone();
     let idle_handle = app.clone();
+    let again_handle = app.clone();
     crate::site::ports::Inbox::of(
         move || arrived_handle.state::<SiteRoot>().errand.browser_arrived(),
         move |url, origin, reply| attend_site_operation(&handle, url, origin, reply),
@@ -225,6 +233,12 @@ pub fn the_inbox(app: &tauri::AppHandle) -> crate::site::ports::Inbox {
             .state::<SiteRoot>()
             .errand
             .the_channel_went_idle();
+    })
+    .when_the_site_calls_again(move || {
+        again_handle
+            .state::<SiteRoot>()
+            .errand
+            .the_site_calls_again();
     })
 }
 

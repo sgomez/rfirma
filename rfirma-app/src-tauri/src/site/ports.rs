@@ -125,6 +125,7 @@ pub struct Inbox {
     already_arrived: Arc<std::sync::atomic::AtomicBool>,
     first_client_left: Arc<dyn Fn() + Send + Sync>,
     channel_went_idle: Arc<dyn Fn() + Send + Sync>,
+    site_called_again: Arc<dyn Fn() + Send + Sync>,
 }
 
 impl Inbox {
@@ -139,6 +140,7 @@ impl Inbox {
             already_arrived: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             first_client_left: Arc::new(|| {}),
             channel_went_idle: Arc::new(|| {}),
+            site_called_again: Arc::new(|| {}),
         }
     }
 
@@ -166,6 +168,19 @@ impl Inbox {
     /// Notifica que el canal `service` ha vencido sin órdenes.
     pub fn channel_went_idle(&self) {
         (self.channel_went_idle)();
+    }
+
+    /// El mismo buzón, avisando de cada mensaje admitido por el WebSocket con una operación en vuelo.
+    pub fn when_the_site_calls_again(self, called: impl Fn() + Send + Sync + 'static) -> Self {
+        Self {
+            site_called_again: Arc::new(called),
+            ..self
+        }
+    }
+
+    /// Notifica un mensaje admitido por el WebSocket con una operación en vuelo.
+    pub fn site_called_again(&self) {
+        (self.site_called_again)();
     }
 
     /// Crea un buzón que solo atiende operaciones (para pruebas y servidor intermedio).
