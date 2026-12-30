@@ -146,6 +146,25 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       handler: WithdrawalView
       stores: Vec<StoreWithdrawalView>
 
+  pub struct TerminalChoiceView
+      document: String
+      detected: DocumentTypeView
+      signing: SigningKindView
+      stage: TerminalStageView
+
+  pub enum TerminalStageView   (serde: etiqueta "kind")
+      AskingToSign { certificates: Vec<CertificateView> }
+      NoCertificate { reason: TerminalNoCertificateView, owned: usize }
+
+  pub enum TerminalNoCertificateView
+      None
+      AllExpired
+      Excluded
+
+  pub struct InvokedDocumentView
+      opened: DroppedDocumentView
+      intent: WindowIntent
+
   pub enum TitlebarActionView   (serde: etiqueta "action")
       Open
       Status
@@ -155,6 +174,9 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       ClearRecents
       MassSigningFolder
       Recent { path: String }
+      OpenLink
+      OpenRound { id: String }
+      RemoveRound { id: String }
 
   pub struct TitlebarLabelsView
       open: String
@@ -179,30 +201,30 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       signed: bool
       found: bool
 
+  pub struct TitlebarRoundView
+      id: String
+      name: String
+      status: String
+      awaitsYou: bool
+      news: bool
+      dimmed: bool
+      removable: bool
+
+  pub struct TitlebarOpenEntriesView
+      pdf: String
+      folder: String
+      link: String
+      roundsHeading: String
+      removeRound: String
+      roundNews: String
+      rounds: Vec<TitlebarRoundView>
+
   pub struct TitlebarStateView
       openVisible: bool
       warningVisible: bool
       labels: TitlebarLabelsView
       recents: Vec<TitlebarRecentView>
-
-  pub struct TerminalChoiceView
-      document: String
-      detected: DocumentTypeView
-      signing: SigningKindView
-      stage: TerminalStageView
-
-  pub enum TerminalStageView   (serde: etiqueta "kind")
-      AskingToSign { certificates: Vec<CertificateView> }
-      NoCertificate { reason: TerminalNoCertificateView, owned: usize }
-
-  pub enum TerminalNoCertificateView
-      None
-      AllExpired
-      Excluded
-
-  pub struct InvokedDocumentView
-      opened: DroppedDocumentView
-      intent: WindowIntent
+      openEntries: Option<TitlebarOpenEntriesView>
 
   pub struct RubricView
       base64: String

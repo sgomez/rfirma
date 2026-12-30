@@ -9,8 +9,11 @@ export type TitlebarActionName =
   | "clearRecents"
   | "massSigningFolder";
 
-/** Lo que devuelve la barra: el control pulsado y, en un reciente, su identificador. */
-export type TitlebarAction = { action: TitlebarActionName } | { action: "recent"; path: string };
+/** Lo que devuelve la barra: el control pulsado y, en una fila, su identificador. */
+export type TitlebarAction =
+  | { action: TitlebarActionName | "openLink" }
+  | { action: "recent"; path: string }
+  | { action: "openRound" | "removeRound"; id: string };
 
 /** Las etiquetas de la barra, ya traducidas por la ventana. */
 interface TitlebarLabels {
@@ -39,11 +42,34 @@ export interface TitlebarRecent {
   found: boolean;
 }
 
+/** Una firma conjunta de la barra, con lo que pinta su fila. */
+interface TitlebarRound {
+  id: string;
+  name: string;
+  status: string;
+  awaitsYou: boolean;
+  news: boolean;
+  dimmed: boolean;
+  removable: boolean;
+}
+
+/** Las entradas «PDF…», «Carpeta…» y «Enlace…» del botón de abrir y las firmas conjuntas que las siguen. */
+interface TitlebarOpenEntries {
+  pdf: string;
+  folder: string;
+  link: string;
+  roundsHeading: string;
+  removeRound: string;
+  roundNews: string;
+  rounds: readonly TitlebarRound[];
+}
+
 interface TitlebarState {
   openVisible: boolean;
   warningVisible: boolean;
   labels: TitlebarLabels;
   recents: readonly TitlebarRecent[];
+  openEntries?: TitlebarOpenEntries;
 }
 
 export interface NativeTitlebar {

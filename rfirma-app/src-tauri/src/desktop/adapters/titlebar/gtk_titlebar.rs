@@ -1,15 +1,18 @@
-//! Los widgets GTK de la barra de título: la barra, el popover de la Firma masiva y los recientes y el ☰; no decide cuándo aplicar un estado ni qué dice una fila.
+//! Los widgets GTK de la barra de título: la barra, sus acciones y el ☰; no decide cuándo aplicar un estado ni qué dice una fila.
 
 use std::cell::RefCell;
 
 use gtk::prelude::*;
 use tauri::Emitter;
 
-use super::super::views::{TitlebarActionView, TitlebarRecentView};
-use super::{announcement, second_line, tooltip, Pacing, TitlebarStateView, TITLEBAR_ACTION};
-use crate::documents::domain::recents::CAPACITY as RECENTS_CAPACITY;
+use super::super::views_titlebar::TitlebarActionView;
+use super::{Pacing, TitlebarStateView, TITLEBAR_ACTION};
+use open_menu::{recents_popover, Recents};
 
-const ACTIONS: [(&str, TitlebarActionView); 7] = [
+mod open_menu;
+mod rounds;
+
+const ACTIONS: [(&str, TitlebarActionView); 8] = [
     ("open", TitlebarActionView::Open),
     ("status", TitlebarActionView::Status),
     ("preferences", TitlebarActionView::Preferences),
@@ -17,11 +20,8 @@ const ACTIONS: [(&str, TitlebarActionView); 7] = [
     ("about", TitlebarActionView::About),
     ("clear-recents", TitlebarActionView::ClearRecents),
     ("mass-signing-folder", TitlebarActionView::MassSigningFolder),
+    ("open-link", TitlebarActionView::OpenLink),
 ];
-
-const RECENTS_CONTENT_WIDTH: i32 = 368;
-const RECENTS_CHROME_HEIGHT: i32 = 210;
-const RECENTS_MIN_LIST_HEIGHT: i32 = 52;
 
 const TITLEBAR_POPOVER_CLASS: &str = "rfirma-titlebar-popover";
 
@@ -70,22 +70,29 @@ const TITLEBAR_POPOVER_CSS: &str = "
     popover.rfirma-titlebar-popover .rfirma-recent-location {
         font-size: 12px;
     }
+    popover.rfirma-titlebar-popover .rfirma-round-yours {
+        font-weight: bold;
+    }
+    popover.rfirma-titlebar-popover .rfirma-round-dimmed {
+        opacity: 0.45;
+    }
+    popover.rfirma-titlebar-popover .rfirma-round-news {
+        color: @theme_selected_bg_color;
+        font-size: 11px;
+    }
+    popover.rfirma-titlebar-popover button.rfirma-round-remove {
+        min-width: 28px;
+        min-height: 28px;
+        padding: 0;
+        opacity: 0;
+    }
+    popover.rfirma-titlebar-popover row:hover button.rfirma-round-remove,
+    popover.rfirma-titlebar-popover row:focus button.rfirma-round-remove,
+    popover.rfirma-titlebar-popover button.rfirma-round-remove:hover,
+    popover.rfirma-titlebar-popover button.rfirma-round-remove:focus {
+        opacity: 1;
+    }
 ";
-
-struct RecentRow {
-    row: gtk::ListBoxRow,
-    name: gtk::Label,
-    second: gtk::Label,
-}
-
-struct Recents {
-    mass_signing: gtk::Label,
-    mass_signing_folder: gtk::ModelButton,
-    part: gtk::Box,
-    heading: gtk::Label,
-    rows: Vec<RecentRow>,
-    clear: gtk::ModelButton,
-}
 
 struct Widgets {
     split: gtk::Box,
@@ -94,12 +101,12 @@ struct Widgets {
     recents: Recents,
     warning: gtk::Button,
     menu: gtk::MenuButton,
+    window: tauri::WebviewWindow,
 }
 
 thread_local! {
     static WIDGETS: RefCell<Option<Widgets>> = const { RefCell::new(None) };
     static PACING: RefCell<Pacing<TitlebarStateView>> = const { RefCell::new(Pacing::new()) };
-    static RECENT_PATHS: RefCell<Vec<Option<String>>> = const { RefCell::new(Vec::new()) };
 }
 
 fn install_popover_style() {
@@ -178,176 +185,9 @@ pub(super) fn mount(window: &tauri::WebviewWindow, gtk_window: &gtk::Application
             recents,
             warning,
             menu,
+            window: window.clone(),
         });
     });
-}
-
-fn section_heading() -> gtk::Label {
-    let heading = gtk::Label::new(None);
-    heading.set_xalign(0.0);
-    heading.style_context().add_class("rfirma-recents-heading");
-    heading.style_context().add_class("dim-label");
-    heading
-}
-
-fn action_button(action: &str) -> gtk::ModelButton {
-    let button = gtk::ModelButton::new();
-    button.set_action_name(Some(action));
-    button
-}
-
-fn recents_popover(window: &tauri::WebviewWindow, button: &gtk::MenuButton) -> Recents {
-    let mass_signing = section_heading();
-    let mass_signing_folder = action_button("hdr.mass-signing-folder");
-    let heading = section_heading();
-
-    let list = gtk::ListBox::new();
-    list.set_selection_mode(gtk::SelectionMode::None);
-    let rows: Vec<RecentRow> = (0..RECENTS_CAPACITY).map(|_| recent_row(&list)).collect();
-
-    let scroller = gtk::ScrolledWindow::new(gtk::Adjustment::NONE, gtk::Adjustment::NONE);
-    scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
-    scroller.set_propagate_natural_height(true);
-    scroller.add(&list);
-
-    let clear = action_button("hdr.clear-recents");
-
-    let part = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    part.pack_start(
-        &gtk::Separator::new(gtk::Orientation::Horizontal),
-        false,
-        false,
-        0,
-    );
-    part.pack_start(&heading, false, false, 0);
-    part.pack_start(&scroller, true, true, 0);
-    part.pack_start(
-        &gtk::Separator::new(gtk::Orientation::Horizontal),
-        false,
-        false,
-        0,
-    );
-    part.pack_start(&clear, false, false, 0);
-
-    let content = gtk::Box::new(gtk::Orientation::Vertical, 0);
-    content.set_size_request(RECENTS_CONTENT_WIDTH, -1);
-    content.pack_start(&mass_signing, false, false, 0);
-    content.pack_start(&mass_signing_folder, false, false, 0);
-    content.pack_start(&part, true, true, 0);
-    content.show_all();
-
-    let popover = gtk::Popover::new(Some(button));
-    popover.style_context().add_class(TITLEBAR_POPOVER_CLASS);
-    popover.add(&content);
-    button.set_popover(Some(&popover));
-
-    open_the_recent_on_activation(window, &list, &popover);
-    move_down_from_the_last_row_to(&list, &clear);
-    fit_the_list_and_focus_it_on_open(button, &popover, &scroller, &list);
-
-    Recents {
-        mass_signing,
-        mass_signing_folder,
-        part,
-        heading,
-        rows,
-        clear,
-    }
-}
-
-fn recent_row(list: &gtk::ListBox) -> RecentRow {
-    let name = trimmed_label(gtk::pango::EllipsizeMode::Middle, "rfirma-recent-name");
-    let second = trimmed_label(gtk::pango::EllipsizeMode::End, "rfirma-recent-location");
-    second.style_context().add_class("dim-label");
-    let lines = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    lines.pack_start(&name, false, false, 0);
-    lines.pack_start(&second, false, false, 0);
-    let row = gtk::ListBoxRow::new();
-    row.add(&lines);
-    let_the_pointer_through_the_tooltip(&row);
-    list.add(&row);
-    RecentRow { row, name, second }
-}
-
-fn let_the_pointer_through_the_tooltip(row: &gtk::ListBoxRow) {
-    row.connect_query_tooltip(|_, _, _, _, _| {
-        for window in gtk::Window::list_toplevels() {
-            if window.type_().name() == "GtkTooltipWindow" {
-                window.input_shape_combine_region(Some(&gtk::cairo::Region::create()));
-            }
-        }
-        false
-    });
-}
-
-fn trimmed_label(ellipsis: gtk::pango::EllipsizeMode, class: &str) -> gtk::Label {
-    let label = gtk::Label::new(None);
-    label.set_xalign(0.0);
-    label.set_hexpand(true);
-    label.set_ellipsize(ellipsis);
-    label.set_max_width_chars(1);
-    label.style_context().add_class(class);
-    label
-}
-
-fn open_the_recent_on_activation(
-    window: &tauri::WebviewWindow,
-    list: &gtk::ListBox,
-    popover: &gtk::Popover,
-) {
-    let window = window.clone();
-    let popover = popover.clone();
-    list.connect_row_activated(move |_, row| {
-        let path = usize::try_from(row.index()).ok().and_then(|index| {
-            RECENT_PATHS.with(|paths| paths.borrow().get(index).cloned().flatten())
-        });
-        if let Some(path) = path {
-            let _ = window.emit(TITLEBAR_ACTION, TitlebarActionView::Recent { path });
-            popover.popdown();
-        }
-    });
-}
-
-fn move_down_from_the_last_row_to(list: &gtk::ListBox, clear: &gtk::ModelButton) {
-    let clear = clear.clone();
-    list.connect_keynav_failed(move |_, direction| {
-        if direction == gtk::DirectionType::Down {
-            clear.grab_focus();
-            return gtk::glib::Propagation::Stop;
-        }
-        gtk::glib::Propagation::Proceed
-    });
-}
-
-fn fit_the_list_and_focus_it_on_open(
-    button: &gtk::MenuButton,
-    popover: &gtk::Popover,
-    scroller: &gtk::ScrolledWindow,
-    list: &gtk::ListBox,
-) {
-    let button = button.clone();
-    let scroller = scroller.clone();
-    let list = list.clone();
-    popover.connect_map(move |_| {
-        scroller.set_max_content_height(room_below(&button));
-        let first = list
-            .children()
-            .into_iter()
-            .find(|row| row.is_visible() && row.is_sensitive());
-        if let Some(row) = first {
-            row.grab_focus();
-        }
-    });
-}
-
-fn room_below(button: &gtk::MenuButton) -> i32 {
-    let Some(toplevel) = button.toplevel() else {
-        return RECENTS_MIN_LIST_HEIGHT;
-    };
-    let bottom = button
-        .translate_coordinates(&toplevel, 0, button.allocated_height())
-        .map_or(0, |(_, y)| y);
-    (toplevel.allocated_height() - bottom - RECENTS_CHROME_HEIGHT).max(RECENTS_MIN_LIST_HEIGHT)
 }
 
 pub(super) fn apply(state: &TitlebarStateView) {
@@ -388,7 +228,7 @@ fn render(state: &TitlebarStateView) {
         widgets.open.set_tooltip_text(Some(&labels.open_tooltip));
         widgets.split.set_visible(state.open_visible);
         name(&widgets.recents_button, &labels.open_menu);
-        render_recents(&widgets.recents, state);
+        open_menu::render(&widgets.recents, &widgets.window, state);
         widgets.recents_button.set_visible(true);
         name(&widgets.warning, &labels.warning);
         widgets.warning.set_visible(state.warning_visible);
@@ -397,50 +237,6 @@ fn render(state: &TitlebarStateView) {
         style_popover(&widgets.menu);
         widgets.menu.set_visible(true);
     });
-}
-
-fn render_recents(recents: &Recents, state: &TitlebarStateView) {
-    let labels = &state.labels;
-    recents.mass_signing.set_text(&labels.mass_signing);
-    recents
-        .mass_signing_folder
-        .set_text(Some(&labels.mass_signing_folder));
-    recents.part.set_visible(!state.recents.is_empty());
-    recents.heading.set_text(&labels.recents);
-    recents.clear.set_text(Some(&labels.clear_recents));
-    for (index, row) in recents.rows.iter().enumerate() {
-        match state.recents.get(index) {
-            Some(recent) => fill_row(row, recent, &labels.not_found),
-            None => row.row.set_visible(false),
-        }
-    }
-    RECENT_PATHS.with(|paths| {
-        *paths.borrow_mut() = state
-            .recents
-            .iter()
-            .map(|recent| recent.found.then(|| recent.path.clone()))
-            .collect();
-    });
-}
-
-fn fill_row(row: &RecentRow, recent: &TitlebarRecentView, not_found: &str) {
-    row.name.set_markup(&name_markup(recent));
-    row.second.set_text(second_line(recent, not_found));
-    announce(&row.row, &announcement(recent, not_found));
-    let home = gtk::glib::home_dir();
-    row.row
-        .set_tooltip_text(tooltip(recent, Some(&home)).as_deref());
-    row.row.set_sensitive(recent.found);
-    row.row.set_visible(true);
-}
-
-fn name_markup(recent: &TitlebarRecentView) -> String {
-    let name = gtk::glib::markup_escape_text(&recent.name);
-    if recent.signed {
-        format!("{name} <span alpha=\"60%\">\u{2713}</span>")
-    } else {
-        name.to_string()
-    }
 }
 
 fn actions(window: &tauri::WebviewWindow) -> gio::SimpleActionGroup {
