@@ -242,21 +242,27 @@ fn nothing_pending(what: &str) -> Failure {
     )
 }
 
-/// El directorio personal de quien usa rFirma, si se sabe.
-fn this_home() -> Option<std::path::PathBuf> {
-    std::env::var_os("HOME").map(std::path::PathBuf::from)
+/// Las carpetas donde abrir el diálogo si la sede no declara ninguna.
+fn known_folders(
+    documents: &crate::documents::DocumentsRoot,
+) -> crate::site::application::errand::KnownFolders {
+    crate::site::application::errand::KnownFolders {
+        destination: documents.existing_chosen_folder(),
+        home: crate::desktop::adapters::paths::home_folder().ok(),
+    }
 }
 
 /// Las pistas para el diálogo de guardado del portal que declaró la sede.
 fn dialog_clues_for_saving(
     consent: &crate::site::application::errand::SavingConsent,
+    folders: &crate::site::application::errand::KnownFolders,
 ) -> crate::documents::ports::DialogClues {
     crate::documents::ports::DialogClues {
         title: consent.title.clone(),
         filename: consent.filename.clone(),
         extensions: consent.extensions.clone(),
         description: consent.description.clone(),
-        starting_folder: consent.dialog_folder(this_home().as_deref()),
+        starting_folder: consent.dialog_folder(folders),
     }
 }
 
@@ -319,6 +325,7 @@ fn write_where_chosen(
 pub fn site_save_file(
     app_handle: tauri::AppHandle,
     site: State<'_, SiteRoot>,
+    documents: State<'_, crate::documents::DocumentsRoot>,
 ) -> Result<bool, Failure> {
     crate::site::adapters::panic::unless_it_panics(&site.errand, || {
         let _ = app_handle;
@@ -326,7 +333,7 @@ pub fn site_save_file(
             return Err(nothing_pending("ningun guardado"));
         };
 
-        let clues = dialog_clues_for_saving(&consent);
+        let clues = dialog_clues_for_saving(&consent, &known_folders(&documents));
         let chosen = site
             .portal
             .save_file(&clues)
@@ -338,13 +345,14 @@ pub fn site_save_file(
 /// Las pistas para el selector de carga del portal que declaró la sede.
 fn dialog_clues_for_loading(
     consent: &crate::site::application::errand::LoadingConsent,
+    folders: &crate::site::application::errand::KnownFolders,
 ) -> crate::documents::ports::DialogClues {
     crate::documents::ports::DialogClues {
         title: consent.title.clone(),
         filename: consent.filename.clone(),
         extensions: consent.extensions.clone(),
         description: consent.description.clone(),
-        starting_folder: consent.dialog_folder(this_home().as_deref()),
+        starting_folder: consent.dialog_folder(folders),
     }
 }
 
@@ -408,6 +416,7 @@ fn load_chosen<E: crate::site::ports::FilterEngine, P: crate::site::ports::Polic
 pub fn site_load_files(
     app_handle: tauri::AppHandle,
     site: State<'_, SiteRoot>,
+    documents: State<'_, crate::documents::DocumentsRoot>,
 ) -> Result<Option<u32>, Failure> {
     crate::site::adapters::panic::unless_it_panics(&site.errand, || {
         let (moved, delivered) = site_window::with_the_desk(&app_handle, |desk, live| {
@@ -415,7 +424,7 @@ pub fn site_load_files(
                 return Err(nothing_pending("ninguna carga"));
             };
 
-            let clues = dialog_clues_for_loading(&consent);
+            let clues = dialog_clues_for_loading(&consent, &known_folders(&documents));
             let chosen = if consent.multiple {
                 site.portal.pick_files(&clues)
             } else {
@@ -435,14 +444,15 @@ pub fn site_load_files(
 /// Las pistas del diálogo de guardado para lo que se descarga: su nombre y su extensión.
 fn dialog_clues_for_downloading(
     download: &crate::site::domain::download::Download,
+    folders: &crate::site::application::errand::KnownFolders,
 ) -> crate::documents::ports::DialogClues {
     let clues = crate::documents::ports::DialogClues::new().with_filename(download.name.clone());
     let clues = match download.name.rsplit_once('.') {
         Some((_, extension)) => clues.with_filter(extension.to_uppercase(), &[extension]),
         None => clues,
     };
-    match this_home() {
-        Some(home) => clues.with_starting_folder(home),
+    match folders.download_folder() {
+        Some(folder) => clues.with_starting_folder(folder),
         None => clues,
     }
 }
@@ -464,8 +474,10 @@ pub fn site_download_document(
                     .map_err(|error| error.to_string())
             },
             |download| {
-                site.portal
-                    .save_file(&dialog_clues_for_downloading(download))
+                site.portal.save_file(&dialog_clues_for_downloading(
+                    download,
+                    &known_folders(&documents),
+                ))
             },
             site.scratch.as_ref(),
         )?)
@@ -487,8 +499,10 @@ pub fn site_download_all(
                     .map_err(|error| error.to_string())
             },
             |download| {
-                site.portal
-                    .save_file(&dialog_clues_for_downloading(download))
+                site.portal.save_file(&dialog_clues_for_downloading(
+                    download,
+                    &known_folders(&documents),
+                ))
             },
             site.scratch.as_ref(),
         )?)

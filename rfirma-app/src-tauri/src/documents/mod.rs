@@ -52,6 +52,11 @@ impl DocumentsRoot {
         application::documents::chosen_folder(self.memory.as_ref(), self.documents_folder.clone())
     }
 
+    /// La carpeta de destino, o la de documentos por omisión, solo si existe.
+    pub fn existing_chosen_folder(&self) -> Option<PathBuf> {
+        application::documents::existing_folder(self.files.as_ref(), &self.chosen_folder())
+    }
+
     /// El documento abierto tras el asa.
     pub fn opened_document(&self, handle: &str) -> Result<Document, DocumentError> {
         application::documents::opened_document(&self.opened, handle)

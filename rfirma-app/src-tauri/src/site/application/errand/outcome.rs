@@ -18,7 +18,7 @@ use super::request::SiteRequest;
 mod portal;
 mod service_refusal;
 
-pub use portal::{LoadingConsent, SavingConsent, SavingHints};
+pub use portal::{KnownFolders, LoadingConsent, SavingConsent, SavingHints};
 pub use service_refusal::ServiceRefusal;
 
 /// En qué queda la operación que llegó por el canal.

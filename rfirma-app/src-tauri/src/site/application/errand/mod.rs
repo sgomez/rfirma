@@ -53,7 +53,7 @@ pub use download::{download_all, download_one, DownloadError};
 pub use invoice_view::{prepare_the_invoice_view, the_invoice_view};
 pub use open_with::{copy_to_open, CopyToOpenError};
 pub use outcome::{
-    BatchConsent, ConfirmationConsent, ErrandStep, ForTheSiteServer, LoadCompletion,
+    BatchConsent, ConfirmationConsent, ErrandStep, ForTheSiteServer, KnownFolders, LoadCompletion,
     LoadingConsent, LocalBatchConsent, LocalBatchItem, Moment, NoCertificate, NoChannel,
     PendingSignature, ProtocolCodec, ReceivedDocument, SavingConsent, ServiceRefusal,
     SigningConsent, SiteOutcome,

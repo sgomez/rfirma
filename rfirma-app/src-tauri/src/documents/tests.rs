@@ -2,13 +2,13 @@ use std::path::Path;
 use std::sync::Arc;
 
 use super::adapters::rubric::RubricStore;
-use super::application::documents::OpenedDocuments;
+use super::application::documents::{remember_the_folder, OpenedDocuments};
 use super::application::single_destination::SingleDestinations;
 use super::application::tests::{InMemoryFiles, SavingDialog};
-use super::domain::destination::{DestinationFolder, DestinationMode};
+use super::domain::destination::{DestinationFolder, DestinationMode, FolderFact};
 use super::domain::document::Document;
 use super::domain::error::DocumentError;
-use super::ports::DocumentsMemory;
+use super::ports::{DocumentFiles, DocumentsMemory};
 use super::DocumentsRoot;
 use crate::signing::adapters::memory::Memory;
 use crate::signing::application::configuration_memory::Configuration;
@@ -277,4 +277,58 @@ fn the_destination_of_a_single_signature_wins_over_the_mode_and_leaves_it_alone(
         desk.memory.destination_mode(),
         DestinationMode::NextToTheOriginal
     );
+}
+
+fn choosing(folder: Option<&str>, files: InMemoryFiles) -> Desk {
+    let desk = a_desk(
+        DestinationMode::NextToTheOriginal,
+        files,
+        SavingDialog::closed(),
+    );
+    desk.memory
+        .remember_configuration(&Configuration {
+            destination: folder.map(DestinationFolder::at),
+            ..Configuration::default()
+        })
+        .expect("deberia guardarse");
+    desk
+}
+
+#[test]
+fn the_chosen_folder_is_told_when_it_exists() {
+    let desk = choosing(Some(CONTRACTS), a_disk());
+
+    assert_eq!(desk.root.existing_chosen_folder(), Some(CONTRACTS.into()));
+}
+
+#[test]
+fn without_a_chosen_folder_the_documents_folder_is_told() {
+    let desk = choosing(None, a_disk());
+
+    assert_eq!(desk.root.existing_chosen_folder(), Some(DOCUMENTS.into()));
+}
+
+#[test]
+fn a_missing_chosen_folder_is_not_told_and_never_created() {
+    let missing = "/home/quien/Firmados";
+    let desk = choosing(Some(missing), a_disk());
+
+    assert_eq!(desk.root.existing_chosen_folder(), None);
+    assert_eq!(
+        desk.files.folder_fact(Path::new(missing)),
+        FolderFact::Missing
+    );
+}
+
+#[test]
+fn the_last_folder_used_on_the_desktop_does_not_change_the_chosen_one() {
+    let desk = choosing(None, a_disk());
+    remember_the_folder(desk.memory.as_ref(), &Document::opened(THE_CONTRACT));
+    assert_eq!(
+        desk.memory.last_open_folder(),
+        Some(CONTRACTS.into()),
+        "la ultima carpeta es otra"
+    );
+
+    assert_eq!(desk.root.existing_chosen_folder(), Some(DOCUMENTS.into()));
 }

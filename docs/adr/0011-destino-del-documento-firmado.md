@@ -138,6 +138,10 @@ forma de nombrar dónde cae un fichero sigue siendo `CheckedFolder`. Si la carpe
 ya no está, se pasa a la de destino; si esa tampoco, no se pasa punto de partida.
 **Ninguna de las dos se crea nunca.**
 
+Los diálogos de la ventana de sede —guardar, cargar y descargar— se abren en la carpeta que
+declare la sede, sin comprobarla; si no declara ninguna, en la de destino, si existe; y si no,
+en la personal. Ni leen ni apuntan la última carpeta usada.
+
 ## Por qué no las otras
 
 **`--filesystem=home` no sirve, y no por caro: no funciona.** El

@@ -3,8 +3,9 @@ use std::path::PathBuf;
 
 use crate::site::adapters::scratch::RealScratch;
 use crate::site::application::errand::{
-    ErrandStep, LiveErrand, LoadCompletion, Moment, SiteOutcome, SiteRefusal,
+    ErrandStep, KnownFolders, LiveErrand, LoadCompletion, Moment, SiteOutcome, SiteRefusal,
 };
+use crate::site::domain::download::Download;
 
 fn a_consent() -> crate::site::application::errand::SavingConsent {
     crate::site::application::errand::SavingConsent {
@@ -112,4 +113,39 @@ fn a_cancellation_has_nothing_to_show_and_nothing_to_reject() {
 
     assert!(step.is_none());
     assert!(delivered.is_none());
+}
+
+fn folders() -> KnownFolders {
+    KnownFolders {
+        destination: Some(PathBuf::from("/home/persona/Firmados")),
+        home: Some(PathBuf::from("/home/persona")),
+    }
+}
+
+#[test]
+fn the_dialog_for_a_download_opens_in_the_destination_folder() {
+    let download = Download {
+        name: "contrato.pdf".to_owned(),
+        bytes: Vec::new(),
+    };
+
+    let clues = dialog_clues_for_downloading(&download, &folders());
+
+    assert_eq!(
+        clues.starting_folder,
+        Some(PathBuf::from("/home/persona/Firmados"))
+    );
+    assert_eq!(clues.filename.as_deref(), Some("contrato.pdf"));
+}
+
+#[test]
+fn the_dialog_for_a_download_gets_no_folder_when_none_is_known() {
+    let download = Download {
+        name: "contrato.pdf".to_owned(),
+        bytes: Vec::new(),
+    };
+
+    let clues = dialog_clues_for_downloading(&download, &KnownFolders::default());
+
+    assert_eq!(clues.starting_folder, None);
 }

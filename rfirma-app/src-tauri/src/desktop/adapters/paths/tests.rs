@@ -271,6 +271,34 @@ fn the_other_two_systems_hang_the_documents_folder_off_their_own_profile() {
 }
 
 #[test]
+fn the_home_folder_comes_from_the_variable_of_each_platform() {
+    let both = environment(&[("HOME", "/home/quien"), ("USERPROFILE", r"C:\Users\quien")]);
+
+    for (platform, expected) in [
+        (Platform::Linux, "/home/quien"),
+        (Platform::MacOs, "/home/quien"),
+        (Platform::Windows, r"C:\Users\quien"),
+    ] {
+        assert_eq!(
+            home_folder_of(platform, &both).expect("deberia resolverse"),
+            PathBuf::from(expected)
+        );
+    }
+}
+
+#[test]
+fn an_unset_or_empty_home_variable_is_named_in_the_error() {
+    let only_home = environment(&[("HOME", "/home/quien")]);
+    let empty = environment(&[("HOME", "")]);
+
+    let windows = home_folder_of(Platform::Windows, &only_home).expect_err("falta USERPROFILE");
+    let linux = home_folder_of(Platform::Linux, &empty).expect_err("HOME esta vacia");
+
+    assert_eq!(windows.variable(), "USERPROFILE");
+    assert_eq!(linux.variable(), "HOME");
+}
+
+#[test]
 fn resolving_the_documents_folder_does_not_create_it() {
     let directory = tempfile::tempdir().expect("deberia haber directorio temporal");
     let home = directory.path().join("quien");

@@ -192,6 +192,22 @@ pub fn create_owner_only_file(path: &Path) -> std::io::Result<std::fs::File> {
     options.open(path)
 }
 
+/// Directorio personal del usuario actual.
+pub fn home_folder() -> Result<PathBuf, HomeUnknown> {
+    home_folder_of(Platform::CURRENT, &|name| std::env::var_os(name))
+}
+
+/// Resuelve el directorio personal para una plataforma dada.
+pub fn home_folder_of(
+    platform: Platform,
+    environment: &dyn Fn(&str) -> Option<OsString>,
+) -> Result<PathBuf, HomeUnknown> {
+    match platform {
+        Platform::Linux | Platform::MacOs => home(environment, "HOME"),
+        Platform::Windows => home(environment, "USERPROFILE"),
+    }
+}
+
 /// Nombre por defecto del directorio de documentos.
 const DOCUMENTS_DIRECTORY: &str = "Documents";
 
@@ -207,8 +223,9 @@ pub fn documents_folder_of(
 ) -> Result<PathBuf, HomeUnknown> {
     match platform {
         Platform::Linux => linux_documents_folder(environment),
-        Platform::Windows => Ok(home(environment, "USERPROFILE")?.join(DOCUMENTS_DIRECTORY)),
-        Platform::MacOs => Ok(home(environment, "HOME")?.join(DOCUMENTS_DIRECTORY)),
+        Platform::Windows | Platform::MacOs => {
+            Ok(home_folder_of(platform, environment)?.join(DOCUMENTS_DIRECTORY))
+        }
     }
 }
 
