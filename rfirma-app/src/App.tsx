@@ -9,6 +9,7 @@ import { useMassSigningClosing } from "./App.useMassSigningClosing";
 import { useNativeTitlebar } from "./App.useNativeTitlebar";
 import { useOpenShortcut } from "./App.useOpenShortcut";
 import { usePreferencesState } from "./App.usePreferencesState";
+import { useStartRound } from "./App.useStartRound";
 import { useStartupNotices } from "./App.useStartupNotices";
 import { useStartupWelcome } from "./App.useStartupWelcome";
 import { AboutDialog } from "./about/AboutDialog";
@@ -24,6 +25,7 @@ import { SigningJourneyDialogs } from "./journey/SigningJourneyDialogs";
 import { useSigningJourney } from "./journey/useSigningJourney";
 import { usePlacement } from "./placement/usePlacement";
 import { PreferencesView } from "./preferences/PreferencesView";
+import { RoundFrame } from "./rounds/RoundFrame";
 import { MainWindow } from "./shell/MainWindow";
 import { type MenuAnchor, menuAnchorFor } from "./shell/menuAnchor";
 import { MassSigningCenter } from "./signing/MassSigningCenter";
@@ -103,6 +105,8 @@ export function App({
     signer,
     opener,
     massSigning: massSigningBackend,
+    rounds,
+    googleAccount,
     versions,
     externalDestinations,
     status,
@@ -184,6 +188,18 @@ export function App({
     massShown ? null : documents.active,
     visibleRecents.find((row) => row.id === activeId),
   );
+  const startRound = useStartRound({
+    rounds,
+    google: googleAccount,
+    documents,
+    hidden: massShown,
+    journey,
+    certificates: certificateListing.listing,
+    onOpenPreferences: () => setView("preferences"),
+    onOpenHelp: () => void externalDestinations.open("discussions"),
+  });
+  const startedRound = startRound.started;
+  const besideTheRound = startedRound !== null && !startedRound.keepsBox;
   const dragging = useDragging(drops);
   const { dropNotice, invocation } = useDropNotices(
     drops,
@@ -207,7 +223,11 @@ export function App({
     await changeSettings({ ...current, showWelcome }).catch(() => {});
   };
 
-  const modalOpen = dialog !== null || journey.signals.dialogOpen || massClosing.asking;
+  const modalOpen =
+    dialog !== null ||
+    journey.signals.dialogOpen ||
+    massClosing.asking ||
+    (startedRound !== null && startedRound.dialog !== null);
   const openFolder = () => massSigning.enter("folder");
   const signMass = async () => {
     const order = await journey.batchOrder();
@@ -272,8 +292,10 @@ export function App({
       stamped={stamp.pdf}
       stampFrozen={stamp.frozen}
       onGesture={stamp.onGesture}
-      placement={massShown && massSigning.templateRow?.pagesUnresolved ? null : placement}
-      canPlace={journey.signature.value.enabled}
+      placement={
+        (massShown && massSigning.templateRow?.pagesUnresolved) || besideTheRound ? null : placement
+      }
+      canPlace={journey.signature.value.enabled && !besideTheRound}
       onMove={moveBox}
       onTrace={sealPage}
       onPageChange={viewPage}
@@ -342,7 +364,7 @@ export function App({
               onOpen={openDocument}
               onSelectRecent={documents.select}
               onClearRecents={clearRecents}
-              signingLocked={journey.signals.signing || massRunning}
+              signingLocked={journey.signals.signing || massRunning || startRound.creating}
               withOpenButton={anchor !== "titlebar"}
               onMassSigning={massSigning.enter}
               massSigning={
@@ -383,7 +405,7 @@ export function App({
               notice={massSigning.busy ? t("massSigning.busy") : null}
             />
           ) : (
-            documentViewer
+            <RoundFrame column={startedRound && startedRound.column}>{documentViewer}</RoundFrame>
           )
         }
         panel={
@@ -425,6 +447,8 @@ export function App({
               failure={massSigning.run.kind === "idle" ? massSigning.run.failure : null}
               onEmptyStore={() => void certificateListing.emptyStore()}
             />
+          ) : startedRound !== null ? (
+            startedRound.panel
           ) : signaturesShown !== null && signaturesMoment !== null ? (
             // Firmado: la columna derecha cambia de contenido, no de sitio. Es
             // el único acuse de recibo que recibe quien firma, así que se monta
@@ -443,6 +467,7 @@ export function App({
               onSign={signaturesShown.signAgain}
               failure={signaturesShown.openFailure}
               onOpenHelp={openHelp}
+              lastAction={startRound.button}
             />
           ) : pdf && documents.active ? (
             <SigningPanel
@@ -461,6 +486,7 @@ export function App({
               onOpenHelp={openHelp}
               failure={journey.failure}
               onEmptyStore={() => void certificateListing.emptyStore()}
+              lastAction={startRound.button}
             />
           ) : null
         }
@@ -484,6 +510,7 @@ export function App({
       )}
       {dragging !== null && <DragVeil dragging={dragging} />}
       <SigningJourneyDialogs journey={journey} />
+      {startedRound?.dialog}
       {massClosing.asking && (
         <MassSigningCloseDialog
           onStopAndClose={massClosing.stopAndClose}

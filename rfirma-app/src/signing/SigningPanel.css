@@ -419,6 +419,10 @@
   background: var(--rf-bg);
 }
 
+.panel__footer--taller {
+  height: auto;
+}
+
 .panel__destination {
   display: flex;
   flex-direction: column;
