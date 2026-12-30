@@ -108,7 +108,11 @@ async fn accept_until_stopped(
                 let operations = operations.clone();
                 let clients = clients.clone();
                 tokio::spawn(async move {
-                    let _ = attend(stream, peer, port, &acceptor, &duty, &operations, &clients).await;
+                    if let Some(encrypted) =
+                        up_to_its_first_byte(stream, &acceptor, port, &operations).await
+                    {
+                        let _ = attend(encrypted, peer, &duty, &operations, &clients).await;
+                    }
                 });
             }
         }
@@ -232,18 +236,13 @@ async fn accept_with_the_origin_of_the_greeting(
 }
 
 async fn attend(
-    stream: tokio::net::TcpStream,
+    encrypted: SpokenStream,
     peer: SocketAddr,
-    port: PortKind,
-    acceptor: &LocalTlsAcceptor,
     duty: &ChannelDuty,
     operations: &SiteOperations,
     clients: &Clients,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let from_loopback = peer.ip().is_loopback();
-    let Some(encrypted) = up_to_its_first_byte(stream, acceptor, port, operations).await else {
-        return Ok(());
-    };
     let (mut socket, origin) = accept_with_the_origin_of_the_greeting(encrypted).await?;
     let _first = clients
         .is_the_first()
