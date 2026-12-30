@@ -19,11 +19,18 @@ import {
 interface SharedRoundPanelProps {
   inHand: RoundInHand;
   onCheck: () => void;
+  /** El pie cuando han firmado todos. */
+  whenComplete?: ReactNode;
   /** El panel de firma. */
   children: ReactNode;
 }
 
-export function SharedRoundPanel({ inHand, onCheck, children }: SharedRoundPanelProps) {
+export function SharedRoundPanel({
+  inHand,
+  onCheck,
+  whenComplete,
+  children,
+}: SharedRoundPanelProps) {
   const { t } = useTranslation();
   const { round } = inHand;
   if (offersToSign(inHand)) return children;
@@ -60,6 +67,7 @@ export function SharedRoundPanel({ inHand, onCheck, children }: SharedRoundPanel
       signedAt={signedAt !== null && isToday(signedAt) ? signedAt : null}
       signatures={signatures}
       findings={findings}
+      footer={isComplete(round) && inHand.life !== "noLongerShared" ? whenComplete : null}
     />
   );
 }

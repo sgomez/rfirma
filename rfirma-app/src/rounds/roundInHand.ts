@@ -63,6 +63,29 @@ export function signingDateOf(round: SharedRound, position: number): Date | null
   return own?.signingDate ? new Date(own.signingDate.at) : null;
 }
 
+/** Si el certificado con el que se ha reconocido a la persona es el de quien organiza. */
+export function signedAsOrganizer({ identified, round }: RoundInHand): boolean {
+  if (identified?.signed !== true || identified.signer === null) return false;
+  return round.signers[identified.signer]?.organizer === true;
+}
+
+/** Quien organiza ya ha firmado, sea cual sea el certificado que tenga delante. */
+export function asOrganizer(inHand: RoundInHand): RoundInHand {
+  const signer = inHand.round.signers.findIndex(({ organizer }) => organizer);
+  const { identified, chosen, round } = inHand;
+  return {
+    ...inHand,
+    asking: false,
+    identified: {
+      certificate: identified?.certificate ?? "",
+      chosen,
+      round,
+      signer,
+      signed: true,
+    },
+  };
+}
+
 /** La posición de la persona, o `null` mientras no se sepa. */
 export function meIn({ asking, identified }: RoundInHand): number | null {
   return asking ? null : (identified?.signer ?? null);

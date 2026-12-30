@@ -2292,6 +2292,33 @@ msgstr "Bidali posta bidez"
 msgid "rounds.mailNotOpened"
 msgstr "Ezin izan da posta-programa ireki. Kopiatu mezua."
 
+msgid "rounds.moreActions"
+msgstr "Ekintza gehiago"
+
+msgid "rounds.stop.item"
+msgstr "Utzi partekatzeari…"
+
+msgid "rounds.stop.question"
+msgstr "Partekatzeari utzi?"
+
+msgid "rounds.stop.losesTheSignatures"
+msgstr "Estekak funtzionatzeari utziko dio eta besteen sinadurak galduko dira."
+
+msgid "rounds.stop.losesThePdf"
+msgstr "Sinatutako PDFa gorde ez duena hura gabe geratuko da."
+
+msgid "rounds.stop.confirm"
+msgstr "Utzi partekatzeari"
+
+msgid "rounds.saveSigned"
+msgstr "Gorde sinatutako PDFa…"
+
+msgid "rounds.savedIn"
+msgstr "Hemen gordeta: {{folder}}"
+
+msgid "rounds.saved"
+msgstr "PDFa gordeta"
+
 #. Asunto del correo con el mensaje.
 msgid "rounds.message.subject"
 msgstr "«{{name}}» sinatzea"

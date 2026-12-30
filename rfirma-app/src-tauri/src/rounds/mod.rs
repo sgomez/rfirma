@@ -143,6 +143,17 @@ impl RoundsRoot {
         participant
     }
 
+    /// Lo que lleva el mensaje: de una abierta, que ya tiene el enlace, o de una recordada que organiza la persona.
+    pub fn share_again(&self, id: &str) -> Result<CreatedRound, RoundError> {
+        match self.opened.get(id) {
+            Ok(round) => Ok(CreatedRound {
+                link: round.link.clone(),
+                expires_at: round.invitation.expires_at(),
+            }),
+            Err(_) => self.remembered.to_share_again(id),
+        }
+    }
+
     /// Deja de compartir la ronda: borra su carpeta con la cuenta de quien organiza y la olvida; se puede llamar desde tokio.
     pub fn stop_sharing(&self, id: &str) -> Result<(), RoundError> {
         let link = match self.opened.get(id) {

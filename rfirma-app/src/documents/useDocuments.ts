@@ -19,6 +19,8 @@ export interface Documents {
   open: () => Promise<void>;
   /** Abre en una pestaña, y la activa, un documento que ya viene abierto. */
   accept: (document: DocumentInHand) => Promise<void>;
+  /** Pone un documento ya abierto en la pestaña de otro, y la activa. */
+  replace: (id: string, document: DocumentInHand) => void;
   /** Abre en una pestaña un documento que ya viene abierto, sin activarla. */
   enter: (document: DocumentInHand) => Promise<void>;
   /** Abre un reciente, o activa su pestaña si ya está abierto. */
@@ -115,6 +117,16 @@ export function useDocuments(
     [noted, show],
   );
 
+  const replace = useCallback(
+    (id: string, document: DocumentInHand) => {
+      if (tabsNow.current.every((tab) => tab.id !== id)) return show(document, true);
+      commitTabs(tabsNow.current.map((tab) => (tab.id === id ? document : tab)));
+      setBroughtToFront((times) => times + 1);
+      commitActive(document);
+    },
+    [show, commitTabs, commitActive],
+  );
+
   const open = useCallback(async () => {
     const chosen = await picker.choose();
     if (chosen === null) return;
@@ -184,6 +196,7 @@ export function useDocuments(
     broughtToFront,
     open,
     accept,
+    replace,
     enter,
     select,
     activate,

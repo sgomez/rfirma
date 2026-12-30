@@ -2226,6 +2226,33 @@ msgstr ""
 msgid "rounds.mailNotOpened"
 msgstr ""
 
+msgid "rounds.moreActions"
+msgstr ""
+
+msgid "rounds.stop.item"
+msgstr ""
+
+msgid "rounds.stop.question"
+msgstr ""
+
+msgid "rounds.stop.losesTheSignatures"
+msgstr ""
+
+msgid "rounds.stop.losesThePdf"
+msgstr ""
+
+msgid "rounds.stop.confirm"
+msgstr ""
+
+msgid "rounds.saveSigned"
+msgstr ""
+
+msgid "rounds.savedIn"
+msgstr ""
+
+msgid "rounds.saved"
+msgstr ""
+
 #. Asunto del correo con el mensaje.
 msgid "rounds.message.subject"
 msgstr ""

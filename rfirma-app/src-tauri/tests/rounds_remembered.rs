@@ -553,6 +553,22 @@ fn only_the_organizer_gets_back_what_the_message_says() {
 }
 
 #[test]
+fn without_a_keyring_the_open_round_still_gives_the_message_back() {
+    let mine = organized_on(&Machine::new());
+    let machine = Machine {
+        keyring: FakeKeyring::absent(),
+        ..Machine::new()
+    };
+    let rounds = machine.started(&mine.drive);
+    let id = open(&rounds, &mine);
+
+    let again = rounds.share_again(&id).expect("se da");
+
+    assert_eq!(again.link.to_string(), mine.link);
+    assert_eq!(again.expires_at, GOOGLE_DATE + SEVEN_DAYS);
+}
+
+#[test]
 fn whoever_denies_the_keyring_is_not_asked_again_by_the_periodic_check() {
     let machine = Machine::new();
     let round = a_round();

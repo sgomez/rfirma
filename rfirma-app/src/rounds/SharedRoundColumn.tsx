@@ -1,5 +1,6 @@
 //! La columna izquierda de un documento compartido que se ha abierto con su enlace: quién firma, quién es la persona y lo que se espera.
 
+import type { ReactNode } from "react";
 import { RoundColumn } from "./RoundColumn";
 import { RoundSigningProgress, SomeoneIsSigning } from "./RoundWaiting";
 import { asksWho, canSayWho, meIn, type RoundInHand, rivalIn, signingDateOf } from "./roundInHand";
@@ -9,6 +10,8 @@ interface SharedRoundColumnProps {
   onChoose: (signer: number) => void;
   onNotMe: () => void;
   onStopWaiting: () => void;
+  /** Lo que solo tiene quien organiza: junto al encabezado y al pie. */
+  owner?: { action: ReactNode; foot: ReactNode };
 }
 
 export function SharedRoundColumn({
@@ -16,6 +19,7 @@ export function SharedRoundColumn({
   onChoose,
   onNotMe,
   onStopWaiting,
+  owner,
 }: SharedRoundColumnProps) {
   const { round, life, step, cancelling } = inHand;
   const asking = asksWho(inHand);
@@ -36,6 +40,7 @@ export function SharedRoundColumn({
       expiresAt={round.expiresAt}
       life={life}
       asking={asking}
+      action={step === null ? owner?.action : null}
       waiting={
         step !== null ? (
           <RoundSigningProgress step={step} cancelling={cancelling} onCancel={onStopWaiting} />
@@ -43,6 +48,8 @@ export function SharedRoundColumn({
           <SomeoneIsSigning name={rival.name} />
         ) : null
       }
-    />
+    >
+      {owner?.foot}
+    </RoundColumn>
   );
 }

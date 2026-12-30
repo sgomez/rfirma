@@ -24,6 +24,7 @@ interface StartRoundInput {
   certificates: unknown;
   onOpenPreferences: () => void;
   onOpenHelp: () => void;
+  onCreated: Parameters<typeof useStartingRound>[0]["onCreated"];
 }
 
 interface StartRound {
@@ -43,6 +44,7 @@ export function useStartRound({
   certificates,
   onOpenPreferences,
   onOpenHelp,
+  onCreated,
 }: StartRoundInput): StartRound {
   const offer = useRoundOffer(rounds, hidden ? null : signedInFront(active, journey), certificates);
   const starting = useStartingRound({
@@ -51,6 +53,7 @@ export function useStartRound({
     activeId: hidden ? null : (active?.id ?? null),
     openIds: tabs.map(({ id }) => id),
     offer,
+    onCreated,
   });
   const { shown, creating } = starting;
   const button = offer && (

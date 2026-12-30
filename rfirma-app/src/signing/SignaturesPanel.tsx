@@ -108,10 +108,12 @@ export function SignedDocumentPanel({
   signedAt,
   signatures,
   findings,
+  footer,
 }: {
   signedAt: Date | null;
   signatures: readonly PreviousSignature[];
   findings: readonly DocumentFinding[];
+  footer?: ReactNode;
 }) {
   return (
     <div className="panel">
@@ -124,6 +126,7 @@ export function SignedDocumentPanel({
           justSigned={false}
         />
       </div>
+      {footer}
     </div>
   );
 }

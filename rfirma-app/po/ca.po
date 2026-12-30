@@ -2285,6 +2285,33 @@ msgstr "Envia per correu"
 msgid "rounds.mailNotOpened"
 msgstr "No s'ha pogut obrir el programa de correu. Copia el missatge."
 
+msgid "rounds.moreActions"
+msgstr "Més accions"
+
+msgid "rounds.stop.item"
+msgstr "Deixa de compartir…"
+
+msgid "rounds.stop.question"
+msgstr "Voleu deixar de compartir?"
+
+msgid "rounds.stop.losesTheSignatures"
+msgstr "L'enllaç deixarà de funcionar i es perdran les signatures dels altres."
+
+msgid "rounds.stop.losesThePdf"
+msgstr "Qui no hagi desat el PDF signat es quedarà sense."
+
+msgid "rounds.stop.confirm"
+msgstr "Deixa de compartir"
+
+msgid "rounds.saveSigned"
+msgstr "Desa el PDF signat…"
+
+msgid "rounds.savedIn"
+msgstr "Desat a {{folder}}"
+
+msgid "rounds.saved"
+msgstr "PDF desat"
+
 #. Asunto del correo con el mensaje.
 msgid "rounds.message.subject"
 msgstr "Signatura de «{{name}}»"

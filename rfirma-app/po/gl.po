@@ -2277,6 +2277,33 @@ msgstr "Enviar por correo"
 msgid "rounds.mailNotOpened"
 msgstr "Non se puido abrir o programa de correo. Copia a mensaxe."
 
+msgid "rounds.moreActions"
+msgstr "Máis accións"
+
+msgid "rounds.stop.item"
+msgstr "Deixar de compartir…"
+
+msgid "rounds.stop.question"
+msgstr "Deixar de compartir?"
+
+msgid "rounds.stop.losesTheSignatures"
+msgstr "A ligazón deixará de funcionar e perderanse as sinaturas dos demais."
+
+msgid "rounds.stop.losesThePdf"
+msgstr "Quen non gardase o PDF asinado quedará sen el."
+
+msgid "rounds.stop.confirm"
+msgstr "Deixar de compartir"
+
+msgid "rounds.saveSigned"
+msgstr "Gardar o PDF asinado…"
+
+msgid "rounds.savedIn"
+msgstr "Gardado en {{folder}}"
+
+msgid "rounds.saved"
+msgstr "PDF gardado"
+
 #. Asunto del correo con el mensaje.
 msgid "rounds.message.subject"
 msgstr "Sinatura de «{{name}}»"

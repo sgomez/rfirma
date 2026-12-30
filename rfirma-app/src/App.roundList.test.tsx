@@ -402,12 +402,12 @@ describe("when someone signs one the person organizes", () => {
   });
 
   it("says of the one in front that it is no longer shared, if reading it finds nothing", async () => {
-    const { user, change, openAgain } = start([CONTRACT]);
-    await user.click(within(await center()).getByRole("button", { name: /^Contrato/ }));
-    await tab("Contrato.pdf");
+    const { user, change, openAgain } = start([MINUTES]);
+    await user.click(within(await center()).getByRole("button", { name: /^Acta/ }));
+    await tab("Acta.pdf");
     openAgain.mockRejectedValue({ situation: "roundLinkGone", detail: "404" });
 
-    await change([{ ...CONTRACT, news: true }]);
+    await change([{ ...MINUTES, news: true }]);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Ya no se puede firmar");
     expect(screen.getByText("Ya no se comparte")).toBeInTheDocument();
