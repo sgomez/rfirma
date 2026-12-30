@@ -170,6 +170,7 @@ pub(crate) fn a_cycle_that_may_fail(
         layer2_text: Some(String::new()),
         rubric_image: None,
         allow_unregistered_signatures: false,
+        always_create_revision: false,
     };
     let from_the_site: BTreeMap<String, String> = declared
         .iter()
@@ -522,5 +523,6 @@ pub(crate) fn a_config_of(text: &str, rubric: Option<String>) -> SignatureConfig
         layer2_text: Some(text.to_owned()),
         rubric_image: rubric,
         allow_unregistered_signatures: false,
+        always_create_revision: false,
     }
 }

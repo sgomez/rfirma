@@ -82,6 +82,31 @@ pub fn begin(
     )
 }
 
+/// La misma prefirma local, escrita detrás del original sin tocarle un byte, también si es la primera.
+pub fn begin_as_incremental_revision(
+    files: &dyn DocumentBytes,
+    document: DocumentToSign,
+    chosen: &TokenCertificate,
+    choice: &SigningChoice,
+    signer: &dyn Signer,
+    isolate: &impl IsolateHost,
+    session: &SigningSession,
+) -> Result<StoreSecret, CycleFailure> {
+    let incremental = SigningChoice {
+        always_create_revision: true,
+        ..choice.clone()
+    };
+    begin(
+        files,
+        document,
+        chosen,
+        &incremental,
+        signer,
+        isolate,
+        session,
+    )
+}
+
 /// El algoritmo con el que firma la ventana principal: SHA-256 con la clase de clave del certificado.
 pub(crate) fn main_window_algorithm(
     chosen: &TokenCertificate,
@@ -383,6 +408,7 @@ pub fn config_for(
         layer2_text: layer2_text_of(choice, &holder),
         rubric_image: choice.rubric.clone(),
         allow_unregistered_signatures: choice.allow_unregistered_signatures,
+        always_create_revision: choice.always_create_revision,
     })
 }
 

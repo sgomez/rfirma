@@ -5,7 +5,7 @@ use crate::signing::domain::bridge::{
     DataRejection, SealedPreSignature, SignatureVerdict, XadesVariant,
 };
 use crate::signing::domain::bridge::{Origin, LIBRARY_DIRECTORY_VARIABLE};
-use crate::signing::domain::SessionSeal;
+use crate::signing::domain::{SessionSeal, VersionExtension};
 use std::alloc::{alloc, dealloc, Layout};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -485,6 +485,28 @@ fn a_selection_that_is_not_a_list_of_rows_is_a_malformed_answer() {
     assert!(parse_filter_selection(r#"{"ok":true}"#).is_err());
     assert!(parse_filter_selection(r#"{"ok":true,"selected":"0,2"}"#).is_err());
     assert!(parse_filter_selection(r#"{"ok":true,"selected":[-1]}"#).is_err());
+}
+
+#[test]
+fn every_comparison_of_two_versions_crosses_with_its_own_name() {
+    for (wire_name, expected) in [
+        ("extends", VersionExtension::Extends),
+        ("previousBytesLost", VersionExtension::PreviousBytesLost),
+        ("notOneMoreSignature", VersionExtension::NotOneMoreSignature),
+        ("brokenSignature", VersionExtension::BrokenSignature),
+        ("documentNotCovered", VersionExtension::DocumentNotCovered),
+        ("contentChanged", VersionExtension::ContentChanged),
+        ("notComparable", VersionExtension::NotComparable),
+    ] {
+        let json = format!(r#"{{"ok":true,"extension":"{wire_name}"}}"#);
+        assert_eq!(parse_version_extension(&json).expect(wire_name), expected);
+    }
+}
+
+#[test]
+fn a_comparison_the_backend_does_not_know_is_not_taken_as_an_extension() {
+    assert!(parse_version_extension(r#"{"ok":true,"extension":"otra"}"#).is_err());
+    assert!(parse_version_extension(r#"{"ok":true}"#).is_err());
 }
 
 #[test]

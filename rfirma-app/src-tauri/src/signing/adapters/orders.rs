@@ -168,6 +168,7 @@ impl SigningOrder {
             signed_at: self.signed_at.clone(),
             language: language_of(&self.language),
             allow_unregistered_signatures: self.allow_unregistered_signatures,
+            always_create_revision: false,
         })
     }
 }

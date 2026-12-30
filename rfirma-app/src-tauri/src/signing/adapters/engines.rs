@@ -8,8 +8,9 @@ use crate::signing::domain::bridge::{
 };
 use crate::signing::domain::document_signatures::DocumentSignatures;
 use crate::signing::domain::isolate_gone::IsolateGone;
+use crate::signing::domain::VersionExtension;
 
-use crate::signing::ports::{Bridge, PreviousSignaturesEngine};
+use crate::signing::ports::{Bridge, PreviousSignaturesEngine, VersionExtensionEngine};
 use crate::site::ports::{FilterEngine, PolicyEngine, ValidationEngine};
 
 impl Bridge for NativeBridge {
@@ -70,6 +71,16 @@ impl PreviousSignaturesEngine for NativeBridge {
     }
 }
 
+impl VersionExtensionEngine for NativeBridge {
+    fn version_extension(
+        &self,
+        previous_b64: &str,
+        next_b64: &str,
+    ) -> Result<VersionExtension, BridgeError> {
+        NativeBridge::version_extension(self, previous_b64, next_b64)
+    }
+}
+
 fn ran<T: Send + 'static>(
     outcome: Result<Result<T, BridgeError>, IsolateGone>,
 ) -> Result<T, BridgeError> {
@@ -123,6 +134,20 @@ impl PreviousSignaturesEngine for Isolate {
         let document = document_b64.to_owned();
         ran(self
             .run(move |bridge| PreviousSignaturesEngine::previous_signatures(bridge, &document)))?
+    }
+}
+
+impl VersionExtensionEngine for Isolate {
+    fn version_extension(
+        &self,
+        previous_b64: &str,
+        next_b64: &str,
+    ) -> Result<VersionExtension, BridgeError> {
+        let previous = previous_b64.to_owned();
+        let next = next_b64.to_owned();
+        ran(self.run(move |bridge| {
+            VersionExtensionEngine::version_extension(bridge, &previous, &next)
+        }))?
     }
 }
 
