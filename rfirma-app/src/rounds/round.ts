@@ -1,5 +1,6 @@
 //! La firma conjunta en el lado de la interfaz: lo que se crea, su avance, lo que se abre desde un enlace, los pasos de firmarlo y el puerto `RoundsBackend`, con su doble en memoria. Sin React.
 
+import { classify } from "../errors/classify";
 import type { SigningOrder } from "../signing/flow";
 import type { PreviousSignaturesReport } from "../signing/previousSignatures";
 
@@ -86,6 +87,11 @@ export interface SavedRound {
   id: string;
   name: string;
   path: string | null;
+}
+
+/** Si una orden ha fallado porque han dejado de compartirla. */
+export function isNoLongerShared(thrown: unknown): boolean {
+  return classify(thrown).situation === "roundLinkGone";
 }
 
 /** Quien organiza y nueve más. */

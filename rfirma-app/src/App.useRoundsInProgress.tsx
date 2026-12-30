@@ -1,6 +1,6 @@
 //! Las firmas conjuntas en marcha en la ventana principal: abrir y quitar las de la lista, poner al día la que hay delante y avisar de lo que pasa en las demás.
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SharedRounds } from "./App.useSharedRounds";
 import { Icon } from "./design-system/icons";
@@ -9,7 +9,7 @@ import { classify, type NamedFailure } from "./errors/classify";
 import { errorText } from "./errors/errorMessage";
 import type { RoundRowsProps } from "./rounds/RoundRows";
 import { RoundToast } from "./rounds/RoundToast";
-import type { SomeoneSigned } from "./rounds/round";
+import { isNoLongerShared, type SomeoneSigned } from "./rounds/round";
 import type { RoundList } from "./rounds/useRoundList";
 
 interface RoundsInProgressInput {
@@ -36,7 +36,7 @@ interface Trouble {
 
 export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgress {
   const {
-    roundList: { rounds, backend },
+    roundList: { rounds, unattended, backend },
     inFrontId,
     locked,
   } = input;
@@ -44,17 +44,34 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
   const [signed, setSigned] = useState<readonly SomeoneSigned[]>([]);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
-  const [changes, setChanges] = useState(0);
   const attempts = useRef(0);
+  const catchingUp = useRef(new Set<string>());
   const latest = useRef(input);
   latest.current = input;
 
+  const catchUp = useCallback(
+    async (id: string) => {
+      if (catchingUp.current.has(id)) return;
+      catchingUp.current.add(id);
+      const notice = latest.current.roundList.unattended[id];
+      try {
+        latest.current.shared.update(await backend.openAgain(id));
+      } catch (thrown) {
+        if (isNoLongerShared(thrown)) latest.current.shared.isGone(id);
+      }
+      catchingUp.current.delete(id);
+      const { roundList, inFrontId } = latest.current;
+      const last = roundList.unattended[id];
+      if (last !== undefined && last !== notice && inFrontId === id) void catchUp(id);
+    },
+    [backend],
+  );
+
   useEffect(
     () =>
-      backend.onChanged((_, news) => {
-        const elsewhere = news.filter(({ id }) => id !== latest.current.inFrontId);
+      backend.onChanged((_, arrived) => {
+        const elsewhere = arrived.filter(({ id }) => id !== latest.current.inFrontId);
         setSigned((was) => [...was, ...elsewhere]);
-        setChanges((times) => times + 1);
       }),
     [backend],
   );
@@ -64,18 +81,10 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
     setSigned((was) => was.filter(({ id }) => id !== inFrontId));
   }, [inFrontId]);
 
-  const hasNews = rounds.some(({ id, news }) => news && id === inFrontId);
-  // Sin conexión la novedad sigue ahí: solo se vuelve a leer con la siguiente.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `changes` es quien la trae.
+  const pending = inFrontId === null ? undefined : unattended[inFrontId];
   useEffect(() => {
-    if (!hasNews || inFrontId === null) return;
-    backend.openAgain(inFrontId).then(
-      (round) => latest.current.shared.update(round),
-      (thrown: unknown) => {
-        if (isGone(classify(thrown))) latest.current.shared.isGone(inFrontId);
-      },
-    );
-  }, [hasNews, inFrontId, changes, backend]);
+    if (inFrontId !== null && pending !== undefined) void catchUp(inFrontId);
+  }, [inFrontId, pending, catchUp]);
 
   const select = async (id: string) => {
     const { documents, shared, onUncover } = latest.current;
@@ -163,10 +172,6 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
   };
 }
 
-function isGone({ situation }: NamedFailure): boolean {
-  return situation === "roundLinkGone";
-}
-
-function canBeRetried(failure: NamedFailure): boolean {
-  return !isGone(failure) && failure.situation !== "roundLinkLost";
+function canBeRetried({ situation }: NamedFailure): boolean {
+  return situation !== "roundLinkGone" && situation !== "roundLinkLost";
 }

@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { inMemoryRecents } from "./documents/recents";
 import {
   inMemoryRounds,
@@ -10,6 +10,7 @@ import {
   type SomeoneSigned,
 } from "./rounds/round";
 import { aRememberedRound } from "./rounds/testing/remembered";
+import { LOOK_AGAIN_MS } from "./rounds/useRoundsInHand";
 import { inMemoryNativeTitlebar } from "./shell/nativeTitlebar";
 import { reportOf } from "./signing/testing/harness";
 import { aCertificate, document, openPdf, pdfsOf, renderApp, row } from "./testing/harness";
@@ -22,7 +23,7 @@ const ANNEX = aRememberedRound("Anexo.pdf", { status: "noLongerShared", missing:
 
 function sharedOf(
   { id, documentName }: RememberedRound,
-  { luis = "pending" }: { luis?: "pending" | "signed" } = {},
+  { luis = "pending" }: { luis?: SharedRound["signers"][number]["state"] } = {},
 ): SharedRound {
   const signer = { organizer: false, signature: null };
   return {
@@ -97,6 +98,8 @@ const luisSigns: SomeoneSigned = {
   name: "Luis Peña",
 };
 const SIGNED = "Luis Peña ha firmado Contrato.pdf";
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function menu(user: UserEvent) {
   await user.click(await screen.findByRole("button", { name: "Más formas de abrir" }));
@@ -471,11 +474,119 @@ describe("when someone signs one the person organizes", () => {
     await change([{ ...CONTRACT, news: true }], [luisSigns]);
 
     await waitFor(() => expect(openAgain).toHaveBeenCalledTimes(2));
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    });
+    await act(() => wait(30));
     expect(openAgain).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("reading the one in front after a notice", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const LOOPING = 10;
+  // Un solo `act` juntaría en un render que el punto se quite y vuelva.
+  const settle = async () => {
+    for (let turn = 0; turn < 30; turn += 1) await act(() => wait(2));
+  };
+
+  it("happens once for each notice, even if the list cannot forget what is new", async () => {
+    let listed = [CONTRACT];
+    const list = async () => {
+      await wait(5);
+      return listed;
+    };
+    const { user, change, openAgain } = start([CONTRACT], { list });
+    await user.click(within(await center()).getByRole("button", { name: /^Contrato/ }));
+    await tab("Contrato.pdf");
+    listed = [{ ...CONTRACT, news: true }];
+    openAgain.mockClear();
+    openAgain.mockImplementation(async () =>
+      openAgain.mock.calls.length < LOOPING ? sharedOf(CONTRACT) : new Promise(() => {}),
+    );
+
+    await change(listed, [luisSigns]);
+    await settle();
+    expect(openAgain).toHaveBeenCalledTimes(1);
+
+    await change(listed, [luisSigns]);
+    await settle();
+    expect(openAgain).toHaveBeenCalledTimes(2);
+  });
+
+  it("happens again when another notice arrives halfway, after finishing", async () => {
+    const { user, change, openAgain } = start([CONTRACT]);
+    await user.click(within(await center()).getByRole("button", { name: /^Contrato/ }));
+    await tab("Contrato.pdf");
+    openAgain.mockClear();
+    let finish: (round: SharedRound) => void = () => {};
+    openAgain.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    openAgain.mockResolvedValue(sharedOf(CONTRACT, { luis: "signed" }));
+    const news = [{ ...CONTRACT, news: true }];
+
+    await change(news);
+    await change(news, [luisSigns]);
+    expect(openAgain).toHaveBeenCalledTimes(1);
+    await act(async () => finish(sharedOf(CONTRACT)));
+    await settle();
+
+    expect(openAgain).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText("2 de 3 firmas")).toBeInTheDocument();
+  });
+
+  it("happens on going to the tab of another one with news", async () => {
+    const { user, change, openAgain } = start([CONTRACT, MINUTES]);
+    await user.click(within(await center()).getByRole("button", { name: /^Contrato/ }));
+    await tab("Contrato.pdf");
+    const open = await menu(user);
+    await user.click(open.getByRole("menuitem", { name: /^Acta/ }));
+    await tab("Acta.pdf");
+    openAgain.mockClear();
+    await change([{ ...CONTRACT, news: true }, MINUTES]);
+    await settle();
+    expect(openAgain).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("tab", { name: "Contrato.pdf" }));
+    await settle();
+
+    expect(openAgain).toHaveBeenCalledExactlyOnceWith(CONTRACT.id);
+  });
+
+  it("does not happen if its pasted link has already read it", async () => {
+    const open = async () => sharedOf(CONTRACT);
+    const { user, change, openAgain } = start([CONTRACT], { open });
+    await center();
+    await change([{ ...CONTRACT, news: true }]);
+
+    await user.click(await screen.findByRole("button", { name: "Abrir enlace…" }));
+    await user.click(await screen.findByRole("textbox", { name: /^Pega/ }));
+    await user.paste("rfirma://ronda/a#b");
+    await tab("Contrato.pdf");
+    await settle();
+
+    expect(openAgain).not.toHaveBeenCalled();
+  });
+
+  it("does not happen if waiting for someone else to sign has already read it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const lookAgain = vi.fn(async () => sharedOf(CONTRACT, { luis: "signed" }));
+    const { user, change, openAgain } = start([CONTRACT, MINUTES], { lookAgain });
+    openAgain.mockResolvedValueOnce(sharedOf(CONTRACT, { luis: "signing" }));
+    await user.click(within(await center()).getByRole("button", { name: /^Contrato/ }));
+    await tab("Contrato.pdf");
+    const open = await menu(user);
+    await user.click(open.getByRole("menuitem", { name: /^Acta/ }));
+    await tab("Acta.pdf");
+    openAgain.mockClear();
+
+    await change([{ ...CONTRACT, news: true }, MINUTES]);
+    await act(() => vi.advanceTimersByTimeAsync(LOOK_AGAIN_MS));
+    expect(lookAgain).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole("tab", { name: "Contrato.pdf" }));
+    await settle();
+
+    expect(openAgain).not.toHaveBeenCalled();
   });
 });
 
