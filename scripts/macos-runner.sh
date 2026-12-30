@@ -37,9 +37,6 @@ setup() {
     vm_exists "$base" && tart delete "$base"
     tart clone "$image" "$base"
     tart set "$base" --cpu 8 --memory 16384 --disk-size 100
-    trap 'tart stop "$base"' EXIT
-    boot "$base"
-    tart exec "$base" /bin/zsh -c 'yes | sudo diskutil repairDisk disk0 && sudo diskutil apfs resizeContainer disk0s2 0'
 }
 
 queued_job() {
