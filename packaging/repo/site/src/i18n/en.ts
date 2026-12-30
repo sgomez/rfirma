@@ -93,21 +93,6 @@ export const en: Dictionary = {
   "pillars.stamp.body":
     "Drag your signature image around the page and resize it while seeing exactly how it will look, with no guessing at coordinates.",
 
-  "joint.kicker": "Coming soon",
-  "joint.title": "Joint signing: one PDF, several signatures",
-  "joint.body":
-    "Several people will be able to sign the same PDF, each from their own rFirma and with their own certificate.",
-  "joint.how.title": "You share a link",
-  "joint.how.body":
-    "The organiser signs first and sends the others a link. They paste it into rFirma and sign, with no Google account.",
-  "joint.drive.title": "Stored in your Google Drive",
-  "joint.drive.body":
-    "Only the organiser signs in to Google. rFirma stores the PDF there, encrypted on your computer, and can only access the files it creates itself.",
-  "joint.optional.title": "Google is optional",
-  "joint.optional.body":
-    "You do not need it to sign your own documents or on a government site. And if you organise a joint signing, you can use your own Google client by loading its credentials JSON.",
-  "joint.privacy": "What rFirma does with your data",
-
   "comparison.kicker": "Comparison",
   "comparison.title": "AutoFirma versus rFirma",
   "comparison.head.autofirma": "AutoFirma",
@@ -134,6 +119,9 @@ export const en: Dictionary = {
   "comparison.stamp.label": "Visible signature",
   "comparison.stamp.autofirma": "By coordinates",
   "comparison.stamp.rfirma": "Drag it onto the page",
+  "comparison.joint.label": "Joint signing",
+  "comparison.joint.autofirma": "Not available",
+  "comparison.joint.rfirma": "In development: several people sign the same PDF",
   "comparison.lang.label": "Languages",
   "comparison.lang.autofirma": "Spanish",
   "comparison.lang.rfirma": "Spanish, Catalan, Basque, Galician and English",
@@ -198,6 +186,8 @@ export const en: Dictionary = {
   "transparency.key.title": "Package signing key",
   "transparency.key.body":
     'Download the public key, <a href="https://rfirma.com/rfirma.asc">rfirma.asc</a>, and check its fingerprint with <code>gpg --show-keys rfirma.asc</code>:',
+  "transparency.google":
+    "rFirma only signs documents: it does not use artificial intelligence or generate images. It only uses Google APIs if you organise a joint signing, where several people sign the same PDF, to store its files in your Drive.",
 
   "footer.tagline":
     "Native electronic signatures for your desktop, with the official cryptographic engine and no Java to install.",
