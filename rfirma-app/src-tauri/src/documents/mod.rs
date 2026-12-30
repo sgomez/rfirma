@@ -307,6 +307,14 @@ impl DocumentsRoot {
         .map(|(_, destination)| destination)
     }
 
+    /// La carpeta que enseña lo que firmó la Firma masiva, si existe.
+    pub fn mass_signing_folder_of_the_signed(&self) -> Result<CheckedFolder, DocumentError> {
+        Ok(application::documents::checked(
+            self.files.as_ref(),
+            &mass::folder_of_the_signed(self.memory.as_ref(), &self.documents_folder, &self.mass),
+        )?)
+    }
+
     /// Cuántos documentos de la lista caerían junto a su original.
     pub fn mass_signing_beside_the_originals(&self, listed: &Listed) -> usize {
         mass::beside_the_originals(self.memory.as_ref(), listed)

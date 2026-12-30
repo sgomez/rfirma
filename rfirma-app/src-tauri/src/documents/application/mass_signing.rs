@@ -57,6 +57,7 @@ struct ListState {
     listed: Listed,
     known: HashSet<PathBuf>,
     left_unsigned: HashSet<PathBuf>,
+    first_signed: Option<PathBuf>,
     /// Lo que sacó la carpeta de salida actual: no vuelve a entrar hasta que se elija otra.
     left_out: HashSet<PathBuf>,
 }
@@ -221,15 +222,18 @@ fn falls_inside_the_destination(
     destination: &Path,
 ) -> bool {
     let canonical = |path: &Path| files.canonical(path).unwrap_or_else(|| path.to_path_buf());
-    let Some(entered) =
-        inside.and_then(|(_, relative)| path.ancestors().nth(relative.components().count()))
-    else {
+    let Some(entered) = folder_that_entered(path, inside) else {
         return false;
     };
     let (entered, destination) = (canonical(entered), canonical(destination));
     destination != entered
         && destination.starts_with(&entered)
         && canonical(path).starts_with(&destination)
+}
+
+fn folder_that_entered<'a>(path: &'a Path, inside: Option<&(String, PathBuf)>) -> Option<&'a Path> {
+    let (_, relative) = inside?;
+    path.ancestors().nth(relative.components().count())
 }
 
 /// Si lo soltado abre la Firma masiva: varios ficheros o alguna carpeta; un solo fichero abre su pestaña.
@@ -326,6 +330,12 @@ pub fn finished(list: &MassSigningList, report: &MassSigningReport) {
         .filter(|outcome| outcome.result.is_err())
         .map(|outcome| outcome.input.clone())
         .collect();
+    let signed_now = report
+        .outcomes
+        .iter()
+        .find(|outcome| outcome.result.is_ok())
+        .map(|outcome| outcome.input.clone());
+    state.first_signed = signed_now.or(state.first_signed.take());
 }
 
 /// Vuelve a revisar la misma lista con solo lo que quedó sin firmar marcado, también tras «Detener».
@@ -360,9 +370,7 @@ pub fn restarted(list: &MassSigningList) {
 
 /// Cuántos documentos de la lista caerían junto a su original, según el modo de destino y si vinieron del portal (ADR-0011).
 pub fn beside_the_originals(memory: &dyn DocumentsMemory, listed: &Listed) -> usize {
-    if listed.destination.is_some()
-        || memory.destination_mode() != DestinationMode::NextToTheOriginal
-    {
+    if !lands_beside_the_originals(memory, listed) {
         return 0;
     }
     listed
@@ -370,6 +378,10 @@ pub fn beside_the_originals(memory: &dyn DocumentsMemory, listed: &Listed) -> us
         .iter()
         .filter(|entry| !is_a_portal_grant(&entry.input))
         .count()
+}
+
+fn lands_beside_the_originals(memory: &dyn DocumentsMemory, listed: &Listed) -> bool {
+    listed.destination.is_none() && memory.destination_mode() == DestinationMode::NextToTheOriginal
 }
 
 /// La carpeta de destino de la lista: la elegida para ella o, sin elegir, la preferencia.
@@ -392,8 +404,7 @@ pub fn planned(
     listed: &Listed,
 ) -> Result<(MassSigning, CheckedFolder), DocumentError> {
     let destination = checked(files, &destination_of(memory, documents_folder, listed))?;
-    let beside_the_original = listed.destination.is_none()
-        && memory.destination_mode() == DestinationMode::NextToTheOriginal;
+    let beside_the_original = lands_beside_the_originals(memory, listed);
     let documents = listed
         .entries
         .iter()
@@ -401,6 +412,28 @@ pub fn planned(
         .map(|entry| entry.landing_in(destination.path(), beside_the_original))
         .collect();
     Ok((MassSigning::of(documents, listed.skipped), destination))
+}
+
+/// La carpeta que enseña los firmados: la de destino o, junto a los originales, la que entró con el primer firmado o la suya si iba suelto (ADR-0011).
+pub fn folder_of_the_signed(
+    memory: &dyn DocumentsMemory,
+    documents_folder: &Path,
+    list: &MassSigningList,
+) -> DestinationFolder {
+    let state = crate::lock(&list.0);
+    let listed = &state.listed;
+    listed
+        .entries
+        .iter()
+        .find(|entry| state.first_signed.as_ref() == Some(&entry.input))
+        .filter(|entry| {
+            lands_beside_the_originals(memory, listed) && !is_a_portal_grant(&entry.input)
+        })
+        .and_then(|entry| {
+            folder_that_entered(&entry.input, entry.inside.as_ref()).or(entry.input.parent())
+        })
+        .map(DestinationFolder::at)
+        .unwrap_or_else(|| destination_of(memory, documents_folder, listed))
 }
 
 #[cfg(test)]

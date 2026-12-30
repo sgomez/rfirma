@@ -242,3 +242,26 @@ fn a_chosen_folder_that_holds_what_entered_takes_nothing_out_of_the_list() {
 
     assert_eq!(listed.entries.len(), 3);
 }
+
+#[test]
+fn a_retry_that_signs_nothing_still_opens_the_folder_of_what_was_signed_before() {
+    let home = tempfile::tempdir().expect("hay temporal");
+    let memory = a_memory_in(DestinationMode::NextToTheOriginal, home.path());
+    let list = a_folder_listed(&a_disk());
+    let mut report = a_report_where(
+        "/home/quien/Contratos/a.pdf",
+        "/home/quien/Contratos/2024/b.pdf",
+        false,
+    );
+    finished(&list, &report);
+    retried(&list).expect("se reintenta");
+    begun(&list).expect("empieza");
+
+    report.outcomes.remove(0);
+    finished(&list, &report);
+
+    assert_eq!(
+        folder_of_the_signed(&memory, Path::new("/home/quien/Documentos"), &list).path(),
+        Path::new("/home/quien/Contratos")
+    );
+}
