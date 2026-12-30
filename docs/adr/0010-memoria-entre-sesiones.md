@@ -66,7 +66,8 @@ pierde el trabajo.
   módulo PKCS#11 y la etiqueta o ID en el token, nunca el titular ni el DNI. Se
   relee del token al arrancar; si no está, el panel vuelve a «Sin certificado»
   sin ruido.
-- **Apagar «Recordar mi actividad» vacía el estado**, con confirmación. Conservar
+- **Apagar «Recordar mi actividad» vacía el estado**, con confirmación; las
+  rondas de firmas recordadas se quedan (enmienda del final). Conservar
   el fichero mientras la preferencia dice que no se recuerda nada incumple lo
   que promete el rótulo. «Vaciar la lista» sigue existiendo aparte: es «hoy no,
   mañana sí».
@@ -334,3 +335,19 @@ sigue con la etiqueta `rfirma:adr-0010`;
 - **Firmar sin preguntar solo si la persona lo permite en Preferencias**, como
   `headless` (ADR-0032). Se descarta: la persona ya eligió el certificado con
   `sticky` en esa misma sesión, y el original no lo condiciona a nada.
+
+## Enmienda: las rondas de firmas
+
+Cada equipo recuerda sus rondas de firmas (ADR-0056), las que organiza y en las
+que participa: el nombre del documento, quién es la persona y el último estado.
+**El enlace, solo en el llavero**: sin llavero no se guarda nada y hay que volver
+a pegarlo, también quien organiza la ronda. El documento no se guarda en disco
+sin que la persona lo pida.
+
+**No dependen de «Recordar mi actividad»**: apagado, se guardan igual, porque sin
+ellas no habría forma de seguirlas ni de dejar de compartirlas. «Vaciar la
+lista» tampoco las borra. Una ronda sale de la lista con «Quitar de la lista», si
+la organiza otra persona, o con «Dejar de compartir…», si la organizas tú.
+
+El enlace, los nombres y las URL no aparecen en registros ni en un informe de
+problema (ADR-0054).
