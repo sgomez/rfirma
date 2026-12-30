@@ -51,7 +51,7 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async read_round_document(id: String) -> Result<tauri::ipc::Response, Failure>
   async look_at_round(id: String) -> Result<RoundView, Failure>
   async preview_round_signature(order: SigningOrder) -> Result<tauri::ipc::Response, Failure>
-  async round_participant(id: String, certificate: String, chosen: Option<usize>) -> Result<RoundParticipantView, Failure>
+  async round_participant(id: String, certificate: Option<String>, chosen: Option<usize>) -> Result<RoundParticipantView, Failure>
   async list_rounds() -> Result<Vec<RememberedRoundView>, Failure>
   async open_remembered_round(id: String) -> Result<RoundView, Failure>
   async share_round_again(id: String) -> Result<CreatedRoundView, Failure>

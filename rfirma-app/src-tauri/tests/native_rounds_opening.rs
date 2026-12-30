@@ -57,11 +57,11 @@ fn a_real_signature_counts_and_its_certificate_is_recognized() {
     assert_eq!(open.signatures.count(), 2);
     assert_eq!(open.pending(), [1]);
     assert_eq!(
-        participant_of(&open, &guest, None),
+        participant_of(&open, Some(&guest), None, None),
         Participant::AlreadySigned(2)
     );
     assert_eq!(
-        participant_of(&open, &organizer, None),
+        participant_of(&open, Some(&organizer), None, None),
         Participant::AlreadySigned(0)
     );
 }

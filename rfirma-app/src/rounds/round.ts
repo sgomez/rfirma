@@ -128,8 +128,12 @@ export interface RoundsBackend {
   ): () => void;
   /** Vuelve a leer una abierta. */
   lookAgain(id: string): Promise<SharedRound>;
-  /** Quién es la persona con ese certificado, propuesta o la posición que haya elegido. */
-  participant(id: string, certificate: string, chosen: number | null): Promise<RoundParticipant>;
+  /** Quién es la persona, con certificado o sin él, y la posición que haya elegido. */
+  participant(
+    id: string,
+    certificate: string | null,
+    chosen: number | null,
+  ): Promise<RoundParticipant>;
   /** Firma como esa persona la que diga `order.document`; el PIN se pide con el turno ya tomado. */
   sign(
     order: SigningOrder,

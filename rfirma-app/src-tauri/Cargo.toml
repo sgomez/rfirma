@@ -183,8 +183,6 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 # Lo que la ronda de firmas deja en Drive va cifrado con `age`, y su identidad se escribe en bech32.
 age = { version = "0.13", default-features = false }
 bech32 = { version = "0.12", default-features = false, features = ["alloc"] }
-# Los nombres de una ronda se comparan sin tildes. Ya estaba en el árbol; aquí solo se hace directa.
-icu_normalizer = { version = "2", default-features = false, features = ["compiled_data"] }
 # Tras la feature `rades`: CMS y CAdES firmados en Rust.
 rades = { version = "0.2", optional = true }
 
