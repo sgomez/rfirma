@@ -36,6 +36,8 @@ jobs:
   # corren en un PR solo si algun fichero les concierne, y nunca en un push.
   scope:
     name: Alcance
+    # La PR de versión no prueba nada: es main con otro número, y al fusionarla lo prueba el push (ADR-0014).
+    if: github.head_ref != 'release/next-version' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     permissions:
       contents: read

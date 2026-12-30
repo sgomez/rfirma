@@ -141,7 +141,7 @@ to be fast.
 
 | Lane | Job | When |
 | --- | --- | --- |
-| scope | `Alcance` | every run; every job below in `ci.yml` waits for it |
+| scope | `Alcance` | every run except the version PR, which runs no lane; every job below in `ci.yml` waits for it |
 | fast | `Cadena Java`, `Cadena TypeScript`, `Cadena Rust` (parallel) | a PR or a push to `main` only if its files affect the chain; weekly cron and manual dispatch always |
 | native | `Imagen nativa` (parallel) | a PR or a push to `main` only if its files affect it; tags `v*`, weekly cron and manual dispatch always |
 | platforms | `Plataformas / Windows`, `Plataformas / macOS` (`platforms.yml`) | a PR only if its files concern the platform or it carries `ci-windows`, `ci-macos` or `ci-full`; never a push; weekly cron and manual dispatch always |

@@ -20,6 +20,8 @@ concurrency:
 jobs:
   rust-scope:
     name: Alcance de Rust
+    # La PR de versión no prueba nada: es main con otro número, y al fusionarla lo prueba el push (ADR-0014).
+    if: github.head_ref != 'release/next-version' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -487,6 +487,7 @@ corren solo si algún fichero les concierne.
 | Evento | Linux | Windows y macOS |
 | --- | --- | --- |
 | PR | por ficheros del PR | por ficheros del PR, o con la etiqueta `ci-windows`, `ci-macos` o `ci-full` |
+| PR de versión (ADR-0015) | nunca | nunca |
 | push a `main` | por ficheros del intervalo `before...sha` | nunca |
 | nocturna (`nightly.yml`) | — | los dos, si `main` se ha movido desde la anterior |
 | cron semanal y a mano | todos | todos |
