@@ -33,6 +33,8 @@ pub enum Situation {
     Expired,
     /// Se han gastado todas las reservas de la ronda.
     NoTurnsLeft,
+    /// Falta alguien por firmar.
+    NotSignedByAll,
     /// No se sabe cuál de las personas de la ronda es.
     WhoIsSigning,
     /// Drive no contesta, o contesta que ahora no puede.

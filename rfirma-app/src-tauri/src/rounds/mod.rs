@@ -111,6 +111,23 @@ impl RoundsRoot {
         self.at_the_desk(handle, versions, |desk, attempt| attempt.check(desk))
     }
 
+    /// Vuelve a leer la ronda y, si han firmado todos, entrega a `save` el nombre del documento y el PDF; se puede llamar desde tokio.
+    pub fn save_signed_by_all<T, E: From<RoundError>>(
+        &self,
+        handle: &str,
+        versions: &(dyn VersionReader + Sync),
+        save: &dyn Fn(&str, &[u8]) -> Result<T, E>,
+    ) -> Result<T, E> {
+        let link = self.opened.get(handle)?.link.clone();
+        let (_, round) =
+            outside_the_runtime(|| self.read(&LinkDrive::of(self.drive.clone())?, versions, link))?;
+        if !round.pending().is_empty() {
+            let missing = RoundError::new(Situation::NotSignedByAll, "falta alguien por firmar");
+            return Err(missing.into());
+        }
+        save(&round.invitation.document_name, &round.standing.latest)
+    }
+
     fn at_the_desk<T: Send, E: From<RoundError> + Send>(
         &self,
         handle: &str,

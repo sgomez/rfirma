@@ -20,6 +20,7 @@ pub fn situation_name(situation: Situation) -> &'static str {
         Situation::LinkGone => "roundLinkGone",
         Situation::Expired => "roundExpired",
         Situation::NoTurnsLeft => "roundNoTurnsLeft",
+        Situation::NotSignedByAll => "roundNotSignedByAll",
         Situation::WhoIsSigning => "roundWhoIsSigning",
         Situation::Unreachable => "driveUnreachable",
         Situation::Refused => "driveRefused",

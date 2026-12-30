@@ -17,6 +17,7 @@ fn each_situation_reaches_the_window_under_its_own_name() {
         (Situation::LinkGone, "roundLinkGone"),
         (Situation::Expired, "roundExpired"),
         (Situation::NoTurnsLeft, "roundNoTurnsLeft"),
+        (Situation::NotSignedByAll, "roundNotSignedByAll"),
         (Situation::WhoIsSigning, "roundWhoIsSigning"),
         (Situation::Unreachable, "driveUnreachable"),
         (Situation::Refused, "driveRefused"),
