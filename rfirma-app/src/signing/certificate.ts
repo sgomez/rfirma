@@ -241,12 +241,44 @@ export function expiryMonthYear(notAfter: number): string {
   return `${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
 }
 
+/** El certificado por defecto en las sedes: ninguno, el encontrado o uno guardado que no está en ningún almacén. */
+export type SiteDefault =
+  | { kind: "unset" }
+  | { kind: "found"; certificate: Certificate }
+  | { kind: "notFound" };
+
+/** Leer, poner y quitar el certificado por defecto en las sedes. */
+export interface SiteDefaultStore {
+  readSiteDefault(): Promise<SiteDefault>;
+  /** Pone por defecto el certificado de esa fila, por su asa. */
+  chooseSiteDefault(id: string): Promise<void>;
+  forgetSiteDefault(): Promise<void>;
+}
+
+/** El doble en memoria: lo elegido se busca por su asa entre `certificates`. */
+export function inMemorySiteDefault(
+  initial: SiteDefault = { kind: "unset" },
+  certificates: readonly Certificate[] = [],
+): SiteDefaultStore {
+  let saved = initial;
+  return {
+    readSiteDefault: async () => saved,
+    chooseSiteDefault: async (id) => {
+      const certificate = certificates.find((one) => one.id === id);
+      saved = certificate === undefined ? { kind: "notFound" } : { kind: "found", certificate };
+    },
+    forgetSiteDefault: async () => {
+      saved = { kind: "unset" };
+    },
+  };
+}
+
 /**
  * De dónde salen los certificados del token. Es un puerto por lo mismo que lo
  * son el selector de documentos y el origen del PDF: quien habla con PKCS#11 es
  * el backend, y la ventana no conoce a Tauri.
  */
-export interface CertificateStore {
+export interface CertificateStore extends SiteDefaultStore {
   /** Los certificados que hay ahora mismo en los tokens conectados. */
   list(): Promise<readonly Certificate[]>;
   /**
@@ -307,6 +339,7 @@ export interface ReaderNews {
  */
 export function emptyCertificateStore(): CertificateStore {
   return {
+    ...inMemorySiteDefault(),
     list: async () => [],
     listOtherThanCards: async () => [],
     install: async () => false,

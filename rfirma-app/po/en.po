@@ -1429,6 +1429,15 @@ msgstr "Appearance"
 msgid "preferences.rememberVisibleSignature.label"
 msgstr "Remember the visible signature"
 
+msgid "preferences.siteDefault.label"
+msgstr "Default certificate on websites"
+
+msgid "preferences.siteDefault.none"
+msgstr "None"
+
+msgid "preferences.siteDefault.unavailable"
+msgstr "Certificate not available"
+
 msgid "preferences.consentCountdown.label"
 msgstr "Wait 3 seconds before signing"
 
