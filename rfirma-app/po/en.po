@@ -2283,6 +2283,33 @@ msgstr "Send by email"
 msgid "rounds.mailNotOpened"
 msgstr "The email program could not be opened. Copy the message instead."
 
+msgid "rounds.moreActions"
+msgstr "More actions"
+
+msgid "rounds.stop.item"
+msgstr "Stop sharing…"
+
+msgid "rounds.stop.question"
+msgstr "Stop sharing?"
+
+msgid "rounds.stop.losesTheSignatures"
+msgstr "The link will stop working and the others' signatures will be lost."
+
+msgid "rounds.stop.losesThePdf"
+msgstr "Anyone who has not saved the signed PDF will be left without it."
+
+msgid "rounds.stop.confirm"
+msgstr "Stop sharing"
+
+msgid "rounds.saveSigned"
+msgstr "Save signed PDF…"
+
+msgid "rounds.savedIn"
+msgstr "Saved in {{folder}}"
+
+msgid "rounds.saved"
+msgstr "PDF saved"
+
 #. Asunto del correo con el mensaje.
 msgid "rounds.message.subject"
 msgstr "Signing “{{name}}”"

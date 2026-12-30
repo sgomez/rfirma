@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { forgetActivity } from "./App.forgetActivity";
 import { MassSigningPanel } from "./App.MassSigningPanel";
 import type { MainWindowPorts } from "./App.ports";
+import { signaturesMomentOf } from "./App.signaturesMoment";
 import { useClosingWhileSigning } from "./App.useClosingWhileSigning";
 import { useDropNotices } from "./App.useDropNotices";
 import { useHideMassSigningOnAnotherDocument } from "./App.useHideMassSigningOnAnotherDocument";
@@ -12,6 +13,7 @@ import { useNativeTitlebar } from "./App.useNativeTitlebar";
 import { useOpenShortcut } from "./App.useOpenShortcut";
 import { usePreferencesState } from "./App.usePreferencesState";
 import { useRoundClosing } from "./App.useRoundClosing";
+import { useRoundSharing } from "./App.useRoundSharing";
 import { useRoundsInProgress } from "./App.useRoundsInProgress";
 import { useSharedRounds, useSharedRoundView } from "./App.useSharedRounds";
 import { useStartRound } from "./App.useStartRound";
@@ -155,7 +157,7 @@ export function App({
   );
   const front = massShown ? massSigning.template : documents.active;
   const roundList = useRoundList(ports.rounds);
-  const sharedRounds = useSharedRounds(roundList.backend, documents, front);
+  const sharedRounds = useSharedRounds(roundList.backend, documents, front, roundList.rounds);
   const sharedInFront = sharedRounds.inFront;
   const roundClosing = useRoundClosing(sharedRounds.inHand, documents.close, windowClosing);
   const isRoundSigning = sharedRounds.inHand.signing !== null;
@@ -214,8 +216,16 @@ export function App({
   const { stamp, acknowledgement } = journey;
   const openHelp = () => void externalDestinations.open("discussions");
   const emptyStore = () => void certificateListing.emptyStore();
+  const sharing = useRoundSharing({
+    rounds: roundList.backend,
+    google: googleAccount,
+    opener,
+    shared: sharedRounds,
+    onStopped: documents.close,
+  });
   const shared = useSharedRoundView({
     sharedRounds,
+    sharing,
     journey,
     sizeBytes,
     placementState,
@@ -241,6 +251,7 @@ export function App({
     certificates: certificateListing.listing,
     onOpenPreferences: () => setView("roundPreferences"),
     onOpenHelp: openHelp,
+    onCreated: sharing.created,
   });
   const startedRound = startRound.started;
   const besideTheRound =
@@ -275,6 +286,7 @@ export function App({
     journey.signals.dialogOpen ||
     massClosing.asking ||
     sharedRounds.dialog !== null ||
+    sharing.dialog !== null ||
     roundClosing.dialog !== null ||
     (startedRound !== null && startedRound.dialog !== null);
   const openFolder = () => massSigning.enter("folder");
@@ -283,20 +295,10 @@ export function App({
 
   const anchor = menuAnchor ?? menuAnchorFor(navigator.userAgent);
   const warningVisible = hasAttention && view !== "status";
-  const signaturesShown = acknowledgement ?? signatureReading.reading;
-  const acknowledgementMoment = acknowledgement && {
-    kind: "acknowledgement" as const,
-    signedAt: acknowledgement.signedAt,
-    signatures: acknowledgement.signatures,
-    findings: acknowledgement.findings,
-    onChangeDestination: () => void acknowledgement.changeDestination(),
-  };
-  const readingMoment = signatureReading.reading && {
-    kind: "reading" as const,
-    state: signatureReading.reading,
-    signable: signatureReading.reading.signable,
-  };
-  const signaturesMoment = acknowledgementMoment ?? readingMoment;
+  const { shown: signaturesShown, moment: signaturesMoment } = signaturesMomentOf(
+    acknowledgement,
+    signatureReading.reading,
+  );
   const unlessModal = (action: () => void) => () => {
     if (!modalOpen) action();
   };
@@ -548,6 +550,7 @@ export function App({
       <SigningJourneyDialogs journey={journey} />
       {startedRound?.dialog}
       {sharedRounds.dialog}
+      {sharing.dialog}
       {roundClosing.dialog}
       {massClosing.asking && (
         <MassSigningCloseDialog

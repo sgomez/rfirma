@@ -1,13 +1,20 @@
 //! Los documentos compartidos en la ventana principal: el diálogo donde se pega su enlace, cuál hay delante y, tras `useSharedRoundView`, su columna y su panel con el de firma dentro.
 
-import { type ComponentProps, type ReactNode, useEffect, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useRef, useState } from "react";
+import type { RoundSharing } from "./App.useRoundSharing";
 import type { DocumentInHand } from "./documents/document";
 import type { Documents } from "./documents/useDocuments";
 import type { SigningJourney } from "./journey/useSigningJourney";
 import { OpenLinkDialog } from "./rounds/OpenLinkDialog";
 import { RoundSigningLead } from "./rounds/RoundSigningLead";
-import type { RoundsBackend, SharedRound } from "./rounds/round";
-import { meIn, type RoundInHand, rivalIn } from "./rounds/roundInHand";
+import type { RememberedRound, RoundsBackend, SharedRound } from "./rounds/round";
+import {
+  asOrganizer,
+  meIn,
+  type RoundInHand,
+  rivalIn,
+  signedAsOrganizer,
+} from "./rounds/roundInHand";
 import { SharedRoundColumn } from "./rounds/SharedRoundColumn";
 import { SharedRoundPanel } from "./rounds/SharedRoundPanel";
 import { usePastedLink } from "./rounds/usePastedLink";
@@ -17,6 +24,10 @@ import { SigningPanel } from "./signing/SigningPanel";
 export interface SharedRounds {
   /** Trae delante un documento compartido recién abierto. */
   show: (round: SharedRound) => Promise<void>;
+  /** Pone en la pestaña de un documento propio la del que se acaba de compartir. */
+  showInstead: (documentId: string, round: SharedRound) => void;
+  /** Si el que hay delante lo organiza la persona. */
+  yours: boolean;
   /** Pone al día uno que ya está abierto, sin traerlo delante. */
   update: (round: SharedRound) => void;
   /** Han dejado de compartir uno que está abierto. */
@@ -31,10 +42,19 @@ export interface SharedRounds {
 
 export function useSharedRounds(
   rounds: RoundsBackend,
-  { accept, reopen, tabs, active }: Pick<Documents, "accept" | "reopen" | "tabs" | "active">,
+  {
+    accept,
+    replace,
+    reopen,
+    tabs,
+    active,
+  }: Pick<Documents, "accept" | "replace" | "reopen" | "tabs" | "active">,
   front: DocumentInHand | null,
+  known: readonly RememberedRound[],
 ): SharedRounds {
   const [asking, setAsking] = useState(false);
+  // Sin llavero no se recuerdan, y siguen siendo de la persona.
+  const createdHere = useRef(new Set<string>());
   const inHand = useRoundsInHand(
     rounds,
     tabs.filter(({ shared }) => shared).map(({ id }) => id),
@@ -51,8 +71,21 @@ export function useSharedRounds(
     reopen();
   };
 
+  const stored = front?.shared ? (inHand.byId[front.id] ?? null) : null;
+  const yours =
+    stored !== null &&
+    (createdHere.current.has(stored.round.id) ||
+      known.some((one) => one.id === stored.round.id && one.yours) ||
+      signedAsOrganizer(stored));
+
   return {
     show,
+    showInstead: (documentId, round) => {
+      createdHere.current.add(round.id);
+      inHand.opened(round);
+      replace(documentId, inHandOf(round));
+    },
+    yours,
     update: inHand.update,
     isGone: inHand.isGone,
     openLink: () => setAsking(true),
@@ -63,7 +96,7 @@ export function useSharedRounds(
         onClose={() => setAsking(false)}
       />
     ) : null,
-    inFront: front?.shared ? (inHand.byId[front.id] ?? null) : null,
+    inFront: stored !== null && yours ? asOrganizer(stored) : stored,
     inHand,
   };
 }
@@ -74,6 +107,7 @@ interface SharedRoundViewInput
     "placementState" | "rubric" | "onOpenHelp" | "onEmptyStore"
   > {
   sharedRounds: SharedRounds;
+  sharing: RoundSharing;
   journey: SigningJourney;
   sizeBytes: number | null;
 }
@@ -81,6 +115,7 @@ interface SharedRoundViewInput
 /** Lo que rodea al documento compartido que hay delante, o `null` si no lo es. */
 export function useSharedRoundView({
   sharedRounds: { inFront, inHand },
+  sharing,
   journey,
   sizeBytes,
   ...panel
@@ -112,10 +147,15 @@ export function useSharedRoundView({
         onChoose={(signer) => inHand.choose(documentId, signer)}
         onNotMe={() => inHand.notMe(documentId)}
         onStopWaiting={() => inHand.stopWaiting(documentId)}
+        owner={sharing.owner}
       />
     ),
     panel: (
-      <SharedRoundPanel inHand={inFront} onCheck={() => void inHand.check(documentId)}>
+      <SharedRoundPanel
+        inHand={inFront}
+        onCheck={() => void inHand.check(documentId)}
+        whenComplete={sharing.whenComplete}
+      >
         <SigningPanel
           {...panel}
           document={{ id: documentId, name: inFront.round.documentName, sizeBytes }}

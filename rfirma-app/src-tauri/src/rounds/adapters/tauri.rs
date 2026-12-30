@@ -280,15 +280,14 @@ pub fn open_remembered_round(
     })
 }
 
-/// Lo que lleva el mensaje de una firma conjunta que organiza la persona, para volver a darlo.
+/// Lo que lleva el mensaje de una firma conjunta abierta o que organiza la persona, para volver a darlo.
 #[tauri::command(async)]
 pub fn share_round_again(
     id: String,
     app_handle: tauri::AppHandle,
 ) -> Result<CreatedRoundView, Failure> {
     crate::crossing::unless_it_panics(|| {
-        let rounds = app_handle.state::<RoundsRoot>();
-        Ok(rounds.remembered.to_share_again(&id)?.into())
+        Ok(app_handle.state::<RoundsRoot>().share_again(&id)?.into())
     })
 }
 

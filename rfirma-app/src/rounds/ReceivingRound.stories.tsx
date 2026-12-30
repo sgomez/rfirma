@@ -21,6 +21,7 @@ import { storyPdf } from "../viewer/testing/storyPdf";
 import { OpenLinkDialog } from "./OpenLinkDialog";
 import { RoundFrame } from "./RoundFrame";
 import { RoundsInMenu, RoundsSection } from "./RoundRows";
+import { RoundSaveFoot } from "./RoundSaveFoot";
 import { RoundSigningLead } from "./RoundSigningLead";
 import type { RememberedRound } from "./round";
 import { meIn, type RoundInHand, rivalIn } from "./roundInHand";
@@ -30,6 +31,7 @@ import {
   aPastedLink,
   aRoundInHand,
   STORY_BUSY,
+  STORY_COMPLETE,
   STORY_GUEST_CERTIFICATE,
   STORY_LINK,
   STORY_NICKNAMED,
@@ -125,7 +127,19 @@ function Receive({
         }
         panel={
           inHand ? (
-            <SharedRoundPanel inHand={inHand} onCheck={fn()}>
+            <SharedRoundPanel
+              inHand={inHand}
+              onCheck={fn()}
+              whenComplete={
+                <RoundSaveFoot
+                  saved={null}
+                  saving={false}
+                  failure={null}
+                  onSave={fn()}
+                  onOpen={fn()}
+                />
+              }
+            >
               <SigningPanel
                 document={{ id: inHand.round.id, name: inHand.round.documentName, sizeBytes: null }}
                 previousSignatures={inHand.round.signatures}
@@ -224,6 +238,11 @@ export const Sending: Story = {
 export const Signed: Story = {
   name: "7 · Has firmado, faltan otros",
   args: { inHand: aRoundInHand({ round: STORY_SIGNED_BY_GUEST }) },
+};
+
+export const Complete: Story = {
+  name: "9 · Han firmado todos",
+  args: { inHand: aRoundInHand({ round: STORY_COMPLETE }) },
 };
 
 export const Unknown: Story = {

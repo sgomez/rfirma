@@ -40,6 +40,7 @@ export function useRoundList(source: RoundsBackend): RoundList {
       sign: (...order) => noted(source.sign(...order)),
       checkSignature: (id) => noted(source.checkSignature(id)),
       forget: (id) => noted(source.forget(id)),
+      stopSharing: (id) => noted(source.stopSharing(id)),
     };
   }, [source, refresh]);
 

@@ -11,6 +11,7 @@ import type {
   RoundSigningResult,
   RoundSigningStep,
   RoundsBackend,
+  SavedRound,
   SharedRound,
   SomeoneSigned,
 } from "./rounds/round";
@@ -42,6 +43,9 @@ export function tauriRounds(): RoundsBackend {
     list: () => invoke<RememberedRound[]>("list_rounds"),
     openAgain: (id) => invoke<SharedRound>("open_remembered_round", { id }),
     forget: (id) => invoke<void>("forget_round", { id }),
+    shareAgain: (id) => invoke<CreatedRound>("share_round_again", { id }),
+    stopSharing: (id) => invoke<void>("stop_sharing_round", { id }),
+    save: (id) => invoke<SavedRound | null>("save_round_document", { id }),
     lookAgain: (id) => invoke<SharedRound>("look_at_round", { id }),
     participant: (id, certificate, chosen) =>
       invoke<RoundParticipant>("round_participant", { id, certificate, chosen }),

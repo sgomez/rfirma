@@ -31,6 +31,8 @@ interface RoundColumnProps {
   waiting?: ReactNode;
   /** Pregunta quién es la persona. */
   asking?: boolean;
+  /** Junto al encabezado. */
+  action?: ReactNode;
   /** El pie. */
   children?: ReactNode;
 }
@@ -41,6 +43,7 @@ export function RoundColumn({
   life = "open",
   waiting,
   asking = false,
+  action,
   children,
 }: RoundColumnProps) {
   const { t } = useTranslation();
@@ -63,6 +66,7 @@ export function RoundColumn({
             </span>
           )}
         </span>
+        {action}
       </div>
       {waiting}
       <div className="mass-signing__rows round-people">

@@ -2283,6 +2283,33 @@ msgstr "Enviar por correo"
 msgid "rounds.mailNotOpened"
 msgstr "No se ha podido abrir el programa de correo. Copia el mensaje."
 
+msgid "rounds.moreActions"
+msgstr "Más acciones"
+
+msgid "rounds.stop.item"
+msgstr "Dejar de compartir…"
+
+msgid "rounds.stop.question"
+msgstr "¿Dejar de compartir?"
+
+msgid "rounds.stop.losesTheSignatures"
+msgstr "El enlace dejará de funcionar y se perderán las firmas de los demás."
+
+msgid "rounds.stop.losesThePdf"
+msgstr "Quien no haya guardado el PDF firmado se quedará sin él."
+
+msgid "rounds.stop.confirm"
+msgstr "Dejar de compartir"
+
+msgid "rounds.saveSigned"
+msgstr "Guardar PDF firmado…"
+
+msgid "rounds.savedIn"
+msgstr "Guardado en {{folder}}"
+
+msgid "rounds.saved"
+msgstr "PDF guardado"
+
 #. Asunto del correo con el mensaje.
 msgid "rounds.message.subject"
 msgstr "Firma de «{{name}}»"

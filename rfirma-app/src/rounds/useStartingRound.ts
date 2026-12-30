@@ -64,9 +64,18 @@ interface StartingRoundInput {
   /** Los documentos abiertos: al cerrar uno se olvida lo que se inició con él. */
   openIds: readonly string[];
   offer: RoundOffer | null;
+  /** Lleva la pestaña al documento compartido; `false` si no se ha podido abrir. */
+  onCreated: (documentId: string, created: CreatedRound) => Promise<boolean>;
 }
 
-export function useStartingRound({ rounds, google, activeId, openIds, offer }: StartingRoundInput) {
+export function useStartingRound({
+  rounds,
+  google,
+  activeId,
+  openIds,
+  offer,
+  onCreated,
+}: StartingRoundInput) {
   const { t, i18n } = useTranslation();
   const [started, setStarted] = useState<Readonly<Record<string, StartedRound>>>({});
   const turns = useRef(0);
@@ -126,7 +135,8 @@ export function useStartingRound({ rounds, google, activeId, openIds, offer }: S
       const round = await rounds.create(source.document, namesIn(fields), (progress) =>
         stage({ kind: "creating", progress }),
       );
-      update(id, { stage: { kind: "created", round }, announcing: true });
+      if (!(await onCreated(id, round)))
+        update(id, { stage: { kind: "created", round }, announcing: true });
     } catch (thrown) {
       const failure = classify(thrown);
       if (failure.situation === "googleSessionNeeded" && way === "session" && isCurrent()) {

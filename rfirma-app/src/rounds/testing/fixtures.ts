@@ -175,3 +175,26 @@ export function aPastedLink(text = "", situation?: NamedFailure["situation"]): P
       : { kind: "failed", failure: aFailure(situation) };
   return { text, stage, write: fn(), retry: fn() };
 }
+
+/** Han firmado todos. */
+export const STORY_COMPLETE: SharedRound = {
+  ...STORY_SHARED,
+  signers: STORY_SHARED.signers.map((each) => ({ ...each, state: "signed" })),
+};
+
+/** Recién compartido: solo ha firmado quien organiza. */
+export const STORY_JUST_SHARED: SharedRound = {
+  ...withSigner(3, { state: "pending", signature: null }),
+  signatures: aReport([STORY_OWN_SIGNATURE]),
+};
+
+/** Con diez personas. */
+export const STORY_CROWDED: SharedRound = {
+  ...STORY_SHARED,
+  signers: [
+    ...STORY_SHARED.signers,
+    ...["Carmen Vidal", "Iker Otxoa", "Nuria Castro", "Pau Ribas", "Sara Lema", "Hugo Marín"].map(
+      (name): RoundSigner => ({ name, organizer: false, state: "pending", signature: null }),
+    ),
+  ],
+};

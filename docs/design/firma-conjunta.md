@@ -8,7 +8,7 @@ En pantalla se dice «firma conjunta», «enlace» y «compartir». «Ronda» es
 término del glosario y el de los identificadores: no se le enseña a nadie.
 
 Los textos, las medidas y cada estado están en las historias: las de «Iniciar»,
-«Te llega un enlace» y «Encuentras las que tienes en marcha», en «Pantallas / Firma / Firma conjunta»; las que faltan por implementar, en
+«Te llega un enlace», «Lo compartes tú» y «Encuentras las que tienes en marcha», en «Pantallas / Firma / Firma conjunta»; las que faltan por implementar, en
 «Prototipos / Firma conjunta», en la rama `prototype/ronda-de-firmas`.
 
 ## Casos de uso que la usan

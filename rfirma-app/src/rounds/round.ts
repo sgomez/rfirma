@@ -80,6 +80,14 @@ export interface SomeoneSigned {
   name: string;
 }
 
+/** El PDF firmado por todos, ya en este equipo. */
+export interface SavedRound {
+  /** El asa del documento guardado. */
+  id: string;
+  name: string;
+  path: string | null;
+}
+
 /** Quien organiza y nueve más. */
 export const MAX_GUESTS = 9;
 
@@ -100,6 +108,12 @@ export interface RoundsBackend {
   list(): Promise<readonly RememberedRound[]>;
   /** Vuelve a abrir una recordada, sin su mensaje. */
   openAgain(id: string): Promise<SharedRound>;
+  /** Lo que lleva el mensaje de una que organiza la persona, para volver a darlo. */
+  shareAgain(id: string): Promise<CreatedRound>;
+  /** Borra del Drive de quien organiza una suya, y la olvida. */
+  stopSharing(id: string): Promise<void>;
+  /** Pregunta dónde guardar el PDF firmado por todos; `null` si no se elige. */
+  save(id: string): Promise<SavedRound | null>;
   /** Olvida una recordada que organiza otra persona, con su enlace. */
   forget(id: string): Promise<void>;
   /** Escucha las recordadas cada vez que alguna cambia, con quién ha firmado en las que organiza la persona; devuelve con qué dejar de escuchar. */
@@ -131,6 +145,9 @@ export function inMemoryRounds(overrides: Partial<RoundsBackend> = {}): RoundsBa
     open: () => Promise.reject(new Error("no hay quien abra firmas conjuntas")),
     list: async () => [],
     openAgain: () => Promise.reject(new Error("no hay quien abra firmas conjuntas")),
+    shareAgain: () => Promise.reject(new Error("no hay ningún mensaje que volver a dar")),
+    stopSharing: async () => {},
+    save: async () => null,
     forget: async () => {},
     lookAgain: () => Promise.reject(new Error("no hay quien lea firmas conjuntas")),
     participant: async () => ({ signer: null, signed: false }),

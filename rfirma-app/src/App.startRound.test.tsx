@@ -2,7 +2,12 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { type GoogleSession, inMemoryGoogleAccount } from "./rounds/googleAccount";
-import { type CreatedRound, inMemoryRounds, type RoundsBackend } from "./rounds/round";
+import {
+  type CreatedRound,
+  inMemoryRounds,
+  type RoundsBackend,
+  type SharedRound,
+} from "./rounds/round";
 import type { SigningBackend } from "./signing/flow";
 import { previousSignatureOf, reportOf } from "./signing/testing/harness";
 import { aCertificate, document, openPdf, pdfsOf, renderApp } from "./testing/harness";
@@ -644,5 +649,42 @@ describe("the message with the link", () => {
 
     expect(await screen.findByRole("region", { name: "Quién firma" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Firmas del documento" })).toBeInTheDocument();
+  });
+});
+
+describe("once the link exists", () => {
+  const SHARED: SharedRound = {
+    id: "ronda",
+    documentName: "contrato-firmado.pdf",
+    signers: [
+      { name: "SOLER GIL MARTA", organizer: true, state: "signed", signature: 0 },
+      { name: "Ana Ruiz", organizer: false, state: "pending", signature: null },
+    ],
+    expiresAt: CREATED.expiresAt,
+    expired: false,
+    signatures: reportOf([MINE]),
+  };
+
+  it("turns the tab into the one of the shared document, with its message", async () => {
+    const open = vi.fn(async () => SHARED);
+    const user = await reopenSigned({ rounds: rounds({ open }) });
+
+    await createLink(user);
+    const dialog = await screen.findByRole("dialog", { name: "Enlace creado" });
+
+    expect(open).toHaveBeenCalledWith(LINK);
+    await user.click(within(dialog).getByRole("button", { name: "Copiar mensaje" }));
+    expect(await navigator.clipboard.readText()).toContain(LINK);
+    await user.click(within(dialog).getByRole("button", { name: "Cerrar" }));
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
+    expect(screen.getByRole("tab", { name: "contrato-firmado.pdf" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    const column = screen.getByRole("region", { name: "Quién firma" });
+    expect(within(column).getByRole("button", { name: "Más acciones" })).toBeInTheDocument();
+    expect(
+      within(column).getByRole("button", { name: "Copiar mensaje con el enlace" }),
+    ).toBeInTheDocument();
   });
 });
