@@ -150,6 +150,50 @@
   border-top: 1px solid var(--rf-border-subtle);
 }
 
+/* La cuenta de Google: quién es a la izquierda, lo que se puede hacer a la derecha. */
+.preferences__account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.preferences__account-text,
+.preferences__client-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.preferences__account-title {
+  font-weight: var(--rf-ui-strong-weight);
+}
+
+.preferences__unfold,
+.preferences__choose-client {
+  align-self: flex-start;
+}
+
+.preferences__client {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-left: 26px;
+}
+
+.preferences__client-in-use {
+  align-items: center;
+  padding: 8px 4px 8px 12px;
+  border: 1px solid var(--rf-border-subtle);
+  border-radius: var(--rf-radius-md);
+  background: var(--rf-surface);
+}
+
+.preferences__client-text {
+  flex: 1;
+}
+
 .preferences__confirm {
   gap: var(--rf-space-sm);
 }

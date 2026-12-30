@@ -21,7 +21,7 @@ const {
 const panelOf = (name: string) => within(screen.getByRole("tabpanel", { name }));
 
 describe("the index", () => {
-  it("lists the four sections with a permanent index, opens on General and shows one panel", () => {
+  it("lists the sections with a permanent index, opens on General and shows one panel", () => {
     renderWithCatalog(<General />);
 
     const index = screen.getByRole("navigation", { name: "Secciones" });
@@ -29,7 +29,7 @@ describe("the index", () => {
       within(index)
         .getAllByRole("tab")
         .map((tab) => tab.textContent),
-    ).toEqual(["General", "Firma", "Certificados", "Apariencia"]);
+    ).toEqual(["General", "Firma", "Certificados", "Firma conjunta", "Apariencia"]);
     expect(screen.getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
   });

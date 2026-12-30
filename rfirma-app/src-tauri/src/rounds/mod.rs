@@ -26,7 +26,7 @@ use domain::error::{RoundError, Situation};
 use domain::google::{GoogleClient, SessionState};
 use domain::key::RoundLink;
 use domain::round::{CreatedRound, NewRound, Progress};
-use ports::{DriveAccess, OwnClientMemory, RoundsMemory, VersionReader};
+use ports::{DriveAccess, OrganizerDrive as _, OwnClientMemory, RoundsMemory, VersionReader};
 
 use crate::crossing::Failure;
 use crate::identity::domain::certificate::TokenCertificate;
@@ -67,6 +67,11 @@ impl RoundsRoot {
             application::creation::create(drive, &reader, round, progress)
         })
         .inspect(|created| self.remembered.created(round, created))
+    }
+
+    /// La dirección de la cuenta con la que se ha iniciado la sesión; se puede llamar desde tokio.
+    pub fn account_email(&self) -> Result<String, RoundError> {
+        self.with_the_account(|drive| drive.account_email())
     }
 
     /// Abre la ronda del enlace que haya en el texto, la recuerda y le da un asa, la misma para el mismo enlace; se puede llamar desde tokio.

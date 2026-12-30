@@ -170,6 +170,20 @@ impl AccountDrive {
 }
 
 impl OrganizerDrive for AccountDrive {
+    fn account_email(&self) -> Result<String, RoundError> {
+        let what = "preguntar de quien es la cuenta";
+        let path = "/drive/v3/about?fields=user(emailAddress)";
+        let response = self
+            .service
+            .answer(what, || self.request(Method::GET, path))?;
+        response
+            .text()
+            .ok()
+            .and_then(|body| serde_json::from_str::<Value>(&body).ok())
+            .and_then(|about| about["user"]["emailAddress"].as_str().map(str::to_owned))
+            .ok_or_else(|| unintelligible(what))
+    }
+
     fn create_folder(&self, name: &str) -> Result<CreatedFolder, RoundError> {
         let what = "crear la carpeta";
         let metadata = json!({ "name": name, "mimeType": FOLDER_TYPE });

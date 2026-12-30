@@ -1,11 +1,11 @@
 //! El eco de «Varias»: lo tecleado dicho en palabras si cada entrada se dice igual en todos los idiomas, o en números del documento delante si no, redactado con el catálogo.
 
-import type { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { parsePageRange } from "./pageRange";
 import { sealedPages } from "./pageSets";
 import { type PageSpan, spansOf } from "./pageSpans";
 
-type Translate = ReturnType<typeof useTranslation>["t"];
+type Translate = TFunction;
 
 /** Una entrada que se dice en palabras. */
 type Said =

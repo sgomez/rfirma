@@ -16,7 +16,9 @@ use std::sync::{Arc, Mutex};
 
 use fake_drive::{Behaviour, FakeDrive, TOKEN};
 use fake_google::{client, FakeGoogle, Person, CLIENT_SECRET, DRIVE_FILE, REFRESH_PREFIX};
-use google_session::{create_with, sign_in, situation_of, visit, way_back_in, Keyring, GOODBYE};
+use google_session::{
+    create_with, rounds_of, sign_in, situation_of, visit, way_back_in, Keyring, GOODBYE,
+};
 use rfirma_lib::desktop::adapters::paths::Paths;
 use rfirma_lib::identity::domain::keyring::KeyringError;
 use rfirma_lib::rounds::adapters::views::GoogleSessionView;
@@ -64,6 +66,17 @@ fn signing_in_once_is_enough_to_create_rounds_also_after_a_restart() {
     assert_eq!(restarted.state(), SessionState::SignedIn);
     assert!(create_with(&restarted, &drive).is_ok());
     assert_eq!(google.authorizations().len(), 1);
+}
+
+#[test]
+fn the_account_of_the_session_is_known_by_its_address() {
+    let google = FakeGoogle::where_the_person(Person::Accepts);
+    let drive = FakeDrive::that(Behaviour::Ordinary);
+    let session = signed_in(&google, &Keyring::default());
+
+    let address = rounds_of(&session, &drive).account_email();
+
+    assert_eq!(address, Ok(fake_drive::ACCOUNT.to_owned()));
 }
 
 #[test]

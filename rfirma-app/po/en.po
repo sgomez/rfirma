@@ -2116,3 +2116,51 @@ msgstr "If you don't have rFirma: {{url}}"
 msgid "rounds.message.doNotForward"
 msgstr ""
 "Don't forward it: anyone with the link can read the document and sign it."
+
+msgid "preferences.sections.rounds"
+msgstr "Joint signing"
+
+msgid "preferences.rounds.account"
+msgstr "Google account"
+
+msgid "preferences.rounds.signedIn"
+msgstr "Signed in"
+
+msgid "preferences.rounds.signedOut"
+msgstr "Not signed in"
+
+msgid "preferences.rounds.needsOwnClient"
+msgstr "This version needs a client of your own."
+
+msgid "preferences.rounds.signIn"
+msgstr "Sign in…"
+
+msgid "preferences.rounds.signOut"
+msgstr "Sign out"
+
+msgid "preferences.rounds.untilExit"
+msgstr "The session will end when you quit rFirma."
+
+msgid "preferences.rounds.ownClient"
+msgstr "Use my own Google client"
+
+msgid "preferences.rounds.clientFile"
+msgstr "The JSON of a “desktop app” client."
+
+msgid "preferences.rounds.chooseFile"
+msgstr "Choose file…"
+
+msgid "preferences.rounds.inUse"
+msgstr "Client in use"
+
+msgid "preferences.rounds.change"
+msgstr "Change…"
+
+msgid "preferences.rounds.closesSession"
+msgstr "You will be signed out of Google"
+
+msgid "errors.messages.googleClientNotDesktop.title"
+msgstr "The file is not from a “desktop app”"
+
+msgid "errors.messages.googleClientFileInvalid.title"
+msgstr "The file is not a Google client file"

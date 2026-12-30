@@ -99,6 +99,9 @@ pub struct CreatedFolder {
 
 /// El Drive de quien organiza, con su cuenta.
 pub trait OrganizerDrive: Sync {
+    /// La dirección de correo de la cuenta.
+    fn account_email(&self) -> Result<String, RoundError>;
+
     /// Crea una carpeta privada.
     fn create_folder(&self, name: &str) -> Result<CreatedFolder, RoundError>;
 

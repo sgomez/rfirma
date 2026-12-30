@@ -2118,3 +2118,51 @@ msgstr "Si no tens rFirma: {{url}}"
 msgid "rounds.message.doNotForward"
 msgstr ""
 "No el reenviïs: amb l'enllaç, qualsevol pot llegir el document i signar-lo."
+
+msgid "preferences.sections.rounds"
+msgstr "Signatura conjunta"
+
+msgid "preferences.rounds.account"
+msgstr "Compte de Google"
+
+msgid "preferences.rounds.signedIn"
+msgstr "Sessió iniciada"
+
+msgid "preferences.rounds.signedOut"
+msgstr "Sense iniciar sessió"
+
+msgid "preferences.rounds.needsOwnClient"
+msgstr "Aquesta versió necessita un client propi."
+
+msgid "preferences.rounds.signIn"
+msgstr "Inicia la sessió…"
+
+msgid "preferences.rounds.signOut"
+msgstr "Tanca la sessió"
+
+msgid "preferences.rounds.untilExit"
+msgstr "La sessió es tancarà en sortir de rFirma."
+
+msgid "preferences.rounds.ownClient"
+msgstr "Fes servir el meu propi client de Google"
+
+msgid "preferences.rounds.clientFile"
+msgstr "El JSON d'un client d'«aplicació d'escriptori»."
+
+msgid "preferences.rounds.chooseFile"
+msgstr "Tria un fitxer…"
+
+msgid "preferences.rounds.inUse"
+msgstr "Client en ús"
+
+msgid "preferences.rounds.change"
+msgstr "Canvia…"
+
+msgid "preferences.rounds.closesSession"
+msgstr "Es tancarà la sessió de Google"
+
+msgid "errors.messages.googleClientNotDesktop.title"
+msgstr "El fitxer no és d'una «aplicació d'escriptori»"
+
+msgid "errors.messages.googleClientFileInvalid.title"
+msgstr "El fitxer no és el d'un client de Google"

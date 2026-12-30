@@ -32,6 +32,8 @@ type ErrorMessage =
   | "driveUnreachable"
   | "driveLinkSharingForbidden"
   | "googleClientMissing"
+  | "googleClientNotDesktop"
+  | "googleClientFileInvalid"
   | "roundDocumentTooLarge"
   | "roundNotReadyToShare";
 
@@ -97,6 +99,8 @@ export const MESSAGE_OF = {
   driveUnreachable: "driveUnreachable",
   driveLinkSharingForbidden: "driveLinkSharingForbidden",
   googleClientMissing: "googleClientMissing",
+  googleClientNotDesktop: "googleClientNotDesktop",
+  googleClientFileInvalid: "googleClientFileInvalid",
   roundDocumentTooLarge: "roundDocumentTooLarge",
   roundNotReadyToShare: "roundNotReadyToShare",
 } as const satisfies Record<string, ErrorMessage>;
@@ -236,6 +240,10 @@ export function errorText(situation: string, t: TFunction): ErrorText {
         title: t("errors.messages.googleClientMissing.title"),
         body: t("errors.messages.googleClientMissing.body"),
       };
+    case "googleClientNotDesktop":
+      return { title: t("errors.messages.googleClientNotDesktop.title") };
+    case "googleClientFileInvalid":
+      return { title: t("errors.messages.googleClientFileInvalid.title") };
     case "roundDocumentTooLarge":
       return {
         title: t("errors.messages.roundDocumentTooLarge.title"),
