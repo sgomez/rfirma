@@ -34,9 +34,11 @@ export function MassSigningResult({
             {t("massSigning.result.unsigned", { unsigned: report.unsigned })}
           </span>
         )}
-        <span className="rf-body">
-          {t("massSigning.result.withoutVisible", { without: report.withoutVisibleSignature })}
-        </span>
+        {report.withoutVisibleSignature > 0 && (
+          <span className="rf-body">
+            {t("massSigning.result.withoutVisible", { without: report.withoutVisibleSignature })}
+          </span>
+        )}
       </div>
       <div className="mass-result__exits">
         <Button variant="primary" onClick={onOpenFolder}>
