@@ -1,0 +1,36 @@
+/* docs/design/firma-conjunta.md, «Volver a encontrarlas»: centrado sobre el visor, bajo los menús de la cabecera. */
+
+.round-toast {
+  position: fixed;
+  bottom: 84px;
+  left: calc((100% - 380px) / 2);
+  z-index: 9;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  box-sizing: border-box;
+  max-width: calc(100% - 380px - 32px);
+  min-height: 62px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--rf-border-subtle);
+  border-radius: var(--rf-radius-lg);
+  background: var(--rf-bg);
+  box-shadow: var(--rf-shadow-elevated);
+  transform: translateX(-50%);
+}
+
+.round-toast__text {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.round-toast > .rf-btn {
+  flex: none;
+}
+
+.round-toast > .round-toast__text:last-child {
+  padding-right: 8px;
+}

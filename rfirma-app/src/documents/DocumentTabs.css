@@ -202,7 +202,13 @@
   left: 0;
   z-index: 8;
   width: 340px;
+  max-height: calc(100vh - 64px);
   margin-top: 4px;
+  overflow-y: auto;
+}
+
+.open-menu > * {
+  flex-shrink: 0;
 }
 
 .open-menu--right {

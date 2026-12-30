@@ -1,0 +1,58 @@
+/* docs/design/firma-conjunta.md, «Dónde se encuentran» */
+
+.rounds-section {
+  text-align: left;
+}
+
+.round-item {
+  display: flex;
+  align-items: center;
+}
+
+.round-item > .round-row {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.round-row__yours {
+  color: var(--rf-text);
+  font-weight: var(--rf-ui-strong-weight);
+}
+
+.round-row__news {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rf-primary);
+}
+
+.round-item > .round-remove {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rf-radius-md);
+  background: none;
+  color: var(--rf-text-muted);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.round-item:hover > .round-remove,
+.round-item:focus-within > .round-remove {
+  opacity: 1;
+}
+
+.round-item > .round-remove:hover {
+  background: var(--rf-surface);
+}
+
+.round-item > .round-remove:focus-visible {
+  outline: 2px solid var(--rf-focus-ring);
+}

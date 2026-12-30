@@ -1,4 +1,4 @@
-//! Los puertos de Tauri de la firma conjunta: crearla con su avance, abrir la de un enlace, saber cuándo cambian, abrir el correo y la cuenta de Google de quien organiza.
+//! Los puertos de Tauri de la firma conjunta: crearla con su avance, abrir la de un enlace, las recordadas y cuándo cambian, abrir el correo y la cuenta de Google de quien organiza.
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -9,10 +9,16 @@ import type {
   RoundProgress,
   RoundsBackend,
   SharedRound,
+  SomeoneSigned,
 } from "./rounds/round";
 
 const ROUND_PROGRESS = "round-progress";
 const ROUNDS_CHANGED = "rounds-changed";
+
+interface RoundNews {
+  rounds: RememberedRound[];
+  signed: SomeoneSigned[];
+}
 
 export function tauriRounds(): RoundsBackend {
   return {
@@ -29,10 +35,13 @@ export function tauriRounds(): RoundsBackend {
     },
     openMail: (subject, message) => invoke<void>("open_round_mail", { subject, message }),
     open: (text) => invoke<SharedRound>("open_round", { text }),
+    list: () => invoke<RememberedRound[]>("list_rounds"),
+    openAgain: (id) => invoke<SharedRound>("open_remembered_round", { id }),
+    forget: (id) => invoke<void>("forget_round", { id }),
     onChanged: (listener) => {
       let listening = true;
-      const stopping = listen<{ rounds: RememberedRound[] }>(ROUNDS_CHANGED, (event) => {
-        if (listening) listener(event.payload.rounds);
+      const stopping = listen<RoundNews>(ROUNDS_CHANGED, ({ payload: { rounds, signed } }) => {
+        if (listening) listener(rounds, signed);
       });
       return () => {
         listening = false;
