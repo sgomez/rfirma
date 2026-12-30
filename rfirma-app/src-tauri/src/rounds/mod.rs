@@ -1,4 +1,4 @@
-//! Contexto `rounds` (ADR-0017): la raíz de composición, `RoundsRoot`, con el Drive en el que viven las rondas y quién da acceso a él.
+//! Contexto `rounds` (ADR-0017): la raíz de composición, `RoundsRoot`, con el Drive en el que viven las rondas, y `GoogleSession`, la sesión que da acceso a él.
 
 pub mod adapters;
 pub mod application;
@@ -8,12 +8,18 @@ pub mod ports;
 use std::sync::Arc;
 
 use adapters::drive::{outside_the_runtime, AccountDrive, DriveService, LinkDrive};
+use adapters::google::{client_of_this_build, GoogleService};
+use adapters::way_back::Loopback;
 pub use application::admission::Ownership;
-use domain::error::RoundError;
+use application::session::Session;
+use domain::access::AccessToken;
+use domain::error::{RoundError, Situation};
+use domain::google::{GoogleClient, SessionState};
 use domain::round::{CreatedRound, NewRound, Progress};
 use ports::DriveAccess;
 
 use crate::crossing::Failure;
+use crate::identity::ports::NamedSecretsFactory;
 use crate::signing::ports::PreviousSignaturesEngine;
 
 /// La raíz de `rounds`.
@@ -25,10 +31,10 @@ pub struct RoundsRoot {
 }
 
 impl RoundsRoot {
-    /// La de producción, sobre el Drive de Google.
-    pub fn on_google() -> Self {
+    /// La de producción, sobre el Drive de Google y con esa sesión.
+    pub fn on_google(session: Arc<GoogleSession>) -> Self {
         Self {
-            access: Arc::new(adapters::session::NoGoogleSession),
+            access: session,
             drive: DriveService::of_google(),
         }
     }
@@ -39,12 +45,80 @@ impl RoundsRoot {
         round: &NewRound<'_>,
         progress: &(dyn Fn(Progress) + Sync),
     ) -> Result<CreatedRound, RoundError> {
-        outside_the_runtime(|| {
-            let token = self.access.access_token()?;
-            let drive = AccountDrive::with(self.drive.clone(), token)?;
+        self.with_the_account(|drive| {
             let reader = LinkDrive::of(self.drive.clone())?;
-            application::creation::create(&drive, &reader, round, progress)
+            application::creation::create(drive, &reader, round, progress)
         })
+    }
+
+    /// Hace algo en el Drive de quien organiza; si rechaza el acceso, lo repite una vez con otro nuevo.
+    fn with_the_account<T: Send>(
+        &self,
+        action: impl Fn(&AccountDrive) -> Result<T, RoundError> + Sync,
+    ) -> Result<T, RoundError> {
+        let account = || AccountDrive::with(self.drive.clone(), self.access.access_token()?);
+        outside_the_runtime(|| match action(&account()?) {
+            Err(error) if error.situation() == Situation::SessionNeeded => {
+                self.access.token_was_rejected();
+                action(&account()?)
+            }
+            done => done,
+        })
+    }
+}
+
+/// La sesión de Google de quien organiza, con el navegador, el llavero y el servidor de Google.
+pub struct GoogleSession(Session);
+
+impl GoogleSession {
+    /// La de producción, con el cliente que lleva esta compilación.
+    pub fn of_this_build(secrets: NamedSecretsFactory) -> Self {
+        Self::with(client_of_this_build(), GoogleService::of_google(), secrets)
+    }
+
+    /// La de ese cliente, contra ese servidor y sobre ese llavero.
+    pub fn with(
+        client: Option<GoogleClient>,
+        google: GoogleService,
+        secrets: NamedSecretsFactory,
+    ) -> Self {
+        let keyring = adapters::session_keyring::SessionInKeyring(secrets);
+        Self(Session::with(client, Box::new(google), Box::new(keyring)))
+    }
+
+    /// Cómo está la sesión, sin preguntar a Google.
+    pub fn state(&self) -> SessionState {
+        self.0.state()
+    }
+
+    /// Abre la página de Google con `open`, espera a que la persona acepte y dice cómo queda la sesión; `goodbye` es lo que se lee al acabar.
+    pub fn sign_in(
+        &self,
+        goodbye: &str,
+        open: &dyn Fn(&str) -> Result<(), RoundError>,
+    ) -> Result<SessionState, RoundError> {
+        self.0
+            .sign_in(&|| Ok(Arc::new(Loopback::listening(goodbye)?)), open)
+    }
+
+    /// Deja de esperar al navegador.
+    pub fn cancel_sign_in(&self) {
+        self.0.cancel_sign_in();
+    }
+
+    /// Borra la sesión y la revoca en Google.
+    pub fn sign_out(&self) -> Result<SessionState, RoundError> {
+        self.0.sign_out()
+    }
+}
+
+impl DriveAccess for GoogleSession {
+    fn access_token(&self) -> Result<AccessToken, RoundError> {
+        self.0.access_token()
+    }
+
+    fn token_was_rejected(&self) {
+        self.0.token_was_rejected();
     }
 }
 

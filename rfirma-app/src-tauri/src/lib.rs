@@ -26,7 +26,7 @@ use desktop::DesktopRoot;
 use documents::DocumentsRoot;
 use event_loop::{build_and_run, Serving};
 use identity::IdentityRoot;
-use rounds::RoundsRoot;
+use rounds::{GoogleSession, RoundsRoot};
 use signing::SigningRoot;
 use site::SiteRoot;
 
@@ -52,6 +52,7 @@ pub struct Roots {
     pub signing: SigningRoot,
     pub site: SiteRoot,
     pub rounds: RoundsRoot,
+    pub google: Arc<GoogleSession>,
     pub dialogs: Arc<documents::adapters::dialogs::RealPortalDialogs>,
     pub prompter: Arc<signing::adapters::gtk_prompter::NativePinDialog>,
 }
@@ -146,13 +147,19 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         triphase: Arc::new(site::adapters::triphase_server::HttpTriphaseServer::default()),
         portal: dialogs.clone(),
     };
+    let google = Arc::new(GoogleSession::of_this_build(Arc::new(|| {
+        identity::adapters::DesktopKeyring::new().map(|keyring| {
+            Box::new(keyring) as Box<dyn identity::ports::NamedSecrets + Send + Sync>
+        })
+    })));
     Roots {
         identity,
         documents,
         desktop,
         signing,
         site,
-        rounds: RoundsRoot::on_google(),
+        rounds: RoundsRoot::on_google(google.clone()),
+        google,
         dialogs,
         prompter,
     }
@@ -217,6 +224,7 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
         signing,
         site,
         rounds,
+        google,
         dialogs: _,
         prompter: _,
     } = roots;
@@ -230,6 +238,7 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
         .manage(signing)
         .manage(site)
         .manage(rounds)
+        .manage(google)
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::DragDrop(drag) = event {
                 documents::adapters::dropping::told_about(window, drag);
@@ -293,6 +302,10 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::round_organizer,
             rounds::adapters::tauri::create_round,
             rounds::adapters::tauri::open_round_mail,
+            rounds::adapters::tauri::read_google_session,
+            rounds::adapters::tauri::sign_in_to_google,
+            rounds::adapters::tauri::cancel_google_sign_in,
+            rounds::adapters::tauri::sign_out_of_google,
             site::adapters::tauri::close_site_window,
             site::adapters::tauri::site_identify,
             site::adapters::tauri::site_decline,

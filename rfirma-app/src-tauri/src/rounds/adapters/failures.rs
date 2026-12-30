@@ -10,6 +10,7 @@ pub fn situation_name(situation: Situation) -> &'static str {
         Situation::NobodyInvited => "roundNobodyInvited",
         Situation::TooManySigners => "roundTooManySigners",
         Situation::DocumentTooLarge => "roundDocumentTooLarge",
+        Situation::NoGoogleClient => "googleClientMissing",
         Situation::SessionNeeded => "googleSessionNeeded",
         Situation::LinkSharingForbidden => "driveLinkSharingForbidden",
         Situation::Unreachable => "driveUnreachable",

@@ -10,6 +10,9 @@ src-tauri/gen/
 # libxml2 y libxslt de Windows, que compila `just vcpkg` desde src-tauri/vcpkg.json.
 src-tauri/vcpkg_installed/
 
+# El cliente de Google que `just flatpak` pasa a la construccion y borra al acabar.
+src-tauri/google-client.env
+
 # Catalogos generados por tools/po-import.mjs desde po/*.po (ID-121): son
 # datos compilados, y lo que se versiona es el .po.
 src/i18n/locales/

@@ -39,6 +39,10 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async round_organizer(document: Option<String>) -> Result<Option<String>, Failure>
   async create_round(document: Option<String>, guests: Vec<String>) -> Result<CreatedRoundView, Failure>
   async open_round_mail(subject: String, message: String) -> Result<(), Failure>
+  async read_google_session() -> Result<GoogleSessionView, Failure>
+  async sign_in_to_google() -> Result<GoogleSessionView, Failure>
+  async cancel_google_sign_in()
+  async sign_out_of_google() -> Result<GoogleSessionView, Failure>
         begin_signing(order: SigningOrder) -> Result<SecretView, Failure>
   async sign_with_pin(pin: String) -> Result<(), Failure>
         finish_signing(destination: Option<String>) -> Result<SignedDocumentView, Failure>
@@ -341,6 +345,12 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
   pub struct RoundProgressView
       done: usize
       total: usize
+
+  pub enum GoogleSessionView
+      NoClient
+      SignedOut
+      SignedIn
+      SignedInUntilExit
 
   pub enum DatumOrder
       Signer

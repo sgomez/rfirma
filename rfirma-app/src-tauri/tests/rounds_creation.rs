@@ -6,7 +6,6 @@ mod fake_drive;
 use std::sync::{Arc, Mutex};
 
 use fake_drive::{Behaviour, FakeDrive, GOOGLE_DATE, TOKEN};
-use rfirma_lib::rounds::adapters::session::NoGoogleSession;
 use rfirma_lib::rounds::domain::access::AccessToken;
 use rfirma_lib::rounds::domain::error::{RoundError, Situation};
 use rfirma_lib::rounds::domain::invitation::Invitation;
@@ -26,6 +25,14 @@ struct SignedIn(&'static str);
 impl DriveAccess for SignedIn {
     fn access_token(&self) -> Result<AccessToken, RoundError> {
         Ok(AccessToken::new(self.0))
+    }
+}
+
+struct NobodySignedIn;
+
+impl DriveAccess for NobodySignedIn {
+    fn access_token(&self) -> Result<AccessToken, RoundError> {
+        Err(RoundError::new(Situation::SessionNeeded, "sin sesion"))
     }
 }
 
@@ -281,7 +288,7 @@ fn a_round_needs_somebody_else_and_blank_names_are_nobody() {
 fn without_a_session_nothing_is_asked_to_drive() {
     let drive = FakeDrive::that(Behaviour::Ordinary);
     let rounds = RoundsRoot {
-        access: Arc::new(NoGoogleSession),
+        access: Arc::new(NobodySignedIn),
         ..rounds_on(&drive)
     };
     let round = NewRound::of(PDF, DOCUMENT, ORGANIZER, &names(&GUESTS)).expect("cabe");

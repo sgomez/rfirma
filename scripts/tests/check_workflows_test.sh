@@ -146,6 +146,18 @@ sed -i -E '/^[^#]*--draft/d' "$dir/.github/workflows/release.yml"
 append_step "$dir/.github/workflows/release.yml" '# --draft'
 fails_naming "borrador nombrado solo en un comentario" "$dir" "crear la Release en borrador"
 
+breaks release-without-google-client "no pasa el cliente de Google" .github/workflows/release.yml \
+    '/^      google-client-secret: /d'
+
+breaks build-drops-google-client "no pasa el cliente de Google" .github/workflows/build.yml \
+    '/^  RFIRMA_GOOGLE_CLIENT_ID: /d'
+
+dir="$(tree google-client-in-preview)"
+append_step "$dir/.github/workflows/preview.yml" '# ${{ vars.RFIRMA_GOOGLE_CLIENT_ID }}'
+passes "cliente de Google nombrado en un comentario" "$dir"
+append_step "$dir/.github/workflows/preview.yml" '      google-client-id: ${{ vars.RFIRMA_GOOGLE_CLIENT_ID }}'
+fails_naming "cliente de Google fuera de release.yml" "$dir" ".github/workflows/preview.yml:"
+
 breaks publish-on-tag "cuelga de 'release: types: [published]'" .github/workflows/publish.yml \
     's|types: \[published\]|types: [created]|'
 

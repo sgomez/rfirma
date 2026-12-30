@@ -185,6 +185,24 @@ if [ -n "$minisign_fuera" ]; then
 fi
 echo "OK  la clave minisign de las actualizaciones solo aparece en $RELEASE"
 
+for linea in "$RELEASE|      google-client-id: \${{ vars.RFIRMA_GOOGLE_CLIENT_ID }}" \
+    "$RELEASE|      google-client-secret: \${{ vars.RFIRMA_GOOGLE_CLIENT_SECRET }}" \
+    "$BUILD|  RFIRMA_GOOGLE_CLIENT_ID: \${{ inputs.google-client-id }}" \
+    "$BUILD|  RFIRMA_GOOGLE_CLIENT_SECRET: \${{ inputs.google-client-secret }}"; do
+    if ! grep -qxF -- "${linea#*|}" "${linea%%|*}"; then
+        echo "${linea%%|*} no pasa el cliente de Google a los paquetes (ADR-0056): falta '${linea#*|}'" >&2
+        exit 1
+    fi
+done
+google_fuera="$(grep -rn 'vars\.RFIRMA_GOOGLE_CLIENT' .github/workflows .github/actions \
+    | grep -v "^$RELEASE:" | sin_comentarios || true)"
+if [ -n "$google_fuera" ]; then
+    printf '%s\n' "$google_fuera" >&2
+    echo "el cliente de Google solo va en las versiones publicadas, desde $RELEASE (ADR-0056)." >&2
+    exit 1
+fi
+echo "OK  el cliente de Google llega a los paquetes, y solo desde $RELEASE"
+
 PUBLISH=.github/workflows/publish.yml
 if [ -f "$PUBLISH" ]; then
     if ! grep -nH 'types: \[published\]' "$PUBLISH" | sin_comentarios | grep -q .; then

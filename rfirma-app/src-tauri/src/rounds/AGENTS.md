@@ -18,6 +18,11 @@ rfirma-app/src-tauri/src/rounds/` las junta en un índice.
   todo lo que hable con Drive entra por `outside_the_runtime`.
 * **Lo que se escribe con la cuenta y lo que se lee sin ella son dos puertos
   distintos**: quien lee por el enlace no tiene por dónde mandar el *token*.
+* **Los *tokens* de Google viven en `application/session.rs`** y no salen de
+  `rounds`: a la ventana solo cruza `GoogleSessionView`. `GoogleSession`, en
+  `mod.rs`, es a la vez el `DriveAccess` de las rondas y el estado de las órdenes.
+* **El cliente de Google se inyecta al compilar** con `RFIRMA_GOOGLE_CLIENT_ID` y
+  `RFIRMA_GOOGLE_CLIENT_SECRET`; sin ellas, `SessionState::NoClient`.
 
 ## Cómo se prueba
 
@@ -25,3 +30,6 @@ Los casos de uso, con el adaptador HTTP de verdad contra el Drive falso de
 `tests/support/fake_drive.rs`, que se carga con `#[path]`. No se dobla ningún
 puerto de Drive. El reloj es la cabecera `Date` del Drive falso y la espera
 entre reintentos se inyecta, así que ninguna prueba duerme.
+
+La sesión, igual, contra el servidor de autorización falso de
+`tests/support/fake_google.rs`; solo se doblan el llavero y abrir el navegador.

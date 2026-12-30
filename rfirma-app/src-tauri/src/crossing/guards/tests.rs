@@ -265,6 +265,9 @@ fn every_command_that_touches_the_portal_runs_off_the_main_thread() {
         ),
         ("rounds/adapters/tauri.rs", "pub fn create_round("),
         ("rounds/adapters/tauri.rs", "pub fn open_round_mail("),
+        ("rounds/adapters/tauri.rs", "pub fn read_google_session("),
+        ("rounds/adapters/tauri.rs", "pub fn sign_in_to_google("),
+        ("rounds/adapters/tauri.rs", "pub fn sign_out_of_google("),
     ] {
         let source = production_half(source_of(file));
         let declaration = source

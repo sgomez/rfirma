@@ -2,6 +2,7 @@
 
 pub mod access;
 pub mod error;
+pub mod google;
 pub mod invitation;
 pub mod key;
 pub mod mail;

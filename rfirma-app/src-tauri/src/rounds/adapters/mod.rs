@@ -1,7 +1,9 @@
-//! Adaptadores de la ronda de firmas: Drive por HTTP, las órdenes de la ventana y sus vistas.
+//! Adaptadores de la ronda de firmas: Drive y la autorización de Google por HTTP, la vuelta del navegador, el llavero, las órdenes de la ventana y sus vistas.
 
 pub mod drive;
 pub mod failures;
-pub mod session;
+pub mod google;
+pub mod session_keyring;
 pub mod tauri;
 pub mod views;
+pub mod way_back;
