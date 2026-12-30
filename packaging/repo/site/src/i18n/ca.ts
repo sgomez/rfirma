@@ -93,22 +93,6 @@ export const ca: Dictionary = {
   "pillars.stamp.body":
     "Arrossega la rúbrica per la pàgina i ajusta'n la mida veient com quedarà, sense haver de provar coordenades a cegues.",
 
-  "joint.title": "Signatura conjunta: un PDF, diverses signatures",
-  "joint.body":
-    "Diverses persones podran signar el mateix PDF, cadascuna des del seu rFirma i amb el seu certificat.",
-  "joint.how.title": "Reparteixes un enllaç",
-  "joint.how.body":
-    "Qui organitza signa primer i envia un enllaç als altres. Ells l'enganxen a rFirma i signen, sense compte de Google.",
-  "joint.drive.title": "Es desa al teu Google Drive",
-  "joint.drive.body":
-    "Només qui organitza inicia sessió a Google. rFirma hi desa el PDF, xifrat al teu equip, i només accedeix als fitxers que ella mateixa crea.",
-  "joint.optional.title": "Google és opcional",
-  "joint.optional.body":
-    "Per signar els teus documents o en una seu no cal. I si organitzes una signatura conjunta, pots fer servir el teu propi client de Google carregant-ne el JSON de credencials.",
-  "joint.purpose":
-    "rFirma és una aplicació per signar documents amb certificat digital. Només fa servir les API de Google per desar al teu Drive els fitxers d'una signatura conjunta. No fa servir intel·ligència artificial ni genera imatges.",
-  "joint.privacy": "Què fa rFirma amb les teves dades",
-
   "comparison.kicker": "Comparativa",
   "comparison.title": "AutoFirma versus rFirma",
   "comparison.head.autofirma": "AutoFirma",
@@ -199,6 +183,8 @@ export const ca: Dictionary = {
   "transparency.key.title": "Clau de signatura de paquets",
   "transparency.key.body":
     "Baixa la clau pública, <a href=\"https://rfirma.com/rfirma.asc\">rfirma.asc</a>, i comprova'n l'empremta amb <code>gpg --show-keys rfirma.asc</code>:",
+  "transparency.google":
+    "rFirma només serveix per signar documents: no fa servir intel·ligència artificial ni genera imatges. Només fa servir les API de Google si organitzes una signatura conjunta, en què diverses persones signen el mateix PDF, per desar-ne els fitxers al teu Drive.",
 
   "footer.tagline":
     "Signatura electrònica nativa per al teu escriptori, amb el motor criptogràfic oficial i sense instal·lar Java.",

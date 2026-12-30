@@ -113,9 +113,10 @@ describe.each(locales)("landing %s", (locale) => {
     expect(document.querySelector("footer a[href='/privacidad/']")).not.toBeNull();
   });
 
-  it("explains the joint signing and links it to the privacy policy", () => {
-    expect(document.querySelector("#firma-conjunta")?.textContent).toContain("Google Drive");
-    expect(document.querySelector("#firma-conjunta a[href='/privacidad/']")).not.toBeNull();
+  it("says what it uses Google for and links it to the privacy policy", () => {
+    const use = document.querySelector("#transparencia [data-google-use]");
+    expect(use?.textContent).toContain("Google");
+    expect(use?.querySelector("a[href='/privacidad/']")).not.toBeNull();
   });
 
   it("links its install section to the installation page of the manual", () => {

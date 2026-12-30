@@ -94,22 +94,6 @@ export const eu: Dictionary = {
   "pillars.stamp.body":
     "Arrastatu errubrika orrialdean zehar eta doitu haren tamaina, nola geratuko den ikusiz, koordenatuak itsu-itsuan probatzen ibili gabe.",
 
-  "joint.title": "Sinadura bateratua: PDF bat, hainbat sinadura",
-  "joint.body":
-    "Hainbat pertsonak PDF bera sinatu ahal izango dute, bakoitzak bere rFirmatik eta bere ziurtagiriarekin.",
-  "joint.how.title": "Esteka bat partekatzen duzu",
-  "joint.how.body":
-    "Antolatzaileak lehenik sinatzen du, eta esteka bat bidaltzen die besteei. Haiek rFirman itsatsi eta sinatzen dute, Google konturik gabe.",
-  "joint.drive.title": "Zure Google Driven gordetzen da",
-  "joint.drive.body":
-    "Antolatzaileak bakarrik hasten du saioa Googlen. rFirmak han gordetzen du PDFa, zure ordenagailuan zifratuta, eta berak sortutako fitxategiak bakarrik atzitzen ditu.",
-  "joint.optional.title": "Google aukerakoa da",
-  "joint.optional.body":
-    "Zure dokumentuak sinatzeko edo egoitza batean sinatzeko ez da behar. Eta sinadura bateratu bat antolatzen baduzu, zure Google bezeroa erabil dezakezu, haren kredentzialen JSON fitxategia kargatuta.",
-  "joint.purpose":
-    "rFirma dokumentuak ziurtagiri digitalarekin sinatzeko aplikazio bat da. Googleren APIak sinadura bateratu baten fitxategiak zure Driven gordetzeko bakarrik erabiltzen ditu. Ez du adimen artifizialik erabiltzen, ezta irudirik sortzen ere.",
-  "joint.privacy": "Zer egiten duen rFirmak zure datuekin",
-
   "comparison.kicker": "Konparaketa",
   "comparison.title": "AutoFirma eta rFirma, aurrez aurre",
   "comparison.head.autofirma": "AutoFirma",
@@ -202,6 +186,8 @@ export const eu: Dictionary = {
   "transparency.key.title": "Paketeak sinatzeko gakoa",
   "transparency.key.body":
     'Deskargatu gako publikoa, <a href="https://rfirma.com/rfirma.asc">rfirma.asc</a>, eta egiaztatu haren hatz-marka <code>gpg --show-keys rfirma.asc</code> erabiliz:',
+  "transparency.google":
+    "rFirma dokumentuak sinatzeko bakarrik da: ez du adimen artifizialik erabiltzen, ezta irudirik sortzen ere. Googleren APIak sinadura bateratu bat antolatzen baduzu bakarrik erabiltzen ditu (hainbat pertsonak PDF bera sinatzen dute), haren fitxategiak zure Driven gordetzeko.",
 
   "footer.tagline":
     "Zure mahaigainerako sinadura elektroniko natiboa, motor kriptografiko ofizialarekin eta Java instalatu gabe.",

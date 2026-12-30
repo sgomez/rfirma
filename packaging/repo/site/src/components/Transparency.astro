@@ -1,5 +1,5 @@
 ---
-import { translator, type Locale } from "../i18n";
+import { privacyPath, translator, type Locale } from "../i18n";
 
 interface Props {
   locale: Locale;
@@ -55,5 +55,12 @@ const t = translator(locale);
         >
       </div>
     </div>
+    <p
+      data-google-use
+      style="max-width:48rem;margin:32px auto 0;text-align:center;font-size:.9375rem;line-height:1.6;color:var(--rf-text-muted);text-wrap:pretty"
+    >
+      {t("transparency.google")}{" "}
+      <a href={privacyPath} hreflang={locale === "es" ? undefined : "es"}>{t("footer.privacy")}</a>
+    </p>
   </div>
 </section>

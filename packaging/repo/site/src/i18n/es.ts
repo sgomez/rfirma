@@ -92,22 +92,6 @@ export const es = {
   "pillars.stamp.body":
     "Arrastra la rúbrica por la página y ajusta su tamaño viendo cómo va a quedar, sin andar probando coordenadas a ciegas.",
 
-  "joint.title": "Firma conjunta: un PDF, varias firmas",
-  "joint.body":
-    "Varias personas podrán firmar el mismo PDF, cada una desde su rFirma y con su certificado.",
-  "joint.how.title": "Repartes un enlace",
-  "joint.how.body":
-    "Quien organiza firma primero y manda un enlace a los demás. Ellos lo pegan en rFirma y firman, sin cuenta de Google.",
-  "joint.drive.title": "Se guarda en tu Google Drive",
-  "joint.drive.body":
-    "Solo quien organiza inicia sesión en Google. rFirma guarda allí el PDF, cifrado en tu equipo, y solo accede a los ficheros que ella misma crea.",
-  "joint.optional.title": "Google es opcional",
-  "joint.optional.body":
-    "Para firmar tus documentos o en una sede no hace falta. Y si organizas una firma conjunta, puedes usar tu propio cliente de Google cargando su JSON de credenciales.",
-  "joint.purpose":
-    "rFirma es una aplicación para firmar documentos con certificado digital. Solo usa las API de Google para guardar en tu Drive los ficheros de una firma conjunta. No usa inteligencia artificial ni genera imágenes.",
-  "joint.privacy": "Qué hace rFirma con tus datos",
-
   "comparison.kicker": "Comparativa",
   "comparison.title": "AutoFirma frente a rFirma",
   "comparison.head.autofirma": "AutoFirma",
@@ -198,6 +182,8 @@ export const es = {
   "transparency.key.title": "Clave de firma de paquetes",
   "transparency.key.body":
     'Descarga la clave pública, <a href="https://rfirma.com/rfirma.asc">rfirma.asc</a>, y comprueba su huella con <code>gpg --show-keys rfirma.asc</code>:',
+  "transparency.google":
+    "rFirma solo sirve para firmar documentos: no usa inteligencia artificial ni genera imágenes. Solo usa las API de Google si organizas una firma conjunta, en la que varias personas firman el mismo PDF, para guardar sus ficheros en tu Drive.",
 
   "footer.tagline":
     "Firma electrónica nativa para tu escritorio, con el motor criptográfico oficial y sin instalar Java.",
