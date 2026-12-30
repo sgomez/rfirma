@@ -220,6 +220,12 @@
   padding: 4px 10px 2px;
 }
 
+.open-menu > .open-menu__pdf {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .open-menu__clear {
   color: var(--rf-text-muted);
 }

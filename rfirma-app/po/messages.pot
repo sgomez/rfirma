@@ -311,11 +311,31 @@ msgstr ""
 msgid "tabs.lockedWhileSigning"
 msgstr ""
 
-#. Texto del segmento principal del botón partido de abrir.
+#. Texto del segmento principal del botón partido de abrir: pulsarlo abre un PDF.
+msgid "tabs.open"
+msgstr ""
+
+#. Entrada del menú «Abrir».
+msgid "tabs.pdf"
+msgstr ""
+
+#. Entrada del menú «Abrir» que elige una carpeta para la Firma masiva.
+msgid "tabs.folder"
+msgstr ""
+
+#. Entrada del menú «Abrir» donde se pega el mensaje de una firma conjunta; el mensaje la cita con este nombre.
+msgid "tabs.link"
+msgstr ""
+
+#. Botón de la zona de soltar que abre el diálogo donde se pega el mensaje.
+msgid "tabs.openLink"
+msgstr ""
+
+#. Botón de la zona de soltar que abre un PDF.
 msgid "tabs.openPdf"
 msgstr ""
 
-#. Entrada del menú de abrir y botón de la zona de soltar que elige una carpeta para la Firma masiva.
+#. Botón de la zona de soltar y entrada de «Añadir…» que elige una carpeta para la Firma masiva.
 msgid "tabs.openFolder"
 msgstr ""
 
@@ -1937,6 +1957,20 @@ msgstr ""
 msgid "errors.messages.roundNotReadyToShare.body"
 msgstr ""
 
+#. Lo pegado no lleva el enlace de una firma conjunta.
+msgid "errors.messages.roundLinkMissing.title"
+msgstr ""
+
+msgid "errors.messages.roundLinkCut.title"
+msgstr ""
+
+msgid "errors.messages.roundLinkCut.body"
+msgstr ""
+
+#. No se sabe si está equivocado o si han dejado de compartir el documento.
+msgid "errors.messages.roundLinkGone.title"
+msgstr ""
+
 #. El último botón del panel derecho, tras firmar o al reabrir un PDF ya firmado.
 msgid "rounds.start"
 msgstr ""
@@ -2001,6 +2035,48 @@ msgstr ""
 
 #. Abre Preferencias, donde se carga un cliente de Google propio.
 msgid "rounds.ownClient"
+msgstr ""
+
+#. Encabezado de las firmas conjuntas en el menú «Abrir».
+msgid "rounds.heading"
+msgstr ""
+
+msgid "rounds.removeFromList"
+msgstr ""
+
+#. Lo que anuncia el punto de una firma conjunta que ha cambiado desde que se abrió.
+msgid "rounds.news"
+msgstr ""
+
+#. Nombre accesible del diálogo donde se pega el mensaje.
+msgid "rounds.openLink"
+msgstr ""
+
+msgid "rounds.pasteMessage"
+msgstr ""
+
+msgid "rounds.opening"
+msgstr ""
+
+#. Cómo va la firma de una persona que está firmando ahora.
+msgid "rounds.signing"
+msgstr ""
+
+msgid "rounds.signedByAll"
+msgstr ""
+
+#. {{date}} es el día y el mes, ya con su formato.
+msgid "rounds.expiredOn"
+msgstr ""
+
+msgid "rounds.noLongerShared"
+msgstr ""
+
+#. Ha caducado o han dejado de compartirlo.
+msgid "rounds.closed"
+msgstr ""
+
+msgid "rounds.askForNewLink"
 msgstr ""
 
 #. Nombre accesible de la columna, no un título visible.

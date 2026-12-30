@@ -72,6 +72,14 @@ describe("los puertos del documento sobre Tauri", () => {
     expect(invoke).toHaveBeenCalledWith("read_document", { id: "0f1e2d3c" });
   });
 
+  it("asks for the bytes of a shared document to its joint signing", async () => {
+    invoke.mockResolvedValue(new Uint8Array([1, 2, 3]).buffer);
+
+    await tauriPdfSource().open({ ...aDocument(), shared: true });
+
+    expect(invoke).toHaveBeenCalledWith("read_round_document", { id: "0f1e2d3c" });
+  });
+
   it("keeps the situation and the raw detail when the bytes cannot be read", async () => {
     invoke.mockImplementation(() =>
       Promise.reject({

@@ -140,15 +140,13 @@ describe("App, la flecha de «Abiertos recientemente»", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
-  it("offers only the Firma masiva in the arrow when there are no recents", async () => {
+  it("offers only the ways to open in the arrow when there are no recents", async () => {
     const user = userEvent.setup();
     renderApp();
 
     const menu = await openRecentlyOpenedMenu(user);
 
-    expect(within(menu).getByText("Firmar varios documentos")).toBeInTheDocument();
-    expect(within(menu).getByRole("menuitem", { name: "Abrir carpeta…" })).toBeInTheDocument();
-    expect(within(menu).queryByRole("menuitem", { name: "Ficheros…" })).not.toBeInTheDocument();
+    expect(within(menu).getAllByRole("menuitem")).toHaveLength(3);
     expect(within(menu).queryByText("Abiertos recientemente")).not.toBeInTheDocument();
   });
 

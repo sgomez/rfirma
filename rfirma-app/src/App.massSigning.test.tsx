@@ -14,7 +14,7 @@ const second = aMassSigningRow("Contrato-002.pdf", { folder: "Contratos/enero", 
 const annex = aMassSigningRow("Anexo-002.pdf", { folder: "Contratos/enero", pages: 1 });
 const PAGES = { "Contrato-001.pdf": 4, "Contrato-002.pdf": 5, "Anexo-002.pdf": 1 };
 
-async function enterMassSigning(user: User, gesture: "Abrir carpeta…") {
+async function enterMassSigning(user: User, gesture: "Carpeta…") {
   await user.click(await screen.findByRole("button", { name: "Más formas de abrir" }));
   await user.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: gesture }));
 }
@@ -25,14 +25,14 @@ function documentsTable() {
 
 // Grada A: la pestaña de la Firma masiva, sobre la aplicación entera con sus puertos doblados.
 describe("App, la entrada de la Firma masiva", () => {
-  it("opens the Firma masiva tab from Abrir carpeta… in the arrow of the open button", async () => {
+  it("opens the Firma masiva tab from Carpeta… in the arrow of the open button", async () => {
     const user = userEvent.setup();
     renderApp({
       massSigning: inMemoryMassSigning({ files: [first, second] }),
       pdfs: pdfsOf(PAGES),
     });
 
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
 
     expect(
       await screen.findByRole("tab", { name: "2 documentos", selected: true }),
@@ -40,11 +40,11 @@ describe("App, la entrada de la Firma masiva", () => {
     expect(within(documentsTable()).getByText("Contrato-002.pdf")).toBeInTheDocument();
   });
 
-  it("opens the Firma masiva tab from Abrir carpeta…", async () => {
+  it("opens the Firma masiva tab from Carpeta…", async () => {
     const user = userEvent.setup();
     renderApp({ massSigning: inMemoryMassSigning({ folder: [first] }), pdfs: pdfsOf(PAGES) });
 
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
 
     expect(await screen.findByRole("tab", { name: "1 documento" })).toBeInTheDocument();
   });
@@ -53,7 +53,7 @@ describe("App, la entrada de la Firma masiva", () => {
     const user = userEvent.setup();
     renderApp({ massSigning: inMemoryMassSigning(), pdfs: pdfsOf(PAGES) });
 
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
 
     await act(async () => {});
     expect(screen.queryByRole("tab", { name: /documentos?$/ })).not.toBeInTheDocument();
@@ -73,7 +73,7 @@ describe("App, la entrada de la Firma masiva", () => {
     const user = userEvent.setup();
     const massSigning = inMemoryMassSigning({ files: [first], dropped: [second, annex] });
     renderApp({ massSigning, pdfs: pdfsOf(PAGES) });
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await screen.findByRole("tab", { name: "1 documento" });
 
     act(() => massSigning.drop());
@@ -89,7 +89,7 @@ describe("App, la entrada de la Firma masiva", () => {
       massSigning: inMemoryMassSigning({ folder: [first] }),
       pdfs: pdfsOf(PAGES),
     });
-    await waitFor(() => expect(titlebar.latest?.labels.massSigningFolder).toBe("Abrir carpeta…"));
+    await waitFor(() => expect(titlebar.latest?.openEntries?.folder).toBe("Carpeta…"));
 
     act(() => titlebar.press({ action: "massSigningFolder" }));
 
@@ -105,7 +105,7 @@ describe("App, la entrada de la Firma masiva", () => {
     });
     await openPdf(user);
     await screen.findByRole("tab", { name: "memoria.pdf", selected: true });
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await screen.findByRole("tab", { name: "1 documento", selected: true });
     expect(within(documentsTable()).queryByText("memoria.pdf")).not.toBeInTheDocument();
 
@@ -129,7 +129,7 @@ describe("App, la entrada de la Firma masiva", () => {
     await screen.findByRole("tab", { name: "memoria.pdf", selected: true });
     await user.click(await screen.findByRole("switch", { name: "Firma visible" }));
     await user.click(await screen.findByRole("radio", { name: "Todas" }));
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await screen.findByRole("tab", { name: "1 documento", selected: true });
 
     await user.click(screen.getByRole("tab", { name: "memoria.pdf" }));
@@ -147,7 +147,7 @@ describe("App, la entrada de la Firma masiva", () => {
     });
     await openPdf(user);
     await screen.findByRole("tab", { name: "memoria.pdf", selected: true });
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await screen.findByRole("tab", { name: "1 documento", selected: true });
 
     await openPdf(user);
@@ -168,7 +168,7 @@ describe("App, la entrada de la Firma masiva", () => {
     await openPdf(user);
     await openPdf(user);
     await screen.findByRole("tab", { name: "otro.pdf", selected: true });
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await screen.findByRole("tab", { name: "1 documento", selected: true });
 
     await user.click(screen.getByRole("button", { name: "Cerrar otro.pdf" }));
@@ -184,7 +184,7 @@ describe("App, la entrada de la Firma masiva", () => {
     const user = userEvent.setup();
     const massSigning = inMemoryMassSigning({ files: [first] });
     renderApp({ massSigning, pdfs: pdfsOf(PAGES) });
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await screen.findByRole("tab", { name: "1 documento" });
 
     await user.click(screen.getByRole("button", { name: "Cerrar 1 documento" }));
@@ -239,7 +239,7 @@ describe("App, la lista de la Firma masiva", () => {
     });
     renderApp({ massSigning, pdfs: pdfsOf({ "Normal.pdf": 4, "Firmado.pdf": 4, "Corto.pdf": 1 }) });
 
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
 
     await screen.findByRole("tab", { name: "3 documentos" });
     const rows = within(documentsTable()).getAllByRole("row");
@@ -282,7 +282,7 @@ describe("App, la lista de la Firma masiva", () => {
       }),
     });
 
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
 
     await screen.findByRole("row", { name: "enero" });
     const rows = within(documentsTable()).getAllByRole("row");
@@ -310,7 +310,7 @@ describe("App, la lista de la Firma masiva", () => {
       }),
       pdfs: pdfsOf(PAGES),
     });
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
 
     await user.click(await screen.findByRole("row", { name: "enero" }));
 
@@ -383,7 +383,7 @@ describe("App, la lista de la Firma masiva", () => {
     const loose = [aMassSigningRow("Contrato-001.pdf"), aMassSigningRow("Contrato-002.pdf")];
     renderApp({ massSigning: inMemoryMassSigning({ files: loose }), pdfs: pdfsOf(PAGES) });
 
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
 
     await screen.findByRole("tab", { name: "2 documentos" });
     const rows = within(documentsTable()).getAllByRole("row");
@@ -397,7 +397,7 @@ describe("App, la lista de la Firma masiva", () => {
       massSigning: inMemoryMassSigning({ files: [second], folder: [first] }),
       pdfs: pdfsOf(PAGES),
     });
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await screen.findByRole("tab", { name: "1 documento" });
 
     await user.click(screen.getByRole("button", { name: "Añadir…" }));
@@ -415,7 +415,7 @@ describe("App, la vista única de la Firma masiva", () => {
       pdfs: pdfsOf(PAGES),
     });
 
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
 
     expect(await within(viewer()).findByText("de 4")).toBeInTheDocument();
     expect(documentsTable()).toBeInTheDocument();
@@ -436,7 +436,7 @@ describe("App, la vista única de la Firma masiva", () => {
       massSigning: inMemoryMassSigning({ files: [first, second, annex] }),
       pdfs: pdfsOf(PAGES),
     });
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await within(viewer()).findByText("de 4");
     within(documentsTable()).getByRole("row", { name: "Contrato-001.pdf" }).focus();
 
@@ -464,7 +464,7 @@ describe("App, la vista única de la Firma masiva", () => {
       pdfs: pdfsOf(PAGES),
     });
 
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
 
     expect(await within(viewer()).findByText("de 4")).toBeInTheDocument();
     expect(rowOf("Contrato-001")).toHaveAttribute("aria-selected", "true");
@@ -481,7 +481,7 @@ describe("App, la vista única de la Firma masiva", () => {
     });
     await openPdf(user);
     await screen.findByRole("tab", { name: "memoria.pdf", selected: true });
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await screen.findByRole("tab", { name: "1 documento", selected: true });
     await user.click(await screen.findByRole("switch", { name: "Firma visible" }));
     await user.click(await screen.findByRole("radio", { name: "Todas" }));
@@ -514,7 +514,7 @@ describe("App, las páginas de la firma visible con varios documentos", () => {
   it("checks the field against the longest document, not the one in view", async () => {
     const user = userEvent.setup();
     const massSigning = render();
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await user.click(await within(documentsTable()).findByRole("row", { name: "Anexo-002.pdf" }));
     await within(viewer()).findByText("de 1");
 
@@ -530,7 +530,7 @@ describe("App, las páginas de la firma visible con varios documentos", () => {
   it("signs a page the document in view does not have, measured on one it has", async () => {
     const user = userEvent.setup();
     const massSigning = render();
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await user.click(await within(documentsTable()).findByRole("row", { name: "Anexo-002.pdf" }));
     await within(viewer()).findByText("de 1");
     await typeThesePages(user, "2");
@@ -545,7 +545,7 @@ describe("App, las páginas de la firma visible con varios documentos", () => {
   it("draws no box on the document in view where it does not fit", async () => {
     const user = userEvent.setup();
     render();
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await typeThesePages(user, "1, 2");
     await screen.findByRole("application", { name: "Recuadro de la firma visible" });
 
@@ -561,7 +561,7 @@ describe("App, las páginas de la firma visible con varios documentos", () => {
   it("marks no row as short of pages while the field has an error", async () => {
     const user = userEvent.setup();
     render();
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await typeThesePages(user, "1, 2");
     await within(rowOf("Anexo-002")).findByRole("img", { name: "Solo tiene 1 página" });
 
@@ -580,7 +580,7 @@ describe("App, las páginas de la firma visible con varios documentos", () => {
       pdfs: pdfsOf(PAGES),
       certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
     });
-    await enterMassSigning(user, "Abrir carpeta…");
+    await enterMassSigning(user, "Carpeta…");
     await user.click(await screen.findByRole("switch", { name: "Firma visible" }));
     await user.click(await screen.findByRole("radio", { name: "Varias" }));
     const field = screen.getByRole("textbox", { name: "Páginas de la firma visible" });

@@ -18,6 +18,7 @@ interface WelcomeProps {
   onShowWelcomeChange: (show: boolean) => void;
   onOpen: () => void;
   onOpenFolder: () => void;
+  onOpenLink: () => void;
   onOpenStatus: () => void;
   onSelectRecent: (row: RecentDocument) => void;
   onClearRecents: () => void;
@@ -30,6 +31,7 @@ export function Welcome({
   onShowWelcomeChange,
   onOpen,
   onOpenFolder,
+  onOpenLink,
   onOpenStatus,
   onSelectRecent,
   onClearRecents,
@@ -57,7 +59,7 @@ export function Welcome({
                 </Button>
               </div>
             </div>
-            <DropZone onOpen={onOpen} onOpenFolder={onOpenFolder} />
+            <DropZone onOpen={onOpen} onOpenFolder={onOpenFolder} onOpenLink={onOpenLink} />
           </section>
 
           <div className="welcome__recents">

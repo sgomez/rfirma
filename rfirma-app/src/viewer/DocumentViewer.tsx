@@ -50,6 +50,7 @@ interface DocumentViewerProps {
   /** Abrir un documento, que va por el portal igual que desde el botón partido de abrir. */
   onOpen: () => void;
   onOpenFolder?: () => void;
+  onOpenLink?: () => void;
   /**
    * Por qué no se ha podido pintar el documento que se eligió, si es que no se
    * ha podido.
@@ -149,6 +150,7 @@ export function DocumentViewer({
   onTrace,
   onOpen,
   onOpenFolder,
+  onOpenLink,
   onPageChange,
   canPlace = true,
   failure = null,
@@ -231,7 +233,7 @@ export function DocumentViewer({
             onOpenHelp={onOpenHelp}
           />
         )}
-        <DropZone onOpen={onOpen} onOpenFolder={onOpenFolder} />
+        <DropZone onOpen={onOpen} onOpenFolder={onOpenFolder} onOpenLink={onOpenLink} />
       </div>
     );
   }

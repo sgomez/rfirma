@@ -35,7 +35,10 @@ type ErrorMessage =
   | "googleClientNotDesktop"
   | "googleClientFileInvalid"
   | "roundDocumentTooLarge"
-  | "roundNotReadyToShare";
+  | "roundNotReadyToShare"
+  | "roundLinkMissing"
+  | "roundLinkCut"
+  | "roundLinkGone";
 
 /** Cada situación que puede mandar el backend, con el mensaje que la cuenta. */
 export const MESSAGE_OF = {
@@ -103,6 +106,9 @@ export const MESSAGE_OF = {
   googleClientFileInvalid: "googleClientFileInvalid",
   roundDocumentTooLarge: "roundDocumentTooLarge",
   roundNotReadyToShare: "roundNotReadyToShare",
+  roundLinkMissing: "roundLinkMissing",
+  roundLinkCut: "roundLinkCut",
+  roundLinkGone: "roundLinkGone",
 } as const satisfies Record<string, ErrorMessage>;
 
 /** Lo que el backend sabe nombrar de un fallo. */
@@ -254,6 +260,15 @@ export function errorText(situation: string, t: TFunction): ErrorText {
         title: t("errors.messages.roundNotReadyToShare.title"),
         body: t("errors.messages.roundNotReadyToShare.body"),
       };
+    case "roundLinkMissing":
+      return { title: t("errors.messages.roundLinkMissing.title") };
+    case "roundLinkCut":
+      return {
+        title: t("errors.messages.roundLinkCut.title"),
+        body: t("errors.messages.roundLinkCut.body"),
+      };
+    case "roundLinkGone":
+      return { title: t("errors.messages.roundLinkGone.title") };
     case "keyringPinMissing":
       return {
         title: t("errors.messages.keyringPinMissing.title"),
