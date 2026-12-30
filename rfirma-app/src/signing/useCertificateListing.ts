@@ -89,5 +89,13 @@ export function useCertificateListing(store: CertificateStore) {
     await lookAgain();
   }, [store, lookAgain]);
 
-  return { listing, reader, lookAgain, installed, install, remove, emptyStore };
+  const forPreferences = {
+    installedCertificates: installed,
+    siteDefault: { store, listing },
+    onInstallCertificate: install,
+    onRemoveCertificate: remove,
+    onEmptyStore: emptyStore,
+  };
+
+  return { listing, reader, lookAgain, installed, install, remove, emptyStore, forPreferences };
 }

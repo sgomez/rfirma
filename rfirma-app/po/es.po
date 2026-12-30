@@ -1429,6 +1429,15 @@ msgstr "Apariencia"
 msgid "preferences.rememberVisibleSignature.label"
 msgstr "Recordar la firma visible"
 
+msgid "preferences.siteDefault.label"
+msgstr "Certificado por defecto en las sedes"
+
+msgid "preferences.siteDefault.none"
+msgstr "Ninguno"
+
+msgid "preferences.siteDefault.unavailable"
+msgstr "Certificado no disponible"
+
 msgid "preferences.consentCountdown.label"
 msgstr "Esperar 3 segundos antes de firmar"
 

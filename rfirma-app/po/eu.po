@@ -1430,6 +1430,15 @@ msgstr "Itxura"
 msgid "preferences.rememberVisibleSignature.label"
 msgstr "Gogoratu sinadura ikusgaia"
 
+msgid "preferences.siteDefault.label"
+msgstr "Egoitzetako ziurtagiri lehenetsia"
+
+msgid "preferences.siteDefault.none"
+msgstr "Bat ere ez"
+
+msgid "preferences.siteDefault.unavailable"
+msgstr "Ziurtagiria ez dago erabilgarri"
+
 msgid "preferences.consentCountdown.label"
 msgstr "Itxaron 3 segundo sinatu aurretik"
 

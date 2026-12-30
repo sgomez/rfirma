@@ -8,6 +8,7 @@ import type {
   CertificateStore,
   ReaderNews,
   ReaderStatus,
+  SiteDefault,
 } from "./signing/certificate";
 import type {
   Destination,
@@ -46,6 +47,9 @@ export function tauriCertificateStore(): CertificateStore {
     install: () => invoke<boolean>("install_certificate"),
     remove: (id) => invoke<void>("remove_certificate", { id }),
     emptyStore: () => invoke<void>("empty_installed_store"),
+    readSiteDefault: () => invoke<SiteDefault>("read_site_default_certificate"),
+    chooseSiteDefault: (id) => invoke<void>("choose_site_default_certificate", { id }),
+    forgetSiteDefault: () => invoke<void>("forget_site_default_certificate"),
     followReaders: (onNews) => {
       let listening = true;
       let heard = false;
