@@ -104,7 +104,7 @@ fn signs(
     roots.rounds.sign(
         &id,
         &versions,
-        &|round| participant_of(round, certificate, Some(signer)),
+        &|round| participant_of(round, Some(certificate), Some(signer), None),
         &|_| {},
         &|version| {
             let signer = roots.identity.signer();
@@ -204,7 +204,7 @@ fn insists(round: &Arc<RoundOnDrive>, certificate: &TokenCertificate, signer: us
         let outcome = signs(&roots, round, certificate, signer, &visible())
             .unwrap_or_else(|failure| panic!("{signer}: {failure:?}"));
         if outcome == Outcome::Signed {
-            let truth = participant_of(&opened(round), certificate, None);
+            let truth = participant_of(&opened(round), Some(certificate), None, None);
             assert_eq!(truth, Participant::AlreadySigned(signer), "se le miente");
             return;
         }
@@ -262,7 +262,7 @@ fn everyone_ends_up_in_the_final_pdf_when_reservations(collision: Collision) {
     places.sort_unstable();
     assert_eq!(places, [0, 1, 2, 3], "cada persona tiene la suya");
     for (guest, certificate) in certificates.iter().enumerate() {
-        let whose = participant_of(&done, certificate, None);
+        let whose = participant_of(&done, Some(certificate), None, None);
         assert_eq!(whose, Participant::AlreadySigned(guest + 1));
     }
 }

@@ -71,29 +71,43 @@ fn whoever_said_who_they_are_is_not_asked_again() {
     let round = a_round_signed_by(&[]);
     let rounds = that_remembers(&round);
 
-    let before = rounds.participant(&round, &ana, None);
-    let chosen = rounds.participant(&round, &ana, Some(2));
-    let after = rounds.participant(&round, &ana, None);
-    let another = rounds.participant(&round, &luis, None);
+    let before = rounds.participant(&round, Some(&ana), None);
+    let chosen = rounds.participant(&round, None, Some(2));
+    let after = rounds.participant(&round, Some(&luis), None);
 
     assert_eq!(before, Participant::Unknown);
     assert_eq!(chosen, Participant::ToSign(2));
     assert_eq!(after, Participant::ToSign(2));
-    assert_eq!(another, Participant::ToSign(3));
     assert!(!is_yours(&rounds));
+}
+
+#[test]
+fn being_the_only_one_left_is_not_remembered_as_said_by_the_person() {
+    let ana = an_rsa_certificate("RUIZ SOTO ANA");
+    let another_ana = an_rsa_certificate("RUIZ GIL ANA");
+    let round = a_round_signed_by(&[(1, &ana), (2, &another_ana)]);
+    let rounds = that_remembers(&round);
+    rounds.participant(&round, Some(&ana), None);
+
+    let without_it = rounds.participant(&round, None, None);
+
+    assert_eq!(without_it, Participant::ToSign(3));
+    assert_eq!(
+        rounds.remembered.person_in(&round.link.fingerprint()),
+        Some(1)
+    );
 }
 
 #[test]
 fn the_organizer_is_recognized_by_the_certificate_and_stays_the_organizer() {
     let organizer = an_rsa_certificate("GIL LOPEZ MARTA");
-    let luis = an_rsa_certificate("PEÑA SOTO LUIS");
     let round = a_round_signed_by(&[(0, &organizer)]);
     let rounds = that_remembers(&round);
 
-    let signed = rounds.participant(&round, &organizer, None);
-    let with_another = rounds.participant(&round, &luis, None);
+    let signed = rounds.participant(&round, Some(&organizer), None);
+    let choosing = rounds.participant(&round, None, Some(3));
 
     assert_eq!(signed, Participant::AlreadySigned(0));
-    assert_eq!(with_another, Participant::ToSign(3));
+    assert_eq!(choosing, Participant::ToSign(3));
     assert!(is_yours(&rounds));
 }

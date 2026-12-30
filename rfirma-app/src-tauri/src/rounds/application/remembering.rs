@@ -139,7 +139,7 @@ impl Remembered {
         });
     }
 
-    /// Quién dijo la persona que era en esa ronda, o quién se le propuso.
+    /// Quién dijo la persona que era en esa ronda.
     pub fn person_in(&self, id: &str) -> Option<usize> {
         self.memory.rounds().find(id)?.person
     }

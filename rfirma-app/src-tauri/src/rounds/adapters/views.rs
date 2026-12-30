@@ -159,7 +159,7 @@ impl RoundView {
 }
 
 crossing! {
-    /// Quién es la persona en una ronda, según su certificado.
+    /// Quién es la persona en una ronda.
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
     #[serde(rename_all = "camelCase")]
     pub struct RoundParticipantView {

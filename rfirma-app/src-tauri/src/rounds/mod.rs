@@ -125,20 +125,22 @@ impl RoundsRoot {
         })
     }
 
-    /// Quién es la persona en esa ronda con ese certificado, o quién dijo ser la última vez; se recuerda.
+    /// Quién es la persona en esa ronda; recuerda lo que ha dicho y con qué ha firmado.
     pub fn participant(
         &self,
         round: &OpenRound,
-        certificate: &TokenCertificate,
+        certificate: Option<&TokenCertificate>,
         chosen: Option<usize>,
     ) -> Participant {
         let id = round.link.fingerprint();
-        let mut participant = participant_of(round, certificate, chosen);
-        if participant == Participant::Unknown && chosen.is_none() {
-            participant = participant_of(round, certificate, self.remembered.person_in(&id));
-        }
-        if let Participant::AlreadySigned(person) | Participant::ToSign(person) = participant {
-            self.remembered.note_the_person(&id, person);
+        let remembered = self.remembered.person_in(&id);
+        let participant = participant_of(round, certificate, chosen, remembered);
+        match participant {
+            Participant::AlreadySigned(person) => self.remembered.note_the_person(&id, person),
+            Participant::ToSign(person) if chosen == Some(person) => {
+                self.remembered.note_the_person(&id, person)
+            }
+            _ => {}
         }
         participant
     }

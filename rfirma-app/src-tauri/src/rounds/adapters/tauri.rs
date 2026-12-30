@@ -240,19 +240,22 @@ pub fn preview_round_signature(
     })
 }
 
-/// Quién es la persona en una firma conjunta abierta con ese certificado, propuesta o la que haya elegido.
+/// Quién es la persona en una firma conjunta abierta, con certificado o sin él.
 #[tauri::command(async)]
 pub fn round_participant(
     id: String,
-    certificate: String,
+    certificate: Option<String>,
     chosen: Option<usize>,
     app_handle: tauri::AppHandle,
 ) -> Result<RoundParticipantView, Failure> {
     crate::crossing::unless_it_panics(|| {
-        let certificate = app_handle.state::<IdentityRoot>().chosen(&certificate)?;
+        let identity = app_handle.state::<IdentityRoot>();
+        let certificate = certificate.map(|one| identity.chosen(&one)).transpose()?;
         let rounds = app_handle.state::<RoundsRoot>();
         let round = rounds.opened.get(&id)?;
-        Ok(rounds.participant(&round, &certificate, chosen).into())
+        Ok(rounds
+            .participant(&round, certificate.as_ref(), chosen)
+            .into())
     })
 }
 
@@ -324,7 +327,7 @@ pub fn sign_round(
         let outcome = rounds.sign(
             id,
             &BridgeVersions(&signing.isolate),
-            &|round| rounds.participant(round, &certificate, chosen),
+            &|round| rounds.participant(round, Some(&certificate), chosen),
             &|step| {
                 let step = RoundSigningProgressView {
                     id: id.clone(),
