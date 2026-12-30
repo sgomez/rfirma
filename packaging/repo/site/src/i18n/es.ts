@@ -190,6 +190,7 @@ export const es = {
   "footer.repo": "Repositorio en GitHub",
   "footer.releases": "Releases",
   "footer.gpg": "Clave GPG pública",
+  "footer.privacy": "Política de privacidad",
   "footer.col.origin": "Origen",
   "footer.clienteafirma": "clienteafirma",
   "footer.comparison": "Diferencias con AutoFirma",

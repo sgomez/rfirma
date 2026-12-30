@@ -191,6 +191,7 @@ export const gl: Dictionary = {
   "footer.repo": "Repositorio en GitHub",
   "footer.releases": "Releases",
   "footer.gpg": "Clave GPG pública",
+  "footer.privacy": "Política de privacidade",
   "footer.col.origin": "Orixe",
   "footer.clienteafirma": "clienteafirma",
   "footer.comparison": "Diferenzas con AutoFirma",

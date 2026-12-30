@@ -191,6 +191,7 @@ export const ca: Dictionary = {
   "footer.repo": "Repositori a GitHub",
   "footer.releases": "Releases",
   "footer.gpg": "Clau GPG pública",
+  "footer.privacy": "Política de privacitat",
   "footer.col.origin": "Origen",
   "footer.clienteafirma": "clienteafirma",
   "footer.comparison": "Diferències amb AutoFirma",

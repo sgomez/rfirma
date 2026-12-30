@@ -191,6 +191,7 @@ export const en: Dictionary = {
   "footer.repo": "Repository on GitHub",
   "footer.releases": "Releases",
   "footer.gpg": "Public GPG key",
+  "footer.privacy": "Privacy policy",
   "footer.col.origin": "Origin",
   "footer.clienteafirma": "clienteafirma",
   "footer.comparison": "Differences from AutoFirma",

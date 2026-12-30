@@ -194,6 +194,7 @@ export const eu: Dictionary = {
   "footer.repo": "Biltegia GitHuben",
   "footer.releases": "Releases",
   "footer.gpg": "GPG gako publikoa",
+  "footer.privacy": "Pribatutasun-politika",
   "footer.col.origin": "Jatorria",
   "footer.clienteafirma": "clienteafirma",
   "footer.comparison": "AutoFirmarekiko desberdintasunak",
