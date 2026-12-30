@@ -1911,3 +1911,148 @@ msgstr ""
 #. La página que queda en el navegador tras aceptar o rechazar el inicio de sesión en Google, sin decir cuál de las dos.
 msgid "googleSignIn.backToRfirma"
 msgstr ""
+
+msgid "errors.messages.driveUnreachable.title"
+msgstr ""
+
+msgid "errors.messages.driveLinkSharingForbidden.title"
+msgstr ""
+
+#. Se compiló sin cliente de Google: hay que poner uno propio.
+msgid "errors.messages.googleClientMissing.title"
+msgstr ""
+
+msgid "errors.messages.googleClientMissing.body"
+msgstr ""
+
+msgid "errors.messages.roundDocumentTooLarge.title"
+msgstr ""
+
+msgid "errors.messages.roundDocumentTooLarge.body"
+msgstr ""
+
+msgid "errors.messages.roundNotReadyToShare.title"
+msgstr ""
+
+msgid "errors.messages.roundNotReadyToShare.body"
+msgstr ""
+
+#. El último botón del panel derecho, tras firmar o al reabrir un PDF ya firmado.
+msgid "rounds.start"
+msgstr ""
+
+msgid "rounds.whoElse"
+msgstr ""
+
+#. Distintivo de una función que puede cambiar.
+msgid "rounds.experimental"
+msgstr ""
+
+#. Nombre accesible de la lista de personas, no un título visible.
+msgid "rounds.signers"
+msgstr ""
+
+msgid "rounds.you"
+msgstr ""
+
+#. {{when}} es la hora si fue hoy y, si no, la fecha.
+msgid "rounds.signedWhen"
+msgstr ""
+
+msgid "rounds.signed"
+msgstr ""
+
+msgid "rounds.unsigned"
+msgstr ""
+
+msgid "rounds.name"
+msgstr ""
+
+#. Nombre accesible del campo de cada persona.
+msgid "rounds.person"
+msgstr ""
+
+msgid "rounds.removePerson"
+msgstr ""
+
+msgid "rounds.tooMany"
+msgstr ""
+
+msgid "rounds.notice"
+msgstr ""
+
+msgid "rounds.createLink"
+msgstr ""
+
+msgid "rounds.signInToGoogle"
+msgstr ""
+
+msgid "rounds.openAgain"
+msgstr ""
+
+msgid "rounds.creating"
+msgstr ""
+
+msgid "rounds.notCreated"
+msgstr ""
+
+msgid "rounds.otherAccount"
+msgstr ""
+
+#. Abre Preferencias, donde se carga un cliente de Google propio.
+msgid "rounds.ownClient"
+msgstr ""
+
+#. Nombre accesible de la columna, no un título visible.
+msgid "rounds.whoSigns"
+msgstr ""
+
+#. {{signed}} son las que van y {{count}}, las que hacen falta; siempre dos o más.
+msgid "rounds.signedCount"
+msgid_plural "rounds.signedCount"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
+
+#. {{date}} es el día y el mes, ya con su formato.
+msgid "rounds.until"
+msgstr ""
+
+msgid "rounds.created"
+msgstr ""
+
+msgid "rounds.sendIt"
+msgstr ""
+
+msgid "rounds.copyMessage"
+msgstr ""
+
+msgid "rounds.copyMessageWithLink"
+msgstr ""
+
+msgid "rounds.copied"
+msgstr ""
+
+msgid "rounds.sendByMail"
+msgstr ""
+
+msgid "rounds.mailNotOpened"
+msgstr ""
+
+#. Asunto del correo con el mensaje.
+msgid "rounds.message.subject"
+msgstr ""
+
+#. Primer párrafo del mensaje para todas las personas que firman.
+msgid "rounds.message.what"
+msgstr ""
+
+#. Segundo párrafo del mensaje; detrás va el enlace, solo en su línea.
+msgid "rounds.message.how"
+msgstr ""
+
+msgid "rounds.message.install"
+msgstr ""
+
+msgid "rounds.message.doNotForward"
+msgstr ""

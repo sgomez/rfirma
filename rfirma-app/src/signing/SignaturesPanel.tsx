@@ -1,5 +1,6 @@
 //! La columna derecha con todas las firmas del documento en sus dos momentos, el acuse tras firmarlo y la lectura de firmas al abrirlo para verlas (`verify --gui`), con sus tres salidas: abrir el documento, abrir la carpeta y volver a firmar.
 
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../design-system/icons";
 import { Row } from "../design-system/Row";
@@ -53,6 +54,8 @@ interface SignaturesPanelProps {
   /** Por qué no se pudo abrir lo que se pidió, si es que se pidió algo y falló. */
   failure: NamedFailure | null;
   onOpenHelp?: () => void;
+  /** El botón que cierra el pie. */
+  lastAction?: ReactNode;
 }
 
 /** La columna derecha con todas las firmas del documento, en el acuse o en la lectura de firmas. */
@@ -65,8 +68,9 @@ export function SignaturesPanel({
   onSign,
   failure,
   onOpenHelp,
+  lastAction,
 }: SignaturesPanelProps) {
-  const exits = { destination, documentName, onOpenDocument, onOpenFolder, onSign };
+  const exits = { destination, documentName, onOpenDocument, onOpenFolder, onSign, lastAction };
 
   return (
     <div className="panel">
@@ -99,16 +103,47 @@ export function SignaturesPanel({
   );
 }
 
-function AcknowledgementBody({ moment }: { moment: Acknowledgement }) {
+/** La columna derecha de un documento ya firmado, sin salidas: las firmas que lleva y, si se firmó hoy, a qué hora. */
+export function SignedDocumentPanel({
+  signedAt,
+  signatures,
+  findings,
+}: {
+  signedAt: Date | null;
+  signatures: readonly PreviousSignature[];
+  findings: readonly DocumentFinding[];
+}) {
+  return (
+    <div className="panel">
+      <div className="panel__scroll">
+        {signedAt !== null && <SignedAt instant={signedAt} />}
+        <SignaturesSummary
+          signatures={signatures}
+          findings={findings}
+          format="pades"
+          justSigned={false}
+        />
+      </div>
+    </div>
+  );
+}
+
+function SignedAt({ instant }: { instant: Date }) {
   const { t, i18n } = useTranslation();
   return (
+    <Row gap="xs" className="signed-panel__signed-at">
+      <Icon name="success" size={18} />
+      <span className="rf-body">
+        {t("panel.signed.signedAt", { time: formatSignedTime(instant, i18n.language) })}
+      </span>
+    </Row>
+  );
+}
+
+function AcknowledgementBody({ moment }: { moment: Acknowledgement }) {
+  return (
     <>
-      <Row gap="xs" className="signed-panel__signed-at">
-        <Icon name="success" size={18} />
-        <span className="rf-body">
-          {t("panel.signed.signedAt", { time: formatSignedTime(moment.signedAt, i18n.language) })}
-        </span>
-      </Row>
+      <SignedAt instant={moment.signedAt} />
       <SignaturesSummary
         signatures={moment.signatures}
         findings={moment.findings}
