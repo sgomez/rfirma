@@ -1,8 +1,6 @@
 //! Operaciones sobre el canal local de punta a punta: quién las contesta, en qué orden y a quién se avisa al irse (ADR-0005).
 
-#[path = "channel_client/support.rs"]
-mod support;
-use support::*;
+use crate::support::channel::*;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn an_operation_is_answered_by_the_errand_and_not_by_the_channel() {

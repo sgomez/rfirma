@@ -30,9 +30,9 @@ canal de verdad, mantienen la conexión TLS callada con `tokio::time::sleep`
 del original— y comprueban que la operación de siempre (`echo=`) se sigue
 contestando después:
 
-- `rfirma-app/src-tauri/tests/channel_client.rs`,
+- `rfirma-app/src-tauri/tests/integration/channel_client.rs`,
   `a_silent_wss_connection_survives_longer_than_the_original_batch_allowance`.
-- `rfirma-app/src-tauri/tests/service_idle_timeout.rs`,
+- `rfirma-app/src-tauri/tests/integration/service_idle_timeout.rs`,
   `a_silent_service_connection_survives_longer_than_the_original_batch_allowance`.
 
 Las dos están marcadas `#[ignore]` —duermen de verdad más de cuatro minutos,

@@ -1,12 +1,8 @@
 //! La ventana de sede vuelve delante si la sede llama otra vez mientras espera a la persona (ADR-0020).
 
-#[allow(unused_imports)]
-#[path = "channel_client/support.rs"]
-mod channel_support;
-#[path = "channel_retry/support.rs"]
 mod support;
 
-use channel_support::*;
+use crate::support::channel::*;
 use support::*;
 
 use rfirma_lib::site::adapters::scratch::RealScratch;
