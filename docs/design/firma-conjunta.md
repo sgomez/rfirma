@@ -117,6 +117,10 @@ Historias: «5 · Encuentras las que tienes en marcha».
 - **Los estados de la fila**: «Falta tu firma», «Faltan N firmas», «Firmado por
   todos», «Caducado» y «Ya no se comparte». Esta última sale atenuada y no se
   abre, como un reciente que no se encuentra.
+- **«Quitar de la lista»**, una × al pasar el ratón o llegar con el teclado, en
+  las que comparte otra persona. Cierra su pestaña si está abierta; para
+  recuperarla se pega otra vez el mensaje. Las tuyas no la llevan: salen con
+  «Dejar de compartir…».
 - **Cerrar la pestaña no deja de compartir**: la fila sigue en la lista.
 - **Si alguien firma algo que compartes y no lo tienes delante**, sale un aviso
   abajo, «Luis Peña ha firmado Contrato de arrendamiento.pdf», con «Ver».
@@ -142,6 +146,8 @@ la [Firma masiva](firma-masiva.md). Texto con `.rf-title`, `.rf-body`,
 - **La espera, en la columna y no en un diálogo**: el documento sigue a la vista.
 - **Lista propia, fuera de los recientes.** Olvidar un PDF que ya está en el
   disco no es lo mismo que olvidar uno que espera firmas.
+- **«Recordar mi actividad» no las afecta**: apagado, siguen en la lista. Sin ella
+  no habría forma de seguirlas ni de dejar de compartirlas.
 - **«Abrir» en vez de «Abrir PDF…»**, porque también abre carpetas, enlaces y
   firmas conjuntas.
 - **Nada nuevo a la derecha de la cabecera.** Se descartó un botón «Firmas

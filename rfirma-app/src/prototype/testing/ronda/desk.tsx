@@ -87,6 +87,10 @@ export function Desk({
     setOpen(left);
     if (active === id) setActive(left[0] ?? null);
   };
+  const remove = (id: string) => {
+    close(id);
+    setDocs((was) => was.filter(({ round }) => round.id !== id));
+  };
   const change = (next: KnownRound) => {
     onRound?.(next.round);
     setDocs((was) => was.map((each) => (each.round.id === next.round.id ? next : each)));
@@ -110,7 +114,7 @@ export function Desk({
     ...storyRecents.slice(1),
   ];
   const selectRecent = ({ id }: { id: string }) => id === OWN && show(id);
-  const joint = { docs, news: NOTHING_NEW, onSelect: show };
+  const joint = { docs, news: NOTHING_NEW, onSelect: show, onRemove: remove };
   const shell = {
     tabs: open.flatMap((id) => {
       if (id === OWN) return own ? [{ id, name: own.name }] : [];

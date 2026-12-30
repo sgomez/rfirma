@@ -76,6 +76,10 @@ export function Places({
     setOpen(left);
     if (active === id) activate(left[0] ?? null);
   };
+  const remove = (id: string) => {
+    close(id);
+    setDocs((was) => was.filter(({ round }) => round.id !== id));
+  };
   const change = (next: KnownRound) =>
     setDocs((was) => was.map((each) => (each.round.id === next.round.id ? next : each)));
 
@@ -84,7 +88,7 @@ export function Places({
       each.organizes && each !== doc && each.round.signers.some((s) => s.state.kind === "missing"),
   );
   const nextSigner = elsewhere?.round.signers.find((each) => each.state.kind === "missing");
-  const list: JointListProps = { docs, news, onSelect: show };
+  const list: JointListProps = { docs, news, onSelect: show, onRemove: remove };
   const arriving = roundOf(
     HALF_ROUND.signers,
     {},

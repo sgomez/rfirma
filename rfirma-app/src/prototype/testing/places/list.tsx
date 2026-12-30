@@ -1,5 +1,6 @@
 //! PROTOTIPO desechable: la lista de firmas conjuntas con su estado, para el menú «Abrir» y para la ventana sin nada abierto.
 
+import { Icon } from "../../../design-system/icons";
 import { MenuItem } from "../../../design-system/Menu";
 import { type KnownRound, statusOf } from "../ronda/model";
 import "./places.css";
@@ -9,12 +10,15 @@ export interface JointListProps {
   /** Los que han cambiado desde la última vez que se abrieron. */
   news: ReadonlySet<string>;
   onSelect: (id: string) => void;
+  /** Solo para las que comparte otra persona. */
+  onRemove: (id: string) => void;
 }
 
 export function JointRows({
   docs,
   news,
   onSelect,
+  onRemove,
   inMenu = false,
 }: JointListProps & { inMenu?: boolean }) {
   const Row = inMenu ? MenuItem : "button";
@@ -25,23 +29,35 @@ export function JointRows({
     const { text, yours } = statusOf(doc);
     const { id, document } = doc.round;
     return (
-      <Row
-        key={id}
-        type="button"
-        className="recent-row places-row"
-        disabled={doc.round.life === "cancelled"}
-        onClick={() => onSelect(id)}
-      >
-        <span className="recent-row__text">
-          <span className="recent-row__title">
-            <span className="recent-row__name">{document}</span>
+      <div key={id} role="presentation" className="places-item">
+        <Row
+          type="button"
+          className="recent-row places-row"
+          disabled={doc.round.life === "cancelled"}
+          onClick={() => onSelect(id)}
+        >
+          <span className="recent-row__text">
+            <span className="recent-row__title">
+              <span className="recent-row__name">{document}</span>
+            </span>
+            <span className={yours ? "recent-row__folder places-row__yours" : "recent-row__folder"}>
+              {text}
+            </span>
           </span>
-          <span className={yours ? "recent-row__folder places-row__yours" : "recent-row__folder"}>
-            {text}
-          </span>
-        </span>
-        {news.has(id) && <Dot />}
-      </Row>
+          {news.has(id) && <Dot />}
+        </Row>
+        {!doc.organizes && (
+          <Row
+            type="button"
+            className="places-remove"
+            aria-label={`Quitar ${document} de la lista`}
+            title="Quitar de la lista"
+            onClick={() => onRemove(id)}
+          >
+            <Icon name="close" />
+          </Row>
+        )}
+      </div>
     );
   });
 }

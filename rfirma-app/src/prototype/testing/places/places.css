@@ -44,3 +44,36 @@
   white-space: nowrap;
   transform: translateX(-50%);
 }
+.places-item {
+  display: flex;
+  align-items: center;
+}
+.places-item > .places-row {
+  flex: 1;
+  width: auto;
+}
+.places-remove {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rf-radius-md);
+  background: none;
+  color: var(--rf-text-muted);
+  cursor: pointer;
+  opacity: 0;
+}
+.places-item:hover > .places-remove,
+.places-item:focus-within > .places-remove {
+  opacity: 1;
+}
+.places-remove:hover {
+  background: var(--rf-surface);
+}
+.places-remove:focus-visible {
+  outline: 2px solid var(--rf-focus-ring);
+}
