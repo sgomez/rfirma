@@ -3,6 +3,9 @@
 #[allow(dead_code)]
 #[path = "support/fake_drive.rs"]
 mod fake_drive;
+#[allow(dead_code)]
+#[path = "support/round_memory.rs"]
+mod round_memory;
 
 use std::sync::{Arc, Mutex};
 
@@ -15,6 +18,7 @@ use rfirma_lib::rounds::domain::key::RoundKey;
 use rfirma_lib::rounds::domain::round::{CreatedRound, NewRound, Progress};
 use rfirma_lib::rounds::ports::DriveAccess;
 use rfirma_lib::rounds::{OpenRounds, RoundsRoot};
+use round_memory::nothing_remembered;
 
 const DOCUMENT: &str = "Contrato de alquiler.pdf";
 const ORGANIZER: &str = "GIL LOPEZ MARTA";
@@ -35,6 +39,7 @@ fn rounds_on(drive: &FakeDrive) -> RoundsRoot {
         access: Arc::new(SignedIn(TOKEN)),
         drive: drive.service(),
         opened: OpenRounds::default(),
+        remembered: nothing_remembered(),
     }
 }
 
@@ -328,6 +333,7 @@ fn what_goes_wrong_never_tells_the_link_the_names_or_an_address() {
         access: Arc::new(SignedIn(TOKEN)),
         drive: service,
         opened: OpenRounds::default(),
+        remembered: nothing_remembered(),
     };
     let round = NewRound::of(PDF, DOCUMENT, ORGANIZER, &names(&GUESTS)).expect("cabe");
     let failures = [

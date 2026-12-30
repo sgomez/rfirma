@@ -1,9 +1,11 @@
-//! Las órdenes de la ronda de firmas: si un documento se puede compartir, crear la ronda con su avance, abrir el programa de correo con el mensaje y abrir la ronda de un enlace, con su documento y quién es la persona.
+//! Las órdenes de la ronda de firmas: si un documento se puede compartir, crear la ronda con su avance, abrir el programa de correo con el mensaje y abrir la ronda de un enlace, con su documento y quién es la persona, y la lista de las recordadas.
 
 use tauri::{Emitter as _, Manager as _};
 
 use super::versions::BridgeVersions;
-use super::views::{CreatedRoundView, RoundParticipantView, RoundProgressView, RoundView};
+use super::views::{
+    CreatedRoundView, RememberedRoundView, RoundParticipantView, RoundProgressView, RoundView,
+};
 use crate::crossing::Failure;
 use crate::documents::domain::document::Document;
 use crate::documents::DocumentsRoot;
@@ -101,10 +103,52 @@ pub fn round_participant(
     app_handle: tauri::AppHandle,
 ) -> Result<RoundParticipantView, Failure> {
     crate::crossing::unless_it_panics(|| {
-        let round = app_handle.state::<RoundsRoot>().opened.get(&id)?;
         let certificate = app_handle.state::<IdentityRoot>().chosen(&certificate)?;
-        Ok(crate::rounds::participant_of(&round, &certificate, chosen).into())
+        let rounds = app_handle.state::<RoundsRoot>();
+        Ok(rounds.participant(&id, &certificate, chosen)?.into())
     })
+}
+
+/// Las firmas conjuntas que recuerda este equipo, primero las que esperan la firma de la persona.
+#[tauri::command(async)]
+pub fn list_rounds(app_handle: tauri::AppHandle) -> Result<Vec<RememberedRoundView>, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let rounds = app_handle.state::<RoundsRoot>().remembered.list();
+        Ok(rounds.into_iter().map(Into::into).collect())
+    })
+}
+
+/// Vuelve a abrir una firma conjunta de la lista, sin su mensaje.
+#[tauri::command(async)]
+pub fn open_remembered_round(
+    id: String,
+    app_handle: tauri::AppHandle,
+) -> Result<RoundView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let signing = app_handle.state::<SigningRoot>();
+        let (id, round) = app_handle
+            .state::<RoundsRoot>()
+            .open_again(&id, &BridgeVersions(&signing.isolate))?;
+        Ok(RoundView::of(id, &round))
+    })
+}
+
+/// Lo que lleva el mensaje de una firma conjunta que organiza la persona, para volver a darlo.
+#[tauri::command(async)]
+pub fn share_round_again(
+    id: String,
+    app_handle: tauri::AppHandle,
+) -> Result<CreatedRoundView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let rounds = app_handle.state::<RoundsRoot>();
+        Ok(rounds.remembered.to_share_again(&id)?.into())
+    })
+}
+
+/// Quita de la lista una firma conjunta que organiza otra persona, con su enlace.
+#[tauri::command(async)]
+pub fn forget_round(id: String, app_handle: tauri::AppHandle) -> Result<(), Failure> {
+    crate::crossing::unless_it_panics(|| Ok(app_handle.state::<RoundsRoot>().forget(&id)?))
 }
 
 struct Shareable {

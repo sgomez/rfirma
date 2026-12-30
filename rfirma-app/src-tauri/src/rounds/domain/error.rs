@@ -23,6 +23,10 @@ pub enum Situation {
     LinkCut,
     /// El enlace no abre nada que valga: equivocado, cancelado o alterado, que desde fuera es lo mismo.
     LinkGone,
+    /// El llavero ya no tiene el enlace de una ronda recordada: hay que volver a pegarlo.
+    LinkLost,
+    /// El llavero no responde o no se deja leer.
+    KeyringClosed,
     /// Drive no contesta, o contesta que ahora no puede.
     Unreachable,
     /// Drive ha dicho que no.

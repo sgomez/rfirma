@@ -15,6 +15,8 @@ pub fn situation_name(situation: Situation) -> &'static str {
         Situation::LinkMissing => "roundLinkMissing",
         Situation::LinkCut => "roundLinkCut",
         Situation::LinkGone => "roundLinkGone",
+        Situation::LinkLost => "roundLinkLost",
+        Situation::KeyringClosed => "roundKeyringClosed",
         Situation::Unreachable => "driveUnreachable",
         Situation::Refused => "driveRefused",
         Situation::Unexpected => "unknown",

@@ -1,14 +1,16 @@
-//! Los tipos de la ronda de firmas que cruzan a la ventana: lo creado, el avance, cómo va una abierta y quién es la persona (ADR-0011).
+//! Los tipos de la ronda de firmas que cruzan a la ventana: lo creado, el avance, cómo va una abierta, quién es la persona y las recordadas (ADR-0011).
 
 use serde::Serialize;
 
 use crate::crossing::crossing;
+use crate::rounds::application::following::{RoundNews, SomeoneSigned};
+use crate::rounds::domain::remembered::{RememberedRound, RoundStatus};
 use crate::rounds::domain::round::{CreatedRound, Progress};
 use crate::rounds::{OpenRound, Participant};
 use crate::signing::adapters::views::PreviousSignaturesReportView;
 
 crossing! {
-    /// Una ronda recién creada.
+    /// Lo que lleva el mensaje de una ronda, recién creada o no.
     #[derive(Clone, PartialEq, Eq, Serialize)]
     #[serde(rename_all = "camelCase")]
     pub struct CreatedRoundView {
@@ -54,7 +56,7 @@ crossing! {
     #[derive(Clone, Serialize)]
     #[serde(rename_all = "camelCase")]
     pub struct RoundView {
-        /// El asa de la ronda, la misma para el mismo enlace mientras rFirma esté abierto.
+        /// El asa de la ronda, la misma para el mismo enlace y la misma con la que sale en la lista.
         pub id: String,
         /// El nombre del documento.
         pub document_name: String,
@@ -145,6 +147,106 @@ impl From<Participant> for RoundParticipantView {
             Participant::Unknown => (None, false),
         };
         Self { signer, signed }
+    }
+}
+
+crossing! {
+    /// Una firma conjunta de la lista.
+    #[derive(Clone, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct RememberedRoundView {
+        /// Su asa, la misma que tiene al abrirla.
+        pub id: String,
+        /// El nombre del documento.
+        pub document_name: String,
+        /// Cómo iba la última vez que se supo.
+        pub status: RememberedRoundStatusView,
+        /// Cuántas firmas faltan.
+        pub missing: usize,
+        /// Si ha cambiado desde la última vez que se abrió.
+        pub news: bool,
+        /// Si la organiza la persona: entonces no se quita de la lista, se deja de compartir.
+        pub yours: bool,
+        /// La posición de la persona entre los firmantes, si se sabe.
+        pub person: Option<usize>,
+    }
+}
+
+crossing! {
+    /// Cómo se cuenta una firma conjunta en la lista.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub enum RememberedRoundStatusView {
+        AwaitsYou,
+        AwaitsOthers,
+        SignedByAll,
+        Expired,
+        NoLongerShared,
+    }
+}
+
+impl From<RememberedRound> for RememberedRoundView {
+    fn from(round: RememberedRound) -> Self {
+        Self {
+            status: match round.status() {
+                RoundStatus::AwaitsThePerson => RememberedRoundStatusView::AwaitsYou,
+                RoundStatus::AwaitsOthers => RememberedRoundStatusView::AwaitsOthers,
+                RoundStatus::SignedByAll => RememberedRoundStatusView::SignedByAll,
+                RoundStatus::Expired => RememberedRoundStatusView::Expired,
+                RoundStatus::NoLongerShared => RememberedRoundStatusView::NoLongerShared,
+            },
+            missing: round.missing(),
+            yours: round.is_organized_here(),
+            person: round.person,
+            news: round.news,
+            id: round.id,
+            document_name: round.document_name,
+        }
+    }
+}
+
+crossing! {
+    /// Lo que ha cambiado en las firmas conjuntas de la lista.
+    #[derive(Clone, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct RoundNewsView {
+        /// La lista entera, tal como queda.
+        pub rounds: Vec<RememberedRoundView>,
+        /// Las firmas nuevas en las que organiza la persona.
+        pub signed: Vec<RoundSignedView>,
+    }
+}
+
+crossing! {
+    /// Alguien ha firmado en una firma conjunta que organiza la persona.
+    #[derive(Clone, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct RoundSignedView {
+        /// El asa de la firma conjunta.
+        pub id: String,
+        /// El nombre del documento.
+        pub document_name: String,
+        /// Quién ha firmado.
+        pub name: String,
+    }
+}
+
+impl From<SomeoneSigned> for RoundSignedView {
+    fn from(signed: SomeoneSigned) -> Self {
+        Self {
+            id: signed.id,
+            document_name: signed.document_name,
+            name: signed.name,
+        }
+    }
+}
+
+impl From<RoundNews> for RoundNewsView {
+    fn from(news: RoundNews) -> Self {
+        Self {
+            rounds: news.rounds.into_iter().map(Into::into).collect(),
+            signed: news.signed.into_iter().map(Into::into).collect(),
+        }
     }
 }
 

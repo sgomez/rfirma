@@ -2,5 +2,7 @@
 
 pub mod admission;
 pub mod creation;
+pub mod following;
 pub mod opening;
 pub mod participant;
+pub mod remembering;

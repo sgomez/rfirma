@@ -7,6 +7,7 @@ pub mod key;
 pub mod mail;
 pub mod pasted;
 pub mod person;
+pub mod remembered;
 pub mod reservation;
 pub mod round;
 pub mod settling;

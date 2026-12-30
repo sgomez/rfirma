@@ -1,12 +1,13 @@
 //! Abrir una ronda desde su enlace: se descarga sin cuenta, se descifra, se valida y se sabe cómo va; no reserva ni firma nada.
 
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use crate::documents::domain::handles::mint;
 use crate::lock;
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::invitation::{Invitation, LARGEST_INVITATION};
 use crate::rounds::domain::key::{RoundKey, RoundLink};
+use crate::rounds::domain::remembered::LastKnown;
 use crate::rounds::domain::reservation::{Reservation, LARGEST_RESERVATION};
 use crate::rounds::domain::round::{ENCRYPTION_OVERHEAD, LARGEST_DOCUMENT, LARGEST_VERSION};
 use crate::rounds::domain::settling::{settle, Signature, Standing, TurnState, Turns};
@@ -52,39 +53,42 @@ impl OpenRound {
             .filter(|signer| !self.has_signed(*signer))
             .collect()
     }
+
+    /// Lo que se recuerda de cómo va.
+    pub fn last_known(&self) -> LastKnown {
+        LastKnown {
+            signed: (0..self.invitation.signers.len())
+                .filter(|signer| self.has_signed(*signer))
+                .collect(),
+            expired: self.has_expired(),
+            shared: true,
+        }
+    }
 }
 
-/// Las rondas abiertas en esta sesión, solo en memoria, cada una tras su asa.
+/// Las rondas abiertas en esta sesión, solo en memoria, cada una tras la huella de su enlace.
 #[derive(Default)]
-pub struct OpenRounds(Mutex<Vec<(String, Arc<OpenRound>)>>);
+pub struct OpenRounds(Mutex<BTreeMap<String, Arc<OpenRound>>>);
 
 impl OpenRounds {
-    /// Apunta la ronda; el mismo enlace conserva su asa.
+    /// Apunta la ronda, en lugar de como estuviera antes.
     pub fn note(&self, round: OpenRound) -> (String, Arc<OpenRound>) {
+        let id = round.link.fingerprint();
         let round = Arc::new(round);
-        let mut open = lock(&self.0);
-        match open.iter_mut().find(|(_, open)| open.link == round.link) {
-            Some(known) => {
-                known.1 = round;
-                known.clone()
-            }
-            None => {
-                let new = (mint(), round);
-                open.push(new.clone());
-                new
-            }
-        }
+        lock(&self.0).insert(id.clone(), Arc::clone(&round));
+        (id, round)
+    }
+
+    /// Suelta la ronda, con su documento.
+    pub fn close(&self, id: &str) {
+        lock(&self.0).remove(id);
     }
 
     /// La ronda que hay tras el asa.
     pub fn get(&self, handle: &str) -> Result<Arc<OpenRound>, RoundError> {
-        lock(&self.0)
-            .iter()
-            .find(|(known, _)| known == handle)
-            .map(|(_, round)| Arc::clone(round))
-            .ok_or_else(|| {
-                RoundError::new(Situation::Unexpected, "no hay ninguna ronda tras esa asa")
-            })
+        lock(&self.0).get(handle).cloned().ok_or_else(|| {
+            RoundError::new(Situation::Unexpected, "no hay ninguna ronda tras esa asa")
+        })
     }
 }
 
@@ -145,7 +149,7 @@ fn opened(
 }
 
 /// Drive contesta igual a un enlace equivocado y a una ronda cancelada.
-fn as_gone(error: RoundError) -> RoundError {
+pub(super) fn as_gone(error: RoundError) -> RoundError {
     match error.situation() {
         Situation::Refused | Situation::SessionNeeded => error.told_as(Situation::LinkGone),
         _ => error,

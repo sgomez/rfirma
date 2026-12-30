@@ -24,6 +24,13 @@ rfirma-app/src-tauri/src/rounds/` las junta en un índice.
   que no van en el `detail`.
 * **La hora es la de Google** (`LinkReader::google_time`), nunca la del equipo.
 
+* **Lo que se recuerda va a `rounds.json`, y el enlace, solo al llavero.** Un campo
+  nuevo de `RememberedRound` no puede llevar un nombre de otra persona, un
+  identificador de Drive ni una URL. Quien lea la ronda por su cuenta tiene que
+  pasar por `Remembered::opened`, o la lista se queda atrás.
+* **La consulta periódica no baja el documento si nada ha cambiado**
+  (`Checkpoint`), ni insiste a quien ha negado el llavero.
+
 ## Cómo se prueba
 
 Los casos de uso, con el adaptador HTTP de verdad contra el Drive falso de
@@ -36,3 +43,6 @@ firmas. En grada B las versiones del documento son texto y las juzga un
 `VersionReader` escrito a mano; en grada C, el puente con firmas del token.
 `tests/rounds_stay_out_of_the_logs.rs` lee el código del contexto: ni imprime, ni
 registra, ni revienta con un valor dentro.
+
+`tests/support/round_memory.rs` es un equipo: la memoria de verdad en una carpeta
+temporal y un llavero en memoria que se puede quitar, negar o vaciar.

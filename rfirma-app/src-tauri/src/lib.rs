@@ -115,6 +115,14 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         memory: memory.clone(),
         paths,
     };
+    let rounds = RoundsRoot::on_google(rounds::Remembered::of(
+        memory.clone(),
+        Arc::new(rounds::adapters::links::KeyringLinks(Arc::new(|| {
+            identity::adapters::DesktopKeyring::new().map(|keyring| {
+                Box::new(keyring) as Box<dyn identity::ports::NamedSecrets + Send + Sync>
+            })
+        }))),
+    ));
     let signing = SigningRoot {
         memory,
         isolate: signing::adapters::isolate::Isolate::start(),
@@ -152,7 +160,7 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         desktop,
         signing,
         site,
-        rounds: RoundsRoot::on_google(),
+        rounds,
         dialogs,
         prompter,
     }
@@ -294,6 +302,10 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::create_round,
             rounds::adapters::tauri::open_round_mail,
             rounds::adapters::tauri::open_round,
+            rounds::adapters::tauri::list_rounds,
+            rounds::adapters::tauri::open_remembered_round,
+            rounds::adapters::tauri::share_round_again,
+            rounds::adapters::tauri::forget_round,
             rounds::adapters::tauri::read_round_document,
             rounds::adapters::tauri::round_participant,
             site::adapters::tauri::close_site_window,
@@ -392,6 +404,7 @@ fn run_desktop(
             prompter.attach(app.handle().clone());
             open_the_main_window(app.handle());
             identity::adapters::readers::follow_the_readers_for_the_main_window(app.handle());
+            rounds::adapters::following::follow_the_rounds_for_the_main_window(app.handle());
             serving.window_is_up.store(true, Ordering::SeqCst);
             Ok(())
         }

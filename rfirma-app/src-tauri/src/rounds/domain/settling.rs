@@ -53,6 +53,8 @@ pub struct Standing {
     pub signed: Vec<Signed>,
     /// La reserva de quien está firmando.
     pub signing: Option<Reservation>,
+    /// Si la última reserva sigue sin su firma, que cuenta aunque llegue después de caducar.
+    pub awaits_a_signature: bool,
     /// El turno que se puede reservar, si nadie está firmando y queda alguno.
     pub free: Option<usize>,
 }
@@ -90,35 +92,36 @@ pub fn settle(
         }
         pending = Some(Pending::on(turn, reservation));
     }
-    let signing = still_signing(pending, &mut chain, lasts, round)?;
+    let (signing, awaits_a_signature) = still_signing(pending, &mut chain, lasts, round)?;
     Ok(Standing {
         latest: chain.latest,
         signed: chain.signed,
         free: free.filter(|_| signing.is_none()),
         signing,
+        awaits_a_signature,
     })
 }
 
-/// La última reserva, si sigue en pie; si su firma ya está, cuenta.
+/// La última reserva, si sigue en pie, y si le falta su firma; si ya está, cuenta.
 fn still_signing(
     pending: Option<Pending>,
     chain: &mut Chain,
     lasts: u64,
     round: &dyn Turns,
-) -> Result<Option<Reservation>, RoundError> {
+) -> Result<(Option<Reservation>, bool), RoundError> {
     let Some(mut last) = pending else {
-        return Ok(None);
+        return Ok((None, false));
     };
     let signer = last.reservation.signer;
     match last.signature(round, &chain.latest)? {
         Signature::Extends(version) => {
             chain.grow(signer, std::mem::take(version));
-            Ok(None)
+            Ok((None, false))
         }
-        Signature::Rejected => Ok(None),
+        Signature::Rejected => Ok((None, false)),
         Signature::Missing => {
             let expired = last.reservation.has_expired(lasts, round.now());
-            Ok((!expired).then_some(last.reservation))
+            Ok(((!expired).then_some(last.reservation), true))
         }
     }
 }

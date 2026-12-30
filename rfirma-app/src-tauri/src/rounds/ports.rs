@@ -1,8 +1,12 @@
-//! Puertos de la ronda de firmas: el acceso al Drive de quien organiza, lo que se hace en él con su cuenta lo que se lee sin ninguna y quién juzga las versiones del documento.
+//! Puertos de la ronda de firmas: el acceso al Drive de quien organiza, lo que se hace en él con su cuenta lo que se lee sin ninguna, quién juzga las versiones del documento y dónde se recuerdan las rondas y sus enlaces.
 
+use crate::identity::domain::keyring::KeyringError;
+use crate::memory_error::MemoryError;
 use crate::rounds::domain::access::AccessToken;
 use crate::rounds::domain::error::RoundError;
 use crate::rounds::domain::invitation::WorkFile;
+use crate::rounds::domain::key::RoundLink;
+use crate::rounds::domain::remembered::RememberedRounds;
 use crate::signing::domain::DocumentSignatures;
 
 /// La sesión de Google de quien organiza, vista desde la ronda.
@@ -70,4 +74,25 @@ pub trait VersionReader {
 
     /// Si `next` es `previous` con una firma más y nada más que se vea.
     fn extends(&self, previous: &[u8], next: &[u8]) -> Result<bool, RoundError>;
+}
+
+/// Las rondas de este equipo, recordadas entre sesiones y sin sus enlaces (ADR-0010).
+pub trait RoundsMemory {
+    /// Las que hay; ninguna, si no se pueden leer.
+    fn rounds(&self) -> RememberedRounds;
+
+    /// Aplica `touch` a las que hay y las guarda, sin que nadie más las cambie mientras tanto.
+    fn update(&self, touch: &mut dyn FnMut(&mut RememberedRounds)) -> Result<(), MemoryError>;
+}
+
+/// El enlace de cada ronda recordada, por su huella (ADR-0010).
+pub trait LinkKeeper {
+    /// Guarda el enlace, en lugar del que hubiera.
+    fn keep(&self, id: &str, link: &RoundLink) -> Result<(), KeyringError>;
+
+    /// El enlace guardado; `None`, si el llavero responde y no lo tiene.
+    fn link(&self, id: &str) -> Result<Option<RoundLink>, KeyringError>;
+
+    /// Borra el enlace; no falla si ya no está.
+    fn forget(&self, id: &str) -> Result<(), KeyringError>;
 }

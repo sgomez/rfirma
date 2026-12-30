@@ -227,6 +227,10 @@ impl<S: NamedSecrets + ?Sized> Keyring for S {
 pub type KeyringFactory =
     Arc<dyn Fn() -> Result<Box<dyn Keyring + Send + Sync>, KeyringError> + Send + Sync>;
 
+/// Alcanza bajo demanda el llavero de los secretos con nombre (ADR-0034).
+pub type SecretsFactory =
+    Arc<dyn Fn() -> Result<Box<dyn NamedSecrets + Send + Sync>, KeyringError> + Send + Sync>;
+
 /// La ventana que pidió el secreto, sobre la que el diálogo se hace modal.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OriginWindow {
