@@ -410,7 +410,7 @@ test-native: (certs "install") check-native build-ts llvm-cov-tag
 [group('ci')]
 test-windows: vcpkg-libs build-ts
     mkdir -p "{{ coverage_out }}/windows"
-    cd {{ tauri }} && {{ no_debuginfo }} cargo llvm-cov {{ prod_features }} --lib --test channel_client --test channel_operations --test service_acknowledgement --lcov --output-path "{{ coverage_out }}/windows/lcov.info"
+    cd {{ tauri }} && {{ no_debuginfo }} cargo llvm-cov {{ prod_features }} --lib --test channel_client --test channel_diagnosis --test channel_operations --test service_acknowledgement --lcov --output-path "{{ coverage_out }}/windows/lcov.info"
     cd {{ tauri }} && cargo crap --path '{{ windows_allow }}' --lcov "{{ coverage_out }}/windows/lcov.info" --threshold 30 --fail-above
 
 # La prueba de humo del binario de consola de Windows: `rfirma.com` desde cmd, PowerShell y Git Bash (ADR-0041).
@@ -423,7 +423,7 @@ smoke-console: vcpkg-libs build-ts
 [group('ci')]
 test-macos: build-ts
     mkdir -p "{{ coverage_out }}/macos"
-    cd {{ tauri }} && {{ no_debuginfo }} cargo llvm-cov {{ prod_features }} --lib --test channel_client --test channel_operations --test service_acknowledgement --lcov --output-path "{{ coverage_out }}/macos/lcov.info"
+    cd {{ tauri }} && {{ no_debuginfo }} cargo llvm-cov {{ prod_features }} --lib --test channel_client --test channel_diagnosis --test channel_operations --test service_acknowledgement --lcov --output-path "{{ coverage_out }}/macos/lcov.info"
     cd {{ tauri }} && cargo crap --path '{{ macos_store_allow }}' --lcov "{{ coverage_out }}/macos/lcov.info" --threshold 30 --fail-above
     cd {{ tauri }} && cargo crap --path '{{ macos_trust_allow }}' --lcov "{{ coverage_out }}/macos/lcov.info" --threshold 30 --fail-above
 

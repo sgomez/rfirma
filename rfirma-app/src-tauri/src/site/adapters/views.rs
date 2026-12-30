@@ -6,7 +6,8 @@ use crate::crossing::crossing;
 
 use crate::signing::domain::bridge::Format;
 use crate::site::adapters::frontier;
-use crate::site::application::errand::{LocalBatchItem, Moment, NoChannel, ServiceRefusal};
+use crate::site::application::errand::{LocalBatchItem, Moment, ServiceRefusal};
+use crate::site::domain::connection_signs::ProbableCause;
 use crate::site::domain::protocol::{CounterTarget, Refusal, SignatureRound};
 use crate::site::domain::site_origin::SiteOrigin;
 
@@ -15,10 +16,12 @@ use crate::identity::domain::certificate::ListedCertificate;
 
 mod document_type;
 mod local_batch;
+mod no_request;
 mod outcome;
 
 pub use document_type::DocumentTypeView;
 pub use local_batch::LocalBatchItemView;
+pub use no_request::{NoChannelView, ProbableCauseView};
 pub use outcome::{NoCertificateView, RefusalSituationView, SiteOutcomeView};
 
 crossing! {
@@ -53,8 +56,10 @@ impl SiteErrandView {
     }
 
     /// Estado cuando el navegador no llega a comunicarse con el canal en el tiempo previsto.
-    pub fn unreachable() -> Self {
-        Self::at(SiteStageView::Unreachable)
+    pub fn unreachable(cause: Option<ProbableCause>) -> Self {
+        Self::at(SiteStageView::Unreachable {
+            probable_cause: cause.map(ProbableCauseView::from),
+        })
     }
 
     /// Estado de rechazo de la petición sin canal disponible.
@@ -285,17 +290,12 @@ impl From<&Moment> for SiteErrandView {
             }
             Moment::Saving { filename } => Self::saving(filename.as_deref()),
             Moment::Loading { multiple } => Self::loading(*multiple),
-            Moment::NoChannel(NoChannel::ChannelNotOpened) => {
-                Self::no_channel(NoChannelView::ChannelNotOpened)
-            }
-            Moment::NoChannel(NoChannel::LocalCaMissing) => {
-                Self::no_channel(NoChannelView::LocalCaMissing)
-            }
+            Moment::NoChannel(reason) => Self::no_channel((*reason).into()),
             Moment::RefusedWithoutChannel(refusal) | Moment::ShowingTheRefusal(refusal) => {
                 Self::refused(refusal)
             }
             Moment::ShowingTheServiceRefusal(refused) => Self::refused_by_a_service(refused),
-            Moment::Unreachable => Self::unreachable(),
+            Moment::Unreachable(cause) => Self::unreachable(*cause),
             Moment::OldWebClient => Self::at(SiteStageView::OldWebClient),
         }
     }
@@ -509,21 +509,13 @@ crossing! {
             multiple: bool,
         },
         /// Canal abierto pero el navegador nunca conectó o envió mensaje inicial.
-        Unreachable,
+        #[serde(rename_all = "camelCase")]
+        Unreachable {
+            /// Por qué es probable que no haya llegado, si las conexiones lo delatan.
+            probable_cause: Option<ProbableCauseView>,
+        },
         /// La página usa un cliente web anterior al mínimo; el canal se abre al descartarlo.
         OldWebClient,
-    }
-}
-
-crossing! {
-    /// Causa por la que no hay canal de comunicación con la sede.
-    #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-    #[serde(rename_all = "camelCase")]
-    pub enum NoChannelView {
-        /// No se pudo abrir el puerto local.
-        ChannelNotOpened,
-        /// La entidad emisora local no está instalada.
-        LocalCaMissing,
     }
 }
 
