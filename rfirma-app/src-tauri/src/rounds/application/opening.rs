@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::documents::domain::handles::mint;
 use crate::lock;
+use crate::rounds::application::signing::Attempt;
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::invitation::{Invitation, LARGEST_INVITATION};
 use crate::rounds::domain::key::{RoundKey, RoundLink};
@@ -46,6 +47,18 @@ impl OpenRound {
                 .any(|signed| signed.signer == signer)
     }
 
+    /// Si el turno es de una persona que no es esa.
+    pub fn is_someone_else_signing(&self, signer: usize) -> bool {
+        let signing = self.standing.signing.as_ref();
+        signing.is_some_and(|signing| signing.signer != signer)
+    }
+
+    /// Hasta cuándo tiene el turno quien está firmando, en segundos desde 1970.
+    pub fn turn_ends_at(&self) -> Option<u64> {
+        let signing = self.standing.signing.as_ref()?;
+        Some(signing.ends_at(self.invitation.reservation_seconds))
+    }
+
     /// Las posiciones de quienes faltan por firmar.
     pub fn pending(&self) -> Vec<usize> {
         (0..self.invitation.signers.len())
@@ -56,32 +69,47 @@ impl OpenRound {
 
 /// Las rondas abiertas en esta sesión, solo en memoria, cada una tras su asa.
 #[derive(Default)]
-pub struct OpenRounds(Mutex<Vec<(String, Arc<OpenRound>)>>);
+pub struct OpenRounds(Mutex<Vec<Opened>>);
+
+struct Opened {
+    handle: String,
+    round: Arc<OpenRound>,
+    attempt: Arc<Attempt>,
+}
 
 impl OpenRounds {
     /// Apunta la ronda; el mismo enlace conserva su asa.
     pub fn note(&self, round: OpenRound) -> (String, Arc<OpenRound>) {
         let round = Arc::new(round);
         let mut open = lock(&self.0);
-        match open.iter_mut().find(|(_, open)| open.link == round.link) {
-            Some(known) => {
-                known.1 = round;
-                known.clone()
-            }
-            None => {
-                let new = (mint(), round);
-                open.push(new.clone());
-                new
-            }
+        if let Some(known) = open.iter_mut().find(|open| open.round.link == round.link) {
+            known.round = Arc::clone(&round);
+            return (known.handle.clone(), round);
         }
+        let handle = mint();
+        open.push(Opened {
+            handle: handle.clone(),
+            round: Arc::clone(&round),
+            attempt: Arc::default(),
+        });
+        (handle, round)
     }
 
     /// La ronda que hay tras el asa.
     pub fn get(&self, handle: &str) -> Result<Arc<OpenRound>, RoundError> {
+        self.behind(handle, |open| Arc::clone(&open.round))
+    }
+
+    /// Lo que se está firmando en la ronda que hay tras el asa.
+    pub fn attempt(&self, handle: &str) -> Result<Arc<Attempt>, RoundError> {
+        self.behind(handle, |open| Arc::clone(&open.attempt))
+    }
+
+    fn behind<T>(&self, handle: &str, take: impl Fn(&Opened) -> T) -> Result<T, RoundError> {
         lock(&self.0)
             .iter()
-            .find(|(known, _)| known == handle)
-            .map(|(_, round)| Arc::clone(round))
+            .find(|open| open.handle == handle)
+            .map(take)
             .ok_or_else(|| {
                 RoundError::new(Situation::Unexpected, "no hay ninguna ronda tras esa asa")
             })

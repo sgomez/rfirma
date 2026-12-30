@@ -46,6 +46,9 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async open_round(text: String) -> Result<RoundView, Failure>
   async read_round_document(id: String) -> Result<tauri::ipc::Response, Failure>
   async round_participant(id: String, certificate: String, chosen: Option<usize>) -> Result<RoundParticipantView, Failure>
+  async sign_round(order: SigningOrder, chosen: Option<usize>) -> Result<RoundSigningView, Failure>
+  async cancel_round_signing(id: String) -> Result<(), Failure>
+  async check_round_signature(id: String) -> Result<RoundSigningView, Failure>
         begin_signing(order: SigningOrder) -> Result<SecretView, Failure>
   async sign_with_pin(pin: String) -> Result<(), Failure>
         finish_signing(destination: Option<String>) -> Result<SignedDocumentView, Failure>
@@ -361,6 +364,7 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       signers: Vec<RoundSignerView>
       expiresAt: u64
       expired: bool
+      turnEndsAt: Option<u64>
       signatures: PreviousSignaturesReportView
 
   pub struct RoundSignerView
@@ -377,6 +381,26 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
   pub struct RoundParticipantView
       signer: Option<usize>
       signed: bool
+
+  pub enum RoundSigningStepView
+      WaitingForTurn
+      Signing
+      Sending
+
+  pub struct RoundSigningProgressView
+      id: String
+      step: RoundSigningStepView
+
+  pub enum RoundOutcomeView
+      Signed
+      NotCounted
+      Unknown
+      SomeoneElseIsSigning
+      Cancelled
+
+  pub struct RoundSigningView
+      outcome: RoundOutcomeView
+      round: RoundView
 
   pub enum DatumOrder
       Signer

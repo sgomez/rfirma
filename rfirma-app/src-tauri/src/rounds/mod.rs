@@ -14,9 +14,12 @@ pub use application::admission::Ownership;
 pub use application::opening::{OpenRound, OpenRounds};
 pub use application::participant::{participant_of, Participant};
 use application::session::Session;
+use application::signing::{Attempt, RoundDesk, SignedVersion};
+pub use application::signing::{Outcome, Step};
 use domain::access::AccessToken;
 use domain::error::{RoundError, Situation};
 use domain::google::{GoogleClient, SessionState};
+use domain::key::RoundLink;
 use domain::round::{CreatedRound, NewRound, Progress};
 use ports::{DriveAccess, VersionReader};
 
@@ -63,11 +66,67 @@ impl RoundsRoot {
         versions: &(dyn VersionReader + Sync),
     ) -> Result<(String, Arc<OpenRound>), RoundError> {
         let link = domain::pasted::link_in(text)?;
-        let round = outside_the_runtime(|| {
-            let reader = LinkDrive::of(self.drive.clone())?;
-            application::opening::open(&reader, versions, self.drive.upload_origin(), link)
-        })?;
+        outside_the_runtime(|| self.read(&LinkDrive::of(self.drive.clone())?, versions, link))
+    }
+
+    fn read(
+        &self,
+        drive: &LinkDrive,
+        versions: &dyn VersionReader,
+        link: RoundLink,
+    ) -> Result<(String, Arc<OpenRound>), RoundError> {
+        let origin = self.drive.upload_origin();
+        let round = application::opening::open(drive, versions, origin, link)?;
         Ok(self.opened.note(round))
+    }
+
+    /// Reserva el turno, firma con `sign` la última versión y la publica como quien diga `who`; se puede llamar desde tokio.
+    pub fn sign<E: From<RoundError> + Send>(
+        &self,
+        handle: &str,
+        versions: &(dyn VersionReader + Sync),
+        who: &(dyn Fn(&OpenRound) -> Participant + Sync),
+        tell: &(dyn Fn(Step) + Sync),
+        sign: &(dyn Fn(&[u8]) -> SignedVersion<E> + Sync),
+    ) -> Result<Outcome, E> {
+        self.at_the_desk(handle, versions, |desk, attempt| {
+            attempt.sign(desk, who, tell, sign)
+        })
+    }
+
+    /// Deja de esperar el turno de la firma en curso, que lo suelta si ya lo tenía.
+    pub fn stop_waiting(&self, handle: &str) -> Result<(), RoundError> {
+        self.opened.attempt(handle)?.cancel();
+        Ok(())
+    }
+
+    /// Dice si cuenta la firma que no se sabía si había llegado; se puede llamar desde tokio.
+    pub fn check_the_signature(
+        &self,
+        handle: &str,
+        versions: &(dyn VersionReader + Sync),
+    ) -> Result<Outcome, RoundError> {
+        self.at_the_desk(handle, versions, |desk, attempt| attempt.check(desk))
+    }
+
+    fn at_the_desk<T: Send, E: From<RoundError> + Send>(
+        &self,
+        handle: &str,
+        versions: &(dyn VersionReader + Sync),
+        action: impl FnOnce(&RoundDesk<'_>, &Attempt) -> Result<T, E> + Send,
+    ) -> Result<T, E> {
+        let attempt = self.opened.attempt(handle)?;
+        let link = self.opened.get(handle)?.link.clone();
+        outside_the_runtime(|| {
+            let drive = LinkDrive::of(self.drive.clone())?;
+            let read = || Ok(self.read(&drive, versions, link.clone())?.1);
+            let desk = RoundDesk {
+                writer: &drive,
+                read: &read,
+                wait: self.drive.wait.as_ref(),
+            };
+            action(&desk, &attempt)
+        })
     }
 
     /// Hace algo en el Drive de quien organiza; si rechaza el acceso, lo repite una vez con otro nuevo.

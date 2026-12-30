@@ -2,6 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::error::{RoundError, Situation};
 use super::version::is_a_sha256;
 
 /// Lo más que ocupa una reserva sin cifrar, en bytes.
@@ -26,6 +27,18 @@ pub struct Reservation {
 }
 
 impl Reservation {
+    /// Una reserva nueva sobre la versión con ese SHA-256, tomada a esa hora de Google.
+    pub fn taken(signer: usize, base: String, at: u64) -> Result<Self, RoundError> {
+        let nonce = getrandom::u64()
+            .map_err(|error| RoundError::new(Situation::Unexpected, error.to_string()))?;
+        Ok(Self {
+            signer,
+            base,
+            at,
+            nonce: format!("{nonce:016x}"),
+        })
+    }
+
     /// La reserva de una ronda de tantos firmantes, o nada si no se entiende.
     pub fn read(content: &[u8], signers: usize) -> Option<Self> {
         if content.len() > LARGEST_RESERVATION {
@@ -36,10 +49,19 @@ impl Reservation {
         })
     }
 
-    /// Si ya no vale a esa hora de Google; los demás esperan un diez por ciento más de lo que dura.
+    /// Hasta cuándo la respetan los demás, que esperan un diez por ciento más de lo que dura.
+    pub fn ends_at(&self, lasts: u64) -> u64 {
+        self.at.saturating_add(lasts + lasts / 10)
+    }
+
+    /// Si quien la tomó ya no puede empezar a subir su firma a esa hora de Google.
+    pub fn is_overdue(&self, lasts: u64, now: u64) -> bool {
+        now > self.at.saturating_add(lasts)
+    }
+
+    /// Si ya no vale para los demás a esa hora de Google.
     pub fn has_expired(&self, lasts: u64, now: u64) -> bool {
-        self.at > now.saturating_add(CLOCK_MARGIN)
-            || now.saturating_sub(self.at) > lasts + lasts / 10
+        self.at > now.saturating_add(CLOCK_MARGIN) || now > self.ends_at(lasts)
     }
 }
 

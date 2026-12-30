@@ -25,6 +25,12 @@ pub enum Situation {
     LinkCut,
     /// El enlace no abre nada que valga: equivocado, cancelado o alterado, que desde fuera es lo mismo.
     LinkGone,
+    /// La ronda ha caducado.
+    Expired,
+    /// Se han gastado todas las reservas de la ronda.
+    NoTurnsLeft,
+    /// No se sabe cuál de las personas de la ronda es.
+    WhoIsSigning,
     /// Drive no contesta, o contesta que ahora no puede.
     Unreachable,
     /// Drive ha dicho que no.

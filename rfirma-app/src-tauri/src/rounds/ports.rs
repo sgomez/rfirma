@@ -1,4 +1,4 @@
-//! Puertos de la ronda de firmas: la sesión de Google de quien organiza, lo que se hace en su Drive con ella, lo que se lee sin ninguna y quién juzga las versiones del documento.
+//! Puertos de la ronda de firmas: la sesión de Google de quien organiza, lo que se hace en su Drive con ella, lo que se lee y se escribe sin ninguna y quién juzga las versiones del documento.
 
 use std::time::Duration;
 
@@ -126,6 +126,12 @@ pub trait LinkReader {
 
     /// La hora de Google en su última respuesta, en segundos desde 1970.
     fn google_time(&self) -> u64;
+}
+
+/// Lo que cualquiera con el enlace escribe en una ronda, sin cuenta.
+pub trait LinkWriter {
+    /// Escribe un fichero de trabajo; no dice cómo ha ido, porque la respuesta de Drive no lo dice (ADR-0056).
+    fn write(&self, file: &WorkFile, content: &[u8]);
 }
 
 /// Lo que se sabe de una versión del documento por sus firmas.
