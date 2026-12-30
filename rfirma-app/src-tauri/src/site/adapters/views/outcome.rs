@@ -61,6 +61,8 @@ crossing! {
         BatchSigningFailed,
         /// Un servicio de la sede presenta un certificado TLS que el sistema no reconoce (ADR-0039).
         UntrustedServerCertificate,
+        /// Un servlet del servidor intermedio que hace falta viene vacío.
+        EmptyServlet,
         /// Situación de rechazo no clasificada.
         Unknown,
     }
@@ -80,6 +82,7 @@ impl From<RefusalSituation> for RefusalSituationView {
             RefusalSituation::InvoiceMultisignature => Self::InvoiceMultisignature,
             RefusalSituation::UnsupportedCountersignature => Self::UnsupportedCountersignature,
             RefusalSituation::UntrustedServerCertificate => Self::UntrustedServerCertificate,
+            RefusalSituation::EmptyServlet => Self::EmptyServlet,
             RefusalSituation::Unknown => Self::Unknown,
         }
     }

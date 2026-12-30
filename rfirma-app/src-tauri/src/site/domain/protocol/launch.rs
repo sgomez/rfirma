@@ -317,6 +317,10 @@ fn relay_request_of(url: &AfirmaUrl) -> Result<RelayRequest, Refusal> {
                 fileid,
                 retrieve_servlet,
             }),
+            (Some(_), None) if came_empty(url, "rtservlet") => {
+                Err(empty_servlet(Parameter::RetrieveServlet))
+            }
+            _ if came_empty(url, "stservlet") => Err(empty_servlet(Parameter::StoreServlet)),
             _ => Err(Refusal::params(
                 "la operacion con servidor intermedio no trae 'stservlet' ni 'fileid' con \
                  'rtservlet', y sin eso no se puede subir la respuesta",
@@ -332,6 +336,9 @@ fn relay_request_of(url: &AfirmaUrl) -> Result<RelayRequest, Refusal> {
         return Ok(RelayRequest::Inline { store_servlet, id });
     };
     let Some(retrieve_servlet) = retrieve_servlet else {
+        if came_empty(url, "rtservlet") {
+            return Err(empty_servlet(Parameter::RetrieveServlet));
+        }
         return Err(Refusal::params(
             "la operacion trae 'fileid' pero no 'rtservlet', y sin el no se puede recuperar \
              el contenido",
@@ -351,6 +358,18 @@ fn given(url: &AfirmaUrl, name: &str) -> Option<String> {
     url.parameter(name)
         .filter(|value| !value.is_empty())
         .map(str::to_owned)
+}
+
+fn came_empty(url: &AfirmaUrl, name: &str) -> bool {
+    url.parameter(name).is_some_and(str::is_empty)
+}
+
+fn empty_servlet(blame: Parameter) -> Refusal {
+    Refusal::about(
+        blame,
+        format!("la operacion con servidor intermedio trae '{blame}' vacio"),
+    )
+    .because(RefusalSituation::EmptyServlet)
 }
 
 fn location_of(version: i64, ports: Option<&str>) -> Result<ChannelLocation, Refusal> {
