@@ -37,6 +37,27 @@ setup() {
     vm_exists "$base" && tart delete "$base"
     tart clone "$image" "$base"
     tart set "$base" --cpu 8 --memory 16384 --disk-size 100
+    trap 'tart stop "$base"' EXIT
+    boot "$base"
+    allow_finder_automation "$base"
+}
+
+# Maquetar el .dmg controla Finder, y en la máquina no hay nadie que acepte el diálogo de macOS.
+allow_finder_automation() {
+    # shellcheck disable=SC2016
+    tart exec "$1" /bin/bash -c '
+        set -euo pipefail
+        agent="$(realpath /opt/homebrew/bin/tart-guest-agent)"
+        for db in "/Library" "$HOME/Library"; do
+            sudo sqlite3 "$db/Application Support/com.apple.TCC/TCC.db" "INSERT OR REPLACE INTO access
+                (service, client_type, client, auth_value, auth_reason, auth_version, indirect_object_identifier_type, indirect_object_identifier)
+                VALUES (\"kTCCServiceAppleEvents\", 1, \"$agent\", 2, 0, 1, 0, \"com.apple.finder\")"
+        done
+        sudo killall tccd
+        sleep 1
+        perl -e "alarm 20; exec @ARGV" osascript -e "tell application \"Finder\" to get name of startup disk"
+        sync
+    '
 }
 
 queued_job() {
