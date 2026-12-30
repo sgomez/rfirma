@@ -26,6 +26,9 @@ msgstr "Kendu"
 msgid "actions.dismiss"
 msgstr "Baztertu"
 
+msgid "actions.view"
+msgstr "Ikusi"
+
 msgid "actions.copy"
 msgstr "Kopiatu"
 
@@ -2034,6 +2037,13 @@ msgstr "Kopiatu mezu osoa."
 msgid "errors.messages.roundLinkGone.title"
 msgstr "Esteka honek ez du funtzionatzen jada"
 
+#. El llavero ya no guarda el enlace de un documento de la lista.
+msgid "errors.messages.roundLinkLost.title"
+msgstr "Ordenagailu honek jada ez du esteka"
+
+msgid "errors.messages.roundLinkLost.body"
+msgstr "Itsatsi berriro mezua."
+
 #. El último botón del panel derecho, tras firmar o al reabrir un PDF ya firmado.
 msgid "rounds.start"
 msgstr "Hasi baterako sinadura…"
@@ -2112,6 +2122,28 @@ msgstr "Kendu zerrendatik"
 #. Lo que anuncia el punto de una firma conjunta que ha cambiado desde que se abrió.
 msgid "rounds.news"
 msgstr "Berritasunak daude"
+
+#. Cómo va un documento de la lista cuando espera la firma de quien la mira.
+msgid "rounds.awaitsYou"
+msgstr "Zure sinadura falta da"
+
+#. {{count}} son las firmas que faltan, siempre de otras personas.
+msgid "rounds.awaitsOthers"
+msgid_plural "rounds.awaitsOthers"
+msgstr[0] "Sinadura bat falta da"
+msgstr[1] "{{count}} sinadura falta dira"
+msgstr[2] "{{count}} sinadura falta dira"
+
+msgid "rounds.expired"
+msgstr "Iraungita"
+
+#. Nombre accesible de la × de una fila; {{name}} es el documento.
+msgid "rounds.removeNamed"
+msgstr "Kendu {{name}} zerrendatik"
+
+#. {{name}} es la persona y {{document}}, el nombre del fichero.
+msgid "rounds.someoneSigned"
+msgstr "{{name}}: {{document}} sinatu du"
 
 #. Nombre accesible del diálogo donde se pega el mensaje.
 msgid "rounds.openLink"

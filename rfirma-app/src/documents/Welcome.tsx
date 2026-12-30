@@ -1,6 +1,6 @@
 //! La bienvenida del arranque sin documento: las acciones de «Empezar» con la zona de soltar, los recientes y la casilla que decide si se vuelve a mostrar.
 
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
 import { Checkbox } from "../design-system/Checkbox";
@@ -12,6 +12,8 @@ import "./Welcome.css";
 
 interface WelcomeProps {
   recents: readonly RecentDocument[];
+  /** Las firmas conjuntas en marcha, que van aunque no se recuerde la actividad. */
+  beforeRecents?: ReactNode;
   /** Sin actividad recordada la columna de recientes queda vacía, sin prometer nada. */
   rememberActivity: boolean;
   showWelcome: boolean;
@@ -26,6 +28,7 @@ interface WelcomeProps {
 
 export function Welcome({
   recents,
+  beforeRecents = null,
   rememberActivity,
   showWelcome,
   onShowWelcomeChange,
@@ -63,6 +66,7 @@ export function Welcome({
           </section>
 
           <div className="welcome__recents">
+            {beforeRecents}
             {rememberActivity && (
               <RecentsSection
                 recents={recents}

@@ -340,3 +340,11 @@ export function batchDestinationOf(
     writable: beside || refusal === null,
   };
 }
+
+/** Las páginas del más largo de los que se pueden firmar, o `null` si no se sabe de ninguno. */
+export function longestOf(list: MassSigningList | null): number | null {
+  const pages = (list?.documents ?? []).flatMap((row) =>
+    row.refusal === null && row.pages !== null ? [row.pages] : [],
+  );
+  return pages.length === 0 ? null : Math.max(...pages);
+}

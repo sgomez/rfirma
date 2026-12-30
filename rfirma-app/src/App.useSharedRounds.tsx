@@ -15,7 +15,13 @@ interface OpenedRound {
   life: RoundLife;
 }
 
-interface SharedRounds {
+export interface SharedRounds {
+  /** Trae delante un documento compartido recién abierto. */
+  show: (round: SharedRound) => Promise<void>;
+  /** Pone al día uno que ya está abierto, sin traerlo delante. */
+  update: (round: SharedRound) => void;
+  /** Han dejado de compartir uno que está abierto. */
+  isGone: (id: string) => void;
   openLink: () => void;
   /** «Abrir enlace», si está delante. */
   dialog: ReactNode;
@@ -28,25 +34,43 @@ export function useSharedRounds(
   { accept, reopen }: Pick<Documents, "accept" | "reopen">,
   active: DocumentInHand | null,
 ): SharedRounds {
-  const [opened, setOpened] = useState<Readonly<Record<string, OpenedRound>>>({});
+  const [opened, setOpened] = useState<OpenedRounds>({});
   const [asking, setAsking] = useState(false);
 
   useEffect(
-    () => rounds.onChanged((remembered) => setOpened((was) => closedAsIn(remembered, was))),
+    () =>
+      rounds.onChanged((remembered) =>
+        setOpened((was) =>
+          remembered.reduce((now, { id, status }) => closed(now, id, status), was),
+        ),
+      ),
     [rounds],
   );
 
-  const show = async (round: SharedRound) => {
-    setAsking(false);
+  const note = (round: SharedRound) => {
     const life = round.expired ? "expired" : "open";
     setOpened((was) => ({ ...was, [round.id]: { round, life } }));
+  };
+
+  const show = async (round: SharedRound) => {
+    setAsking(false);
+    note(round);
     await accept(inHandOf(round));
     // La pestaña puede estar ya delante, con una versión anterior del documento.
     reopen();
   };
 
+  const update = (round: SharedRound) => {
+    const before = opened[round.id]?.round;
+    note(round);
+    if (active?.id === round.id && before && signaturesIn(before) !== signaturesIn(round)) reopen();
+  };
+
   const shown = active?.shared ? opened[active.id] : undefined;
   return {
+    show,
+    update,
+    isGone: (id) => setOpened((was) => closed(was, id, "noLongerShared")),
     openLink: () => setAsking(true),
     dialog: asking ? (
       <PastingLink
@@ -85,16 +109,15 @@ function inHandOf({ id, documentName }: SharedRound): DocumentInHand {
   };
 }
 
-/** Las abiertas, con las que mientras tanto han caducado o se han dejado de compartir. */
-function closedAsIn(
-  remembered: readonly RememberedRound[],
-  opened: Readonly<Record<string, OpenedRound>>,
-): Readonly<Record<string, OpenedRound>> {
-  const next = { ...opened };
-  for (const { id, status } of remembered) {
-    const known = next[id];
-    if (known && (status === "expired" || status === "noLongerShared"))
-      next[id] = { ...known, life: status };
-  }
-  return next;
+type OpenedRounds = Readonly<Record<string, OpenedRound>>;
+
+/** Las abiertas, con esa cerrada si ha caducado o se ha dejado de compartir. */
+function closed(opened: OpenedRounds, id: string, status: RememberedRound["status"]): OpenedRounds {
+  const known = opened[id];
+  if (!known || (status !== "expired" && status !== "noLongerShared")) return opened;
+  return { ...opened, [id]: { ...known, life: status } };
+}
+
+function signaturesIn({ signers }: SharedRound): number {
+  return signers.filter(({ state }) => state === "signed").length;
 }

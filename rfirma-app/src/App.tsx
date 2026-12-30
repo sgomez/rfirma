@@ -10,6 +10,7 @@ import { useMassSigningClosing } from "./App.useMassSigningClosing";
 import { useNativeTitlebar } from "./App.useNativeTitlebar";
 import { useOpenShortcut } from "./App.useOpenShortcut";
 import { usePreferencesState } from "./App.usePreferencesState";
+import { useRoundsInProgress } from "./App.useRoundsInProgress";
 import { useSharedRounds } from "./App.useSharedRounds";
 import { useStartRound } from "./App.useStartRound";
 import { useStartupNotices } from "./App.useStartupNotices";
@@ -28,12 +29,14 @@ import { useSigningJourney } from "./journey/useSigningJourney";
 import { usePlacement } from "./placement/usePlacement";
 import { PreferencesView } from "./preferences/PreferencesView";
 import { RoundFrame } from "./rounds/RoundFrame";
+import { RoundsInMenu, RoundsSection } from "./rounds/RoundRows";
+import { useRoundList } from "./rounds/useRoundList";
 import { MainWindow } from "./shell/MainWindow";
 import { type MenuAnchor, menuAnchorFor } from "./shell/menuAnchor";
 import { MassSigningCenter } from "./signing/MassSigningCenter";
 import { MassSigningCloseDialog } from "./signing/MassSigningCloseDialog";
 import { MassSigningResult } from "./signing/MassSigningResult";
-import { batchDestinationOf, type MassSigningList } from "./signing/massSigning";
+import { batchDestinationOf, longestOf } from "./signing/massSigning";
 import { NO_PREVIOUS_SIGNATURES } from "./signing/previousSignatures";
 import { SignaturesPanel } from "./signing/SignaturesPanel";
 import { SigningPanel } from "./signing/SigningPanel";
@@ -107,7 +110,6 @@ export function App({
     signer,
     opener,
     massSigning: massSigningBackend,
-    rounds,
     googleAccount,
     versions,
     externalDestinations,
@@ -147,8 +149,16 @@ export function App({
   const massRunning = massSigning.run.kind === "signing";
   const massClosing = useMassSigningClosing(massSigning, windowClosing);
   const front = massShown ? massSigning.template : documents.active;
-  const sharedRounds = useSharedRounds(rounds, documents, front);
+  const roundList = useRoundList(ports.rounds);
+  const sharedRounds = useSharedRounds(roundList.backend, documents, front);
   const shared = sharedRounds.inFront;
+  const inProgress = useRoundsInProgress({
+    roundList,
+    documents,
+    shared: sharedRounds,
+    inFrontId: view === null && !covered && front?.shared ? front.id : null,
+    onUncover: () => setView(null),
+  });
   useHideMassSigningOnAnotherDocument(documents, massShown && !massRunning, massSigning.hide);
   const {
     pdf,
@@ -196,7 +206,7 @@ export function App({
     visibleRecents.find((row) => row.id === activeId),
   );
   const startRound = useStartRound({
-    rounds,
+    rounds: roundList.backend,
     google: googleAccount,
     documents,
     hidden: massShown || shared !== null,
@@ -264,24 +274,28 @@ export function App({
   const unlessModal = (action: () => void) => () => {
     if (!modalOpen) action();
   };
+  const ifCanOpen =
+    <T extends unknown[]>(action: (...args: T) => void) =>
+    (...args: T) => {
+      if (canOpen) action(...args);
+    };
   useNativeTitlebar(
     titlebar,
     !covered && view === null,
     warningVisible && !covered,
     visibleRecents,
+    roundList.rounds,
     {
-      open: () => {
-        if (canOpen) openDocument();
-      },
+      open: ifCanOpen(openDocument),
       status: unlessModal(() => setView("status")),
       preferences: unlessModal(() => setView("preferences")),
       feedback: unlessModal(openHelp),
       about: unlessModal(() => setDialog("about")),
       clearRecents: unlessModal(clearRecents),
       massSigningFolder: unlessModal(() => massSigning.enter("folder")),
-      openLink: () => {
-        if (canOpen) sharedRounds.openLink();
-      },
+      openLink: ifCanOpen(sharedRounds.openLink),
+      openRound: ifCanOpen(inProgress.list.onSelect),
+      removeRound: ifCanOpen(inProgress.list.onRemove),
       recent: (id) => {
         const row = visibleRecents.find((one) => one.id === id);
         if (!modalOpen && row?.available) documents.select(row);
@@ -289,11 +303,7 @@ export function App({
     },
   );
 
-  const forgetAll = () =>
-    forgetActivity(
-      () => preferences.forgetActivity(),
-      () => documents.forgetAll(),
-    );
+  const forgetAll = () => forgetActivity(() => preferences.forgetActivity(), documents.forgetAll);
 
   const notifyNewVersion = settings?.notifyNewVersion ?? true;
 
@@ -313,6 +323,7 @@ export function App({
       onOpen={openDocument}
       onOpenFolder={openFolder}
       onOpenLink={sharedRounds.openLink}
+      underDropZone={front === null && <RoundsSection {...inProgress.list} />}
       failure={viewerFailure}
       withoutPreview={front && !isAPdf(front) ? front.name : null}
       stamp={stamp.state}
@@ -382,6 +393,7 @@ export function App({
               withOpenButton={anchor !== "titlebar"}
               onMassSigning={massSigning.enter}
               onOpenLink={sharedRounds.openLink}
+              roundsInMenu={<RoundsInMenu {...inProgress.list} />}
               massSigning={
                 massSigning.list && {
                   total: markedCount,
@@ -397,6 +409,7 @@ export function App({
           startupScreen === "welcome" ? (
             <Welcome
               recents={visibleRecents}
+              beforeRecents={<RoundsSection {...inProgress.list} />}
               rememberActivity={rememberActivity}
               showWelcome={settings?.showWelcome ?? welcomeAtStartup}
               onShowWelcomeChange={(show) => void changeShowWelcome(show)}
@@ -511,6 +524,7 @@ export function App({
           ) : null
         }
       />
+      {inProgress.toast}
       {dialog === "about" && (
         <AboutDialog
           version={version}
@@ -540,11 +554,4 @@ export function App({
       )}
     </>
   );
-}
-
-function longestOf(list: MassSigningList | null): number | null {
-  const pages = (list?.documents ?? []).flatMap((row) =>
-    row.refusal === null && row.pages !== null ? [row.pages] : [],
-  );
-  return pages.length === 0 ? null : Math.max(...pages);
 }

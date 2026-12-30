@@ -38,7 +38,8 @@ type ErrorMessage =
   | "roundNotReadyToShare"
   | "roundLinkMissing"
   | "roundLinkCut"
-  | "roundLinkGone";
+  | "roundLinkGone"
+  | "roundLinkLost";
 
 /** Cada situación que puede mandar el backend, con el mensaje que la cuenta. */
 export const MESSAGE_OF = {
@@ -109,6 +110,8 @@ export const MESSAGE_OF = {
   roundLinkMissing: "roundLinkMissing",
   roundLinkCut: "roundLinkCut",
   roundLinkGone: "roundLinkGone",
+  roundLinkLost: "roundLinkLost",
+  roundKeyringClosed: "noKeyring",
 } as const satisfies Record<string, ErrorMessage>;
 
 /** Lo que el backend sabe nombrar de un fallo. */
@@ -269,6 +272,11 @@ export function errorText(situation: string, t: TFunction): ErrorText {
       };
     case "roundLinkGone":
       return { title: t("errors.messages.roundLinkGone.title") };
+    case "roundLinkLost":
+      return {
+        title: t("errors.messages.roundLinkLost.title"),
+        body: t("errors.messages.roundLinkLost.body"),
+      };
     case "keyringPinMissing":
       return {
         title: t("errors.messages.keyringPinMissing.title"),

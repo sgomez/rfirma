@@ -1,6 +1,6 @@
 //! El JSX del visor de PDF: la hoja con su lienzo, el recuadro de la firma visible con sus tiradores y la barra de páginas y zoom; la lógica vive en `useViewerPage` y `useViewerBox`.
 
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
 import { Icon } from "../design-system/icons";
@@ -51,6 +51,8 @@ interface DocumentViewerProps {
   onOpen: () => void;
   onOpenFolder?: () => void;
   onOpenLink?: () => void;
+  /** Lo que va bajo la zona de soltar, sin nada abierto. */
+  underDropZone?: ReactNode;
   /**
    * Por qué no se ha podido pintar el documento que se eligió, si es que no se
    * ha podido.
@@ -151,6 +153,7 @@ export function DocumentViewer({
   onOpen,
   onOpenFolder,
   onOpenLink,
+  underDropZone = null,
   onPageChange,
   canPlace = true,
   failure = null,
@@ -234,6 +237,7 @@ export function DocumentViewer({
           />
         )}
         <DropZone onOpen={onOpen} onOpenFolder={onOpenFolder} onOpenLink={onOpenLink} />
+        {underDropZone}
       </div>
     );
   }

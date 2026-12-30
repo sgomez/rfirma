@@ -11,10 +11,12 @@ import { storyPdf } from "../viewer/testing/storyPdf";
 import { OpenLinkDialog } from "./OpenLinkDialog";
 import type { RoundLife } from "./RoundColumn";
 import { RoundFrame } from "./RoundFrame";
-import type { SharedRound } from "./round";
+import { RoundsInMenu, RoundsSection } from "./RoundRows";
+import type { RememberedRound, SharedRound } from "./round";
 import { SharedRoundColumn } from "./SharedRoundColumn";
 import { SharedRoundPanel } from "./SharedRoundPanel";
 import { aPastedLink, STORY_LINK, STORY_SHARED } from "./testing/fixtures";
+import { aRememberedRound } from "./testing/remembered";
 import type { PastedLink } from "./usePastedLink";
 
 const PDF = storyPdf(4);
@@ -25,9 +27,12 @@ interface ReceiveProps {
   /** El documento compartido que hay abierto. */
   round?: SharedRound;
   life?: RoundLife;
+  /** Las que hay en la lista. */
+  known?: readonly RememberedRound[];
 }
 
-function Receive({ link, round, life = "open" }: ReceiveProps) {
+function Receive({ link, round, life = "open", known = [] }: ReceiveProps) {
+  const list = { rounds: known, onSelect: fn(), onRemove: fn() };
   return (
     <>
       <MainWindow
@@ -53,6 +58,7 @@ function Receive({ link, round, life = "open" }: ReceiveProps) {
             }
             activeId={round?.id ?? null}
             recents={storyRecents}
+            roundsInMenu={<RoundsInMenu {...list} />}
             onActivate={fn()}
             onClose={fn()}
             onOpen={fn()}
@@ -68,6 +74,7 @@ function Receive({ link, round, life = "open" }: ReceiveProps) {
           ) : (
             <Welcome
               recents={storyRecents}
+              beforeRecents={<RoundsSection {...list} />}
               rememberActivity
               showWelcome
               onShowWelcomeChange={fn()}
@@ -135,6 +142,13 @@ export const Opening: Story = {
 };
 
 export const Document: Story = { name: "3 · Ves el documento", args: { round: STORY_SHARED } };
+
+export const Later: Story = {
+  name: "8 · Vuelves otro día: está en «Firmas conjuntas»",
+  args: {
+    known: [aRememberedRound(STORY_SHARED.documentName, { status: "signedByAll", missing: 0 })],
+  },
+};
 
 export const Cut: Story = {
   name: "Problema · el enlace está cortado",
