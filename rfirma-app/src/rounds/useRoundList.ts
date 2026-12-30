@@ -20,6 +20,7 @@ export interface RoundList {
   /** De cuándo es lo que se ve de cada una. */
   freshness: Readonly<Record<string, Freshness>>;
   now: Date;
+  clock: Clock;
   /** «Actualizar»: las consulta todas o, si esa no está en la lista, la vuelve a leer. */
   update: (id: string, lookAgain: LookAgain) => Promise<void>;
 }
@@ -87,6 +88,7 @@ export function useRoundList(source: RoundsBackend, clock: Clock): RoundList {
     backend,
     freshness,
     now,
+    clock,
     update: (id, lookAgain) =>
       update(
         id,
