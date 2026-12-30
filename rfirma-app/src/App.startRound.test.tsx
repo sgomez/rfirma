@@ -49,6 +49,17 @@ function rounds(overrides: Partial<RoundsBackend> = {}) {
   });
 }
 
+const SESSION_NEEDED = { situation: "googleSessionNeeded", detail: "no hay sesion" };
+
+/** Un backend que no crea nada la primera vez, por falta de sesión. */
+const signedOutRounds = () =>
+  rounds({
+    create: vi
+      .fn<RoundsBackend["create"]>()
+      .mockRejectedValueOnce(SESSION_NEEDED)
+      .mockResolvedValue(CREATED),
+  });
+
 type Options = Parameters<typeof renderApp>[0];
 
 /** Un PDF que la persona ya firmó, abierto otro día. */
@@ -322,7 +333,7 @@ describe("creating the link", () => {
 
   it("waits for Google in the browser, and creates the link once signed in", async () => {
     const gate = deferred<"signedIn">();
-    const backend = rounds();
+    const backend = signedOutRounds();
     const user = await reopenSigned({
       rounds: backend,
       googleAccount: inMemoryGoogleAccount("signedOut", { signIn: () => gate.promise }),
@@ -332,7 +343,7 @@ describe("creating the link", () => {
     expect(await within(column).findByRole("status")).toHaveTextContent(
       "Entra en tu cuenta de Google en el navegador",
     );
-    expect(backend.create).not.toHaveBeenCalled();
+    expect(backend.create).toHaveBeenCalledOnce();
 
     gate.resolve("signedIn");
     await screen.findByRole("dialog", { name: "Enlace creado" });
@@ -342,6 +353,7 @@ describe("creating the link", () => {
     const gates = [deferred<GoogleSession>(), deferred<GoogleSession>()];
     const answers = gates.map(({ promise }) => promise);
     const user = await reopenSigned({
+      rounds: signedOutRounds(),
       googleAccount: inMemoryGoogleAccount("signedOut", {
         signIn: () => answers.shift() ?? Promise.reject(new Error("solo dos")),
       }),
@@ -360,6 +372,7 @@ describe("creating the link", () => {
   it("goes back to the names when the wait for Google is cancelled", async () => {
     const cancelSignIn = vi.fn(async () => {});
     const user = await reopenSigned({
+      rounds: signedOutRounds(),
       googleAccount: inMemoryGoogleAccount("signedOut", {
         signIn: () => new Promise(() => {}),
         cancelSignIn,
@@ -376,7 +389,7 @@ describe("creating the link", () => {
 
   it("creates nothing if Google answers after the wait was cancelled", async () => {
     const gate = deferred<GoogleSession>();
-    const backend = rounds();
+    const backend = signedOutRounds();
     const user = await reopenSigned({
       rounds: backend,
       googleAccount: inMemoryGoogleAccount("signedOut", { signIn: () => gate.promise }),
@@ -388,11 +401,11 @@ describe("creating the link", () => {
     gate.resolve("signedIn");
     await new Promise((settled) => setTimeout(settled, 20));
 
-    expect(backend.create).not.toHaveBeenCalled();
+    expect(backend.create).toHaveBeenCalledOnce();
   });
 
   it("goes back to the names when the person says no in the browser", async () => {
-    const backend = rounds();
+    const backend = signedOutRounds();
     const signIn = vi.fn(async () => "signedOut" as const);
     const user = await reopenSigned({
       rounds: backend,
@@ -404,12 +417,13 @@ describe("creating the link", () => {
     await waitFor(() =>
       expect(within(column).getByRole("button", { name: "Crear enlace" })).toBeEnabled(),
     );
-    expect(backend.create).not.toHaveBeenCalled();
+    expect(backend.create).toHaveBeenCalledOnce();
   });
 
   it("stops waiting for Google when its document is closed", async () => {
     const cancelSignIn = vi.fn(async () => {});
     const user = await reopenSigned({
+      rounds: signedOutRounds(),
       googleAccount: inMemoryGoogleAccount("signedOut", {
         signIn: () => new Promise(() => {}),
         cancelSignIn,
@@ -424,6 +438,7 @@ describe("creating the link", () => {
 
   it("waits for Google for one document at a time", async () => {
     const user = await reopenSigned({
+      rounds: rounds({ create: () => Promise.reject(SESSION_NEEDED) }),
       signer: aSigner({ previousSignatures: async () => reportOf([MINE]) }),
       googleAccount: inMemoryGoogleAccount("signedOut", { signIn: () => new Promise(() => {}) }),
     });
@@ -443,7 +458,7 @@ describe("creating the link", () => {
 
   it("does not share what was just signed if another document came to the front meanwhile", async () => {
     const gate = deferred<"signedIn">();
-    const backend = rounds();
+    const backend = signedOutRounds();
     const user = await signNow({
       rounds: backend,
       googleAccount: inMemoryGoogleAccount("signedOut", { signIn: () => gate.promise }),
@@ -455,7 +470,7 @@ describe("creating the link", () => {
 
     gate.resolve("signedIn");
     await new Promise((settled) => setTimeout(settled, 20));
-    expect(backend.create).not.toHaveBeenCalled();
+    expect(backend.create).toHaveBeenCalledOnce();
   });
 });
 
@@ -504,7 +519,11 @@ describe("when the link cannot be created", () => {
   });
 
   it("explains a build without a Google client, and leads to Preferences keeping the names", async () => {
-    const user = await reopenSigned({ googleAccount: inMemoryGoogleAccount("noClient") });
+    const create = () => Promise.reject({ situation: "googleClientMissing", detail: "NoClient" });
+    const user = await reopenSigned({
+      rounds: rounds({ create }),
+      googleAccount: inMemoryGoogleAccount("noClient"),
+    });
     const column = await createLink(user);
 
     expect(await within(column).findByRole("alert")).toHaveTextContent(
@@ -537,6 +556,17 @@ describe("when the link cannot be created", () => {
     expect(await within(column).findByRole("alert")).toHaveTextContent("Algo ha fallado");
     expect(signIn).toHaveBeenCalledOnce();
     expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not open Google when the person denies the keychain", async () => {
+    const googleAccount = inMemoryGoogleAccount("signedOut");
+    const signIn = vi.spyOn(googleAccount, "signIn");
+    const create = () => Promise.reject({ situation: "roundKeyringClosed", detail: "denegado" });
+    const user = await reopenSigned({ rounds: rounds({ create }), googleAccount });
+    const column = await createLink(user);
+
+    expect(await within(column).findByRole("alert")).toHaveTextContent("El llavero");
+    expect(signIn).not.toHaveBeenCalled();
   });
 
   it("says when the PDF is too large, which retrying does not fix", async () => {
@@ -670,7 +700,7 @@ describe("once the link exists", () => {
     const gate = deferred<GoogleSession>();
     google.signIn = () => gate.promise;
     const user = await reopenSigned({
-      rounds: rounds({ open: async () => SHARED }),
+      rounds: { ...signedOutRounds(), open: async () => SHARED },
       googleAccount: google,
     });
     await createLink(user);

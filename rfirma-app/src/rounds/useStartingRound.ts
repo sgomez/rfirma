@@ -107,12 +107,7 @@ export function useStartingRound({
     );
   }, [forgottenKey]);
 
-  const signIn = async (way: GoogleWay, waiting: () => void): Promise<GoogleSession> => {
-    if (way === "session") {
-      const session = await google.read();
-      if (session !== "signedOut") return session;
-    }
-    waiting();
+  const signIn = async (way: GoogleWay): Promise<GoogleSession> => {
     if (way === "otherAccount") await google.signOut();
     return google.signIn();
   };
@@ -125,11 +120,14 @@ export function useStartingRound({
       if (isCurrent()) update(id, { stage: next });
     };
     try {
-      const session = await signIn(way, () => stage({ kind: "google" }));
-      if (!isCurrent()) return;
-      if (session === "noClient") return stage({ kind: "failed", failure: NO_CLIENT });
-      const gone = source.document === null && !isSameDocument(source, offerNow.current);
-      if (session === "signedOut" || gone) return stage(WRITING);
+      if (way !== "session") {
+        stage({ kind: "google" });
+        const session = await signIn(way);
+        if (!isCurrent()) return;
+        if (session === "noClient") return stage({ kind: "failed", failure: NO_CLIENT });
+        const gone = source.document === null && !isSameDocument(source, offerNow.current);
+        if (session === "signedOut" || gone) return stage(WRITING);
+      }
 
       stage({ kind: "creating", progress: null });
       const round = await rounds.create(source.document, namesIn(fields), (progress) =>
