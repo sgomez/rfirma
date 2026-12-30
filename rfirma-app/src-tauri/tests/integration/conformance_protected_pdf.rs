@@ -1,9 +1,6 @@
 //! `sign` PAdES del cliente publicado sobre un PDF certificado, cifrado o con firmas no registradas, sin nadie a quien preguntar.
 
-#[allow(dead_code, unused_imports)]
-mod support;
-
-use support::*;
+use crate::support::bench::*;
 
 async fn the_refusal_of(script: &str, code: SafCode) {
     if !the_bench_can_be_mounted() {

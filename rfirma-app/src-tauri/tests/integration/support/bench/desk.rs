@@ -2,7 +2,7 @@
 
 use super::*;
 
-pub use super::softhsm::the_softhsm_module as the_test_module;
+pub use crate::support::softhsm::the_softhsm_module as the_test_module;
 
 /// Las cinco raíces de un rFirma en marcha que solo ve el token de pruebas y recuerda bajo esa
 /// carpeta, para que el caso arranque siempre sin certificado recordado.
