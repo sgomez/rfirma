@@ -3,7 +3,7 @@
 use std::path::Path;
 
 #[allow(dead_code)]
-#[path = "../examples/contract.rs"]
+#[path = "../../examples/contract.rs"]
 mod example;
 
 #[test]

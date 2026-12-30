@@ -152,7 +152,7 @@ check-java: test-java
 check-ts: check-po lint-ts lint-i18n knip build-ts test-ts test-site-driver
 
 # Sin `cargo build --release` ni `cargo test` sueltos; la instantanea del
-# contrato la compara `tests/contract_discovers_adapters.rs` dentro de la pasada instrumentada.
+# contrato la compara `tests/integration/contract_discovers_adapters.rs` dentro de la pasada instrumentada.
 [linux]
 [group('ci')]
 check-rust: lint-rust machete crap test-softhsm-kit

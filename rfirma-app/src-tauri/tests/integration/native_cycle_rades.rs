@@ -1,8 +1,4 @@
 //! Pruebas de integración del CMS y el CAdES firmados con rades contra el token, validado por el puente y por openssl (ADR-0001, ADR-0014).
-#![cfg(feature = "rades")]
-
-#[path = "native_cycle/support.rs"]
-mod support;
 
 use std::collections::BTreeMap;
 
@@ -15,7 +11,7 @@ use rfirma_lib::signing::application::rades::Rades;
 use rfirma_lib::signing::domain::bridge::{Format, SignatureOperation};
 use rfirma_lib::signing::domain::{AdmissibleDocument, SignatureConfig, Waivers};
 
-use support::{
+use crate::support::native_cycle::{
     certificate_labelled, ecdsa_composed_for_the_ec_certificate, openssl_cms_finds_no_content_in,
     openssl_cms_verify, signing_certificate, the_original_validator_accepts, write_to_target,
     ACTIVE_EC, CHALLENGE, PIN,

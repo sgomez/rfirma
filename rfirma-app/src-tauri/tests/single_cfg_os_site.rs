@@ -43,7 +43,7 @@ const AUTHORISED_SITES: [&str; 40] = [
     "rfirma-app/src-tauri/tests/fake_card.rs",
     "rfirma-app/src-tauri/tests/masssign_cut.rs",
     "rfirma-app/src-tauri/tests/native_fake_card.rs",
-    "rfirma-app/src-tauri/tests/native_leak.rs",
+    "rfirma-app/src-tauri/tests/integration/main.rs",
     "rfirma-app/src-tauri/tests/native_rounds_signing.rs",
     "rfirma-app/src-tauri/tests/support/softhsm.rs",
 ];

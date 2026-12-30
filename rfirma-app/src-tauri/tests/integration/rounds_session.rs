@@ -1,14 +1,8 @@
 //! La sesión de Google de quien organiza, con los adaptadores de verdad contra un servidor de autorización y un Drive falsos (grada B, ADR-0014).
 
-#[allow(dead_code)]
-#[path = "support/fake_drive.rs"]
-mod fake_drive;
-#[path = "support/fake_google.rs"]
-#[allow(dead_code)]
-mod fake_google;
-#[path = "support/google_session.rs"]
-mod google_session;
-
+use crate::support::fake_drive;
+use crate::support::fake_google;
+use crate::support::google_session;
 use std::io::{Read as _, Write as _};
 use std::net::TcpStream;
 use std::sync::atomic::{AtomicBool, Ordering};

@@ -89,7 +89,7 @@ finish-args:
   #
   # Un permiso por cada ruta de almacen que exige la tabla de navegadores
   # (identity::domain::browsers), en los tres canales; la guarda
-  # tests/flatpak_manifest_matches_browser_table.rs lo comprueba en los dos
+  # tests/integration/flatpak_manifest_matches_browser_table.rs lo comprueba en los dos
   # sentidos y dice la linea que falta o sobra.
   - --filesystem=~/.config/librewolf/librewolf
   - --filesystem=~/.config/mozilla/firefox

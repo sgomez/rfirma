@@ -1,14 +1,8 @@
 //! Abrir una ronda con el mensaje pegado, con el adaptador HTTP de verdad contra un Drive falso y las firmas del documento escritas a mano (grada B, ADR-0014).
 
-#[allow(dead_code)]
-#[path = "support/fake_drive.rs"]
-mod fake_drive;
-#[allow(dead_code)]
-#[path = "support/round_on_drive.rs"]
-mod round_on_drive;
-#[path = "support/versions_by_hand.rs"]
-mod versions_by_hand;
-
+use crate::support::fake_drive;
+use crate::support::round_on_drive;
+use crate::support::versions_by_hand;
 use std::sync::Arc;
 
 use fake_drive::{FakeDrive, GOOGLE_DATE};

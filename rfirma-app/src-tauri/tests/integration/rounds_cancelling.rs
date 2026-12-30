@@ -1,14 +1,8 @@
 //! Dejar de compartir una ronda, con el adaptador HTTP de verdad contra un Drive falso, la memoria de verdad en una carpeta temporal y un llavero en memoria (grada B, ADR-0014).
 
-#[allow(dead_code)]
-#[path = "support/fake_drive.rs"]
-mod fake_drive;
-#[allow(dead_code)]
-#[path = "support/round_on_drive.rs"]
-mod round_on_drive;
-#[path = "support/versions_by_hand.rs"]
-mod versions_by_hand;
-
+use crate::support::fake_drive;
+use crate::support::round_on_drive;
+use crate::support::versions_by_hand;
 use fake_drive::{Behaviour, FakeDrive, GOOGLE_DATE};
 use rfirma_lib::rounds::domain::error::{RoundError, Situation};
 use rfirma_lib::rounds::domain::remembered::RoundStatus;

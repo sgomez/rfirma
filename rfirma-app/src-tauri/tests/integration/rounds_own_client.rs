@@ -1,15 +1,8 @@
 //! El cliente de Google propio de quien organiza, contra un servidor de autorización y un Drive falsos (grada B, ADR-0014).
 
-#[allow(dead_code)]
-#[path = "support/fake_drive.rs"]
-mod fake_drive;
-#[allow(dead_code)]
-#[path = "support/fake_google.rs"]
-mod fake_google;
-#[allow(dead_code)]
-#[path = "support/google_session.rs"]
-mod google_session;
-
+use crate::support::fake_drive;
+use crate::support::fake_google;
+use crate::support::google_session;
 use std::path::Path;
 use std::sync::Arc;
 

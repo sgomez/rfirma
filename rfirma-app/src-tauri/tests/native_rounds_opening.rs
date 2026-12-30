@@ -1,12 +1,15 @@
 //! Prueba de grada C de una ronda abierta con firmas de verdad: el token firma, el puente juzga cada versión y el Drive es el falso (ADR-0014).
 
 #[allow(dead_code)]
-#[path = "support/fake_drive.rs"]
+#[path = "integration/support/fake_drive.rs"]
 mod fake_drive;
 #[path = "native_cycle/revisions.rs"]
 mod revisions;
 #[allow(dead_code)]
-#[path = "support/round_on_drive.rs"]
+#[path = "integration/support/round_memory.rs"]
+pub mod round_memory;
+#[allow(dead_code)]
+#[path = "integration/support/round_on_drive.rs"]
 mod round_on_drive;
 #[path = "native_cycle/support.rs"]
 mod support;

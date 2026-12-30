@@ -129,7 +129,7 @@ Leen el código **como texto**: `signing/application/cycle/tests.rs`,
 `tests/module_directions.rs`, `tests/single_cfg_os_site.rs`,
 `tests/integration/invoice_scheme_lives_in_the_site_process.rs` (lee `lib.rs` y la CSP de
 `tauri.conf.json`),
-`tests/flatpak_manifest_matches_browser_table.rs` (lee el manifiesto de
+`tests/integration/flatpak_manifest_matches_browser_table.rs` (lee el manifiesto de
 Flatpak, no código) y
 `tests/adr_citations_resolve.rs`. Mover un fichero que una lee obliga a
 reapuntarla y a comprobar con un cebo que sigue poniéndose roja. Entre ellas,
