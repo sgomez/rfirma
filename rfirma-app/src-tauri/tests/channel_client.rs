@@ -236,19 +236,7 @@ async fn a_site_launch_ends_with_the_echo_answered_over_the_open_channel() {
 
     let attendance = attend_site_launch(
         &url,
-        &CodecTable {
-            v4: std::sync::Arc::new(V4Codec),
-            v3: std::sync::Arc::new(rfirma_lib::site::adapters::codec_v3::V3Codec),
-            v1: std::sync::Arc::new(|version| {
-                std::sync::Arc::new(rfirma_lib::site::adapters::codec_v1::V1Codec::new(version))
-                    as rfirma_lib::site::application::errand::NegotiatedCodec
-            }),
-            relay: std::sync::Arc::new(|key, version| {
-                std::sync::Arc::new(rfirma_lib::site::adapters::codec_relay::RelayCodec::new(
-                    key, version,
-                )) as rfirma_lib::site::application::errand::NegotiatedCodec
-            }),
-        },
+        &a_codec_table(),
         &|ports, duty| {
             let listener = bind_first_free(ports)?;
             tokio::task::block_in_place(|| {
