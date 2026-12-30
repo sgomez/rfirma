@@ -4,7 +4,8 @@ import { fn } from "storybook/test";
 import type { NamedFailure } from "../../errors/classify";
 import { aReport, aSignatureBy, PERSONAL_CERTIFICATE } from "../../signing/testing/storyReports";
 import { fieldsOf } from "../names";
-import type { CreatedRound, SharedRound } from "../round";
+import type { CreatedRound, RoundSigner, SharedRound } from "../round";
+import { openedAs, type RoundInHand } from "../roundInHand";
 import type { PastedLink, PastedStage } from "../usePastedLink";
 import type { RoundOffer } from "../useRoundOffer";
 import type { RoundStage, StartedRound } from "../useStartingRound";
@@ -93,6 +94,74 @@ export const STORY_SHARED: SharedRound = {
       name: "PEÑA GIL LUIS",
       certificateSerialNumber: "2",
       signingDate: { kind: "declared", at: LUIS_SIGNED_AT.toISOString() },
+    }),
+  ]),
+};
+
+/** El certificado de Ana Ruiz, que encaja con su nombre. */
+export const STORY_GUEST_CERTIFICATE = {
+  ...PERSONAL_CERTIFICATE,
+  holderName: "RUIZ GIL ANA",
+  stampedSigner: "RUIZ GIL ANA",
+  givenName: "Ana",
+  surname: "Ruiz Gil",
+};
+
+/** El de quien está en la lista por su apodo, que no lleva su certificado. */
+export const STORY_NICKNAMED_CERTIFICATE = {
+  ...PERSONAL_CERTIFICATE,
+  holderName: "VIDAL GIL MARIA CONCEPCION",
+  stampedSigner: "VIDAL GIL MARIA CONCEPCION",
+  givenName: "María Concepción",
+  surname: "Vidal Gil",
+};
+
+/** El documento compartido abierto por esa persona, la segunda si no se dice otra; `null`, si no se sabe quién es. */
+export function aRoundInHand(
+  overrides: Partial<RoundInHand> = {},
+  signer: number | null = 1,
+): RoundInHand {
+  const round = overrides.round ?? STORY_SHARED;
+  return {
+    ...openedAs(round, undefined),
+    identified: {
+      certificate: PERSONAL_CERTIFICATE.id,
+      chosen: null,
+      round,
+      signer,
+      signed: signer !== null && round.signers[signer]?.state === "signed",
+    },
+    ...overrides,
+  };
+}
+
+function withSigner(position: number, change: Partial<RoundSigner>): SharedRound {
+  return {
+    ...STORY_SHARED,
+    signers: STORY_SHARED.signers.map((each, at) =>
+      at === position ? { ...each, ...change } : each,
+    ),
+  };
+}
+
+/** Luis Peña está firmando. */
+export const STORY_BUSY = withSigner(3, { state: "signing", signature: null });
+
+/** Una de las personas está escrita por su apodo. */
+export const STORY_NICKNAMED = withSigner(1, { name: "Conchi Vidal" });
+
+const ANA_SIGNED_AT = new Date(STORY_SIGNED_AT);
+ANA_SIGNED_AT.setHours(11, 20);
+
+/** Ana Ruiz ha firmado y falta una persona. */
+export const STORY_SIGNED_BY_GUEST: SharedRound = {
+  ...withSigner(1, { state: "signed", signature: 2 }),
+  signatures: aReport([
+    ...STORY_SHARED.signatures.signatures,
+    aSignatureBy(STORY_GUEST_CERTIFICATE, {
+      name: "RUIZ GIL ANA",
+      certificateSerialNumber: "3",
+      signingDate: { kind: "declared", at: ANA_SIGNED_AT.toISOString() },
     }),
   ]),
 };

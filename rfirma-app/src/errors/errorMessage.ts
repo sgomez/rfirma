@@ -38,7 +38,8 @@ type ErrorMessage =
   | "roundNotReadyToShare"
   | "roundLinkMissing"
   | "roundLinkCut"
-  | "roundLinkGone";
+  | "roundLinkGone"
+  | "roundClosed";
 
 /** Cada situación que puede mandar el backend, con el mensaje que la cuenta. */
 export const MESSAGE_OF = {
@@ -97,6 +98,7 @@ export const MESSAGE_OF = {
   keyringKeyNotDelivered: "keyringKeyNotDelivered",
   roundNobodyInvited: "retry",
   roundTooManySigners: "retry",
+  roundWhoIsSigning: "retry",
   googleSessionNeeded: "retry",
   driveRefused: "retry",
   driveUnreachable: "driveUnreachable",
@@ -109,6 +111,8 @@ export const MESSAGE_OF = {
   roundLinkMissing: "roundLinkMissing",
   roundLinkCut: "roundLinkCut",
   roundLinkGone: "roundLinkGone",
+  roundExpired: "roundClosed",
+  roundNoTurnsLeft: "roundClosed",
 } as const satisfies Record<string, ErrorMessage>;
 
 /** Lo que el backend sabe nombrar de un fallo. */
@@ -269,6 +273,8 @@ export function errorText(situation: string, t: TFunction): ErrorText {
       };
     case "roundLinkGone":
       return { title: t("errors.messages.roundLinkGone.title") };
+    case "roundClosed":
+      return { title: t("rounds.closed"), body: t("rounds.askForNewLink") };
     case "keyringPinMissing":
       return {
         title: t("errors.messages.keyringPinMissing.title"),

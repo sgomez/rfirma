@@ -2159,6 +2159,86 @@ msgstr[2] "{{count}} sinaduratik {{signed}}"
 msgid "rounds.until"
 msgstr "Epemuga: {{date}}"
 
+#. Botón de la fila de la persona, para decir que es otra.
+msgid "rounds.notMe"
+msgstr "Ez naiz ni"
+
+#. Encabeza la lista de personas cuando hay que elegirse en ella.
+msgid "rounds.whoAreYou"
+msgstr "Nor zara?"
+
+#. Solo firma una persona a la vez.
+msgid "rounds.waitingForTurn"
+msgstr "Txandaren zain…"
+
+msgid "rounds.cancelling"
+msgstr "Bertan behera uzten…"
+
+msgid "rounds.sending"
+msgstr "Sinadura bidaltzen…"
+
+#. Lo que suele tardar «Esperando turno…».
+msgid "rounds.usualTurn"
+msgstr "15 segundo inguru"
+
+#. Lo que suele tardar «Enviando la firma…».
+msgid "rounds.usualSending"
+msgstr "10 segundo inguru"
+
+msgid "rounds.slow"
+msgstr "Ohi baino gehiago ari da irauten"
+
+msgid "rounds.someoneIsSigning"
+msgstr "{{name}} sinatzen ari da"
+
+#. Detrás de «{{name}} está firmando».
+msgid "rounds.weWillTellYou"
+msgstr "Amaitu bezain laster jakinaraziko dizugu."
+
+#. La otra persona ha terminado.
+msgid "rounds.youCanSign"
+msgstr "Orain sina dezakezu"
+
+#. La firma no cuenta.
+msgid "rounds.signAgain"
+msgstr "Berriro sinatu behar duzu"
+
+msgid "rounds.tooLate"
+msgstr "10 minutu baino gehiago behar izan dituzu."
+
+msgid "rounds.overtaken"
+msgstr ""
+"10 minutu baino gehiago behar izan dituzu, eta {{name}} lehenago sinatu du."
+
+msgid "rounds.notArrived"
+msgstr "Zure sinadura ez da iritsi."
+
+#. Detrás de «Sin conexión».
+msgid "rounds.notSigned"
+msgstr "Ez da sinatu."
+
+#. Detrás de «Sin conexión», cuando se corta al enviar la firma.
+msgid "rounds.inDoubt"
+msgstr "Ez dakigu zure sinadura iritsi den."
+
+#. Botón que mira si la firma ha llegado.
+msgid "rounds.check"
+msgstr "Egiaztatu"
+
+#. Al cerrar la pestaña o la ventana mientras se espera el turno.
+msgid "rounds.closing.waiting"
+msgstr "Sinadura bertan behera utzi eta itxi?"
+
+msgid "rounds.closing.cancelAndClose"
+msgstr "Utzi bertan behera eta itxi"
+
+#. Al cerrar la pestaña o la ventana con el turno ya tomado: la firma no se puede parar.
+msgid "rounds.closing.signing"
+msgstr "Sinadura ez da amaitu. Amaitzean itxi?"
+
+msgid "rounds.closing.closeWhenDone"
+msgstr "Itxi amaitzean"
+
 msgid "rounds.created"
 msgstr "Esteka sortu da"
 

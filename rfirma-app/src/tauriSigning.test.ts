@@ -11,6 +11,7 @@ const {
   tauriMassSigning,
   tauriRubricPicker,
   tauriSigningBackend,
+  tauriRoundStampComposer,
   tauriStampComposer,
   tauriVisibleSignatureMemory,
 } = await import("./tauriSigning");
@@ -294,6 +295,14 @@ describe("el puerto del sello sobre Tauri", () => {
     await tauriStampComposer().compose(anOrder);
 
     expect(invoke).toHaveBeenCalledWith("preview_signature", { order: anOrder });
+  });
+
+  it("asks for the one of a shared document to who has it open", async () => {
+    invoke.mockResolvedValue(new Uint8Array([0x25, 0x50, 0x44, 0x46]).buffer);
+
+    await tauriRoundStampComposer().compose(anOrder);
+
+    expect(invoke).toHaveBeenCalledWith("preview_round_signature", { order: anOrder });
   });
 
   /**

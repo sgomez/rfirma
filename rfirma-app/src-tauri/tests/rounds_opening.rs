@@ -154,6 +154,20 @@ fn the_same_link_keeps_its_handle_and_shows_what_is_new() {
 }
 
 #[test]
+fn an_open_round_is_looked_at_again_without_its_link_nor_a_keyring() {
+    let round = a_round();
+    let rounds = rounds_on(&round.drive);
+    let (handle, _) = rounds.open(&round.link, &ByHand).expect("se abre");
+    round.reserve(0, 1, &the_original(), 0);
+
+    let (same, now) = rounds.look_again(&handle, &ByHand).expect("se lee");
+
+    assert_eq!(same, handle);
+    assert_eq!(signing_now(&now), Some(1));
+    assert!(rounds.look_again("otra", &ByHand).is_err());
+}
+
+#[test]
 fn an_open_round_is_read_by_its_handle_and_an_unknown_handle_is_nothing() {
     let round = a_round();
     let rounds = rounds_on(&round.drive);

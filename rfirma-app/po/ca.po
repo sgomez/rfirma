@@ -2153,6 +2153,85 @@ msgstr[2] "{{signed}} de {{count}} signatures"
 msgid "rounds.until"
 msgstr "Fins al {{date}}"
 
+#. Botón de la fila de la persona, para decir que es otra.
+msgid "rounds.notMe"
+msgstr "No soc jo"
+
+#. Encabeza la lista de personas cuando hay que elegirse en ella.
+msgid "rounds.whoAreYou"
+msgstr "Qui ets?"
+
+#. Solo firma una persona a la vez.
+msgid "rounds.waitingForTurn"
+msgstr "Esperant torn…"
+
+msgid "rounds.cancelling"
+msgstr "Cancel·lant…"
+
+msgid "rounds.sending"
+msgstr "Enviant la signatura…"
+
+#. Lo que suele tardar «Esperando turno…».
+msgid "rounds.usualTurn"
+msgstr "Uns 15 segons"
+
+#. Lo que suele tardar «Enviando la firma…».
+msgid "rounds.usualSending"
+msgstr "Uns 10 segons"
+
+msgid "rounds.slow"
+msgstr "Triga més del normal"
+
+msgid "rounds.someoneIsSigning"
+msgstr "{{name}} està signant"
+
+#. Detrás de «{{name}} está firmando».
+msgid "rounds.weWillTellYou"
+msgstr "T'avisarem quan acabi."
+
+#. La otra persona ha terminado.
+msgid "rounds.youCanSign"
+msgstr "Ja pots signar"
+
+#. La firma no cuenta.
+msgid "rounds.signAgain"
+msgstr "Has de tornar a signar"
+
+msgid "rounds.tooLate"
+msgstr "Has trigat més de 10 minuts."
+
+msgid "rounds.overtaken"
+msgstr "Has trigat més de 10 minuts i {{name}} ha signat abans."
+
+msgid "rounds.notArrived"
+msgstr "La teva signatura no ha arribat."
+
+#. Detrás de «Sin conexión».
+msgid "rounds.notSigned"
+msgstr "No s'ha signat."
+
+#. Detrás de «Sin conexión», cuando se corta al enviar la firma.
+msgid "rounds.inDoubt"
+msgstr "No sabem si la teva signatura ha arribat."
+
+#. Botón que mira si la firma ha llegado.
+msgid "rounds.check"
+msgstr "Comprova-ho"
+
+#. Al cerrar la pestaña o la ventana mientras se espera el turno.
+msgid "rounds.closing.waiting"
+msgstr "Vols cancel·lar la signatura i tancar?"
+
+msgid "rounds.closing.cancelAndClose"
+msgstr "Cancel·la i tanca"
+
+#. Al cerrar la pestaña o la ventana con el turno ya tomado: la firma no se puede parar.
+msgid "rounds.closing.signing"
+msgstr "La signatura no ha acabat. Vols tancar quan acabi?"
+
+msgid "rounds.closing.closeWhenDone"
+msgstr "Tanca en acabar"
+
 msgid "rounds.created"
 msgstr "Enllaç creat"
 

@@ -48,6 +48,8 @@
   border: 1px solid transparent;
   border-radius: var(--rf-radius-md);
   color: var(--rf-text);
+  font: inherit;
+  text-align: left;
 }
 
 .round-people > .round-person {
@@ -57,6 +59,39 @@
 .round-person--you {
   border-color: var(--rf-border-subtle);
   background: var(--rf-bg);
+}
+
+.round-person--choice {
+  border-color: var(--rf-border-strong);
+  background: var(--rf-bg);
+  cursor: pointer;
+}
+
+.round-person--choice:hover {
+  border-color: var(--rf-primary);
+}
+
+.round-person--choice:focus-visible {
+  outline: var(--rf-focus-ring-width) solid var(--rf-focus-ring);
+  outline-offset: calc(-1 * var(--rf-focus-ring-width));
+}
+
+.round-people__ask {
+  display: block;
+  padding: 4px 8px 8px;
+}
+
+.round-panel__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 24px 16px;
+  border-top: 1px solid var(--rf-border-subtle);
+}
+
+.round-panel__foot > .rf-btn {
+  width: 100%;
+  min-height: 44px;
 }
 
 .round-person__mark {
@@ -116,11 +151,34 @@
   gap: 8px;
 }
 
+.round-waiting {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--rf-border-subtle);
+}
+
+.round-waiting__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.round-waiting > .round-actions {
+  margin-top: 4px;
+}
+
 .round-dialog {
   display: flex;
   flex-direction: column;
   gap: 16px;
   width: 560px;
+}
+
+.round-dialog--narrow {
+  width: 420px;
 }
 
 .round-paste {

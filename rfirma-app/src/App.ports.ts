@@ -44,6 +44,8 @@ export interface MainWindowPorts {
   massSigning: MassSigningBackend;
   /** Quien crea las firmas conjuntas. */
   rounds: RoundsBackend;
+  /** Quien compone el sello en el documento de una firma conjunta. */
+  roundStamps: StampComposer;
   /** La sesión de Google con la que se comparten. */
   googleAccount: GoogleAccount;
   /** Si hay una versión nueva publicada. */

@@ -1,4 +1,4 @@
-//! Las órdenes de la ronda de firmas: compartir un documento y crear la ronda, el mensaje por correo, la sesión de Google y el cliente propio, abrir una ronda, la lista de las recordadas, quién es la persona, firmar, comprobar una firma, guardar el PDF final y dejar de compartirla.
+//! Las órdenes de la ronda de firmas: compartir un documento y crear la ronda, el correo, la sesión de Google y el cliente propio, abrir y releer una ronda, la lista de las recordadas, quién es la persona, ver cómo queda su firma, firmar, comprobarla, guardar el PDF final y dejar de compartirla.
 
 use std::io::Read as _;
 use std::sync::Arc;
@@ -201,6 +201,42 @@ pub fn read_round_document(
     crate::crossing::unless_it_panics(|| {
         let round = app_handle.state::<RoundsRoot>().opened.get(&id)?;
         Ok(tauri::ipc::Response::new(round.standing.latest.clone()))
+    })
+}
+
+/// Vuelve a leer una firma conjunta abierta y cuenta cómo va ahora.
+#[tauri::command(async)]
+pub fn look_at_round(id: String, app_handle: tauri::AppHandle) -> Result<RoundView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let signing = app_handle.state::<SigningRoot>();
+        let (id, round) = app_handle
+            .state::<RoundsRoot>()
+            .look_again(&id, &BridgeVersions(&signing.isolate))?;
+        Ok(RoundView::of(id, &round))
+    })
+}
+
+/// La firma visible sobre la última versión de una firma conjunta abierta, cuya asa va en `document`, sin tomar el turno ni pedir el PIN.
+#[tauri::command(async)]
+pub fn preview_round_signature(
+    order: SigningOrder,
+    app_handle: tauri::AppHandle,
+) -> Result<tauri::ipc::Response, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let round = app_handle
+            .state::<RoundsRoot>()
+            .opened
+            .get(&order.document)?;
+        let chosen = app_handle
+            .state::<IdentityRoot>()
+            .chosen(&order.certificate)?;
+        Ok(tauri::ipc::Response::new(
+            app_handle.state::<SigningRoot>().previewed(
+                &round.standing.latest,
+                &chosen,
+                &order.choice()?,
+            )?,
+        ))
     })
 }
 

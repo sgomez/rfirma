@@ -1,6 +1,7 @@
 //! La fila de una persona en la columna izquierda de una firma conjunta, con cómo va su firma.
 
 import { useTranslation } from "react-i18next";
+import { Button } from "../design-system/Button";
 import { Icon } from "../design-system/icons";
 import { whenSigned } from "./dates";
 import type { RoundSignerState } from "./round";
@@ -10,12 +11,22 @@ interface RoundPersonProps {
   you?: boolean;
   state: RoundSignerState;
   signedAt?: Date | null;
+  /** Con ello la fila entera es el botón de decir que se es esa persona. */
+  onChoose?: () => void;
+  onNotMe?: () => void;
 }
 
-export function RoundPerson({ name, you = false, state, signedAt = null }: RoundPersonProps) {
+export function RoundPerson({
+  name,
+  you = false,
+  state,
+  signedAt = null,
+  onChoose,
+  onNotMe,
+}: RoundPersonProps) {
   const { t } = useTranslation();
-  return (
-    <div className={you ? "round-person round-person--you" : "round-person"}>
+  const content = (
+    <>
       <span className="round-person__mark" aria-hidden="true">
         <StateMark state={state} />
       </span>
@@ -27,6 +38,22 @@ export function RoundPerson({ name, you = false, state, signedAt = null }: Round
           <StateText state={state} signedAt={signedAt} />
         </span>
       </span>
+    </>
+  );
+  if (onChoose)
+    return (
+      <button type="button" className="round-person round-person--choice" onClick={onChoose}>
+        {content}
+      </button>
+    );
+  return (
+    <div className={you ? "round-person round-person--you" : "round-person"}>
+      {content}
+      {onNotMe && (
+        <Button variant="ghost" onClick={onNotMe}>
+          {t("rounds.notMe")}
+        </Button>
+      )}
     </div>
   );
 }

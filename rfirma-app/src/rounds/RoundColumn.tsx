@@ -16,6 +16,10 @@ export interface PersonInColumn {
   you?: boolean;
   state: RoundSignerState;
   signedAt: Date | null;
+  /** Decir que se es esta persona; sin ello no se pregunta. */
+  onChoose?: () => void;
+  /** Decir que no se es esta persona. */
+  onNotMe?: () => void;
 }
 
 interface RoundColumnProps {
@@ -23,11 +27,22 @@ interface RoundColumnProps {
   /** Hasta cuándo se puede firmar, en segundos desde 1970. */
   expiresAt: number;
   life?: RoundLife;
+  /** Lo que se está esperando, bajo el encabezado. */
+  waiting?: ReactNode;
+  /** Pregunta quién es la persona. */
+  asking?: boolean;
   /** El pie. */
   children?: ReactNode;
 }
 
-export function RoundColumn({ people, expiresAt, life = "open", children }: RoundColumnProps) {
+export function RoundColumn({
+  people,
+  expiresAt,
+  life = "open",
+  waiting,
+  asking = false,
+  children,
+}: RoundColumnProps) {
   const { t } = useTranslation();
   const signed = people.filter(({ state }) => state === "signed").length;
   const complete = signed === people.length;
@@ -49,7 +64,13 @@ export function RoundColumn({ people, expiresAt, life = "open", children }: Roun
           )}
         </span>
       </div>
+      {waiting}
       <div className="mass-signing__rows round-people">
+        {asking && (
+          <span className="rf-label round-people__ask" role="status">
+            {t("rounds.whoAreYou")}
+          </span>
+        )}
         <ul aria-label={t("rounds.signers")}>
           {rows.map(({ id, person }) => (
             <li key={id}>

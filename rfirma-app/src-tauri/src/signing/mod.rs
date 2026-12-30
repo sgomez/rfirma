@@ -118,6 +118,22 @@ impl SigningRoot {
         Ok(signed.completed.into_signed_document())
     }
 
+    /// La previsualización de esos bytes con su firma visible, sin firmar ni pedir el PIN.
+    pub fn previewed(
+        &self,
+        pdf: &[u8],
+        chosen: &TokenCertificate,
+        choice: &SigningChoice,
+    ) -> Result<Vec<u8>, CycleFailure> {
+        application::preview::compose(
+            &DocumentInMemory(pdf),
+            &Document::passing_through(PathBuf::new()),
+            chosen,
+            choice,
+            &self.isolate,
+        )
+    }
+
     /// Fase de firma en el token con el secreto ya conocido (ADR-0001).
     pub fn sign_on_token(
         &self,

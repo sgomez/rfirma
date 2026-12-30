@@ -5,16 +5,36 @@ import { fn } from "storybook/test";
 import { DocumentTabs } from "../documents/DocumentTabs";
 import { storyRecents } from "../documents/testing/fixtures";
 import { Welcome } from "../documents/Welcome";
+import { placementStateOf } from "../placement/testing/fixtures";
 import { MainWindow } from "../shell/MainWindow";
+import type { Certificate } from "../signing/certificate";
+import { SigningPanel } from "../signing/SigningPanel";
+import {
+  aCertificateSection,
+  aRubricSection,
+  aSigningSection,
+  aVisibleSignatureSection,
+} from "../signing/testing/fixtures";
+import { DEFAULT_VISIBLE_SIGNATURE } from "../signing/visibleSignature";
 import { DocumentViewer } from "../viewer/DocumentViewer";
 import { storyPdf } from "../viewer/testing/storyPdf";
 import { OpenLinkDialog } from "./OpenLinkDialog";
-import type { RoundLife } from "./RoundColumn";
 import { RoundFrame } from "./RoundFrame";
-import type { SharedRound } from "./round";
+import { RoundSigningLead } from "./RoundSigningLead";
+import { meIn, type RoundInHand, rivalIn } from "./roundInHand";
 import { SharedRoundColumn } from "./SharedRoundColumn";
 import { SharedRoundPanel } from "./SharedRoundPanel";
-import { aPastedLink, STORY_LINK, STORY_SHARED } from "./testing/fixtures";
+import {
+  aPastedLink,
+  aRoundInHand,
+  STORY_BUSY,
+  STORY_GUEST_CERTIFICATE,
+  STORY_LINK,
+  STORY_NICKNAMED,
+  STORY_NICKNAMED_CERTIFICATE,
+  STORY_SHARED,
+  STORY_SIGNED_BY_GUEST,
+} from "./testing/fixtures";
 import type { PastedLink } from "./usePastedLink";
 
 const PDF = storyPdf(4);
@@ -23,11 +43,12 @@ interface ReceiveProps {
   /** Lo pegado, con el diálogo delante. */
   link?: PastedLink;
   /** El documento compartido que hay abierto. */
-  round?: SharedRound;
-  life?: RoundLife;
+  inHand?: RoundInHand;
+  certificate?: Certificate;
 }
 
-function Receive({ link, round, life = "open" }: ReceiveProps) {
+function Receive({ link, inHand, certificate = STORY_GUEST_CERTIFICATE }: ReceiveProps) {
+  const round = inHand?.round;
   return (
     <>
       <MainWindow
@@ -61,8 +82,17 @@ function Receive({ link, round, life = "open" }: ReceiveProps) {
           />
         }
         viewer={
-          round ? (
-            <RoundFrame column={<SharedRoundColumn round={round} life={life} />}>
+          inHand ? (
+            <RoundFrame
+              column={
+                <SharedRoundColumn
+                  inHand={inHand}
+                  onChoose={fn()}
+                  onNotMe={fn()}
+                  onStopWaiting={fn()}
+                />
+              }
+            >
               <DocumentViewer pdf={PDF} placement={null} onOpen={fn()} />
             </RoundFrame>
           ) : (
@@ -80,7 +110,31 @@ function Receive({ link, round, life = "open" }: ReceiveProps) {
             />
           )
         }
-        panel={round ? <SharedRoundPanel round={round} life={life} /> : null}
+        panel={
+          inHand ? (
+            <SharedRoundPanel inHand={inHand} onCheck={fn()}>
+              <SigningPanel
+                document={{ id: inHand.round.id, name: inHand.round.documentName, sizeBytes: null }}
+                previousSignatures={inHand.round.signatures}
+                certificate={aCertificateSection({
+                  kind: "chosen",
+                  certificate,
+                  certificates: [certificate],
+                })}
+                signature={aVisibleSignatureSection(DEFAULT_VISIBLE_SIGNATURE)}
+                placementState={placementStateOf({ pageCount: 4 })}
+                rubric={aRubricSection()}
+                destination={null}
+                lead={<RoundSigningLead notice={inHand.notice} />}
+                failure={null}
+                signing={aSigningSection({
+                  running: inHand.step !== null,
+                  disabled: meIn(inHand) === null || rivalIn(inHand) !== null,
+                })}
+              />
+            </SharedRoundPanel>
+          ) : null
+        }
       />
       {link && <OpenLinkDialog link={link} onClose={fn()} />}
     </>
@@ -94,7 +148,7 @@ const meta = {
     docs: {
       description: {
         component: [
-          "Recibir un enlace: el diálogo donde se pega el mensaje entero y el documento compartido en su pestaña, con cómo va a la izquierda.",
+          "Recibir un enlace: el diálogo donde se pega el mensaje entero y el documento compartido en su pestaña, con cómo va y lo que se espera a la izquierda y tu firma a la derecha.",
           "Úsala en `MainWindow`: el diálogo se abre desde «Enlace…» en el menú «Abrir» o desde la zona de soltar.",
           "No le pongas al diálogo un botón de aceptar: el documento se abre en cuanto se reconoce el enlace.",
         ].join("\n\n"),
@@ -134,7 +188,38 @@ export const Opening: Story = {
   args: { link: { ...aPastedLink(STORY_LINK), stage: { kind: "opening" } } },
 };
 
-export const Document: Story = { name: "3 · Ves el documento", args: { round: STORY_SHARED } };
+export const Document: Story = {
+  name: "3 · Ves el documento",
+  args: { inHand: aRoundInHand() },
+};
+
+export const Turn: Story = {
+  name: "4 · Esperas turno",
+  args: { inHand: aRoundInHand({ step: "waitingForTurn" }) },
+};
+
+export const Pin: Story = {
+  name: "5 · Pones el PIN",
+  args: { inHand: aRoundInHand({ step: "signing" }) },
+};
+
+export const Sending: Story = {
+  name: "6 · Se envía la firma",
+  args: { inHand: aRoundInHand({ step: "sending" }) },
+};
+
+export const Signed: Story = {
+  name: "7 · Has firmado, faltan otros",
+  args: { inHand: aRoundInHand({ round: STORY_SIGNED_BY_GUEST }) },
+};
+
+export const Unknown: Story = {
+  name: "Tu certificado no coincide con ningún nombre",
+  args: {
+    inHand: aRoundInHand({ round: STORY_NICKNAMED }, null),
+    certificate: STORY_NICKNAMED_CERTIFICATE,
+  },
+};
 
 export const Cut: Story = {
   name: "Problema · el enlace está cortado",
@@ -156,12 +241,41 @@ export const Offline: Story = {
   args: { link: aPastedLink(STORY_LINK, "driveUnreachable") },
 };
 
+export const Busy: Story = {
+  name: "Problema · otra persona está firmando",
+  args: { inHand: aRoundInHand({ round: STORY_BUSY }) },
+};
+
+export const Free: Story = {
+  name: "Problema · otra persona estaba firmando y ha terminado",
+  args: { inHand: aRoundInHand({ notice: { kind: "canSign" } }) },
+};
+
+export const NotCounted: Story = {
+  name: "Problema · hay que volver a firmar",
+  args: {
+    inHand: aRoundInHand({
+      notice: { kind: "notCounted", why: "late", overtakenBy: "Luis Peña" },
+    }),
+  },
+};
+
+export const OfflineTurn: Story = {
+  name: "Problema · sin conexión al firmar",
+  args: { inHand: aRoundInHand({ notice: { kind: "offline" } }) },
+};
+
+export const OfflineSending: Story = {
+  name: "Problema · sin conexión al enviar la firma",
+  args: { inHand: aRoundInHand({ notice: { kind: "inDoubt" } }) },
+};
+
 export const Stopped: Story = {
   name: "Problema · han dejado de compartirlo",
-  args: { round: STORY_SHARED, life: "noLongerShared" },
+  args: { inHand: aRoundInHand({ life: "noLongerShared" }) },
 };
 
 export const Expired: Story = {
   name: "Problema · ha caducado",
-  args: { round: { ...STORY_SHARED, expired: true }, life: "expired" },
+  args: { inHand: aRoundInHand({ round: { ...STORY_SHARED, expired: true } }) },
 };

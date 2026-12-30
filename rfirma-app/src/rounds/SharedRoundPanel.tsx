@@ -1,15 +1,48 @@
-//! La columna derecha de un documento compartido: las firmas que lleva o, si ha caducado o han dejado de compartirlo, que ya no se puede firmar.
+//! La columna derecha de un documento compartido: el panel de firma, si a la persona le falta firmar, las firmas que lleva, la firma que no se sabe si ha llegado o que ya no se puede firmar.
 
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Admonition } from "../design-system/Admonition";
+import { Button } from "../design-system/Button";
 import { SignedDocumentPanel } from "../signing/SignaturesPanel";
-import type { RoundLife } from "./RoundColumn";
-import type { SharedRound } from "./round";
+import { isToday } from "./dates";
+import {
+  hasSigned,
+  isComplete,
+  isInDoubt,
+  meIn,
+  offersToSign,
+  type RoundInHand,
+  signingDateOf,
+} from "./roundInHand";
 
-export function SharedRoundPanel({ round, life }: { round: SharedRound; life: RoundLife }) {
+interface SharedRoundPanelProps {
+  inHand: RoundInHand;
+  onCheck: () => void;
+  /** El panel de firma. */
+  children: ReactNode;
+}
+
+export function SharedRoundPanel({ inHand, onCheck, children }: SharedRoundPanelProps) {
   const { t } = useTranslation();
-  const complete = round.signers.every(({ state }) => state === "signed");
-  if (life !== "open" && !complete)
+  const { round } = inHand;
+  if (offersToSign(inHand)) return children;
+  if (isInDoubt(inHand))
+    return (
+      <div className="panel">
+        <div className="panel__scroll">
+          <Admonition tone="warning" title={t("errors.messages.driveUnreachable.title")}>
+            {t("rounds.inDoubt")}
+          </Admonition>
+        </div>
+        <footer className="round-panel__foot">
+          <Button variant="primary" onClick={onCheck}>
+            {t("rounds.check")}
+          </Button>
+        </footer>
+      </div>
+    );
+  if (!hasSigned(inHand) && !isComplete(round))
     return (
       <div className="panel">
         <div className="panel__scroll">
@@ -19,6 +52,14 @@ export function SharedRoundPanel({ round, life }: { round: SharedRound; life: Ro
         </div>
       </div>
     );
+  const me = meIn(inHand);
+  const signedAt = me !== null && hasSigned(inHand) ? signingDateOf(round, me) : null;
   const { signatures, findings } = round.signatures;
-  return <SignedDocumentPanel signedAt={null} signatures={signatures} findings={findings} />;
+  return (
+    <SignedDocumentPanel
+      signedAt={signedAt !== null && isToday(signedAt) ? signedAt : null}
+      signatures={signatures}
+      findings={findings}
+    />
+  );
 }

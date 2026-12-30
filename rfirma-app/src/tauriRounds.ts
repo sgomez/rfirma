@@ -1,4 +1,4 @@
-//! Los puertos de Tauri de la firma conjunta: crearla con su avance, abrir la de un enlace, saber cuándo cambian, abrir el correo y la cuenta de Google de quien organiza.
+//! Los puertos de Tauri de la firma conjunta: crearla con su avance, abrir la de un enlace, firmar en ella, saber cuándo cambian, abrir el correo y la cuenta de Google de quien organiza.
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -6,12 +6,16 @@ import type { GoogleAccount, GoogleSession } from "./rounds/googleAccount";
 import type {
   CreatedRound,
   RememberedRound,
+  RoundParticipant,
   RoundProgress,
+  RoundSigningResult,
+  RoundSigningStep,
   RoundsBackend,
   SharedRound,
 } from "./rounds/round";
 
 const ROUND_PROGRESS = "round-progress";
+const ROUND_SIGNING_PROGRESS = "round-signing-progress";
 const ROUNDS_CHANGED = "rounds-changed";
 
 export function tauriRounds(): RoundsBackend {
@@ -29,6 +33,24 @@ export function tauriRounds(): RoundsBackend {
     },
     openMail: (subject, message) => invoke<void>("open_round_mail", { subject, message }),
     open: (text) => invoke<SharedRound>("open_round", { text }),
+    lookAgain: (id) => invoke<SharedRound>("look_at_round", { id }),
+    participant: (id, certificate, chosen) =>
+      invoke<RoundParticipant>("round_participant", { id, certificate, chosen }),
+    sign: async (order, signer, onStep) => {
+      const stop = await listen<{ id: string; step: RoundSigningStep }>(
+        ROUND_SIGNING_PROGRESS,
+        ({ payload }) => {
+          if (payload.id === order.document) onStep(payload.step);
+        },
+      );
+      try {
+        return await invoke<RoundSigningResult>("sign_round", { order, chosen: signer });
+      } finally {
+        stop();
+      }
+    },
+    cancelSigning: (id) => invoke<void>("cancel_round_signing", { id }),
+    checkSignature: (id) => invoke<RoundSigningResult>("check_round_signature", { id }),
     onChanged: (listener) => {
       let listening = true;
       const stopping = listen<{ rounds: RememberedRound[] }>(ROUNDS_CHANGED, (event) => {

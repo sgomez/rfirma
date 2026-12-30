@@ -320,6 +320,8 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::stop_sharing_round,
             rounds::adapters::tauri::forget_round,
             rounds::adapters::tauri::read_round_document,
+            rounds::adapters::tauri::look_at_round,
+            rounds::adapters::tauri::preview_round_signature,
             rounds::adapters::tauri::round_participant,
             rounds::adapters::tauri::sign_round,
             rounds::adapters::tauri::cancel_round_signing,
@@ -350,9 +352,7 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
 
 /// Barre las carpetas de paso abandonadas y crea la de este proceso con el prefijo del rol (ADR-0024).
 fn own_scratch(role: &str) -> site::adapters::scratch::ProcessFolder {
-    let temp = std::env::temp_dir();
-    site::adapters::scratch::sweep(&temp, &["site", "desktop"]);
-    site::adapters::scratch::own_folder(&temp, role).unwrap_or_else(|error| {
+    site::adapters::scratch::swept_and_own_folder(role).unwrap_or_else(|error| {
         startup_dialog::report_and_exit(&startup_failure::StartupFailure::new(
             startup_failure::Situation::ScratchFolderUnusable,
             error.to_string(),

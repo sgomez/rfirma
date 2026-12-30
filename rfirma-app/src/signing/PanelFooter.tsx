@@ -13,15 +13,16 @@ import type { Destination } from "./destination";
 import { shortenDestination } from "./destination";
 import type { SigningFailure } from "./failure";
 
-interface PanelFooterDestinationProps {
-  destination: Destination;
+interface PanelFooterCommonProps {
   documentName: string;
   /** El botón que cierra el pie, bajo la fila de acciones. */
   lastAction?: ReactNode;
 }
 
-interface PanelFooterSigningProps extends PanelFooterDestinationProps {
+interface PanelFooterSigningProps extends PanelFooterCommonProps {
   moment?: undefined;
+  /** `null`, si la firma no se guarda en el equipo. */
+  destination: Destination | null;
   failure: SigningFailure | null;
   onChangeDestination: (() => void) | undefined;
   signing: boolean;
@@ -38,7 +39,8 @@ interface PanelFooterSigningProps extends PanelFooterDestinationProps {
   onBack: () => void;
 }
 
-interface PanelFooterExitsProps extends PanelFooterDestinationProps {
+interface PanelFooterExitsProps extends PanelFooterCommonProps {
+  destination: Destination;
   /** Abre el documento con el visor del sistema. */
   onOpenDocument: () => void;
   /** Abre la carpeta donde está, con las firmas anteriores dentro. */
@@ -89,66 +91,24 @@ function unwritableMessage(message: string, folder: string) {
  */
 export function PanelFooter(props: PanelFooterProps) {
   const { t } = useTranslation();
-  const { destination, documentName } = props;
-  const signed = props.moment !== undefined;
-  const signing = props.moment === undefined && props.signing;
   const signable = props.moment !== "reading" || props.signable;
-  const fullName = destination.name ?? documentName;
-  const shortened = shortenDestination({ folder: destination.folder, name: fullName });
-  const writable = signed || destination.writable;
 
   return (
     <footer
       className={classNames(
         "panel__footer",
-        props.lastAction ? "panel__footer--taller" : undefined,
+        props.lastAction || props.destination === null ? "panel__footer--taller" : undefined,
       )}
     >
-      <div className="panel__destination">
-        <Row className="panel__destination-label-row">
-          <p className="rf-label panel__destination-label">
-            {t(signed ? "panel.signed.document" : "panel.footer.savedIn")}
-          </p>
-          {props.onChangeDestination !== undefined && (
-            <Button
-              variant="ghost"
-              className={`panel__destination-change${signing ? " panel__controls--dim" : ""}`}
-              onClick={props.onChangeDestination}
-            >
-              {t("actions.change")}
-            </Button>
-          )}
-        </Row>
-        {writable ? (
-          <div className="panel__destination-box">
-            {destination.folder !== "" && (
-              <Row
-                as="span"
-                gap="xs"
-                className="rf-text-muted panel__destination-folder"
-                title={destination.folder}
-              >
-                <Icon name="folder" size={15} />
-                <span className="panel__destination-ellipsis">{shortened.folder}</span>
-              </Row>
-            )}
-            <Row as="span" gap="xs" className="panel__destination-name" title={fullName}>
-              <Icon name="document" size={15} />
-              <span className="panel__destination-ellipsis">{shortened.name}</span>
-            </Row>
-          </div>
-        ) : (
-          <Row gap="xs" className="panel__destination-unwritable">
-            <Icon name="warning" size={16} />
-            <span className="panel__destination-unwritable-text" title={destination.folder}>
-              {unwritableMessage(
-                t("panel.footer.unwritable", { folder: shortened.folder }),
-                shortened.folder,
-              )}
-            </span>
-          </Row>
-        )}
-      </div>
+      {props.destination !== null && (
+        <DestinationBox
+          destination={props.destination}
+          documentName={props.documentName}
+          signed={props.moment !== undefined}
+          signing={props.moment === undefined && props.signing}
+          onChange={props.onChangeDestination}
+        />
+      )}
       {props.moment !== undefined ? (
         <Row gap="xs" className="panel__signed-actions">
           <Button variant="primary" className="panel__signed-open" onClick={props.onOpenDocument}>
@@ -199,6 +159,74 @@ export function PanelFooter(props: PanelFooterProps) {
       )}
       {props.lastAction}
     </footer>
+  );
+}
+
+interface DestinationBoxProps {
+  destination: Destination;
+  documentName: string;
+  signed: boolean;
+  signing: boolean;
+  onChange: (() => void) | undefined;
+}
+
+function DestinationBox({
+  destination,
+  documentName,
+  signed,
+  signing,
+  onChange,
+}: DestinationBoxProps) {
+  const { t } = useTranslation();
+  const fullName = destination.name ?? documentName;
+  const shortened = shortenDestination({ folder: destination.folder, name: fullName });
+  const writable = signed || destination.writable;
+  return (
+    <div className="panel__destination">
+      <Row className="panel__destination-label-row">
+        <p className="rf-label panel__destination-label">
+          {t(signed ? "panel.signed.document" : "panel.footer.savedIn")}
+        </p>
+        {onChange !== undefined && (
+          <Button
+            variant="ghost"
+            className={`panel__destination-change${signing ? " panel__controls--dim" : ""}`}
+            onClick={onChange}
+          >
+            {t("actions.change")}
+          </Button>
+        )}
+      </Row>
+      {writable ? (
+        <div className="panel__destination-box">
+          {destination.folder !== "" && (
+            <Row
+              as="span"
+              gap="xs"
+              className="rf-text-muted panel__destination-folder"
+              title={destination.folder}
+            >
+              <Icon name="folder" size={15} />
+              <span className="panel__destination-ellipsis">{shortened.folder}</span>
+            </Row>
+          )}
+          <Row as="span" gap="xs" className="panel__destination-name" title={fullName}>
+            <Icon name="document" size={15} />
+            <span className="panel__destination-ellipsis">{shortened.name}</span>
+          </Row>
+        </div>
+      ) : (
+        <Row gap="xs" className="panel__destination-unwritable">
+          <Icon name="warning" size={16} />
+          <span className="panel__destination-unwritable-text" title={destination.folder}>
+            {unwritableMessage(
+              t("panel.footer.unwritable", { folder: shortened.folder }),
+              shortened.folder,
+            )}
+          </span>
+        </Row>
+      )}
+    </div>
   );
 }
 

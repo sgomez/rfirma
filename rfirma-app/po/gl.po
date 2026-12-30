@@ -2145,6 +2145,85 @@ msgstr[2] "{{signed}} de {{count}} sinaturas"
 msgid "rounds.until"
 msgstr "Ata o {{date}}"
 
+#. Botón de la fila de la persona, para decir que es otra.
+msgid "rounds.notMe"
+msgstr "Non son eu"
+
+#. Encabeza la lista de personas cuando hay que elegirse en ella.
+msgid "rounds.whoAreYou"
+msgstr "Quen es?"
+
+#. Solo firma una persona a la vez.
+msgid "rounds.waitingForTurn"
+msgstr "Agardando a quenda…"
+
+msgid "rounds.cancelling"
+msgstr "Cancelando…"
+
+msgid "rounds.sending"
+msgstr "Enviando a sinatura…"
+
+#. Lo que suele tardar «Esperando turno…».
+msgid "rounds.usualTurn"
+msgstr "Uns 15 segundos"
+
+#. Lo que suele tardar «Enviando la firma…».
+msgid "rounds.usualSending"
+msgstr "Uns 10 segundos"
+
+msgid "rounds.slow"
+msgstr "Tarda máis do normal"
+
+msgid "rounds.someoneIsSigning"
+msgstr "{{name}} está a asinar"
+
+#. Detrás de «{{name}} está firmando».
+msgid "rounds.weWillTellYou"
+msgstr "Avisámoste en canto remate."
+
+#. La otra persona ha terminado.
+msgid "rounds.youCanSign"
+msgstr "Xa podes asinar"
+
+#. La firma no cuenta.
+msgid "rounds.signAgain"
+msgstr "Tes que volver asinar"
+
+msgid "rounds.tooLate"
+msgstr "Tardaches máis de 10 minutos."
+
+msgid "rounds.overtaken"
+msgstr "Tardaches máis de 10 minutos e {{name}} asinou antes."
+
+msgid "rounds.notArrived"
+msgstr "A túa sinatura non chegou."
+
+#. Detrás de «Sin conexión».
+msgid "rounds.notSigned"
+msgstr "Non se asinou."
+
+#. Detrás de «Sin conexión», cuando se corta al enviar la firma.
+msgid "rounds.inDoubt"
+msgstr "Non sabemos se a túa sinatura chegou."
+
+#. Botón que mira si la firma ha llegado.
+msgid "rounds.check"
+msgstr "Comprobar"
+
+#. Al cerrar la pestaña o la ventana mientras se espera el turno.
+msgid "rounds.closing.waiting"
+msgstr "Cancelar a sinatura e pechar?"
+
+msgid "rounds.closing.cancelAndClose"
+msgstr "Cancelar e pechar"
+
+#. Al cerrar la pestaña o la ventana con el turno ya tomado: la firma no se puede parar.
+msgid "rounds.closing.signing"
+msgstr "A sinatura non rematou. Pechar cando remate?"
+
+msgid "rounds.closing.closeWhenDone"
+msgstr "Pechar ao rematar"
+
 msgid "rounds.created"
 msgstr "Ligazón creada"
 

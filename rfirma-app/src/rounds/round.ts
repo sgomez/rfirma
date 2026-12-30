@@ -1,5 +1,6 @@
-//! La firma conjunta en el lado de la interfaz: lo que se crea, su avance, lo que se abre desde un enlace y el puerto `RoundsBackend`, con su doble en memoria. Sin React.
+//! La firma conjunta en el lado de la interfaz: lo que se crea, su avance, lo que se abre desde un enlace, los pasos de firmarlo y el puerto `RoundsBackend`, con su doble en memoria. Sin React.
 
+import type { SigningOrder } from "../signing/flow";
 import type { PreviousSignaturesReport } from "../signing/previousSignatures";
 
 /** Una firma conjunta recién creada. */
@@ -41,6 +42,23 @@ export interface SharedRound {
   signatures: PreviousSignaturesReport;
 }
 
+/** Quién es la persona en una firma conjunta, según su certificado. */
+export interface RoundParticipant {
+  /** Su posición entre los firmantes, o `null` si hay que preguntarle. */
+  signer: number | null;
+  /** Si ese certificado ya ha firmado en ella. */
+  signed: boolean;
+}
+
+/** Por dónde va la firma en una firma conjunta. */
+export type RoundSigningStep = "waitingForTurn" | "signing" | "sending";
+
+/** En qué ha quedado la firma y cómo va la firma conjunta tras ella. */
+export interface RoundSigningResult {
+  outcome: "signed" | "notCounted" | "unknown" | "someoneElseIsSigning" | "cancelled";
+  round: SharedRound;
+}
+
 /** Una firma conjunta de las que recuerda este equipo y cómo iba la última vez que se supo. */
 export interface RememberedRound {
   /** La misma asa que tiene al abrirla. */
@@ -64,6 +82,20 @@ export interface RoundsBackend {
   openMail(subject: string, message: string): Promise<void>;
   /** Abre la del enlace que haya en el texto pegado, sin reservar ni firmar nada. */
   open(text: string): Promise<SharedRound>;
+  /** Vuelve a leer una abierta. */
+  lookAgain(id: string): Promise<SharedRound>;
+  /** Quién es la persona con ese certificado, propuesta o la posición que haya elegido. */
+  participant(id: string, certificate: string, chosen: number | null): Promise<RoundParticipant>;
+  /** Firma como esa persona la que diga `order.document`; el PIN se pide con el turno ya tomado. */
+  sign(
+    order: SigningOrder,
+    signer: number,
+    onStep: (step: RoundSigningStep) => void,
+  ): Promise<RoundSigningResult>;
+  /** Deja de esperar el turno; `sign` contesta cuando ya está libre. */
+  cancelSigning(id: string): Promise<void>;
+  /** Mira si cuenta la firma que no se sabía si había llegado. */
+  checkSignature(id: string): Promise<RoundSigningResult>;
   /** Escucha las recordadas cada vez que alguna cambia; devuelve con qué dejar de escuchar. */
   onChanged(listener: (rounds: readonly RememberedRound[]) => void): () => void;
 }
@@ -75,6 +107,11 @@ export function inMemoryRounds(overrides: Partial<RoundsBackend> = {}): RoundsBa
     create: () => Promise.reject(new Error("no hay quien cree firmas conjuntas")),
     openMail: async () => {},
     open: () => Promise.reject(new Error("no hay quien abra firmas conjuntas")),
+    lookAgain: () => Promise.reject(new Error("no hay quien lea firmas conjuntas")),
+    participant: async () => ({ signer: null, signed: false }),
+    sign: () => Promise.reject(new Error("no hay quien firme en firmas conjuntas")),
+    cancelSigning: async () => {},
+    checkSignature: () => Promise.reject(new Error("no hay ninguna firma por comprobar")),
     onChanged: () => () => {},
     ...overrides,
   };
