@@ -15,6 +15,10 @@ pub enum Situation {
     DocumentTooLarge,
     /// Esta compilación no lleva cliente de Google y no hay otro.
     NoGoogleClient,
+    /// El fichero es de un cliente de Google que no es de aplicación de escritorio.
+    ClientNotDesktop,
+    /// El fichero no es el de un cliente de Google, o le falta algo.
+    ClientFileInvalid,
     /// No hay sesión de Google, o ha dejado de valer.
     SessionNeeded,
     /// La cuenta no deja leer un fichero con el enlace.
