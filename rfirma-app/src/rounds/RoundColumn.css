@@ -36,10 +36,6 @@
   list-style: none;
 }
 
-.round-people > .round-person {
-  margin-bottom: 8px;
-}
-
 .round-person {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;
@@ -52,6 +48,10 @@
   border: 1px solid transparent;
   border-radius: var(--rf-radius-md);
   color: var(--rf-text);
+}
+
+.round-people > .round-person {
+  margin-bottom: 8px;
 }
 
 .round-person--you {
