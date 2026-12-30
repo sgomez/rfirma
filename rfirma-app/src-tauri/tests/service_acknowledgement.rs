@@ -125,6 +125,9 @@ impl SiteWindow for RecordingWindow {
     fn show(&self) {
         self.0.lock().expect("candado").push("show".to_owned());
     }
+    fn raise(&self) {
+        self.0.lock().expect("candado").push("raise".to_owned());
+    }
     fn hide(&self) {}
     fn close(&self) {}
     fn errand_ended(&self, _delivered: Acknowledgement) {}

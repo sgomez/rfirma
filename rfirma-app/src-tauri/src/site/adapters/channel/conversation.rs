@@ -30,6 +30,11 @@ impl Answer {
             Self::Pending(_) => None,
         }
     }
+
+    /// Si el canal da por bueno el mensaje: el eco o una operación, con la credencial de la sede.
+    pub fn is_admitted(&self) -> bool {
+        matches!(self, Self::Reply(_) | Self::Pending(_))
+    }
 }
 
 /// Determina la respuesta a un mensaje recibido en el canal.

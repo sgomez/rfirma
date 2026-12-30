@@ -95,6 +95,10 @@ impl SiteWindow for World {
         self.note("ventana:enseñada");
     }
 
+    fn raise(&self) {
+        self.note("ventana:delante");
+    }
+
     fn hide(&self) {
         self.note("ventana:oculta");
     }

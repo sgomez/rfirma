@@ -5,7 +5,9 @@ mod broke_down;
 mod closing;
 pub mod desk;
 mod download;
+mod inbox;
 mod invoice_view;
+mod old_web_client;
 mod open_with;
 pub mod outcome;
 mod pdf_password;
@@ -50,7 +52,9 @@ pub use desk::{
     consent_to_the_local_batch, ErrandDesk, Neighbours,
 };
 pub use download::{download_all, download_one, DownloadError};
+pub use inbox::inbox_to_the_errand;
 pub use invoice_view::{prepare_the_invoice_view, the_invoice_view};
+pub use old_web_client::dismiss_the_warning;
 pub use open_with::{copy_to_open, CopyToOpenError};
 pub use outcome::{
     BatchConsent, ConfirmationConsent, ErrandStep, ForTheSiteServer, KnownFolders, LoadCompletion,
@@ -157,6 +161,7 @@ fn remembered(live: &LiveErrand, step: ErrandStep) -> ErrandStep {
         ErrandStep::Answering(_) => {}
     }
 
+    live.wait_for_the_person();
     if let Some(moment) = step.moment() {
         live.note(moment);
     }
@@ -191,6 +196,10 @@ pub fn consent<E: FilterEngine, P: PolicyEngine>(
     certificate: &str,
     live: &LiveErrand,
 ) -> Result<Consented, ConsentError> {
+    if live.the_area_to_mark().is_some() {
+        return Err(ConsentError::NothingPending);
+    }
+    live.the_person_consents();
     if let Some((filter, sticky)) = live.what_the_site_asked() {
         let outcome = identify_with(
             desk.engine,
@@ -528,14 +537,4 @@ fn refused_by_the_protocol(live: &LiveErrand, refusal: Refusal) -> ConsentError 
 /// Cancela el trámite de sede notificando cancelación a la sede.
 pub fn decline(live: &LiveErrand) -> SiteOutcome {
     declined(live)
-}
-
-/// La persona descarta el aviso del cliente web antiguo, y el arranque que retenía sigue; `true` si lo había.
-pub fn dismiss_the_warning(live: &LiveErrand) -> bool {
-    let Some(launch) = live.take_the_held_launch() else {
-        return false;
-    };
-    live.note(Moment::Waiting);
-    launch();
-    true
 }

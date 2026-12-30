@@ -123,6 +123,13 @@ impl crate::site::application::startup::SiteWindow for TauriSiteWindow {
         show_the_site_window(&self.app);
     }
 
+    fn raise(&self) {
+        if let Some(window) = self.app.get_webview_window(SITE_WINDOW) {
+            let _ = window.unminimize();
+            let _ = window.set_focus();
+        }
+    }
+
     fn hide(&self) {
         if let Some(window) = self.app.get_webview_window(SITE_WINDOW) {
             let _ = window.hide();
@@ -206,26 +213,12 @@ pub fn expand_the_window(app: &tauri::AppHandle, expanded: bool) {
 
 /// El buzón del canal: lo que llega de la sede va a la ventana y al trámite vivo.
 pub fn the_inbox(app: &tauri::AppHandle) -> crate::site::ports::Inbox {
-    let handle = app.clone();
-    let arrived_handle = app.clone();
-    let left_handle = app.clone();
-    let idle_handle = app.clone();
-    crate::site::ports::Inbox::of(
-        move || arrived_handle.state::<SiteRoot>().errand.browser_arrived(),
-        move |url, origin, reply| attend_site_operation(&handle, url, origin, reply),
+    let noticed = app.clone();
+    let attending = app.clone();
+    errand::inbox_to_the_errand(
+        move |notice| notice(&noticed.state::<SiteRoot>().errand),
+        move |url, origin, reply| attend_site_operation(&attending, url, origin, reply),
     )
-    .when_the_first_client_leaves(move || {
-        left_handle
-            .state::<SiteRoot>()
-            .errand
-            .the_first_client_left();
-    })
-    .when_the_channel_idles(move || {
-        idle_handle
-            .state::<SiteRoot>()
-            .errand
-            .the_channel_went_idle();
-    })
 }
 
 /// Publica el rechazo de un servidor intermedio que no pudo entregar la respuesta a la sede.

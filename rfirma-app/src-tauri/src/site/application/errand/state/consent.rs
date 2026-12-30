@@ -319,6 +319,20 @@ impl LiveErrand {
         })
     }
 
+    /// Si hay un consentimiento, una confirmación o un área que contesta la persona en la ventana.
+    pub(super) fn asks_the_person(&self) -> bool {
+        matches!(
+            &*crate::lock(&self.consent),
+            Some(
+                PendingConsent::Identity(..)
+                    | PendingConsent::Signature(_)
+                    | PendingConsent::Confirmation(_)
+                    | PendingConsent::Batch(_)
+                    | PendingConsent::LocalBatch(_)
+            )
+        )
+    }
+
     /// Limpia los datos de consentimiento registrados.
     pub(in crate::site::application::errand) fn forget_the_consent(&self) {
         *crate::lock(&self.consent) = None;

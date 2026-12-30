@@ -38,6 +38,9 @@ impl SiteWindow for AWindow {
     fn show(&self) {
         self.note("enseñada");
     }
+    fn raise(&self) {
+        self.note("delante");
+    }
     fn hide(&self) {
         self.note("oculta");
     }
