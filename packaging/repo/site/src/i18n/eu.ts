@@ -94,6 +94,21 @@ export const eu: Dictionary = {
   "pillars.stamp.body":
     "Arrastatu errubrika orrialdean zehar eta doitu haren tamaina, nola geratuko den ikusiz, koordenatuak itsu-itsuan probatzen ibili gabe.",
 
+  "joint.kicker": "Laster",
+  "joint.title": "Sinadura bateratua: PDF bat, hainbat sinadura",
+  "joint.body":
+    "Hainbat pertsonak PDF bera sinatu ahal izango dute, bakoitzak bere rFirmatik eta bere ziurtagiriarekin.",
+  "joint.how.title": "Esteka bat partekatzen duzu",
+  "joint.how.body":
+    "Antolatzaileak lehenik sinatzen du, eta esteka bat bidaltzen die besteei. Haiek rFirman itsatsi eta sinatzen dute, Google konturik gabe.",
+  "joint.drive.title": "Zure Google Driven gordetzen da",
+  "joint.drive.body":
+    "Antolatzaileak bakarrik hasten du saioa Googlen. rFirmak han gordetzen du PDFa, zure ordenagailuan zifratuta, eta berak sortutako fitxategiak bakarrik atzitzen ditu.",
+  "joint.optional.title": "Google aukerakoa da",
+  "joint.optional.body":
+    "Zure dokumentuak sinatzeko edo egoitza batean sinatzeko ez da behar. Eta sinadura bateratu bat antolatzen baduzu, zure Google bezeroa erabil dezakezu, haren kredentzialen JSON fitxategia kargatuta.",
+  "joint.privacy": "Zer egiten duen rFirmak zure datuekin",
+
   "comparison.kicker": "Konparaketa",
   "comparison.title": "AutoFirma eta rFirma, aurrez aurre",
   "comparison.head.autofirma": "AutoFirma",
@@ -194,6 +209,7 @@ export const eu: Dictionary = {
   "footer.repo": "Biltegia GitHuben",
   "footer.releases": "Releases",
   "footer.gpg": "GPG gako publikoa",
+  "footer.privacy": "Pribatutasun-politika",
   "footer.col.origin": "Jatorria",
   "footer.clienteafirma": "clienteafirma",
   "footer.comparison": "AutoFirmarekiko desberdintasunak",

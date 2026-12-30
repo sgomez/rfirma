@@ -93,6 +93,21 @@ export const en: Dictionary = {
   "pillars.stamp.body":
     "Drag your signature image around the page and resize it while seeing exactly how it will look, with no guessing at coordinates.",
 
+  "joint.kicker": "Coming soon",
+  "joint.title": "Joint signing: one PDF, several signatures",
+  "joint.body":
+    "Several people will be able to sign the same PDF, each from their own rFirma and with their own certificate.",
+  "joint.how.title": "You share a link",
+  "joint.how.body":
+    "The organiser signs first and sends the others a link. They paste it into rFirma and sign, with no Google account.",
+  "joint.drive.title": "Stored in your Google Drive",
+  "joint.drive.body":
+    "Only the organiser signs in to Google. rFirma stores the PDF there, encrypted on your computer, and can only access the files it creates itself.",
+  "joint.optional.title": "Google is optional",
+  "joint.optional.body":
+    "You do not need it to sign your own documents or on a government site. And if you organise a joint signing, you can use your own Google client by loading its credentials JSON.",
+  "joint.privacy": "What rFirma does with your data",
+
   "comparison.kicker": "Comparison",
   "comparison.title": "AutoFirma versus rFirma",
   "comparison.head.autofirma": "AutoFirma",
@@ -191,6 +206,7 @@ export const en: Dictionary = {
   "footer.repo": "Repository on GitHub",
   "footer.releases": "Releases",
   "footer.gpg": "Public GPG key",
+  "footer.privacy": "Privacy policy",
   "footer.col.origin": "Origin",
   "footer.clienteafirma": "clienteafirma",
   "footer.comparison": "Differences from AutoFirma",

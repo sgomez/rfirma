@@ -6,6 +6,7 @@ import Formats from "../components/Formats.astro";
 import Hero from "../components/Hero.astro";
 import HowToSign from "../components/HowToSign.astro";
 import Install from "../components/Install.astro";
+import JointSigning from "../components/JointSigning.astro";
 import Nav from "../components/Nav.astro";
 import NoticeTop from "../components/NoticeTop.astro";
 import Pillars from "../components/Pillars.astro";
@@ -88,6 +89,7 @@ const structuredData = JSON.stringify(application).replaceAll("<", "\\u003c");
         <Formats locale={locale} />
         <HowToSign locale={locale} />
         <Pillars locale={locale} />
+        <JointSigning locale={locale} />
         <Comparison locale={locale} />
         <Install locale={locale} />
         <Transparency locale={locale} />
