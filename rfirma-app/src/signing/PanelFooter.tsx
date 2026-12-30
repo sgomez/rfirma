@@ -1,6 +1,7 @@
 //! El pie fijo del panel, también tras firmar: el destino y, según el estado, «Firmar», «Reintentar» y «Volver» o las salidas de abrir el firmado.
 
 import type { TFunction } from "i18next";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
 import { Icon } from "../design-system/icons";
@@ -12,6 +13,8 @@ import { shortenDestination } from "./destination";
 import type { SigningFailure } from "./failure";
 
 interface PanelFooterDestinationProps {
+  /** PROTOTIPO: el botón que cierra el pie, bajo la fila de acciones. */
+  lastAction?: ReactNode;
   destination: Destination;
   documentName: string;
 }
@@ -32,6 +35,8 @@ interface PanelFooterSigningProps extends PanelFooterDestinationProps {
   signDisabled?: boolean;
   /** Cierra el error y vuelve al panel, con el ciclo a medias olvidado en el backend. */
   onBack: () => void;
+  /** PROTOTIPO: sin «Guardar en». */
+  withoutDestination?: boolean;
 }
 
 interface PanelFooterExitsProps extends PanelFooterDestinationProps {
@@ -92,10 +97,14 @@ export function PanelFooter(props: PanelFooterProps) {
   const fullName = destination.name ?? documentName;
   const shortened = shortenDestination({ folder: destination.folder, name: fullName });
   const writable = signed || destination.writable;
+  const hidden = props.moment === undefined && props.withoutDestination === true;
 
   return (
-    <footer className="panel__footer">
-      <div className="panel__destination">
+    <footer
+      className="panel__footer"
+      style={hidden || props.lastAction ? { height: "auto", minHeight: 0 } : undefined}
+    >
+      <div className="panel__destination" style={hidden ? { display: "none" } : undefined}>
         <Row className="panel__destination-label-row">
           <p className="rf-label panel__destination-label">
             {t(signed ? "panel.signed.document" : "panel.footer.savedIn")}
@@ -188,6 +197,7 @@ export function PanelFooter(props: PanelFooterProps) {
           )}
         </>
       )}
+      {props.lastAction}
     </footer>
   );
 }

@@ -1,0 +1,277 @@
+/* PROTOTIPO desechable de la firma entre varias personas. */
+.ronda-frame {
+  width: 1280px;
+  height: 720px;
+  position: relative;
+  transform: translateZ(0);
+  overflow: hidden;
+  border: 1px solid var(--rf-border-subtle);
+  border-radius: var(--rf-radius-lg);
+  box-shadow: var(--rf-shadow-elevated);
+  background: var(--rf-bg);
+}
+.ronda-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ronda-block--loose {
+  gap: 12px;
+}
+.ronda-dialog {
+  width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ronda-dialog--narrow {
+  width: 420px;
+}
+.ronda-native {
+  width: 400px;
+  padding: 20px;
+  border: 2px dashed var(--rf-border-strong);
+}
+.ronda-ring {
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--rf-border-strong);
+  border-radius: var(--rf-radius-pill);
+}
+.ronda-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 24px 16px;
+  border-top: 1px solid var(--rf-border-subtle);
+}
+.ronda-footer .rf-btn {
+  width: 100%;
+  min-height: 44px;
+}
+.ronda-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ronda-indent {
+  padding-left: 26px;
+}
+.ronda-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.ronda-trouble {
+  font-weight: var(--rf-ui-strong-weight);
+}
+.ronda-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  width: 1280px;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: var(--rf-radius-lg);
+  background: #1e1b4b;
+  color: #fff;
+  font-family: var(--rf-font-body);
+  font-size: var(--rf-caption-size);
+  line-height: var(--rf-caption-leading);
+}
+.ronda-bar button,
+.ronda-bar select {
+  padding: 4px 10px;
+  border: 1px solid #a5b4fc;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.ronda-bar option {
+  color: #000;
+}
+.ronda-bar button[aria-pressed="true"] {
+  background: #fff;
+  color: #1e1b4b;
+}
+.ronda-bar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ronda-bar label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.ronda-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.ronda-paste {
+  box-sizing: border-box;
+  width: 100%;
+  height: 120px;
+  padding: 8px 10px;
+  resize: none;
+  font-family: inherit;
+}
+.ronda-paste--opening {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+.ronda-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 12px 12px 16px;
+  border-bottom: 1px solid var(--rf-border-subtle);
+}
+.ronda-head__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ronda-menu {
+  position: relative;
+}
+.ronda-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid var(--rf-border-subtle);
+}
+.ronda-progress__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ronda-progress > .ronda-actions {
+  margin-top: 4px;
+}
+.mass-signing__rows.ronda-people {
+  padding: 8px;
+}
+.ronda-people > ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ronda-ask {
+  display: block;
+  padding: 4px 8px 8px;
+}
+.ronda-person {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--rf-radius-md);
+  color: var(--rf-text);
+  font: inherit;
+  text-align: left;
+}
+.ronda-person--you {
+  background: var(--rf-bg);
+  border-color: var(--rf-border-subtle);
+}
+.ronda-person--choice {
+  background: var(--rf-bg);
+  border-color: var(--rf-border-strong);
+  cursor: pointer;
+}
+.ronda-person--choice:hover {
+  border-color: var(--rf-primary);
+}
+.ronda-person--choice:focus-visible {
+  outline: var(--rf-focus-ring-width) solid var(--rf-focus-ring);
+  outline-offset: calc(-1 * var(--rf-focus-ring-width));
+}
+.ronda-person__mark {
+  display: flex;
+  justify-content: center;
+  color: var(--rf-text-muted);
+}
+.ronda-person__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ronda-person__name {
+  overflow: hidden;
+  font-weight: var(--rf-ui-strong-weight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ronda-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--rf-border-subtle);
+}
+.ronda-as {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 4px 8px 12px;
+  border: 1px solid var(--rf-border-subtle);
+  border-radius: var(--rf-radius-md);
+  background: var(--rf-surface);
+}
+.ronda-as > .ronda-person__text {
+  flex: 1;
+}
+.ronda-menu > .open-menu {
+  width: max-content;
+  min-width: 0;
+}
+.ronda-draft {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+}
+.ronda-draft > .ronda-person {
+  margin-bottom: 8px;
+}
+.ronda-name {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 0;
+}
+.ronda-name > .rf-input {
+  box-sizing: border-box;
+  width: 100%;
+}
+.ronda-name > .ronda-trouble {
+  grid-column: 1 / -1;
+}
+.ronda-back {
+  align-self: flex-start;
+  margin: 4px 0 0 4px;
+}
+.open-menu > .open-menu__pdf {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}

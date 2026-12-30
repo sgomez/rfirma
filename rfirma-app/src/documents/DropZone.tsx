@@ -9,9 +9,11 @@ interface DropZoneProps {
   onOpen: () => void;
   /** Sin él, la zona solo ofrece abrir un PDF. */
   onOpenFolder?: () => void;
+  /** PROTOTIPO: «Abrir enlace…». */
+  onOpenLink?: () => void;
 }
 
-export function DropZone({ onOpen, onOpenFolder }: DropZoneProps) {
+export function DropZone({ onOpen, onOpenFolder, onOpenLink }: DropZoneProps) {
   const { t } = useTranslation();
   return (
     <div className="drop-zone">
@@ -26,6 +28,11 @@ export function DropZone({ onOpen, onOpenFolder }: DropZoneProps) {
         {onOpenFolder && (
           <Button variant="ghost" onClick={onOpenFolder}>
             {t("tabs.openFolder")}
+          </Button>
+        )}
+        {onOpenLink && (
+          <Button variant="ghost" onClick={onOpenLink}>
+            Abrir enlace…
           </Button>
         )}
       </div>

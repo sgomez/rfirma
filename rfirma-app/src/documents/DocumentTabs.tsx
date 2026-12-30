@@ -1,6 +1,14 @@
 //! La tira de pestañas, con la de la Firma masiva, el menú «+N» de las ocultas y el botón partido de abrir salvo en Linux.
 
-import { type RefObject, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
 import { Icon } from "../design-system/icons";
@@ -34,6 +42,10 @@ interface DocumentTabsProps {
   withOpenButton?: boolean;
   /** Entra en la Firma masiva eligiendo ficheros o una carpeta. */
   onMassSigning?: (gesture: MassSigningGesture) => void;
+  /** PROTOTIPO: el botón pasa a «Abrir», con «PDF…», «Carpeta…» y «Enlace…» en su menú. */
+  onOpenLink?: () => void;
+  /** PROTOTIPO: las firmas conjuntas en el menú de abrir, encima de los recientes. */
+  jointRows?: ReactNode;
   /** La pestaña de la Firma masiva, si está abierta. */
   massSigning?: {
     total: number;
@@ -56,6 +68,8 @@ export function DocumentTabs({
   signingLocked = false,
   withOpenButton = true,
   onMassSigning = () => {},
+  onOpenLink,
+  jointRows,
   massSigning = null,
 }: DocumentTabsProps) {
   const { t } = useTranslation();
@@ -74,6 +88,8 @@ export function DocumentTabs({
           onSelectRecent={onSelectRecent}
           onClearRecents={onClearRecents}
           onMassSigning={onMassSigning}
+          onOpenLink={onOpenLink}
+          jointRows={jointRows}
         />
       )}
       <Tabs className="document-tabs__list">
@@ -240,6 +256,8 @@ interface OpenMenuProps {
   onSelectRecent: (row: RecentDocument) => void;
   onClearRecents: () => void;
   onMassSigning: (gesture: MassSigningGesture) => void;
+  onOpenLink: (() => void) | undefined;
+  jointRows: ReactNode;
 }
 
 /** El botón partido de abrir: «Abrir PDF…» y la flecha con la Firma masiva y «Abiertos recientemente». */
@@ -250,6 +268,8 @@ function SplitOpenButton({
   onSelectRecent,
   onClearRecents,
   onMassSigning,
+  onOpenLink,
+  jointRows,
 }: OpenMenuProps) {
   const { t } = useTranslation();
   const [alignRight, setAlignRight] = useState(false);
@@ -268,8 +288,28 @@ function SplitOpenButton({
 
   const items = (
     <>
-      <span className="rf-label open-menu__heading">{t("massSigning.heading")}</span>
-      <MassSigningMenuItems onChoose={onMassSigning} />
+      {onOpenLink ? (
+        <>
+          <MenuItem className="open-menu__pdf" onClick={onOpen}>
+            <span>PDF…</span>
+            <span className="rf-caption rf-text-muted">{t("tabs.openPdfShortcut")}</span>
+          </MenuItem>
+          <MenuItem onClick={() => onMassSigning("folder")}>Carpeta…</MenuItem>
+          <MenuItem onClick={onOpenLink}>Enlace…</MenuItem>
+        </>
+      ) : (
+        <>
+          <span className="rf-label open-menu__heading">{t("massSigning.heading")}</span>
+          <MassSigningMenuItems onChoose={onMassSigning} />
+        </>
+      )}
+      {jointRows && (
+        <>
+          <hr className="rf-divider" />
+          <span className="rf-label open-menu__heading">Firmas conjuntas</span>
+          {jointRows}
+        </>
+      )}
       {recents.length > 0 && (
         <>
           <hr className="rf-divider" />
@@ -296,7 +336,7 @@ function SplitOpenButton({
         items={items}
       >
         <Icon name="folder" size={15} />
-        {t("tabs.openPdf")}
+        {onOpenLink ? "Abrir" : t("tabs.openPdf")}
       </SplitButton>
     </div>
   );

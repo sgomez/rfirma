@@ -1,6 +1,6 @@
 //! La bienvenida del arranque sin documento: las acciones de «Empezar» con la zona de soltar, los recientes y la casilla que decide si se vuelve a mostrar.
 
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
 import { Checkbox } from "../design-system/Checkbox";
@@ -21,6 +21,10 @@ interface WelcomeProps {
   onOpenStatus: () => void;
   onSelectRecent: (row: RecentDocument) => void;
   onClearRecents: () => void;
+  /** PROTOTIPO: «Abrir enlace…». */
+  onOpenLink?: () => void;
+  /** PROTOTIPO: lo que va encima de los recientes. */
+  beforeRecents?: ReactNode;
 }
 
 export function Welcome({
@@ -33,6 +37,8 @@ export function Welcome({
   onOpenStatus,
   onSelectRecent,
   onClearRecents,
+  onOpenLink,
+  beforeRecents,
 }: WelcomeProps) {
   const { t } = useTranslation();
   const startId = useId();
@@ -57,10 +63,11 @@ export function Welcome({
                 </Button>
               </div>
             </div>
-            <DropZone onOpen={onOpen} onOpenFolder={onOpenFolder} />
+            <DropZone onOpen={onOpen} onOpenFolder={onOpenFolder} onOpenLink={onOpenLink} />
           </section>
 
           <div className="welcome__recents">
+            {beforeRecents}
             {rememberActivity && (
               <RecentsSection
                 recents={recents}

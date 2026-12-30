@@ -1,5 +1,6 @@
 //! La columna derecha antes de firmar: la zona que se desliza con todo lo que se decide y el pie fijo con el botón de firmar.
 
+import type { ReactNode } from "react";
 import { ErrorNotice } from "../errors/ErrorNotice";
 import type { PlacementBlockState } from "../placement/PlacementBlock";
 import { CertificateExits } from "./CertificateExits";
@@ -44,6 +45,12 @@ interface SigningPanelProps {
   onEmptyStore?: () => void;
   /** La plataforma de la ayuda para una tarjeta ilegible; sin ella, la del WebView. */
   platform?: CardHelpPlatform;
+  /** PROTOTIPO: lo que va encima del certificado. */
+  lead?: ReactNode;
+  /** PROTOTIPO: el botón que cierra el pie. */
+  lastAction?: ReactNode;
+  /** PROTOTIPO: sin «Guardar en», porque la firma no se guarda en el equipo. */
+  withoutDestination?: boolean;
 }
 
 /**
@@ -75,6 +82,9 @@ export function SigningPanel({
   onOpenHelp,
   onEmptyStore,
   platform,
+  lead,
+  lastAction,
+  withoutDestination = false,
 }: SigningPanelProps) {
   const certificate = certificateSection.state;
   const { value: signature, change: onChangeSignature } = signatureSection;
@@ -102,6 +112,7 @@ export function SigningPanel({
           />
         ) : (
           <>
+            {lead}
             <div className={signing ? "panel__controls--dim" : undefined}>
               <CertificateSelect
                 certificates={
@@ -179,6 +190,8 @@ export function SigningPanel({
         signDisabled={signingSection.disabled === true}
         onSign={() => void signingSection.sign()}
         onBack={signingSection.back}
+        withoutDestination={withoutDestination}
+        lastAction={lastAction}
       />
     </div>
   );
