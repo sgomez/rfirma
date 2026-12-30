@@ -802,6 +802,10 @@ msgstr "En este documento, de la página {{from}} a la {{to}}"
 msgid "panel.placement.echo.here.list"
 msgstr "En este documento, las páginas {{pages}}"
 
+#. La insignia del certificado por defecto en las sedes, en la lista abierta de la ventana de sede.
+msgid "panel.certificate.siteDefault"
+msgstr "Por defecto"
+
 msgid "panel.certificate.title"
 msgstr "Certificado"
 
@@ -1974,6 +1978,10 @@ msgstr "Ver firmas"
 
 msgid "sede.signatures.hide"
 msgstr "Ocultar firmas"
+
+#. La casilla bajo el selector de certificado de la ventana de sede.
+msgid "sede.consent.useByDefault"
+msgstr "Usar por defecto en las sedes"
 
 #. El botón del pie que abre la vista ampliada con el visor del documento o los documentos.
 msgid "sede.consent.viewDocuments"

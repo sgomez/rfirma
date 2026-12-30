@@ -454,7 +454,7 @@ export const DESIGN_CERTIFICATES: readonly Certificate[] = [
     id: "person",
     label: "FNMT-CIUDADANO",
     stores: ["card"],
-    remembered: true,
+    siteDefault: true,
   }),
   certificate({
     ...PERSON,

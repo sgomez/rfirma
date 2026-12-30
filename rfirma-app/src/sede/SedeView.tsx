@@ -20,7 +20,7 @@ export interface SedeViewProps {
   receivedFailure?: NamedFailure | null;
   reader?: ReaderStatus;
   liveCertificates?: readonly Certificate[] | null;
-  onConsent: (certificateId: string) => void;
+  onConsent: (certificateId: string, useByDefault?: boolean) => void;
   onConfirmSignatures: () => void | Promise<void>;
   onMarkArea: (area: MarkedArea | null) => void | Promise<void>;
   onCancel: () => void;

@@ -68,7 +68,20 @@ describe("2 · consent, with the card readers", () => {
     expect(screen.getByRole("button", { name: "Firmar" })).toBeDisabled();
   });
 
-  it("chooses the remembered certificate that arrives when nothing is chosen", () => {
+  it("marks none of several that arrive, not even the default or the remembered one", () => {
+    const { announce } = consentWith(grace);
+    act(() => announce({ reader: { kind: "noCard" }, certificates: [] }));
+    const byDefault = { ...ada, siteDefault: true };
+
+    act(() => announce({ reader: { kind: "cardReady" }, certificates: [byDefault, grace] }));
+
+    expect(screen.getByRole("combobox", { name: "Certificado" })).toHaveTextContent(
+      "Elige un certificado",
+    );
+    expect(screen.getByRole("button", { name: "Firmar" })).toBeDisabled();
+  });
+
+  it("marks the only usable certificate that arrives when nothing is chosen", () => {
     const { announce } = consentWith(grace);
     act(() => announce({ reader: { kind: "noCard" }, certificates: [] }));
 
@@ -77,5 +90,16 @@ describe("2 · consent, with the card readers", () => {
     expect(screen.getByRole("combobox", { name: "Certificado" })).toHaveTextContent(
       "ADA LOVELACE BYRON",
     );
+  });
+
+  it("keeps the box as the person left it while the chosen certificate stays", async () => {
+    const user = userEvent.setup();
+    const { announce, calls } = consentWith(ada);
+    await user.click(screen.getByRole("checkbox", { name: "Usar por defecto en las sedes" }));
+
+    act(() => announce({ reader: { kind: "dnieReady" }, certificates: [ada, grace] }));
+    await user.click(screen.getByRole("button", { name: "Firmar" }));
+
+    expect(calls.consent).toHaveBeenCalledWith("ada", true);
   });
 });

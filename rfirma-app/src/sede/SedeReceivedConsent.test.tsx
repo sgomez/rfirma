@@ -1,14 +1,17 @@
 import { composeStories } from "@storybook/react-vite";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithCatalog } from "../testing/render";
 import * as stories from "./SedeConsent.stories";
+import { sedeViewActions } from "./testing/fixtures/sedeView";
 
 const {
   CompactRemoteBatch,
   CompactOneDocument,
   CompactSeveralDocuments,
+  CompactNothingChosen,
+  ExpandedNothingChosen,
   ExpandedSeveralDocuments,
   ExpandedOneDocument,
   ExpandedXmlDocument,
@@ -254,5 +257,89 @@ describe("the expandable site consent", () => {
     expect(screen.getByText(/^Trae firmas de otras personas\.$/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Descargar/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Ver documento/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("the certificate used by default in sites", () => {
+  const box = () => screen.getByRole("checkbox", { name: "Usar por defecto en las sedes" });
+  const signButton = () => screen.getByRole("button", { name: "Firmar" });
+  const onConsent = vi.mocked(sedeViewActions.onConsent);
+
+  beforeEach(() => onConsent.mockClear());
+
+  it.each([
+    ["the compact", CompactNothingChosen],
+    ["the expanded", ExpandedNothingChosen],
+  ])(
+    "asks to choose, with the box disabled and Enter signing nothing, in %s view",
+    async (_, Story) => {
+      renderWithCatalog(<Story />);
+      expect(screen.getByRole("combobox", { name: "Certificado" })).toHaveTextContent(
+        "Elige un certificado",
+      );
+      expect(box()).toBeDisabled();
+      expect(box()).not.toBeChecked();
+      expect(signButton()).toBeDisabled();
+
+      await userEvent.keyboard("{Enter}");
+
+      expect(onConsent).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["the compact", CompactSeveralDocuments],
+    ["the expanded", ExpandedSeveralDocuments],
+  ])("arrives chosen with the box checked in %s view", async (_, Story) => {
+    renderWithCatalog(<Story />);
+    expect(box()).toBeChecked();
+
+    await userEvent.click(signButton());
+
+    expect(onConsent).toHaveBeenCalledWith("person", true);
+  });
+
+  it("sends the box unchecked when the person takes the default off", async () => {
+    renderWithCatalog(<CompactSeveralDocuments />);
+    await userEvent.click(box());
+    await userEvent.click(signButton());
+
+    expect(onConsent).toHaveBeenCalledWith("person", false);
+  });
+
+  it("saves nothing when the person cancels", async () => {
+    renderWithCatalog(<CompactNothingChosen />);
+    await choose(false);
+    await userEvent.click(box());
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(onConsent).not.toHaveBeenCalled();
+  });
+
+  it("gives the box back its value when another certificate is chosen", async () => {
+    renderWithCatalog(<CompactSeveralDocuments />);
+    await userEvent.click(box());
+    await choose(true);
+    expect(box()).not.toBeChecked();
+
+    await userEvent.click(box());
+    await choose(false);
+
+    expect(box()).toBeChecked();
+  });
+
+  it("marks only the default in the open list, before its store", async () => {
+    renderWithCatalog(<CompactSeveralDocuments />);
+    await userEvent.click(screen.getByRole("combobox", { name: "Certificado" }));
+
+    const marked = screen.getAllByText("Por defecto");
+    expect(marked).toHaveLength(1);
+    expect(marked[0]).toHaveClass("rf-badge--primary");
+    expect(marked[0]?.parentElement?.firstElementChild).toBe(marked[0]);
+  });
+
+  it("has no box for a terminal order, which saves no default", () => {
+    renderWithCatalog(<CompactOneDocument errand="terminal" />);
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 });

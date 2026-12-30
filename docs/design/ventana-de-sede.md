@@ -169,7 +169,24 @@ de las cabeceras de los componentes.
   se desplace. El rótulo es el mismo también en `selectcert`: el título y la línea
   de qué se envía ya distinguen el caso. Bajo el selector va la línea del lector
   del panel, con los mismos textos, y la lista cambia sola al meter o sacar la
-  tarjeta con las mismas reglas de elección.
+  tarjeta: lo elegido sigue si sigue en la lista, y sin nada elegido solo se
+  marca el único utilizable que llega, nunca uno entre varios (ADR-0048).
+- **Solo llega marcado lo que la persona puso por defecto, o el único
+  utilizable** (ADR-0010): el fijado por `sticky`; si no, el certificado por
+  defecto, si sirve y la sede lo admite; si no, el único utilizable; si no,
+  ninguno. Firmar con uno que nadie eligió es firmar, quizá, con el de otra
+  persona. Sin nada elegido, el selector dice «Elige un certificado», «Firmar»
+  está desactivado e Intro no firma.
+- **«Usar por defecto en las sedes» va justo debajo del selector**, en la
+  compacta y en la ampliada, también al pedir los datos y con un único
+  certificado. Sin nada elegido se ve desactivada, para que nada cambie de sitio
+  al elegir. Se guarda al consentir, no al pulsarla: cancelar no guarda nada. Al
+  elegir otro certificado vuelve a su valor, marcada solo si es el de por
+  defecto. Sin textos de ayuda. Una orden de terminal no la tiene: no es una
+  sede.
+- **En la lista abierta, el de por defecto lleva la insignia primaria «Por
+  defecto»**, delante de la del almacén. Con la caja cerrada no hay más señal que
+  la casilla.
 - **La rama de identidad nombra la cesión de datos**, no una identificación que
   no ocurre. Negarla con una frase («esto no es una firma») es la verborrea que
   la regla de redacción de [design-system.md](design-system.md) ya echó de la
@@ -192,8 +209,8 @@ de las cabeceras de los componentes.
   sede, y rFirma no puede enseñártelos.»: sale de ser un lote remoto, sin
   analizarlo, y con SHA-1 comparte aviso con el de SHA-1, cada hecho con su tono. El lote local sí trae el resumen de cada elemento, en una lista
   desplazable dentro del marco fijo, sin tapar el desplegable ni el pie.
-- **Se firma con el teclado, y por eso hay cuenta atrás.** Con el certificado
-  recordado elegido, la acción principal se lleva el foco y un Intro consiente.
+- **Se firma con el teclado, y por eso hay cuenta atrás.** Con un certificado
+  ya marcado, la acción principal se lleva el foco y un Intro consiente.
   Para que ese Intro no llegue por descuido, la acción nace desactivada con la
   cuenta atrás en su etiqueta y a los tres segundos queda activa y con el foco;
   si la persona ya movió el foco, no se le quita. Se apaga en
@@ -532,7 +549,7 @@ conoce ningún puerto de Tauri; `SedeWindow` es la parte conectada a
 | 0 y 2b · avisos previos | `SedeGuards.stories.tsx`: la página desactualizada y confirmar lo que señala el validador |
 | 1 y 3 · espera, firmando, guardar y cargar | `SedePassing.stories.tsx`: los momentos de paso |
 | 1c · marcar el área | `SedeAreaMarking.stories.tsx`: con la geometría de la ampliada |
-| 2 · consentimiento | `SedeConsent.stories.tsx`: `Compact*` a 520 × 420 (lote remoto, lote remoto con SHA-1, uno, varios, huella, servidor de la sede, cuenta atrás) y `Expanded*` a 1080 × 660 (varios, uno, XML, factura, imagen, sin vista previa, firmas PAdES con hallazgo, firmas XAdES con contrafirma, lote local con huellas); las piezas en «Dominio/Sede» |
+| 2 · consentimiento | `SedeConsent.stories.tsx`: `Compact*` a 520 × 420 (lote remoto, lote remoto con SHA-1, uno, varios, huella, servidor de la sede, cuenta atrás, sin nada marcado, con el certificado por defecto) y `Expanded*` a 1080 × 660 (varios, sin nada marcado, uno, XML, factura, imagen, sin vista previa, firmas PAdES con hallazgo, firmas XAdES con contrafirma, lote local con huellas); las piezas en «Dominio/Sede» |
 | 4 · desenlace | `SedeEnding.stories.tsx`: los finales y los rechazos |
 | 5 · sin certificado | `SedeMissingCertificate.stories.tsx`: las causas y el fallo al instalar |
 

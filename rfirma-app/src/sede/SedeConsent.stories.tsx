@@ -55,6 +55,7 @@ interface ExpandableConsentDesignProps {
   previousSignatures: PreviousSignaturesState;
   yourSignature: SameSignerNotice | "none";
   certificates: "one" | "several";
+  siteDefault: boolean;
   reader: keyof typeof READERS;
   withOrigin: boolean;
   siteFiltersCertificates: boolean;
@@ -90,6 +91,7 @@ function ExpandableConsentDesign({
   previousSignatures,
   yourSignature: yours,
   certificates,
+  siteDefault,
   reader,
   withOrigin,
   siteFiltersCertificates,
@@ -101,9 +103,13 @@ function ExpandableConsentDesign({
   defaultSignaturesOpen,
 }: ExpandableConsentDesignProps) {
   const shown = receivedOf(errand === "terminal" ? "one" : received, previousSignatures, yours);
+  const offered = DESIGN_CERTIFICATES.map((certificate) => ({
+    ...certificate,
+    siteDefault: siteDefault && certificate.siteDefault,
+  }));
   const basics = {
     origin: withOrigin ? "sede.villaejemplo.es" : null,
-    certificates: certificates === "one" ? DESIGN_CERTIFICATES.slice(0, 1) : DESIGN_CERTIFICATES,
+    certificates: certificates === "one" ? offered.slice(0, 1) : offered,
     reader: READERS[reader],
     narrowed: siteFiltersCertificates,
     sha1ToAllow,
@@ -113,7 +119,7 @@ function ExpandableConsentDesign({
     onCancel: sedeViewActions.onCancel,
   };
 
-  const countdownStart = `${countdown}-${sha1ToAllow}`;
+  const countdownStart = `${countdown}-${sha1ToAllow}-${siteDefault}`;
 
   return (
     <SedeReceivedConsent
@@ -145,6 +151,7 @@ const meta = {
     previousSignatures: "troubled",
     yourSignature: "none",
     certificates: "several",
+    siteDefault: true,
     reader: "none",
     withOrigin: true,
     siteFiltersCertificates: false,
@@ -199,6 +206,9 @@ const meta = {
       control: "inline-radio",
       options: ["one", "several"],
       labels: { one: "Uno", several: "Varios" },
+    },
+    siteDefault: {
+      description: "Si hay un certificado puesto por defecto en las sedes",
     },
     reader: {
       description: "El estado del lector de tarjetas bajo el selector",
@@ -279,9 +289,18 @@ export const CompactSiteServer: Story = {
 
 export const CompactCountdown: Story = { decorators: compact, args: { countdown: true } };
 
+export const CompactNothingChosen: Story = { decorators: compact, args: { siteDefault: false } };
+
+export const CompactSiteDefault: Story = { decorators: compact, args: { siteDefault: true } };
+
 export const ExpandedSeveralDocuments: Story = {
   ...expanded,
   args: { view: "expanded", pendingActions: true },
+};
+
+export const ExpandedNothingChosen: Story = {
+  ...expanded,
+  args: { view: "expanded", pendingActions: true, siteDefault: false },
 };
 
 export const ExpandedMixedLocalBatch: Story = {

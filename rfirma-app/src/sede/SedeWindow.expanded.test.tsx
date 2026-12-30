@@ -98,7 +98,7 @@ describe("2 · the expanded consent", () => {
     await user.click(screen.getByRole("button", { name: "Ver documento" }));
     await user.click(screen.getByRole("button", { name: "Firmar" }));
 
-    expect(calls.consent).toHaveBeenCalledWith("second");
+    expect(calls.consent).toHaveBeenCalledWith("second", false);
   });
 
   it("gives the window back its size when consenting from the expanded form", async () => {
@@ -109,7 +109,7 @@ describe("2 · the expanded consent", () => {
     await user.click(screen.getByRole("button", { name: "Ver documento" }));
     await user.click(screen.getByRole("button", { name: "Firmar" }));
 
-    expect(calls.consent).toHaveBeenCalledWith("handle-1");
+    expect(calls.consent).toHaveBeenCalledWith("handle-1", false);
     expect(calls.expandWindow).toHaveBeenLastCalledWith(false);
   });
 

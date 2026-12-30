@@ -13,10 +13,12 @@ type Store = Certificate["stores"][number];
 
 interface CertificateCardProps {
   certificate: Certificate;
+  /** Señala con «Por defecto» el certificado por defecto en las sedes. */
+  marksSiteDefault?: boolean;
 }
 
 /** Cómo se ve un certificado, igual en el selector y en la lista de Preferencias. */
-export function CertificateCard({ certificate }: CertificateCardProps) {
+export function CertificateCard({ certificate, marksSiteDefault = false }: CertificateCardProps) {
   const { t, i18n } = useTranslation();
   const usable = isUsable(certificate.status);
   return (
@@ -24,6 +26,11 @@ export function CertificateCard({ certificate }: CertificateCardProps) {
       <span className="certificate-card__headline">{certificateHeadline(certificate)}</span>
       <span className="rf-body certificate-card__line">{certificateSubtitle(certificate, t)}</span>
       <span className="certificate-card__meta">
+        {marksSiteDefault && certificate.siteDefault && (
+          <Badge variant="primary" className="certificate-card__store">
+            {t("panel.certificate.siteDefault")}
+          </Badge>
+        )}
         {certificate.stores.map((store) => (
           <Badge key={storeLabel(store, t)} className="certificate-card__store">
             {storeLabel(store, t)}

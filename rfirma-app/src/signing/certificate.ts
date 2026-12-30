@@ -231,13 +231,13 @@ export function groupCertificates(certificates: readonly Certificate[]): Certifi
   return { available, unusable };
 }
 
-/** El que la sede trae puesto: el fijado en la sesión, si no el recordado, y si no el primero utilizable de la lista. */
+/** El que la sede trae puesto: el fijado en la sesión, si no el de por defecto, y si no el único utilizable. */
 export function sitePreselection(certificates: readonly Certificate[]): Certificate | null {
   const { available } = groupCertificates(certificates);
   return (
     available.find((certificate) => certificate.stuck) ??
-    available.find((certificate) => certificate.remembered) ??
-    available[0] ??
+    available.find((certificate) => certificate.siteDefault) ??
+    (available.length === 1 ? available[0] : undefined) ??
     null
   );
 }

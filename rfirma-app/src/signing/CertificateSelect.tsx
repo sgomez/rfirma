@@ -23,6 +23,8 @@ interface CertificateSelectProps {
   listMaxHeight?: number;
   /** Hacia dónde se despliega la lista: arriba cuando la caja vive al pie de la ventana. */
   opens?: "down" | "up";
+  /** La lista abierta señala el certificado por defecto en las sedes. */
+  marksSiteDefault?: boolean;
   /** Una nota al pie de la lista abierta. */
   footer?: string;
   /** Poder no elegir ninguno: una primera opción sobre los certificados, con su texto. */
@@ -52,6 +54,7 @@ export function CertificateSelect({
   listMaxHeight = 480,
   opens = "down",
   footer,
+  marksSiteDefault,
   searching = false,
   absent,
   disabled = false,
@@ -95,7 +98,7 @@ export function CertificateSelect({
         certificate === null ? (
           <span className="certificate-select__unchosen">{none?.label}</span>
         ) : (
-          <CertificateCard certificate={certificate} />
+          <CertificateCard certificate={certificate} marksSiteDefault={marksSiteDefault} />
         )
       }
       searchPlaceholder={t("panel.certificate.search")}
