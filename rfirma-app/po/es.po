@@ -2116,3 +2116,51 @@ msgstr "Si no tienes rFirma: {{url}}"
 msgid "rounds.message.doNotForward"
 msgstr ""
 "No lo reenvíes: con el enlace, cualquiera puede leer el documento y firmarlo."
+
+msgid "preferences.sections.rounds"
+msgstr "Firma conjunta"
+
+msgid "preferences.rounds.account"
+msgstr "Cuenta de Google"
+
+msgid "preferences.rounds.signedIn"
+msgstr "Sesión iniciada"
+
+msgid "preferences.rounds.signedOut"
+msgstr "Sin iniciar sesión"
+
+msgid "preferences.rounds.needsOwnClient"
+msgstr "Esta versión necesita un cliente propio."
+
+msgid "preferences.rounds.signIn"
+msgstr "Iniciar sesión…"
+
+msgid "preferences.rounds.signOut"
+msgstr "Cerrar sesión"
+
+msgid "preferences.rounds.untilExit"
+msgstr "La sesión se cerrará al salir de rFirma."
+
+msgid "preferences.rounds.ownClient"
+msgstr "Usar mi propio cliente de Google"
+
+msgid "preferences.rounds.clientFile"
+msgstr "El JSON de un cliente de «aplicación de escritorio»."
+
+msgid "preferences.rounds.chooseFile"
+msgstr "Elegir fichero…"
+
+msgid "preferences.rounds.inUse"
+msgstr "Cliente en uso"
+
+msgid "preferences.rounds.change"
+msgstr "Cambiar…"
+
+msgid "preferences.rounds.closesSession"
+msgstr "Se cerrará la sesión de Google"
+
+msgid "errors.messages.googleClientNotDesktop.title"
+msgstr "El fichero no es de una «aplicación de escritorio»"
+
+msgid "errors.messages.googleClientFileInvalid.title"
+msgstr "El fichero no es el de un cliente de Google"

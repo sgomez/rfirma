@@ -87,6 +87,12 @@ pub fn read_google_session(app_handle: tauri::AppHandle) -> Result<GoogleSession
     crate::crossing::unless_it_panics(|| Ok(session(&app_handle).state().into()))
 }
 
+/// La dirección de la cuenta de Google con la sesión iniciada.
+#[tauri::command(async)]
+pub fn read_google_account_email(app_handle: tauri::AppHandle) -> Result<String, Failure> {
+    crate::crossing::unless_it_panics(|| Ok(app_handle.state::<RoundsRoot>().account_email()?))
+}
+
 /// Inicia sesión en Google en el navegador y dice cómo queda; espera hasta que la persona acabe allí o se cancele, y cancelar no es un fallo.
 #[tauri::command(async)]
 pub fn sign_in_to_google(app_handle: tauri::AppHandle) -> Result<GoogleSessionView, Failure> {

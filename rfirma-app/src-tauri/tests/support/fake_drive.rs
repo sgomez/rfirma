@@ -9,6 +9,8 @@ use std::time::Duration;
 use rfirma_lib::rounds::adapters::drive::DriveService;
 use serde_json::{json, Value};
 
+/// La dirección de la cuenta de quien organiza.
+pub const ACCOUNT: &str = "marta@example.com";
 /// El único *token* que vale.
 pub const TOKEN: &str = "ya29.el-token-del-organizador";
 
@@ -254,6 +256,9 @@ impl FakeDrive {
         }
         let kind = headers.get("content-type").cloned().unwrap_or_default();
         match (asked.method.as_str(), path) {
+            ("GET", "/drive/v3/about") if query.starts_with("fields=user") => {
+                Answer::json(200, &json!({"user": {"emailAddress": ACCOUNT}}))
+            }
             ("POST", "/drive/v3/files") => shelf.created(&metadata_in(body), Vec::new()),
             ("POST", "/upload/drive/v3/files") => {
                 let (metadata, content) = split_multipart(&kind, body);

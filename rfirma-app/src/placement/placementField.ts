@@ -1,11 +1,11 @@
 //! Las situaciones del campo de páginas de «Varias», redactadas, y qué hace el botón que pone o quita la firma de la página. Sin React.
 
-import type { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { formatPageRange, type PageRangeError, parsePageRange } from "./pageRange";
 import { type PageMode, type PageSet, type Placement, sealsPage } from "./pageSets";
 import { type PagesEcho, pagesEchoIn } from "./pageWords";
 
-type Translate = ReturnType<typeof useTranslation>["t"];
+type Translate = TFunction;
 
 /**
  * Lo que le pasa al campo: las situaciones del analizador, más **el campo

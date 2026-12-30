@@ -1,7 +1,8 @@
 //! Las historias de Preferencias: una por sección del índice y por variante de lo que enseña cada una.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { fn, userEvent, within } from "storybook/test";
+import { inMemoryGoogleAccount, OWN_CLIENT } from "../rounds/googleAccount";
 import { PreferencesView } from "./PreferencesView";
 import { anInstalledCertificate, defaults, IN_2020 } from "./testing/fixtures";
 
@@ -38,6 +39,7 @@ const meta = {
     onInstallCertificate: fn(async () => true),
     onRemoveCertificate: fn(async () => {}),
     onEmptyStore: fn(async () => {}),
+    googleAccount: inMemoryGoogleAccount(),
     onClose: fn(),
   },
 } satisfies Meta<typeof PreferencesView>;
@@ -115,7 +117,58 @@ export const CertificatesInstalled: Story = {
   },
 };
 
+/** Pulsa el botón con ese nombre en cuanto aparece. */
+async function press(canvasElement: HTMLElement, name: string) {
+  await userEvent.click(await within(canvasElement).findByRole("button", { name }));
+}
+
+const rounds = (googleAccount = inMemoryGoogleAccount()): Story["args"] => ({
+  initialSection: "rounds",
+  googleAccount,
+});
+
+export const RoundsSignedOut: Story = { name: "4 · Firma conjunta, sin sesión", args: rounds() };
+
+export const RoundsSignedIn: Story = {
+  name: "4 · Firma conjunta, con sesión",
+  args: rounds(inMemoryGoogleAccount("signedIn")),
+};
+
+export const RoundsWithoutKeyring: Story = {
+  name: "4 · Firma conjunta, con sesión y sin llavero",
+  args: rounds(inMemoryGoogleAccount("signedInUntilExit")),
+};
+
+export const RoundsOwnClientUnfolded: Story = {
+  name: "4 · Firma conjunta, cliente propio desplegado",
+  args: rounds(inMemoryGoogleAccount("signedIn")),
+  play: async ({ canvasElement }) => press(canvasElement, "Usar mi propio cliente de Google"),
+};
+
+export const RoundsWithOwnClient: Story = {
+  name: "4 · Firma conjunta, cliente propio puesto",
+  args: rounds(inMemoryGoogleAccount("signedIn", {}, OWN_CLIENT)),
+};
+
+export const RoundsClientRejected: Story = {
+  name: "4 · Firma conjunta, fichero rechazado",
+  args: rounds(
+    inMemoryGoogleAccount("signedOut", {
+      chooseOwnClient: () => Promise.reject({ situation: "googleClientNotDesktop", detail: "web" }),
+    }),
+  ),
+  play: async ({ canvasElement }) => {
+    await press(canvasElement, "Usar mi propio cliente de Google");
+    await press(canvasElement, "Elegir fichero…");
+  },
+};
+
+export const RoundsWithoutBuiltInClient: Story = {
+  name: "4 · Firma conjunta, compilación sin cliente",
+  args: rounds(inMemoryGoogleAccount("noClient")),
+};
+
 export const Appearance: Story = {
-  name: "4 · Apariencia",
+  name: "5 · Apariencia",
   args: { initialSection: "appearance" },
 };

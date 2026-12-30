@@ -112,13 +112,16 @@ pub fn create_with(
 ) -> Result<CreatedRound, RoundError> {
     let guests = ["Ana Ruiz".to_owned()];
     let round = NewRound::of(b"%PDF-1.7", "Contrato.pdf", "GIL LOPEZ MARTA", &guests)?;
+    rounds_of(session, drive).create(&round, &|_| {})
+}
+
+pub fn rounds_of(session: &Arc<GoogleSession>, drive: &FakeDrive) -> RoundsRoot {
     RoundsRoot {
         access: session.clone(),
         drive: drive.service(),
         opened: OpenRounds::default(),
         remembered: nothing_remembered(),
     }
-    .create(&round, &|_| {})
 }
 
 pub fn situation_of<T: std::fmt::Debug>(result: Result<T, RoundError>) -> Situation {

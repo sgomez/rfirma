@@ -307,6 +307,7 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::create_round,
             rounds::adapters::tauri::open_round_mail,
             rounds::adapters::tauri::read_google_session,
+            rounds::adapters::tauri::read_google_account_email,
             rounds::adapters::tauri::sign_in_to_google,
             rounds::adapters::tauri::cancel_google_sign_in,
             rounds::adapters::tauri::sign_out_of_google,
