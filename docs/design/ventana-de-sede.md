@@ -433,7 +433,7 @@ de la ventana real; las decisiones de abajo son las de cada momento.
   aparece y desaparece en silencio es indistinguible de uno roto. Lo accionable es
   el detalle copiable, para llevárselo a quien mantiene la sede.
 - **Cada rechazo propio de la sede lleva una acción**, salvo las firmas que rFirma se niega a hacer (reintentar, contactar con la
-  sede, cerrar la otra aplicación, elegir otro certificado) y es lo que protege
+  sede, cerrar la otra aplicación, elegir otro certificado, recargar la página) y es lo que protege
   `REFUSAL_ACTION_OF`. Los rechazos del token, el puente y el documento se cuentan
   con el título que les da la ventana principal, sin redactarlos dos veces. Solo
   cae en la frase genérica lo que ni el backend sabe clasificar.
