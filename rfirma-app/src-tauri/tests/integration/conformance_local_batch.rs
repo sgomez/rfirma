@@ -1,9 +1,6 @@
 //! Lote local (`setLocalBatchProcess(true)`) sin servlets, y su parada ante un elemento ilegible.
 
-#[allow(dead_code, unused_imports)]
-mod support;
-
-use support::*;
+use crate::support::bench::*;
 
 use std::collections::BTreeMap;
 

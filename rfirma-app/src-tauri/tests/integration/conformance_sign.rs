@@ -1,9 +1,6 @@
 //! `sign()` del cliente publicado sobre cada formato (CAdES, ASiC-S, XAdES, FacturaE) y sus variantes de invocación.
 
-#[allow(dead_code, unused_imports)]
-mod support;
-
-use support::*;
+use crate::support::bench::*;
 
 /// Un `sign()` del cliente publicado del reto binario del banco de referencia, verificado con
 /// `openssl cms -verify` y con el oráculo de la grada C. El puente entrega el CAdES detached en

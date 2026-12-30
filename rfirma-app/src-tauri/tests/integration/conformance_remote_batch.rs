@@ -1,10 +1,7 @@
 //! Lote remoto (`signBatchJSON` y `signBatch` en XML) con presigner y postsigner, y su rechazo cuando el presigner está caído.
 
-#[allow(dead_code, unused_imports)]
-mod support;
-
+use crate::support::bench::*;
 use rfirma_lib::site::adapters::batch_services::RelayBatchServices;
-use support::*;
 
 /// El fichero congelado con el que contesta uno de los servlets del lote, sin espacios: la sangría
 /// la pone el formateador del repositorio y el cliente publicado lo reserializa compacto.

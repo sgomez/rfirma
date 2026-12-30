@@ -1,9 +1,6 @@
 //! Selección con `sticky`: la segunda contesta con el certificado fijado sin volver a preguntar (ADR-0010).
 
-#[allow(dead_code, unused_imports)]
-mod support;
-
-use support::*;
+use crate::support::bench::*;
 
 /// Tres selecciones seguidas del cliente publicado: la fijada no pregunta y la que sigue a `resetsticky` sí (ADR-0010).
 async fn the_sticky_selections_of(mode: BenchMode) {

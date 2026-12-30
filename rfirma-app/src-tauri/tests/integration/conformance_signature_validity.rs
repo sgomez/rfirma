@@ -1,9 +1,6 @@
 //! `checkSignatures=true` sobre las firmas previas: sigue hasta firmar si se sostienen, y rechaza las que no.
 
-#[allow(dead_code, unused_imports)]
-mod support;
-
-use support::*;
+use crate::support::bench::*;
 
 /// Una ronda del banco que firma `pdf` con `format=PAdES` y devuelve el PDF firmado, para medir
 /// después sobre él la comprobación de las firmas previas.
