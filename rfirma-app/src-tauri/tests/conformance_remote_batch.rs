@@ -3,6 +3,7 @@
 #[allow(dead_code, unused_imports)]
 mod support;
 
+use rfirma_lib::site::adapters::batch_services::RelayBatchServices;
 use support::*;
 
 /// El fichero congelado con el que contesta uno de los servlets del lote, sin espacios: la sangría
@@ -20,11 +21,12 @@ fn without_spaces(text: &str) -> String {
     text.split_whitespace().collect()
 }
 
-/// La CA local, en el fichero que OpenSSL lee como almacén de confianza: el cliente de los dos
-/// servlets es el de producción y valida TLS con el almacén del sistema, así que sin esto un
-/// servlet del banco seria un «servlet inalcanzable».
-fn the_local_ca_trusted_by_the_batch_client(ca_pem_path: &std::path::Path) {
-    std::env::set_var("SSL_CERT_FILE", ca_pem_path);
+/// Un rFirma en marcha cuyo cliente del lote confía en la CA local, que avala a los dos servlets del banco.
+fn a_running_rfirma_trusting(home: &std::path::Path, material: &ChannelMaterial) -> Roots {
+    let ca_pem = std::fs::read(material.ca_pem_file.path()).expect("la CA local en su fichero");
+    let mut roots = a_running_rfirma(home);
+    roots.site.batch = Arc::new(RelayBatchServices::trusting(&ca_pem));
+    roots
 }
 
 /// El trámite atendiendo el lote remoto: consiente con el certificado de pruebas, lo cierra con el
@@ -81,11 +83,10 @@ async fn the_remote_batch_of(mode: BenchMode) {
 
     let _turn = ONE_AT_A_TIME.lock().await;
     let material = ChannelMaterial::fresh();
-    the_local_ca_trusted_by_the_batch_client(material.ca_pem_file.path());
 
     let home = tempfile::tempdir().expect("deberia haber directorio temporal");
     let roots = Arc::new(tokio::task::block_in_place(|| {
-        a_running_rfirma(home.path())
+        a_running_rfirma_trusting(home.path(), &material)
     }));
     let signer = Arc::new(Mutex::new(None));
     let client = PublishedClient::running_the_script(&material, mode, THE_REMOTE_BATCH);
@@ -188,11 +189,10 @@ async fn the_remote_xml_batch_of(mode: BenchMode) {
 
     let _turn = ONE_AT_A_TIME.lock().await;
     let material = ChannelMaterial::fresh();
-    the_local_ca_trusted_by_the_batch_client(material.ca_pem_file.path());
 
     let home = tempfile::tempdir().expect("deberia haber directorio temporal");
     let roots = Arc::new(tokio::task::block_in_place(|| {
-        a_running_rfirma(home.path())
+        a_running_rfirma_trusting(home.path(), &material)
     }));
     let signer = Arc::new(Mutex::new(None));
     let client = PublishedClient::running_the_script(&material, mode, THE_LEGACY_XML_BATCH);
@@ -339,11 +339,10 @@ async fn the_remote_batch_fails_when_the_presigner_is_down() {
 
     let _turn = ONE_AT_A_TIME.lock().await;
     let material = ChannelMaterial::fresh();
-    the_local_ca_trusted_by_the_batch_client(material.ca_pem_file.path());
 
     let home = tempfile::tempdir().expect("deberia haber directorio temporal");
     let roots = Arc::new(tokio::task::block_in_place(|| {
-        a_running_rfirma(home.path())
+        a_running_rfirma_trusting(home.path(), &material)
     }));
     let client = PublishedClient::running_the_script(
         &material,

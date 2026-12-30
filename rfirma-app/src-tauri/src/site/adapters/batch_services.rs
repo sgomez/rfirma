@@ -28,6 +28,17 @@ impl RelayBatchServices {
         }
     }
 
+    /// Los de producción confiando además en la CA de `root_pem`.
+    pub fn trusting(root_pem: &[u8]) -> Self {
+        let root = reqwest::Certificate::from_pem(root_pem).expect("la CA dada es un PEM");
+        Self {
+            client: super::built(
+                super::service_client_builder(OperationCookies::of_the_process())
+                    .tls_certs_merge([root]),
+            ),
+        }
+    }
+
     fn post(
         &self,
         url: reqwest::Url,
