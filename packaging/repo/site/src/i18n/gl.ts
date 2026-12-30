@@ -106,6 +106,8 @@ export const gl: Dictionary = {
   "joint.optional.title": "Google é opcional",
   "joint.optional.body":
     "Para asinar os teus documentos ou nunha sede non fai falta. E se organizas unha sinatura conxunta, podes usar o teu propio cliente de Google cargando o seu JSON de credenciais.",
+  "joint.purpose":
+    "rFirma é unha aplicación para asinar documentos con certificado dixital. Só usa as API de Google para gardar no teu Drive os ficheiros dunha sinatura conxunta. Non usa intelixencia artificial nin xera imaxes.",
   "joint.privacy": "Que fai rFirma cos teus datos",
 
   "comparison.kicker": "Comparativa",

@@ -106,6 +106,8 @@ export const ca: Dictionary = {
   "joint.optional.title": "Google és opcional",
   "joint.optional.body":
     "Per signar els teus documents o en una seu no cal. I si organitzes una signatura conjunta, pots fer servir el teu propi client de Google carregant-ne el JSON de credencials.",
+  "joint.purpose":
+    "rFirma és una aplicació per signar documents amb certificat digital. Només fa servir les API de Google per desar al teu Drive els fitxers d'una signatura conjunta. No fa servir intel·ligència artificial ni genera imatges.",
   "joint.privacy": "Què fa rFirma amb les teves dades",
 
   "comparison.kicker": "Comparativa",

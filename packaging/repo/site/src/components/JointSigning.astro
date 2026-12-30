@@ -40,7 +40,12 @@ const cards = ["how", "drive", "optional"] as const;
         ))
       }
     </div>
-    <p style="margin:24px 0 0;text-align:center;font-size:.9375rem">
+    <p
+      style="max-width:44rem;margin:32px auto 0;text-align:center;font-size:.9375rem;line-height:1.6;text-wrap:pretty"
+    >
+      {t("joint.purpose")}
+    </p>
+    <p style="margin:12px 0 0;text-align:center;font-size:.9375rem">
       <a href={privacyPath} hreflang={locale === "es" ? undefined : "es"}>{t("joint.privacy")}</a>
     </p>
   </div>

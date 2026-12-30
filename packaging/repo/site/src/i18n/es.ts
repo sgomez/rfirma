@@ -105,6 +105,8 @@ export const es = {
   "joint.optional.title": "Google es opcional",
   "joint.optional.body":
     "Para firmar tus documentos o en una sede no hace falta. Y si organizas una firma conjunta, puedes usar tu propio cliente de Google cargando su JSON de credenciales.",
+  "joint.purpose":
+    "rFirma es una aplicación para firmar documentos con certificado digital. Solo usa las API de Google para guardar en tu Drive los ficheros de una firma conjunta. No usa inteligencia artificial ni genera imágenes.",
   "joint.privacy": "Qué hace rFirma con tus datos",
 
   "comparison.kicker": "Comparativa",

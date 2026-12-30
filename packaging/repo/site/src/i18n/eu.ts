@@ -107,6 +107,8 @@ export const eu: Dictionary = {
   "joint.optional.title": "Google aukerakoa da",
   "joint.optional.body":
     "Zure dokumentuak sinatzeko edo egoitza batean sinatzeko ez da behar. Eta sinadura bateratu bat antolatzen baduzu, zure Google bezeroa erabil dezakezu, haren kredentzialen JSON fitxategia kargatuta.",
+  "joint.purpose":
+    "rFirma dokumentuak ziurtagiri digitalarekin sinatzeko aplikazio bat da. Googleren APIak sinadura bateratu baten fitxategiak zure Driven gordetzeko bakarrik erabiltzen ditu. Ez du adimen artifizialik erabiltzen, ezta irudirik sortzen ere.",
   "joint.privacy": "Zer egiten duen rFirmak zure datuekin",
 
   "comparison.kicker": "Konparaketa",

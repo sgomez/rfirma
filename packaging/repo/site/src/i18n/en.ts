@@ -106,6 +106,8 @@ export const en: Dictionary = {
   "joint.optional.title": "Google is optional",
   "joint.optional.body":
     "You do not need it to sign your own documents or on a government site. And if you organise a joint signing, you can use your own Google client by loading its credentials JSON.",
+  "joint.purpose":
+    "rFirma is an application for signing documents with a digital certificate. It only uses Google APIs to store the files of a joint signing in your Drive. It does not use artificial intelligence or generate images.",
   "joint.privacy": "What rFirma does with your data",
 
   "comparison.kicker": "Comparison",
