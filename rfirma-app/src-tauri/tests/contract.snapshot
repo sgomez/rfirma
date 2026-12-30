@@ -39,6 +39,9 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async round_organizer(document: Option<String>) -> Result<Option<String>, Failure>
   async create_round(document: Option<String>, guests: Vec<String>) -> Result<CreatedRoundView, Failure>
   async open_round_mail(subject: String, message: String) -> Result<(), Failure>
+  async open_round(text: String) -> Result<RoundView, Failure>
+  async read_round_document(id: String) -> Result<tauri::ipc::Response, Failure>
+  async round_participant(id: String, certificate: String, chosen: Option<usize>) -> Result<RoundParticipantView, Failure>
         begin_signing(order: SigningOrder) -> Result<SecretView, Failure>
   async sign_with_pin(pin: String) -> Result<(), Failure>
         finish_signing(destination: Option<String>) -> Result<SignedDocumentView, Failure>
@@ -341,6 +344,29 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
   pub struct RoundProgressView
       done: usize
       total: usize
+
+  pub struct RoundView
+      id: String
+      documentName: String
+      signers: Vec<RoundSignerView>
+      expiresAt: u64
+      expired: bool
+      signatures: PreviousSignaturesReportView
+
+  pub struct RoundSignerView
+      name: String
+      organizer: bool
+      state: RoundSignerStateView
+      signature: Option<usize>
+
+  pub enum RoundSignerStateView
+      Pending
+      Signing
+      Signed
+
+  pub struct RoundParticipantView
+      signer: Option<usize>
+      signed: bool
 
   pub enum DatumOrder
       Signer

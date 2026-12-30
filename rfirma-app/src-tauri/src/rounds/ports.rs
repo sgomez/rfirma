@@ -1,7 +1,9 @@
-//! Puertos de la ronda de firmas: el acceso al Drive de quien organiza, lo que se hace en él con su cuenta y lo que se lee sin ninguna.
+//! Puertos de la ronda de firmas: el acceso al Drive de quien organiza, lo que se hace en él con su cuenta lo que se lee sin ninguna y quién juzga las versiones del documento.
 
 use crate::rounds::domain::access::AccessToken;
 use crate::rounds::domain::error::RoundError;
+use crate::rounds::domain::invitation::WorkFile;
+use crate::signing::domain::DocumentSignatures;
 
 /// La sesión de Google de quien organiza, vista desde la ronda.
 pub trait DriveAccess {
@@ -36,8 +38,36 @@ pub trait OrganizerDrive: Sync {
     fn delete(&self, folder: &str) -> Result<(), RoundError>;
 }
 
+/// Cómo está un fichero de trabajo, que se escribe una sola vez.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WorkFileState {
+    /// Se puede escribir.
+    Free,
+    /// Sigue vacío y ya no se puede escribir.
+    Burnt,
+    /// Alguien ha dejado más de lo que cabe.
+    TooLarge,
+    /// Lo que se ha escrito, tal como está en Drive.
+    Written(Vec<u8>),
+}
+
 /// Lo que cualquiera lee de una ronda, sin cuenta.
 pub trait LinkReader {
-    /// El contenido del fichero, tal como está en Drive.
-    fn read(&self, file: &str) -> Result<Vec<u8>, RoundError>;
+    /// El contenido del fichero, tal como está en Drive, si no pasa de `at_most` bytes.
+    fn read(&self, file: &str, at_most: usize) -> Result<Vec<u8>, RoundError>;
+
+    /// Cómo está ese fichero de trabajo, con no más de `at_most` bytes; no escribe nada.
+    fn work_file(&self, file: &WorkFile, at_most: usize) -> Result<WorkFileState, RoundError>;
+
+    /// La hora de Google en su última respuesta, en segundos desde 1970.
+    fn google_time(&self) -> u64;
+}
+
+/// Lo que se sabe de una versión del documento por sus firmas.
+pub trait VersionReader {
+    /// Las firmas que lleva.
+    fn signatures(&self, version: &[u8]) -> Result<DocumentSignatures, RoundError>;
+
+    /// Si `next` es `previous` con una firma más y nada más que se vea.
+    fn extends(&self, previous: &[u8], next: &[u8]) -> Result<bool, RoundError>;
 }

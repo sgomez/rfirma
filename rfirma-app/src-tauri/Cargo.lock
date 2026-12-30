@@ -4840,6 +4840,7 @@ dependencies = [
  "gio",
  "glib",
  "gtk",
+ "icu_normalizer",
  "image",
  "inventory",
  "jsonschema",

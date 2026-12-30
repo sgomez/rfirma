@@ -17,6 +17,12 @@ pub enum Situation {
     SessionNeeded,
     /// La cuenta no deja leer un fichero con el enlace.
     LinkSharingForbidden,
+    /// Lo que se ha pegado no lleva ningún enlace.
+    LinkMissing,
+    /// Al enlace le falta un trozo, o lo que lleva no puede ser un enlace.
+    LinkCut,
+    /// El enlace no abre nada que valga: equivocado, cancelado o alterado, que desde fuera es lo mismo.
+    LinkGone,
     /// Drive no contesta, o contesta que ahora no puede.
     Unreachable,
     /// Drive ha dicho que no.

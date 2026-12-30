@@ -3,7 +3,9 @@ use crate::identity::application::tests::a_usable_certificate;
 use crate::identity::domain::holder::{common_name_of, holder_of};
 use crate::signing::domain::{DocumentSignature, SignatureStandard, Validity};
 
-fn a_signature_of(certificate: &TokenCertificate) -> DocumentSignature {
+pub(in crate::rounds::application) fn a_signature_of(
+    certificate: &TokenCertificate,
+) -> DocumentSignature {
     DocumentSignature {
         name: holder_of(certificate.subject().as_deref()).0,
         id_number: String::new(),

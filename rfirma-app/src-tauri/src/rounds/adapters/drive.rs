@@ -1,20 +1,28 @@
 //! Google Drive por HTTP: `AccountDrive`, con la cuenta de quien organiza, y `LinkDrive`, que lee sin cuenta y no conoce ningún *token*.
 
+use std::io::Read as _;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use reqwest::blocking::{Client, RequestBuilder, Response};
-use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, DATE, LOCATION};
+use reqwest::header::{AUTHORIZATION, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE, DATE, LOCATION};
+use reqwest::redirect::Policy;
 use reqwest::{Method, StatusCode};
 use serde_json::{json, Value};
 
 use crate::rounds::domain::access::AccessToken;
 use crate::rounds::domain::error::{RoundError, Situation};
-use crate::rounds::ports::{CreatedFolder, LinkReader, OrganizerDrive};
+use crate::rounds::domain::invitation::WorkFile;
+use crate::rounds::domain::round::EMPTY_FILE;
+use crate::rounds::ports::{CreatedFolder, LinkReader, OrganizerDrive, WorkFileState};
 
 const TIMEOUT: Duration = Duration::from_secs(120);
 
 /// Cuántas veces se pide lo mismo mientras Drive diga que ahora no puede.
 const ATTEMPTS: u32 = 6;
+
+/// Cuántas veces se vuelve a leer un fichero ya subido que Drive todavía enseña vacío.
+const LATE_READS: u32 = 10;
 
 const FOLDER_TYPE: &str = "application/vnd.google-apps.folder";
 const BINARY_TYPE: &str = "application/octet-stream";
@@ -40,8 +48,14 @@ impl DriveService {
         }
     }
 
-    fn client() -> Result<Client, RoundError> {
+    /// De dónde son las URL de subida que da.
+    pub fn upload_origin(&self) -> &str {
+        &self.api
+    }
+
+    fn client(redirects: Policy) -> Result<Client, RoundError> {
         Client::builder()
+            .redirect(redirects)
             .timeout(TIMEOUT)
             .user_agent(concat!("rfirma/", env!("CARGO_PKG_VERSION")))
             .build()
@@ -120,7 +134,7 @@ impl AccountDrive {
     pub fn with(service: DriveService, token: AccessToken) -> Result<Self, RoundError> {
         Ok(Self {
             service,
-            client: DriveService::client()?,
+            client: DriveService::client(Policy::default())?,
             token,
         })
     }
@@ -210,10 +224,11 @@ fn id_in(response: Response) -> Option<String> {
     Some(body.get("id")?.as_str()?.to_owned())
 }
 
+fn random() -> Result<u64, RoundError> {
+    getrandom::u64().map_err(|error| RoundError::new(Situation::Unexpected, error.to_string()))
+}
+
 fn boundary() -> Result<String, RoundError> {
-    let random = || {
-        getrandom::u64().map_err(|error| RoundError::new(Situation::Unexpected, error.to_string()))
-    };
     Ok(format!("{:016x}{:016x}", random()?, random()?))
 }
 
@@ -232,6 +247,17 @@ fn multipart(boundary: &str, metadata: &Value, content: &[u8]) -> Vec<u8> {
 pub struct LinkDrive {
     service: DriveService,
     client: Client,
+    /// Para las URL de subida, que nunca redirigen.
+    uploads: Client,
+    google_time: AtomicU64,
+}
+
+/// Lo que contesta una URL de subida cuando se le pregunta cuánto tiene.
+enum UploadStatus {
+    Open,
+    Dead,
+    /// Ya se ha subido, o ahora no lo sabe.
+    Unsettled,
 }
 
 impl LinkDrive {
@@ -239,25 +265,93 @@ impl LinkDrive {
     pub fn of(service: DriveService) -> Result<Self, RoundError> {
         Ok(Self {
             service,
-            client: DriveService::client()?,
+            client: DriveService::client(Policy::default())?,
+            uploads: DriveService::client(Policy::none())?,
+            google_time: AtomicU64::new(0),
         })
     }
-}
 
-impl LinkReader for LinkDrive {
-    fn read(&self, file: &str) -> Result<Vec<u8>, RoundError> {
+    /// El contenido, o nada si pasa de `at_most` bytes.
+    fn content(&self, file: &str, at_most: usize) -> Result<Option<Vec<u8>>, RoundError> {
         let what = "leer sin cuenta";
+        // Sin él, Drive puede contestar lo que había antes de la última escritura.
+        let fresh = random()?.to_string();
         let response = self.service.answer(what, || {
-            self.client
-                .get(&self.service.download)
-                .query(&[("id", file), ("export", "download")])
+            self.client.get(&self.service.download).query(&[
+                ("id", file),
+                ("export", "download"),
+                ("nocache", fresh.as_str()),
+            ])
         })?;
+        self.note_the_time_of(&response);
         if is_a_page(&response) {
             let detail = format!("{what}: Drive contesta una pagina");
             return Err(RoundError::new(Situation::Refused, detail));
         }
-        let content = response.bytes().map_err(|error| unreachable(what, error))?;
-        Ok(content.to_vec())
+        let mut content = Vec::new();
+        response
+            .take(at_most as u64 + 1)
+            .read_to_end(&mut content)
+            .map_err(|error| {
+                RoundError::new(Situation::Unreachable, format!("{what}: {}", error.kind()))
+            })?;
+        Ok((content.len() <= at_most).then_some(content))
+    }
+
+    fn upload_status(&self, url: &str) -> Result<UploadStatus, RoundError> {
+        let response = self
+            .uploads
+            .put(url)
+            .header(CONTENT_RANGE, "bytes */*")
+            .header(CONTENT_LENGTH, 0)
+            .send()
+            .map_err(|error| unreachable("preguntar por una subida", error))?;
+        self.note_the_time_of(&response);
+        Ok(match response.status() {
+            StatusCode::PERMANENT_REDIRECT => UploadStatus::Open,
+            StatusCode::TOO_MANY_REQUESTS => UploadStatus::Unsettled,
+            status if status.is_client_error() => UploadStatus::Dead,
+            _ => UploadStatus::Unsettled,
+        })
+    }
+
+    fn note_the_time_of(&self, response: &Response) {
+        if let Some(at) = google_time_of(response) {
+            self.google_time.store(at, Ordering::Relaxed);
+        }
+    }
+}
+
+impl LinkReader for LinkDrive {
+    fn read(&self, file: &str, at_most: usize) -> Result<Vec<u8>, RoundError> {
+        self.content(file, at_most)?.ok_or_else(|| {
+            RoundError::new(Situation::Refused, "leer sin cuenta: es demasiado grande")
+        })
+    }
+
+    fn work_file(&self, file: &WorkFile, at_most: usize) -> Result<WorkFileState, RoundError> {
+        for _ in 0..LATE_READS {
+            match self.content(&file.id, at_most.max(EMPTY_FILE.len()))? {
+                None => return Ok(WorkFileState::TooLarge),
+                Some(content) if content != EMPTY_FILE => {
+                    return Ok(WorkFileState::Written(content))
+                }
+                Some(_) => {}
+            }
+            match self.upload_status(&file.upload_url)? {
+                UploadStatus::Open => return Ok(WorkFileState::Free),
+                UploadStatus::Dead => return Ok(WorkFileState::Burnt),
+                UploadStatus::Unsettled => (self.service.wait)(Duration::from_secs(1)),
+            }
+        }
+        Err(RoundError::new(
+            Situation::Unreachable,
+            "Drive no termina de mostrar un fichero ya subido",
+        ))
+    }
+
+    fn google_time(&self) -> u64 {
+        self.google_time.load(Ordering::Relaxed)
     }
 }
 
