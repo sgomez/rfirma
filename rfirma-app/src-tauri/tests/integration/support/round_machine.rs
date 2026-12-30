@@ -8,7 +8,7 @@ use rfirma_lib::rounds::RoundsRoot;
 use tempfile::TempDir;
 
 use super::fake_drive::{Behaviour, FakeDrive};
-use super::round_on_drive::round_memory::{remembered_in, FakeKeyring};
+use super::round_memory::{remembered_in, FakeKeyring};
 use super::round_on_drive::{rounds_on, RoundOnDrive, DOCUMENT, GUESTS};
 use super::versions_by_hand::{signed_over, ByHand};
 

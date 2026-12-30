@@ -227,7 +227,7 @@ for the FNMT test kit** — 90 days before `testdata/fnmt/active-rsa.p12`
 expires on **2028-10-30** it opens an issue. That warning lives in the cron and
 not in the fast lane on purpose: warning there would break every open PR at
 once, on an arbitrary day in 2028, with auto-merge on. The *hard* half of the
-guard is in the fast lane, in `rfirma-app/src-tauri/tests/fnmt_kit.rs`, and it
+guard is in the fast lane, in `rfirma-app/src-tauri/tests/integration/fnmt_kit.rs`, and it
 only fires once the certificate has actually expired.
 
 ### Running the same thing locally

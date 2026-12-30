@@ -13,10 +13,8 @@ use rfirma_lib::rounds::domain::version::sha256_of;
 use rfirma_lib::rounds::ports::DriveAccess;
 use rfirma_lib::rounds::{OpenRounds, RoundsRoot};
 
-#[path = "round_memory.rs"]
-pub mod round_memory;
-
 use super::fake_drive::{Behaviour, FakeDrive, GOOGLE_DATE, TOKEN};
+pub use super::round_memory;
 use round_memory::nothing_remembered;
 
 pub const DOCUMENT: &str = "Contrato de alquiler.pdf";

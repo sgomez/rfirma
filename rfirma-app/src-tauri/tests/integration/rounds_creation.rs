@@ -1,12 +1,7 @@
 //! Crear una ronda de firmas con el adaptador HTTP de verdad contra un Drive falso (grada B, ADR-0014).
 
-#[allow(dead_code)]
-#[path = "support/fake_drive.rs"]
-mod fake_drive;
-#[allow(dead_code)]
-#[path = "support/round_memory.rs"]
-mod round_memory;
-
+use crate::support::fake_drive;
+use crate::support::round_memory;
 use std::sync::{Arc, Mutex};
 
 use fake_drive::{Behaviour, FakeDrive, GOOGLE_DATE, TOKEN};

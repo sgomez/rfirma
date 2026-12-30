@@ -1,14 +1,11 @@
 //! Prueba de grada C de la validez de cada `ds:Signature` de un XAdES y de una FacturaE, contra el puente real (ADR-0043).
 
-#[path = "native_cycle/support.rs"]
-mod support;
-
 use base64::Engine;
 use rfirma_lib::signing::domain::document_signatures::{
     DocumentSignature, DocumentSignatures, Validity, ValidityReason,
 };
 
-use support::bridge;
+use crate::support::native_cycle::bridge;
 
 fn report_of(document: &[u8]) -> DocumentSignatures {
     bridge()

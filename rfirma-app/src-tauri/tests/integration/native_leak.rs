@@ -1,5 +1,4 @@
-//! Prueba de grada C de que el puente no pierde el JSON que devuelve, sola en su binario porque mide la residente de todo el proceso.
-#![cfg(target_os = "linux")]
+//! Prueba de grada C de que el puente no pierde el JSON que devuelve; mide la residente del proceso, así que con `cargo test` se corre filtrada.
 
 use std::path::{Path, PathBuf};
 

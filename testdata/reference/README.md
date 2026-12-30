@@ -46,7 +46,7 @@ fecha de firma: `challenge.bin`, `document.xml` e `invoice.xml` son fijos,
 pero CAdES y XAdES incrustan el instante de firma en cada regeneración, así
 que la huella de las firmas cambia aunque el contenido firmado no lo haga. Al
 regenerar, actualiza también las huellas de
-`rfirma-app/src-tauri/tests/reference_signatures_kit.rs`.
+`rfirma-app/src-tauri/tests/integration/reference_signatures_kit.rs`.
 
 ## Cómo se valida
 
