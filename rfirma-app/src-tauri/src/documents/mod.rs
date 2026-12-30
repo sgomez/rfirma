@@ -17,7 +17,9 @@ use domain::destination::{CheckedFolder, DestinationFolder};
 use domain::document::Document;
 use domain::error::DocumentError;
 use domain::mass_signing::{Inspection, MassSigning, MassSigningReport};
-use domain::told::{ChosenDestination, Destination, DroppedDocument, SignedDocument};
+use domain::told::{
+    ChosenDestination, Destination, DroppedDocument, OpenedDocument, SignedDocument,
+};
 use ports::{DocumentFiles, DocumentsMemory};
 
 use crate::crossing::Failure;
@@ -127,6 +129,27 @@ impl DocumentsRoot {
             &self.chosen_folder(),
             document,
         )
+    }
+
+    /// Pregunta dónde guardar un PDF que no está en este equipo y lo deja ahí, sin rastro en la bandeja; nada si se cerró el diálogo.
+    pub fn save_a_copy(
+        &self,
+        proposed: &str,
+        pdf: &[u8],
+    ) -> Result<Option<OpenedDocument>, DocumentError> {
+        let document = Document::passing_through(domain::naming::safe_name(proposed));
+        let Some(chosen) = self
+            .choose_single_destination(&document)
+            .map_err(DocumentError::FolderUnwritable)?
+        else {
+            return Ok(None);
+        };
+        let (landing, _) = self.deliver(&document, pdf, Some(&chosen.id))?;
+        Ok(Some(application::documents::note_opened_unrecorded(
+            self.files.as_ref(),
+            &self.opened,
+            landing,
+        )))
     }
 
     /// Anota el firmado en la bandeja con la prueba de que hubo un ciclo.

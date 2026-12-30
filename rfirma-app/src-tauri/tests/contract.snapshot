@@ -57,6 +57,7 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async sign_round(order: SigningOrder, chosen: Option<usize>) -> Result<RoundSigningView, Failure>
   async cancel_round_signing(id: String) -> Result<(), Failure>
   async check_round_signature(id: String) -> Result<RoundSigningView, Failure>
+  async save_round_document(id: String) -> Result<Option<OpenedDocumentView>, Failure>
         begin_signing(order: SigningOrder) -> Result<SecretView, Failure>
   async sign_with_pin(pin: String) -> Result<(), Failure>
         finish_signing(destination: Option<String>) -> Result<SignedDocumentView, Failure>
