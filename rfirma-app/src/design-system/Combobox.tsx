@@ -66,7 +66,7 @@ export function Combobox<T>({
 }: ComboboxProps<T>) {
   const [open, setOpen] = useState(defaultOpen);
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(() => Math.max(indexOf(options, value), 0));
+  const [activeId, setActiveId] = useState(value);
   const frame = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -82,6 +82,10 @@ export function Combobox<T>({
     (alwaysGroupHeaders && options.length > 1 && options.some((option) => option.group));
   const ordered = groups.flatMap((group) => group.options);
   const last = ordered.length - 1;
+  const found = ordered.findIndex((option) => option.id === activeId);
+  const active = Math.max(found, 0);
+  // Se fija la primera por su clave: si solo se supusiera, otra que llegara delante le quitaría el resaltado.
+  if (open && found === -1 && ordered[0] !== undefined) setActiveId(ordered[0].id);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -89,7 +93,7 @@ export function Combobox<T>({
   }, []);
 
   const show = () => {
-    setActive(Math.max(indexOf(options, value), 0));
+    setActiveId(value);
     setOpen(true);
   };
 
@@ -109,7 +113,7 @@ export function Combobox<T>({
     const next = cursorAfter(event.key, active, last);
     if (next !== null) {
       event.preventDefault();
-      setActive(next);
+      setActiveId(ordered[next]?.id ?? null);
     } else if (event.key === "Enter") {
       event.preventDefault();
       choose(active);
@@ -138,7 +142,7 @@ export function Combobox<T>({
           event.preventDefault();
           choose(index);
         }}
-        onPointerEnter={() => setActive(index)}
+        onPointerEnter={() => setActiveId(option.id)}
       >
         {renderOption(option.item)}
         {selected && (
@@ -193,7 +197,7 @@ export function Combobox<T>({
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
-                setActive(0);
+                setActiveId(null);
               }}
               onKeyDown={onSearchKeyDown}
             />
@@ -250,12 +254,6 @@ export function Combobox<T>({
       </Popover>
     </Stack>
   );
-}
-
-function indexOf<T>(options: readonly ComboboxOption<T>[], value: string | null): number {
-  return groupsOf(options)
-    .flatMap((group) => group.options)
-    .findIndex((option) => option.id === value);
 }
 
 function groupsOf<T>(options: readonly ComboboxOption<T>[]): Group<T>[] {

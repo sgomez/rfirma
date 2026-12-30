@@ -1,7 +1,8 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RoundsBackend } from "./rounds/round";
+import type { RememberedRound, RoundsBackend, SharedRound } from "./rounds/round";
 import { column, openShared } from "./rounds/testing/harness";
+import { aRememberedRound } from "./rounds/testing/remembered";
 import {
   ANA_FERRER,
   ANA_RUIZ,
@@ -26,6 +27,8 @@ import {
 } from "./rounds/testing/signing";
 import { LOOK_AGAIN_MS } from "./rounds/useRoundsInHand";
 import type { Certificate } from "./signing/certificate";
+import { unavailableSigningBackend } from "./signing/flow";
+import { DEFAULT_VISIBLE_SIGNATURE } from "./signing/visibleSignature";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -206,6 +209,83 @@ describe("who the person is", () => {
     expect(screen.queryByRole("button", { name: "Firmar" })).not.toBeInTheDocument();
     await user.click(await whoAreYou());
     expect(names()).toEqual(["Ana Ruiz", "Luis Peña"]);
+  });
+
+  it("keeps the name highlighted when someone comes back to the open list", async () => {
+    let now: SharedRound = {
+      ...ROUND,
+      signers: people({ [MARTA]: "signed", [ANA_RUIZ]: "signing" }),
+    };
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { user } = start({
+      open: async () => now,
+      lookAgain: async () => {
+        now = { ...ROUND, signers: people({ [MARTA]: "signed" }) };
+        return now;
+      },
+      participant: likeTheBackend(() => now),
+    });
+    await openShared(user);
+    await user.click(await whoAreYou());
+    expect(names()).toEqual(["Ana Ferrer", "Luis Peña"]);
+
+    await act(() => vi.advanceTimersByTimeAsync(LOOK_AGAIN_MS + 100));
+    expect(names()).toEqual(["Ana Ruiz", "Ana Ferrer", "Luis Peña"]);
+    await user.keyboard("{Enter}");
+
+    expect(await whoAreYou()).toHaveTextContent("Ana Ferrer");
+  });
+
+  it.each([
+    {
+      why: "the signature fails",
+      told: "El PIN no es correcto",
+      signature: DEFAULT_VISIBLE_SIGNATURE,
+      signer: unavailableSigningBackend(),
+    },
+    {
+      why: "the box falls outside the page",
+      told: "La firma visible se sale del documento",
+      signature: { ...DEFAULT_VISIBLE_SIGNATURE, enabled: true },
+      signer: {
+        ...unavailableSigningBackend(),
+        padesLowerLeft: async (): Promise<[number, number]> => [10_000, 10_000],
+      },
+    },
+  ])("leaves the failure behind when asked again after $why", async (failing) => {
+    let now: SharedRound = { ...ROUND, signers: people({ [MARTA]: "signed" }) };
+    let listed: RememberedRound[] = [];
+    const listeners: Parameters<RoundsBackend["onChanged"]>[0][] = [];
+    const { user } = start(
+      {
+        open: async () => now,
+        openAgain: async () => now,
+        list: async () => listed,
+        onChanged: (listener) => {
+          listeners.push(listener);
+          return () => {};
+        },
+        participant: likeTheBackend(() => now),
+        sign: async () => Promise.reject(failure("incorrectPin")),
+      },
+      { signer: failing.signer, initialSignature: failing.signature },
+    );
+    await openShared(user);
+    await sayWho(user, "Ana Ferrer");
+    await user.click(await readyToSign());
+    expect(await screen.findByText(failing.told)).toBeInTheDocument();
+
+    now = { ...ROUND, signers: people({ [MARTA]: "signed", [ANA_FERRER]: "signed" }) };
+    listed = [{ ...aRememberedRound("Contrato.pdf", { id: "contrato" }), news: true }];
+    await act(async () => {
+      for (const tell of listeners) tell(listed, []);
+    });
+    await sayWho(user, "Ana Ruiz");
+
+    await readyToSign();
+    expect(screen.queryByText(failing.told)).not.toBeInTheDocument();
+    expect(await whoAreYou()).toHaveTextContent("Ana Ruiz");
+    expect(await whoAreYou()).toHaveFocus();
   });
 
   it("opens as signed with a certificate that has already signed", async () => {

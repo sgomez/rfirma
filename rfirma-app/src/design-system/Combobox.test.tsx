@@ -16,6 +16,8 @@ const city = (name: string, extra: Partial<ComboboxOption<City>> = {}): Combobox
 
 const flat = [city("Ávila"), city("Burgos"), city("Cádiz"), city("Lugo")];
 
+let changeOptions: (now: ComboboxOption<City>[]) => void = () => {};
+
 function renderCombobox({
   options = flat,
   value = null as string | null,
@@ -24,10 +26,10 @@ function renderCombobox({
   opens = undefined as "down" | "up" | undefined,
   footer = undefined as string | undefined,
 } = {}) {
-  render(
+  const withOptions = (now: ComboboxOption<City>[]) => (
     <Combobox
       label="Ciudad"
-      options={options}
+      options={now}
       value={value}
       onChange={onChange}
       renderOption={(item) => <span>{item.name}</span>}
@@ -39,8 +41,10 @@ function renderCombobox({
       footer={footer}
     >
       {value ?? "Elige una"}
-    </Combobox>,
+    </Combobox>
   );
+  const { rerender } = render(withOptions(options));
+  changeOptions = (now) => rerender(withOptions(now));
   return onChange;
 }
 
@@ -123,6 +127,31 @@ describe("Combobox", () => {
 
     expect(activeOption()).toHaveTextContent("Cádiz");
     expect(screen.getByRole("option", { name: "Cádiz" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("keeps the cursor on the same option when another one appears before it", async () => {
+    const onChange = renderCombobox({ options: [city("Burgos"), city("Lugo")] });
+    const user = await open();
+
+    changeOptions([city("Ávila"), city("Burgos"), city("Lugo")]);
+
+    expect(activeOption()).toHaveTextContent("Burgos");
+    await user.keyboard("{Enter}");
+    expect(onChange).toHaveBeenCalledWith({ name: "Burgos" });
+  });
+
+  it("moves the cursor to one that exists when its option goes away, and leaves it there", async () => {
+    const onChange = renderCombobox({ options: [city("Burgos"), city("Lugo")] });
+    const user = await open();
+    await user.keyboard("{End}");
+
+    changeOptions([city("Burgos")]);
+    expect(activeOption()).toHaveTextContent("Burgos");
+    changeOptions([city("Burgos"), city("Lugo")]);
+
+    expect(activeOption()).toHaveTextContent("Burgos");
+    await user.keyboard("{Enter}");
+    expect(onChange).toHaveBeenCalledWith({ name: "Burgos" });
   });
 
   it("chooses with Enter and closes", async () => {
