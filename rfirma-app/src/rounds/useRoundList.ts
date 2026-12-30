@@ -1,6 +1,7 @@
 //! La lista de las firmas conjuntas que recuerda este equipo, y el puerto con el que se crean, abren y olvidan sin que se quede atrás.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Clock, Freshness } from "./freshness";
 import {
   isNoLongerShared,
   type RememberedRound,
@@ -8,18 +9,32 @@ import {
   type RoundsBackend,
   type SharedRound,
 } from "./round";
-import { type UnattendedNotices, useUnattendedNotices } from "./useUnattendedNotices";
+import { type Readers, useFreshness } from "./useFreshness";
+import {
+  type ReadRound,
+  type UnattendedNotices,
+  useUnattendedNotices,
+} from "./useUnattendedNotices";
 
 export interface RoundList {
   rounds: readonly RememberedRound[];
   unattended: UnattendedNotices;
+  /** Lee lo que ha cambiado en una abierta, o se une a la lectura en marcha. */
+  catchUp: (id: string, read: ReadRound) => Promise<void>;
   /** El mismo puerto, que vuelve a leer la lista tras cada orden que la cambia. */
   backend: RoundsBackend;
+  /** De cuándo es lo que se ve de cada una. */
+  freshness: Readonly<Record<string, Freshness>>;
+  now: Date;
+  /** «Actualizar»: las consulta todas y lee esa si ha cambiado o si no está en la lista. */
+  update: (id: string, read: Readers) => Promise<void>;
 }
 
-export function useRoundList(source: RoundsBackend): RoundList {
+export function useRoundList(source: RoundsBackend, clock: Clock): RoundList {
   const [rounds, setRounds] = useState<readonly RememberedRound[]>([]);
-  const { unattended, hear, startReading } = useUnattendedNotices();
+  const notices = useUnattendedNotices();
+  const { unattended, hear, startReading, catchUp } = notices;
+  const { byId: freshness, now, noteRead, update } = useFreshness(source, clock, notices);
   const latest = useRef(0);
 
   const refresh = useCallback(async () => {
@@ -50,6 +65,7 @@ export function useRoundList(source: RoundsBackend): RoundList {
         const { id } = roundIn(result);
         setRounds((was) => was.map((one) => (one.id === id ? { ...one, news: false } : one)));
         attend(id);
+        noteRead(id);
         return result;
       } catch (thrown) {
         if (asked !== undefined && isNoLongerShared(thrown)) attend(asked);
@@ -70,7 +86,20 @@ export function useRoundList(source: RoundsBackend): RoundList {
       forget: (id) => noted(source.forget(id)),
       stopSharing: (id) => noted(source.stopSharing(id)),
     };
-  }, [source, refresh, startReading]);
+  }, [source, refresh, startReading, noteRead]);
 
-  return { rounds, unattended, backend };
+  return {
+    rounds,
+    unattended,
+    catchUp,
+    backend,
+    freshness,
+    now,
+    update: (id, read) =>
+      update(
+        id,
+        rounds.some((round) => round.id === id),
+        read,
+      ),
+  };
 }

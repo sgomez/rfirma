@@ -35,6 +35,8 @@ export type MainWindowDoubleOverrides = Partial<Omit<MainWindowDoubles, "certifi
   certificates?: Partial<CertificateStore>;
 };
 
+const currentTime = () => new Date();
+
 /** Los dobles que da la ventana principal mientras una prueba no diga otros. */
 export function aMainWindowDoubles(overrides: MainWindowDoubleOverrides = {}): MainWindowDoubles {
   return {
@@ -61,5 +63,6 @@ export function aMainWindowDoubles(overrides: MainWindowDoubleOverrides = {}): M
     titlebar: overrides.titlebar ?? absentNativeTitlebar(),
     windowTheme: overrides.windowTheme ?? absentWindowTheme(),
     windowClosing: overrides.windowClosing ?? inMemoryWindowClosing(),
+    clock: overrides.clock ?? currentTime,
   };
 }

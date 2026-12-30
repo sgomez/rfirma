@@ -30,8 +30,10 @@ export interface RoundSharing {
   /** El pie del panel cuando han firmado todos. */
   whenComplete: ReactNode;
   dialog: ReactNode;
-  /** Lleva la pestaña al documento recién compartido; `false` si no se ha podido abrir. */
-  created: (documentId: string, created: CreatedRound) => Promise<boolean>;
+  /** Lleva la pestaña al documento recién compartido y lo anuncia; falla si no se ha podido abrir. */
+  created: (documentId: string, created: CreatedRound) => Promise<void>;
+  /** Lleva la pestaña a uno compartido que no se pudo abrir al crearlo. */
+  openedLater: (documentId: string, created: CreatedRound) => Promise<void>;
 }
 
 export function useRoundSharing({
@@ -48,16 +50,18 @@ export function useRoundSharing({
   const stopping = useStopSharing(rounds, google, onStopped);
   const opening = useSignedDocumentOpening(opener);
 
+  const openInstead = async (documentId: string, link: CreatedRound) => {
+    const opened = await rounds.open(link.link);
+    message.know(opened.id, link);
+    showInstead(documentId, opened);
+    return opened.id;
+  };
   const created = async (documentId: string, link: CreatedRound) => {
-    try {
-      const opened = await rounds.open(link.link);
-      message.know(opened.id, link);
-      showInstead(documentId, opened);
-      setAnnounced({ ...link, id: opened.id });
-      return true;
-    } catch {
-      return false;
-    }
+    const id = await openInstead(documentId, link);
+    setAnnounced({ ...link, id });
+  };
+  const openedLater = async (documentId: string, link: CreatedRound) => {
+    await openInstead(documentId, link);
   };
 
   const dialog = () => {
@@ -84,12 +88,13 @@ export function useRoundSharing({
   };
 
   if (inFront === null || round === null)
-    return { owner: undefined, whenComplete: null, dialog: dialog(), created };
+    return { owner: undefined, whenComplete: null, dialog: dialog(), created, openedLater };
 
   const canStillBeSigned = inFront.life === "open" && !isComplete(round);
   const { saved, saving: isSaving, failure } = saving.of(round.id);
   return {
     created,
+    openedLater,
     dialog: dialog(),
     owner: yours
       ? {

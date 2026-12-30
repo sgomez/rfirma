@@ -1,9 +1,10 @@
-//! Los puertos de Tauri de la firma conjunta: crearla con su avance, abrir la de un enlace, firmar en ella, las recordadas y cuándo cambian, abrir el correo y la cuenta de Google de quien organiza.
+//! Los puertos de Tauri de la firma conjunta: crearla con su avance, abrir la de un enlace, firmar en ella, las recordadas, su consulta y cuándo cambian, abrir el correo y la cuenta de Google de quien organiza.
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { GoogleAccount, GoogleSession } from "./rounds/googleAccount";
 import type {
+  CheckedRound,
   CreatedRound,
   RememberedRound,
   RoundParticipant,
@@ -19,6 +20,8 @@ import type {
 const ROUND_PROGRESS = "round-progress";
 const ROUND_SIGNING_PROGRESS = "round-signing-progress";
 const ROUNDS_CHANGED = "rounds-changed";
+const ROUNDS_CHECKING = "rounds-checking";
+const ROUNDS_CHECKED = "rounds-checked";
 
 interface RoundNews {
   rounds: RememberedRound[];
@@ -64,16 +67,23 @@ export function tauriRounds(): RoundsBackend {
     },
     cancelSigning: (id) => invoke<void>("cancel_round_signing", { id }),
     checkSignature: (id) => invoke<RoundSigningResult>("check_round_signature", { id }),
-    onChanged: (listener) => {
-      let listening = true;
-      const stopping = listen<RoundNews>(ROUNDS_CHANGED, ({ payload: { rounds, signed } }) => {
-        if (listening) listener(rounds, signed);
-      });
-      return () => {
-        listening = false;
-        void stopping.then((stop) => stop());
-      };
-    },
+    onChanged: (listener) =>
+      hearing<RoundNews>(ROUNDS_CHANGED, ({ rounds, signed }) => listener(rounds, signed)),
+    check: () => invoke<CheckedRound[]>("check_rounds"),
+    onChecking: (listener) => hearing<null>(ROUNDS_CHECKING, () => listener()),
+    onChecked: (listener) => hearing<CheckedRound[]>(ROUNDS_CHECKED, listener),
+  };
+}
+
+/** Escucha ese evento y devuelve con qué dejar de escuchar. */
+function hearing<T>(event: string, listener: (payload: T) => void): () => void {
+  let listening = true;
+  const stopping = listen<T>(event, ({ payload }) => {
+    if (listening) listener(payload);
+  });
+  return () => {
+    listening = false;
+    void stopping.then((stop) => stop());
   };
 }
 

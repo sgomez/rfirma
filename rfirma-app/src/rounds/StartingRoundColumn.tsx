@@ -10,6 +10,7 @@ import type { StartedRound, StartingRound } from "./useStartingRound";
 interface StartingRoundColumnProps {
   round: StartedRound;
   actions: StartingRound;
+  now: Date;
   onOpenPreferences: () => void;
   onOpenHelp: () => void;
 }
@@ -17,6 +18,7 @@ interface StartingRoundColumnProps {
 export function StartingRoundColumn({
   round: { source, fields, stage, copied, mailNotOpened },
   actions,
+  now,
   onOpenPreferences,
   onOpenHelp,
 }: StartingRoundColumnProps) {
@@ -29,6 +31,11 @@ export function StartingRoundColumn({
         signedAt={signedAt}
         guests={guests}
         expiresAt={stage.round.expiresAt}
+        freshness={{
+          freshness: stage.freshness,
+          now,
+          onUpdate: () => void actions.updateCreated(),
+        }}
         copied={copied}
         mailNotOpened={mailNotOpened}
         onCopy={() => void actions.copyMessage()}

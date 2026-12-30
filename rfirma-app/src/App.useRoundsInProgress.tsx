@@ -1,6 +1,6 @@
 //! Las firmas conjuntas en marcha en la ventana principal: abrir y quitar las de la lista, poner al día la que hay delante y avisar de lo que pasa en las demás.
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SharedRounds } from "./App.useSharedRounds";
 import { Icon } from "./design-system/icons";
@@ -9,13 +9,13 @@ import { classify, type NamedFailure } from "./errors/classify";
 import { errorText } from "./errors/errorMessage";
 import type { RoundRowsProps } from "./rounds/RoundRows";
 import { RoundToast } from "./rounds/RoundToast";
-import { isNoLongerShared, type SomeoneSigned } from "./rounds/round";
+import type { SomeoneSigned } from "./rounds/round";
 import type { RoundList } from "./rounds/useRoundList";
 
 interface RoundsInProgressInput {
   roundList: RoundList;
   documents: Pick<Documents, "tabs" | "activate" | "close">;
-  shared: Pick<SharedRounds, "show" | "update" | "isGone" | "forget">;
+  shared: Pick<SharedRounds, "show" | "forget" | "inHand">;
   /** La que la persona está viendo, o `null`. */
   inFrontId: string | null;
   /** Hay una firma o un enlace a medias, y no se puede poner otro documento delante. */
@@ -36,7 +36,7 @@ interface Trouble {
 
 export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgress {
   const {
-    roundList: { rounds, unattended, backend },
+    roundList: { rounds, unattended, catchUp, backend },
     inFrontId,
     locked,
   } = input;
@@ -45,27 +45,8 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const attempts = useRef(0);
-  const catchingUp = useRef(new Set<string>());
   const latest = useRef(input);
   latest.current = input;
-
-  const catchUp = useCallback(
-    async (id: string) => {
-      if (catchingUp.current.has(id)) return;
-      catchingUp.current.add(id);
-      const notice = latest.current.roundList.unattended[id];
-      try {
-        latest.current.shared.update(await backend.openAgain(id));
-      } catch (thrown) {
-        if (isNoLongerShared(thrown)) latest.current.shared.isGone(id);
-      }
-      catchingUp.current.delete(id);
-      const { roundList, inFrontId } = latest.current;
-      const last = roundList.unattended[id];
-      if (last !== undefined && last !== notice && inFrontId === id) void catchUp(id);
-    },
-    [backend],
-  );
 
   useEffect(
     () =>
@@ -83,7 +64,8 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
 
   const pending = inFrontId === null ? undefined : unattended[inFrontId];
   useEffect(() => {
-    if (inFrontId !== null && pending !== undefined) void catchUp(inFrontId);
+    if (inFrontId === null || pending === undefined) return;
+    void catchUp(inFrontId, latest.current.shared.inHand.openAgain).catch(() => {});
   }, [inFrontId, pending, catchUp]);
 
   const select = async (id: string) => {

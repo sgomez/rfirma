@@ -424,6 +424,31 @@ describe("once the link exists", () => {
     expect(await screen.findByRole("dialog", { name: "Enlace creado" })).toBeInTheDocument();
   });
 
+  it("offers to update the one that could not be opened, without announcing it again", async () => {
+    const thrown = { situation: "driveUnreachable", detail: "x" };
+    const open = vi
+      .fn<RoundsBackend["open"]>()
+      .mockRejectedValueOnce(thrown)
+      .mockRejectedValueOnce(thrown)
+      .mockResolvedValue(SHARED);
+    const clock = () => new Date(2026, 0, 3, 11, 4);
+    const user = await reopenSigned({ rounds: rounds({ open }), clock });
+    await createLink(user);
+    const dialog = await screen.findByRole("dialog", { name: "Enlace creado" });
+    await user.click(within(dialog).getByRole("button", { name: "Cerrar" }));
+    const column = () => within(screen.getByRole("region", { name: "Quién firma" }));
+    expect(column().getByText("Actualizado a las 11:04")).toBeInTheDocument();
+
+    await user.click(column().getByRole("button", { name: "Actualizar" }));
+    expect(await column().findByRole("alert")).toHaveTextContent(
+      "Sin conexión. Actualizado a las 11:04",
+    );
+    await user.click(column().getByRole("button", { name: "Actualizar" }));
+
+    expect(await column().findByRole("button", { name: "Más acciones" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Enlace creado" })).not.toBeInTheDocument();
+  });
+
   it("turns the tab into the one of the shared document, with its message", async () => {
     const open = vi.fn(async () => SHARED);
     const user = await reopenSigned({ rounds: rounds({ open }) });

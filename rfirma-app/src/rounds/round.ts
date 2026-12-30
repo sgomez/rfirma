@@ -81,6 +81,18 @@ export interface SomeoneSigned {
   name: string;
 }
 
+/** Por qué no se ha sabido cómo va una: no hay conexión, o no se ha podido por otra causa. */
+export type CheckTrouble = "offline" | "failed";
+
+/** Cómo ha ido la consulta de una. */
+export type CheckOutcome = "checked" | CheckTrouble;
+
+/** Una consultada. */
+export interface CheckedRound {
+  id: string;
+  outcome: CheckOutcome;
+}
+
 /** El PDF firmado por todos, ya en este equipo. */
 export interface SavedRound {
   /** El asa del documento guardado. */
@@ -92,6 +104,11 @@ export interface SavedRound {
 /** Si una orden ha fallado porque han dejado de compartirla. */
 export function isNoLongerShared(thrown: unknown): boolean {
   return classify(thrown).situation === "roundLinkGone";
+}
+
+/** Por qué no se ha sabido cómo va una. */
+export function whyNotChecked(thrown: unknown): CheckTrouble {
+  return classify(thrown).situation === "driveUnreachable" ? "offline" : "failed";
 }
 
 /** Quien organiza y nueve más. */
@@ -126,6 +143,12 @@ export interface RoundsBackend {
   onChanged(
     listener: (rounds: readonly RememberedRound[], signed: readonly SomeoneSigned[]) => void,
   ): () => void;
+  /** Consulta ya todas las recordadas, o se une a la consulta en marcha. */
+  check(): Promise<readonly CheckedRound[]>;
+  /** Escucha cuándo empieza cada consulta, la pida quien la pida; devuelve con qué dejar de escuchar. */
+  onChecking(listener: () => void): () => void;
+  /** Escucha cómo ha ido cada consulta, haya cambios o no; devuelve con qué dejar de escuchar. */
+  onChecked(listener: (rounds: readonly CheckedRound[]) => void): () => void;
   /** Vuelve a leer una abierta. */
   lookAgain(id: string): Promise<SharedRound>;
   /** Quién es la persona, con certificado o sin él, y la posición que haya elegido. */
@@ -165,6 +188,9 @@ export function inMemoryRounds(overrides: Partial<RoundsBackend> = {}): RoundsBa
     cancelSigning: async () => {},
     checkSignature: () => Promise.reject(new Error("no hay ninguna firma por comprobar")),
     onChanged: () => () => {},
+    check: async () => [],
+    onChecking: () => () => {},
+    onChecked: () => () => {},
     ...overrides,
   };
 }

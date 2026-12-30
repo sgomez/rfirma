@@ -20,6 +20,7 @@ import {
 import { SharedRoundColumn } from "./rounds/SharedRoundColumn";
 import { SharedRoundPanel } from "./rounds/SharedRoundPanel";
 import { usePastedLink } from "./rounds/usePastedLink";
+import type { RoundList } from "./rounds/useRoundList";
 import { type RoundsInHand, useRoundsInHand } from "./rounds/useRoundsInHand";
 import { SigningPanel } from "./signing/SigningPanel";
 
@@ -30,10 +31,6 @@ export interface SharedRounds {
   showInstead: (documentId: string, round: SharedRound) => void;
   /** Si el que hay delante lo organiza la persona. */
   yours: boolean;
-  /** Pone al día uno que ya está abierto, sin traerlo delante. */
-  update: (round: SharedRound) => void;
-  /** Han dejado de compartir uno que está abierto. */
-  isGone: (id: string) => void;
   /** Se ha quitado de la lista. */
   forget: (id: string) => void;
   openLink: () => void;
@@ -90,8 +87,6 @@ export function useSharedRounds(
       replace(documentId, inHandOf(round));
     },
     yours,
-    update: inHand.update,
-    isGone: inHand.isGone,
     forget: inHand.forget,
     openLink: () => setAsking(true),
     dialog: asking ? (
@@ -112,6 +107,7 @@ interface SharedRoundViewInput
     "placementState" | "rubric" | "onOpenHelp" | "onEmptyStore"
   > {
   sharedRounds: SharedRounds;
+  roundList: Pick<RoundList, "freshness" | "now" | "update">;
   sharing: RoundSharing;
   journey: SigningJourney;
   sizeBytes: number | null;
@@ -120,6 +116,7 @@ interface SharedRoundViewInput
 /** Lo que rodea al documento compartido que hay delante, o `null` si no lo es. */
 export function useSharedRoundView({
   sharedRounds: { inFront, inHand },
+  roundList: { freshness, now, update },
   sharing,
   journey,
   sizeBytes,
@@ -159,11 +156,21 @@ export function useSharedRoundView({
     identified.chosen === inFront.chosen &&
     identified.round === inFront.round;
   const failure = notice?.kind === "failed" ? notice.failure : journey.failure;
+  const known = freshness[documentId];
   return {
     column: (
       <SharedRoundColumn
         inHand={inFront}
         onStopWaiting={() => inHand.stopWaiting(documentId)}
+        freshness={
+          known === undefined
+            ? null
+            : {
+                freshness: known,
+                now,
+                onUpdate: () => void update(documentId, inHand),
+              }
+        }
         owner={sharing.owner}
       />
     ),

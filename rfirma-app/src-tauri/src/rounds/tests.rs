@@ -1,3 +1,4 @@
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 use super::application::participant::tests::a_round_signed_by;
@@ -9,6 +10,7 @@ use crate::identity::application::tests::an_rsa_certificate;
 use crate::identity::domain::keyring::KeyringError;
 use crate::lock;
 use crate::memory_error::MemoryError;
+use crate::signing::domain::DocumentSignatures;
 
 #[derive(Default)]
 struct InMemory(Mutex<RememberedRounds>);
@@ -48,14 +50,19 @@ impl DriveAccess for NobodySignedIn {
     }
 }
 
-/// Un equipo sin sesión de Google que recuerda esa ronda.
-fn that_remembers(round: &OpenRound) -> RoundsRoot {
-    let rounds = RoundsRoot {
+/// Un equipo sin sesión de Google que no recuerda ninguna ronda.
+fn that_remembers_nothing() -> RoundsRoot {
+    RoundsRoot {
         access: Arc::new(NobodySignedIn),
         drive: DriveService::of_google(),
         opened: OpenRounds::default(),
         remembered: Remembered::of(Arc::new(InMemory::default()), Arc::new(KeepsNothing)),
-    };
+    }
+}
+
+/// Un equipo sin sesión de Google que recuerda esa ronda.
+fn that_remembers(round: &OpenRound) -> RoundsRoot {
+    let rounds = that_remembers_nothing();
     rounds.remembered.opened(round);
     rounds
 }
@@ -110,4 +117,42 @@ fn the_organizer_is_recognized_by_the_certificate_and_stays_the_organizer() {
     assert_eq!(signed, Participant::AlreadySigned(0));
     assert_eq!(choosing, Participant::ToSign(3));
     assert!(is_yours(&rounds));
+}
+
+struct NothingToJudge;
+
+impl VersionReader for NothingToJudge {
+    fn signatures(&self, _: &[u8]) -> Result<DocumentSignatures, RoundError> {
+        unreachable!("no hay ninguna ronda")
+    }
+
+    fn extends(&self, _: &[u8], _: &[u8]) -> Result<bool, RoundError> {
+        unreachable!("no hay ninguna ronda")
+    }
+}
+
+#[test]
+fn two_checks_at_once_are_the_same_one() {
+    let rounds = that_remembers_nothing();
+    let started = AtomicUsize::new(0);
+    let check = || {
+        rounds.check(&NothingToJudge, &|moment| {
+            if matches!(moment, CheckMoment::Started) {
+                started.fetch_add(1, Ordering::SeqCst);
+                while rounds.remembered.checking.joined() < 2 && started.load(Ordering::SeqCst) < 2
+                {
+                    std::thread::yield_now();
+                }
+            }
+        })
+    };
+
+    let (one, other) = std::thread::scope(|threads| {
+        let (one, other) = (threads.spawn(check), threads.spawn(check));
+        (one.join().expect("acaba"), other.join().expect("acaba"))
+    });
+
+    assert!(Arc::ptr_eq(&one, &other));
+    assert_eq!(started.load(Ordering::SeqCst), 1);
+    assert_eq!(rounds.remembered.checking.joined(), 0);
 }

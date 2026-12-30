@@ -8,6 +8,8 @@ import { useRoundList } from "./useRoundList";
 
 const MINE = aRememberedRound("Contrato.pdf", { yours: true });
 
+const clock = () => new Date();
+
 const ORDER: SigningOrder = {
   document: MINE.id,
   certificate: "cert",
@@ -19,7 +21,7 @@ describe("the list of joint signings", () => {
     const list = vi.fn<RoundsBackend["list"]>().mockResolvedValueOnce([]).mockResolvedValue([MINE]);
     const create = async () => ({ link: "rfirma://ronda/a#b", expiresAt: 10 });
     const source = inMemoryRounds({ list, create });
-    const { result } = renderHook(() => useRoundList(source));
+    const { result } = renderHook(() => useRoundList(source, clock));
     await waitFor(() => expect(list).toHaveBeenCalledOnce());
     expect(result.current.rounds).toEqual([]);
 
@@ -39,7 +41,7 @@ describe("the list of joint signings", () => {
       list,
       openAgain: async () => ({ ...STORY_SHARED, id: MINE.id }),
     });
-    const { result } = renderHook(() => useRoundList(source));
+    const { result } = renderHook(() => useRoundList(source, clock));
     await waitFor(() => expect(result.current.rounds[0]?.news).toBe(true));
 
     await act(async () => {
@@ -59,7 +61,7 @@ describe("the list of joint signings", () => {
       .mockResolvedValue([MINE]);
     const signed = async () => ({ outcome: "signed" as const, round: STORY_SHARED });
     const source = inMemoryRounds({ list, sign: signed, checkSignature: signed });
-    const { result } = renderHook(() => useRoundList(source));
+    const { result } = renderHook(() => useRoundList(source, clock));
     await waitFor(() => expect(result.current.rounds[0]?.status).toBe("awaitsYou"));
 
     await act(async () => void (await order(result.current.backend)));
@@ -86,7 +88,7 @@ describe("the list of joint signings", () => {
         return () => {};
       };
       const source = inMemoryRounds({ sign: signed, checkSignature: signed, onChanged });
-      const { result } = renderHook(() => useRoundList(source));
+      const { result } = renderHook(() => useRoundList(source, clock));
       await act(async () => notice());
       expect(result.current.unattended).toHaveProperty([MINE.id]);
 
@@ -105,7 +107,7 @@ describe("the list of joint signings", () => {
       .mockResolvedValueOnce([{ ...MINE, status: "awaitsYou", yours: false }])
       .mockResolvedValue([MINE]);
     const source = inMemoryRounds({ list, participant: async () => ({ signer: 0, signed: true }) });
-    const { result } = renderHook(() => useRoundList(source));
+    const { result } = renderHook(() => useRoundList(source, clock));
     await waitFor(() => expect(result.current.rounds[0]?.status).toBe("awaitsYou"));
 
     await act(async () => void (await result.current.backend.participant(MINE.id, "cert", null)));
@@ -119,7 +121,7 @@ describe("the list of joint signings", () => {
       .mockResolvedValueOnce([MINE])
       .mockRejectedValue({ situation: "unknown", detail: "x" });
     const source = inMemoryRounds({ list });
-    const { result } = renderHook(() => useRoundList(source));
+    const { result } = renderHook(() => useRoundList(source, clock));
     await waitFor(() => expect(result.current.rounds).toEqual([MINE]));
 
     await act(async () => result.current.backend.forget("otra"));

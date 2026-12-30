@@ -2229,6 +2229,30 @@ msgstr "{{name}} està signant"
 msgid "rounds.weWillTellYou"
 msgstr "T'avisarem quan acabi."
 
+#. De cuándo es lo que se ve de la firma conjunta, si es de hoy.
+msgid "rounds.updatedAt"
+msgstr "Actualitzat a les {{time}}"
+
+#. Lo mismo, si no es de hoy; {{date}} es como «29 dic».
+msgid "rounds.updatedOn"
+msgstr "Actualitzat el {{date}} a les {{time}}"
+
+#. Botón que consulta las firmas en ese momento.
+msgid "rounds.update"
+msgstr "Actualitza"
+
+#. Mientras se consultan.
+msgid "rounds.updating"
+msgstr "S'està actualitzant…"
+
+#. Delante de «Actualizado a las…».
+msgid "rounds.offline"
+msgstr "Sense connexió."
+
+#. Delante de «Actualizado a las…», si no es por la conexión.
+msgid "rounds.notUpdated"
+msgstr "No s'ha pogut actualitzar."
+
 #. La otra persona ha terminado.
 msgid "rounds.youCanSign"
 msgstr "Ja pots signar"

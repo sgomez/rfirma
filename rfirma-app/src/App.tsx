@@ -155,7 +155,7 @@ export function App({
     windowClosing,
   );
   const front = massShown ? massSigning.template : documents.active;
-  const roundList = useRoundList(ports.rounds);
+  const roundList = useRoundList(ports.rounds, ports.clock);
   const sharedRounds = useSharedRounds(roundList.backend, documents, front, roundList.rounds);
   const sharedInFront = sharedRounds.inFront;
   const roundClosing = useRoundClosing(sharedRounds.inHand, documents.close, windowClosing);
@@ -216,6 +216,7 @@ export function App({
   });
   const shared = useSharedRoundView({
     sharedRounds,
+    roundList,
     sharing,
     journey,
     sizeBytes,
@@ -234,15 +235,15 @@ export function App({
     visibleRecents.find((row) => row.id === activeId),
   );
   const startRound = useStartRound({
-    rounds: roundList.backend,
-    google: googleAccount,
+    roundList,
+    sharing,
+    ports,
     documents,
     hidden: massShown || shared !== null,
     journey,
     certificates: certificateListing.listing,
     onOpenPreferences: () => setView("roundPreferences"),
     onOpenHelp: openHelp,
-    onCreated: sharing.created,
   });
   const startedRound = startRound.started;
   const isDocumentHeld =

@@ -18,6 +18,8 @@ mod event_loop;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex, PoisonError};
 
+use tauri::Manager as _;
+
 pub use desktop::adapters::console::run_in_the_console;
 use desktop::adapters::tauri::invoked_document;
 pub use desktop::adapters::terminal::run_the_command_line;
@@ -315,6 +317,7 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::remove_own_google_client,
             rounds::adapters::tauri::open_round,
             rounds::adapters::tauri::list_rounds,
+            rounds::adapters::tauri::check_rounds,
             rounds::adapters::tauri::open_remembered_round,
             rounds::adapters::tauri::share_round_again,
             rounds::adapters::tauri::stop_sharing_round,
@@ -372,7 +375,7 @@ fn run_desktop(
 
     let builder = tauri::Builder::default().plugin(tauri_plugin_single_instance::init(
         move |app, command_line, folder| {
-            use tauri::{Emitter, Manager as _};
+            use tauri::Emitter;
             let invocation = Invocation {
                 command_line,
                 folder: std::path::PathBuf::from(folder),
@@ -437,8 +440,6 @@ fn run_site(
     said_by_the_role: Vec<String>,
     context: tauri::Context<tauri::Wry>,
 ) {
-    use tauri::Manager;
-
     let scratch = own_scratch("site");
     let mut roots = composed_roots(paths, None);
     roots.site.scratch_dir = scratch.path().to_path_buf();
@@ -482,8 +483,6 @@ fn attend_the_site_launch(
     url: &str,
     window: Arc<site::adapters::window::TauriSiteWindow>,
 ) {
-    use tauri::Manager;
-
     let site = handle.state::<SiteRoot>();
     let transport = site::adapters::site_transport::the_transport(&site.ca_store, handle);
     let startup = site::application::startup::attend_startup(
@@ -513,7 +512,7 @@ fn attend_the_site_launch(
 
 /// Abre la ventana principal de la aplicación.
 fn open_the_main_window(app: &tauri::AppHandle) {
-    use tauri::{Manager as _, WebviewUrl, WebviewWindowBuilder};
+    use tauri::{WebviewUrl, WebviewWindowBuilder};
 
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();

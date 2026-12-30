@@ -1,5 +1,6 @@
 use super::*;
 use crate::identity::application::tests::an_rsa_certificate;
+use crate::rounds::application::following::CheckedRound;
 use crate::rounds::application::participant::tests::a_round_signed_by;
 use crate::rounds::domain::remembered::LastKnown;
 use crate::rounds::domain::reservation::Reservation;
@@ -103,4 +104,33 @@ fn the_window_receives_each_outcome_by_its_name() {
 
         assert_eq!(view, name);
     }
+}
+
+#[test]
+fn the_window_receives_only_the_handle_and_how_each_check_went() {
+    let outcomes = [
+        ("una", CheckOutcome::Checked),
+        ("otra", CheckOutcome::Offline),
+        ("la otra", CheckOutcome::Failed),
+    ];
+    let check = RoundsCheck {
+        rounds: outcomes
+            .map(|(id, outcome)| CheckedRound {
+                id: id.to_owned(),
+                outcome,
+            })
+            .into(),
+        news: None,
+    };
+
+    let view = serde_json::to_value(checked_rounds(&check)).expect("se escribe");
+
+    assert_eq!(
+        view,
+        serde_json::json!([
+            { "id": "una", "outcome": "checked" },
+            { "id": "otra", "outcome": "offline" },
+            { "id": "la otra", "outcome": "failed" },
+        ])
+    );
 }

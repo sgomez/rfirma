@@ -3,7 +3,7 @@
 use serde::Serialize;
 
 use crate::crossing::crossing;
-use crate::rounds::application::following::{RoundNews, SomeoneSigned};
+use crate::rounds::application::following::{CheckOutcome, RoundNews, RoundsCheck, SomeoneSigned};
 use crate::rounds::domain::google::SessionState;
 use crate::rounds::domain::remembered::{RememberedRound, RoundStatus};
 use crate::rounds::domain::round::{CreatedRound, Progress};
@@ -349,6 +349,47 @@ impl From<RoundNews> for RoundNewsView {
             signed: news.signed.into_iter().map(Into::into).collect(),
         }
     }
+}
+
+crossing! {
+    /// Una firma conjunta consultada.
+    #[derive(Clone, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct CheckedRoundView {
+        /// El asa de la firma conjunta.
+        pub id: String,
+        /// Cómo ha ido.
+        pub outcome: CheckOutcomeView,
+    }
+}
+
+crossing! {
+    /// Cómo ha ido la consulta de una firma conjunta.
+    #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub enum CheckOutcomeView {
+        /// Se sabe cómo va, con novedades o sin ellas.
+        Checked,
+        /// Sin conexión.
+        Offline,
+        /// No se ha podido por otra causa.
+        Failed,
+    }
+}
+
+/// Cómo ha ido con cada una.
+pub fn checked_rounds(check: &RoundsCheck) -> Vec<CheckedRoundView> {
+    let rounds = check.rounds.iter();
+    rounds
+        .map(|round| CheckedRoundView {
+            id: round.id.clone(),
+            outcome: match round.outcome {
+                CheckOutcome::Checked => CheckOutcomeView::Checked,
+                CheckOutcome::Offline => CheckOutcomeView::Offline,
+                CheckOutcome::Failed => CheckOutcomeView::Failed,
+            },
+        })
+        .collect()
 }
 
 #[cfg(test)]

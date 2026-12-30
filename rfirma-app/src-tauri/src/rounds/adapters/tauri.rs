@@ -1,14 +1,15 @@
-//! Las órdenes de la ronda de firmas: compartir un documento y crear la ronda, el correo, la sesión de Google y el cliente propio, abrir y releer una ronda, la lista de las recordadas, quién es la persona, ver cómo queda su firma, firmar, comprobarla, guardar el PDF final y dejar de compartirla.
+//! Las órdenes de la ronda de firmas: compartir un documento y crear la ronda, el correo, la sesión de Google y el cliente propio, abrir y releer una ronda, las recordadas y su consulta, quién es la persona, ver cómo queda su firma, firmar, comprobarla, guardar el PDF final y dejar de compartirla.
 
 use std::io::Read as _;
 use std::sync::Arc;
 
 use tauri::{Emitter as _, Manager as _};
 
+use super::following::check_for_the_main_window;
 use super::versions::BridgeVersions;
 use super::views::{
-    CreatedRoundView, GoogleSessionView, RememberedRoundView, RoundParticipantView,
-    RoundProgressView, RoundSigningProgressView, RoundSigningView, RoundView,
+    checked_rounds, CheckedRoundView, CreatedRoundView, GoogleSessionView, RememberedRoundView,
+    RoundParticipantView, RoundProgressView, RoundSigningProgressView, RoundSigningView, RoundView,
 };
 use crate::crossing::Failure;
 use crate::documents::adapters::views::OpenedDocumentView;
@@ -265,6 +266,14 @@ pub fn list_rounds(app_handle: tauri::AppHandle) -> Result<Vec<RememberedRoundVi
     crate::crossing::unless_it_panics(|| {
         let rounds = app_handle.state::<RoundsRoot>().remembered.list();
         Ok(rounds.into_iter().map(Into::into).collect())
+    })
+}
+
+/// Consulta ya las firmas conjuntas que recuerda este equipo, o se une a la consulta en marcha, y dice cómo ha ido con cada una.
+#[tauri::command(async)]
+pub fn check_rounds(app_handle: tauri::AppHandle) -> Result<Vec<CheckedRoundView>, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        Ok(checked_rounds(&check_for_the_main_window(&app_handle)))
     })
 }
 

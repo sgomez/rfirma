@@ -10,6 +10,7 @@ import { DocumentViewer } from "../viewer/DocumentViewer";
 import { storyPdf } from "../viewer/testing/storyPdf";
 import { RoundCreatedDialog } from "./RoundCreatedDialog";
 import { RoundFrame } from "./RoundFrame";
+import type { RoundFreshnessProps } from "./RoundFreshness";
 import { RoundOwnerMenu } from "./RoundOwnerMenu";
 import { RoundSaveFoot } from "./RoundSaveFoot";
 import { RoundShareFoot } from "./RoundShareFoot";
@@ -20,6 +21,7 @@ import { SharedRoundColumn } from "./SharedRoundColumn";
 import { SharedRoundPanel } from "./SharedRoundPanel";
 import {
   aRoundInHand,
+  aStoryFreshness,
   STORY_COMPLETE,
   STORY_CROWDED,
   STORY_JUST_SHARED,
@@ -40,6 +42,8 @@ interface ShareProps {
   saved?: boolean;
   /** Con la pregunta de dejar de compartir delante. */
   stopping?: boolean;
+  /** De cuándo es lo que se ve. */
+  freshness?: RoundFreshnessProps;
   /** Otra pestaña abierta, de un documento que te mandan. */
   another?: boolean;
 }
@@ -49,6 +53,7 @@ function Share({
   created = false,
   saved = false,
   stopping = false,
+  freshness = aStoryFreshness(),
   another = false,
 }: ShareProps) {
   const [announcing, setAnnouncing] = useState(created);
@@ -92,6 +97,7 @@ function Share({
               <SharedRoundColumn
                 inHand={inHand}
                 onStopWaiting={fn()}
+                freshness={freshness}
                 owner={{
                   action: <RoundOwnerMenu onStopSharing={() => setAsking(true)} />,
                   foot: open && (
@@ -194,6 +200,22 @@ export const JustShared: Story = {
   args: { round: STORY_JUST_SHARED, created: true },
 };
 export const Waiting: Story = { name: "2 · Van firmando" };
+export const Updating: Story = {
+  name: "2 · Pulsas «Actualizar»",
+  args: { freshness: aStoryFreshness("updating") },
+};
+export const Yesterday: Story = {
+  name: "2 · Lo que ves no es de hoy",
+  args: { freshness: aStoryFreshness(null, 1) },
+};
+export const UpdatedOffline: Story = {
+  name: "Problema · sin conexión al actualizar",
+  args: { freshness: aStoryFreshness("offline") },
+};
+export const NotUpdated: Story = {
+  name: "Problema · no se ha podido actualizar",
+  args: { freshness: aStoryFreshness("failed") },
+};
 export const Complete: Story = {
   name: "3 · Han firmado todos",
   args: { round: STORY_COMPLETE },

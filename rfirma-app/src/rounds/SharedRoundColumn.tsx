@@ -2,17 +2,24 @@
 
 import type { ReactNode } from "react";
 import { RoundColumn } from "./RoundColumn";
+import { RoundFreshness, type RoundFreshnessProps } from "./RoundFreshness";
 import { RoundSigningProgress, SomeoneIsSigning } from "./RoundWaiting";
-import { meIn, type RoundInHand, rivalIn, signingDateOf } from "./roundInHand";
+import { awaitsNews, meIn, type RoundInHand, rivalIn, signingDateOf } from "./roundInHand";
 
 interface SharedRoundColumnProps {
   inHand: RoundInHand;
   onStopWaiting: () => void;
+  freshness: RoundFreshnessProps | null;
   /** Lo que solo tiene quien organiza: junto al encabezado y al pie. */
   owner?: { action: ReactNode; foot: ReactNode };
 }
 
-export function SharedRoundColumn({ inHand, onStopWaiting, owner }: SharedRoundColumnProps) {
+export function SharedRoundColumn({
+  inHand,
+  onStopWaiting,
+  freshness,
+  owner,
+}: SharedRoundColumnProps) {
   const { round, life, step, cancelling } = inHand;
   const me = meIn(inHand);
   const rival = rivalIn(inHand);
@@ -33,6 +40,8 @@ export function SharedRoundColumn({ inHand, onStopWaiting, owner }: SharedRoundC
           <RoundSigningProgress step={step} cancelling={cancelling} onCancel={onStopWaiting} />
         ) : rival !== null ? (
           <SomeoneIsSigning name={rival.name} />
+        ) : freshness !== null && awaitsNews(inHand) ? (
+          <RoundFreshness {...freshness} />
         ) : null
       }
     >

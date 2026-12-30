@@ -1,22 +1,24 @@
 //! Iniciar una firma conjunta desde la ventana principal: el botón del panel derecho y, una vez iniciada, su columna, su panel y su diálogo.
 
 import type { ReactNode } from "react";
+import type { MainWindowPorts } from "./App.ports";
+import type { RoundSharing } from "./App.useRoundSharing";
 import { type DocumentInHand, isAPdf } from "./documents/document";
 import type { Documents } from "./documents/useDocuments";
 import type { SigningJourney } from "./journey/useSigningJourney";
-import { isToday } from "./rounds/dates";
-import type { GoogleAccount } from "./rounds/googleAccount";
+import { isSameDay } from "./rounds/dates";
 import { RoundCreatedDialog } from "./rounds/RoundCreatedDialog";
-import type { RoundsBackend } from "./rounds/round";
 import { StartingRoundColumn } from "./rounds/StartingRoundColumn";
 import { StartRoundButton } from "./rounds/StartRoundButton";
+import type { RoundList } from "./rounds/useRoundList";
 import { type SignedDocumentInFront, useRoundOffer } from "./rounds/useRoundOffer";
 import { useStartingRound } from "./rounds/useStartingRound";
 import { SignedDocumentPanel } from "./signing/SignaturesPanel";
 
 interface StartRoundInput {
-  rounds: RoundsBackend;
-  google: GoogleAccount;
+  roundList: Pick<RoundList, "backend" | "now">;
+  sharing: Pick<RoundSharing, "created" | "openedLater">;
+  ports: Pick<MainWindowPorts, "googleAccount" | "clock">;
   documents: Pick<Documents, "active" | "tabs">;
   /** Con la Firma masiva delante no se enseña ninguna. */
   hidden: boolean;
@@ -24,7 +26,6 @@ interface StartRoundInput {
   certificates: unknown;
   onOpenPreferences: () => void;
   onOpenHelp: () => void;
-  onCreated: Parameters<typeof useStartingRound>[0]["onCreated"];
 }
 
 interface StartRound {
@@ -36,15 +37,15 @@ interface StartRound {
 }
 
 export function useStartRound({
-  rounds,
-  google,
+  roundList: { backend: rounds, now },
+  sharing,
+  ports: { googleAccount: google, clock },
   documents: { active, tabs },
   hidden,
   journey,
   certificates,
   onOpenPreferences,
   onOpenHelp,
-  onCreated,
 }: StartRoundInput): StartRound {
   const offer = useRoundOffer(rounds, hidden ? null : signedInFront(active, journey), certificates);
   const starting = useStartingRound({
@@ -53,7 +54,9 @@ export function useStartRound({
     activeId: hidden ? null : (active?.id ?? null),
     openIds: tabs.map(({ id }) => id),
     offer,
-    onCreated,
+    clock,
+    onCreated: sharing.created,
+    onOpenedLater: sharing.openedLater,
   });
   const { shown, creating } = starting;
   const button = offer && (
@@ -70,13 +73,14 @@ export function useStartRound({
         <StartingRoundColumn
           round={shown}
           actions={starting}
+          now={now}
           onOpenPreferences={onOpenPreferences}
           onOpenHelp={onOpenHelp}
         />
       ),
       panel: (
         <SignedDocumentPanel
-          signedAt={signedAt !== null && isToday(signedAt) ? signedAt : null}
+          signedAt={signedAt !== null && isSameDay(signedAt, now) ? signedAt : null}
           signatures={signatures}
           findings={findings}
         />

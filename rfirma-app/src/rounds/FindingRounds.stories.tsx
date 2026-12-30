@@ -28,7 +28,7 @@ import { RoundToast } from "./RoundToast";
 import type { RememberedRound } from "./round";
 import { SharedRoundColumn } from "./SharedRoundColumn";
 import { SharedRoundPanel } from "./SharedRoundPanel";
-import { aRoundInHand, STORY_CERTIFICATE, STORY_SHARED } from "./testing/fixtures";
+import { aRoundInHand, aStoryFreshness, STORY_CERTIFICATE, STORY_SHARED } from "./testing/fixtures";
 import { STORY_REMEMBERED } from "./testing/remembered";
 
 const PDF = storyPdf(4);
@@ -132,7 +132,11 @@ function Find({
             <RoundFrame
               column={
                 shared ? (
-                  <SharedRoundColumn inHand={STORY_AS_ORGANIZER} onStopWaiting={fn()} />
+                  <SharedRoundColumn
+                    inHand={STORY_AS_ORGANIZER}
+                    onStopWaiting={fn()}
+                    freshness={aStoryFreshness()}
+                  />
                 ) : null
               }
             >

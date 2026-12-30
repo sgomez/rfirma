@@ -23,7 +23,9 @@ Los textos, las medidas y cada estado están en las historias: las de «Iniciar�
 
 - **Izquierda, cómo va**: «N de M firmas», hasta cuándo se puede firmar y las
   personas, cada una con «Firmado, 10:32», «Firmando…» o «Sin firmar». La tuya
-  lleva «(tú)». La espera y el turno de otra persona también salen aquí.
+  lleva «(tú)». La espera y el turno de otra persona también salen aquí. Mientras
+  se espera a los demás, una franja sobre las personas dice de cuándo es lo que se
+  ve, con «Actualizar».
 - **Centro, el documento**, en el [visor](visor-de-documento.md) de siempre.
 - **Derecha, tu firma**: el [panel de firma](panel-de-firma.md) de siempre, sin
   «Guardar en», porque la firma no se guarda en el equipo. Si faltan varias
@@ -109,6 +111,13 @@ Historias: «2 · Te llega un enlace».
 
 Historias: «3 · Lo compartes tú».
 
+- **La franja «Actualizado a las 11:04»**, la misma para quien comparte y para
+  quien participa. «Actualizar» consulta en ese momento y, mientras tanto, dice
+  «Actualizando…». Si falla, dice por qué y deja la hora anterior. Si la hora no
+  es de hoy, lleva la fecha. rFirma también consulta sola cada cierto tiempo y al
+  volver a la ventana: entonces solo cambia la hora, sin decir nada más. No sale
+  mientras firmas o firma otra persona, ni si no se sabe si tu firma ha llegado
+  —ahí está «Comprobar»—, ni cuando ya no queda nada que esperar.
 - **«Firmado por todos»**: cualquiera que lo tenga abierto ve «Guardar PDF
   firmado…» en el panel derecho y, al guardarlo, «Abrir el PDF».
 - **«Dejar de compartir…»** pide confirmación y dice qué se pierde: las firmas de
@@ -156,6 +165,11 @@ la [Firma masiva](firma-masiva.md). Texto con `.rf-title`, `.rf-body`,
   seguían apoyándose en él; y el desplegable en la columna izquierda, que obliga
   a mirar a los dos lados.
 - **Los nombres repetidos no son un error**: «¿Quién eres?» lo resuelve.
+- **«Actualizar», en una franja bajo «N de M firmas»**, junto a la hora. Se
+  descartaron un tercer botón al pie, que competía con mandar el mensaje, y una
+  entrada en el menú ···, que escondía la hora y obligaba a darle un menú a quien
+  participa. No dice «Comprobar» porque ya hay uno así para la firma que no se
+  sabe si ha llegado.
 - **La espera, en la columna y no en un diálogo**: el documento sigue a la vista.
 - **Lista propia, fuera de los recientes.** Olvidar un PDF que ya está en el
   disco no es lo mismo que olvidar uno que espera firmas.

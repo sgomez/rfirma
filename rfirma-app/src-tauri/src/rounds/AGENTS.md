@@ -57,6 +57,7 @@ registra, ni revienta con un valor dentro.
 
 `tests/support/round_memory.rs` es un equipo: la memoria de verdad en una carpeta
 temporal y un llavero en memoria que se puede quitar, negar o vaciar.
+`tests/support/round_machine.rs` monta sobre él una ronda recordada.
 
 La sesión, igual, contra el servidor de autorización falso de
 `tests/support/fake_google.rs`; solo se doblan el llavero y abrir el navegador.
