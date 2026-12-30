@@ -1,5 +1,6 @@
 //! La columna derecha con todas las firmas del documento en sus dos momentos, el acuse tras firmarlo y la lectura de firmas al abrirlo para verlas (`verify --gui`), con sus tres salidas: abrir el documento, abrir la carpeta y volver a firmar.
 
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../design-system/icons";
 import { Row } from "../design-system/Row";
@@ -53,6 +54,8 @@ interface SignaturesPanelProps {
   /** Por qué no se pudo abrir lo que se pidió, si es que se pidió algo y falló. */
   failure: NamedFailure | null;
   onOpenHelp?: () => void;
+  /** PROTOTIPO: el botón que cierra el pie. */
+  lastAction?: ReactNode;
 }
 
 /** La columna derecha con todas las firmas del documento, en el acuse o en la lectura de firmas. */
@@ -65,8 +68,9 @@ export function SignaturesPanel({
   onSign,
   failure,
   onOpenHelp,
+  lastAction,
 }: SignaturesPanelProps) {
-  const exits = { destination, documentName, onOpenDocument, onOpenFolder, onSign };
+  const exits = { destination, documentName, onOpenDocument, onOpenFolder, onSign, lastAction };
 
   return (
     <div className="panel">

@@ -20,6 +20,11 @@ para todos. La spec es el [#2413](https://github.com/sgomez/rfirma/issues/2413).
 La regla que hace que todos lean lo mismo está en `read_state`: cada reserva nombra la versión sobre la que se firma,
 así que la reserva siguiente decide si la firma anterior cuenta.
 
+## La interfaz
+
+En esta misma rama, en Storybook: `just storybook` y **Prototipos / Firma conjunta**. Las esperas son simuladas y no toca
+Drive. La ficha es [`docs/design/firma-conjunta.md`](../../docs/design/firma-conjunta.md).
+
 ## Uso
 
 Necesita Python 3, `age`, `autofirma`, `openssl`, `pdfsig` y el kit de certificados de la FNMT en `~/.local/share/rfirma-test-certs`.

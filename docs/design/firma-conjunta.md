@@ -1,0 +1,151 @@
+# Firma conjunta
+
+Varias personas firman el mismo PDF, cada una desde su rFirma: quien lo empieza
+firma, crea un enlace y lo manda; las demás lo pegan y firman. Cada documento
+compartido es una pestaña de la ventana principal.
+
+En pantalla se dice «firma conjunta», «enlace» y «compartir». «Ronda» es el
+término del glosario y el de los identificadores: no se le enseña a nadie.
+
+Los textos, las medidas y cada estado están en las historias de «Prototipos /
+Firma conjunta», en la rama `prototype/ronda-de-firmas`. Al implementarla, las
+historias pasan a las de sus componentes.
+
+## Casos de uso que la usan
+
+- Pedir a otras personas que firmen un PDF que acabas de firmar.
+- Firmar un PDF que te mandan con un enlace.
+- Seguir un documento compartido y guardar el PDF con todas las firmas.
+
+## Estructura
+
+### La pestaña de un documento compartido
+
+- **Izquierda, cómo va**: «N de M firmas», hasta cuándo se puede firmar y las
+  personas, cada una con «Firmado, 10:32», «Firmando…» o «Sin firmar». La tuya
+  lleva «(tú)». La espera y el turno de otra persona también salen aquí.
+- **Centro, el documento**, en el [visor](visor-de-documento.md) de siempre.
+- **Derecha, tu firma**: el [panel de firma](panel-de-firma.md) de siempre, sin
+  «Guardar en», porque la firma no se guarda en el equipo. Al firmar pasa a
+  «Firmado a las…» con las firmas del documento.
+
+Solo quien comparte tiene, a la izquierda, «Copiar mensaje con el enlace» y
+«Enviar por correo» al pie, y «Dejar de compartir…» en el menú ···.
+
+### Dónde se encuentran
+
+- **El botón «Abrir PDF…» pasa a llamarse «Abrir».** El clic sigue abriendo un
+  PDF. Su menú lleva «PDF…», «Carpeta…» y «Enlace…»; después, «Firmas
+  conjuntas», y después, los recientes.
+- **Sin nada abierto**, la misma lista de firmas conjuntas está en el centro,
+  con la bienvenida —encima de los recientes— o sin ella, y la zona de soltar
+  añade «Abrir enlace…».
+- **Cada fila** lleva el nombre del documento y cómo va. Primero, las que
+  esperan tu firma. Un punto marca lo que ha cambiado desde que la abriste.
+- **Sin firmas conjuntas, el apartado no existe.** «Vaciar la lista» solo vacía
+  los recientes.
+- **En Linux**, el botón y su menú son los de la barra de título GTK
+  ([cabecera](cabecera.md)): mismas entradas, mismo orden y mismos estados.
+
+### Preferencias
+
+Sección «Firma conjunta», con la marca «Experimental»: la cuenta de Google y,
+plegado, «Usar mi propio cliente de Google». Sin llavero, avisa de que la sesión
+se cerrará al salir. Cambiar o quitar el cliente con la sesión iniciada pide
+confirmación, porque la cierra.
+
+## Estados
+
+### Iniciar
+
+Historias: «1 · Iniciar una firma conjunta».
+
+1. **Firmas tu PDF** como cualquier otro.
+2. **«Iniciar firma conjunta…»** es el último botón del panel derecho, tras
+   firmar y también al reabrir otro día un PDF que ya firmaste. No está antes de
+   firmar ni si el PDF no admite más firmas.
+3. **«¿Quién más firma?»** ocupa la columna izquierda, con la marca
+   «Experimental»: tú, ya firmado, y un campo por persona. Siempre queda uno
+   vacío al final; pegar varios nombres los reparte. Los repetidos valen. Al pie,
+   que se guarda cifrado en tu Google Drive y que quien tenga el enlace podrá
+   leerlo y firmarlo.
+4. **«Crear enlace»** abre Google en el navegador, solo la primera vez, y crea el
+   enlace con una barra de progreso.
+5. **«Enlace creado»**, en un diálogo: hasta cuándo pueden firmar, «Copiar
+   mensaje» y «Enviar por correo». Al cerrarlo, los dos siguen a la izquierda.
+
+Sin conexión se reintenta sin perder los nombres; si la cuenta no deja compartir
+enlaces, se ofrece usar otra.
+
+### Recibir y firmar
+
+Historias: «2 · Te llega un enlace».
+
+1. **«Enlace…»** abre un diálogo donde se pega el mensaje entero. En cuanto
+   reconoce el enlace, abre el documento, sin botón de aceptar. Si no lo hay,
+   está cortado, no funciona o no hay conexión, lo dice ahí.
+2. **Quién eres** sale del certificado elegido. «No soy yo», en tu fila, o un
+   certificado que no encaja con una sola persona llevan a «¿Quién eres?», y se
+   elige en la lista. Hasta entonces no se puede firmar.
+3. **«Firmar»** muestra a la izquierda «Esperando turno…», que se puede cancelar,
+   «Firmando…» y «Enviando la firma…». El PIN se pide al tener el turno.
+4. **«Firmado a las…»**. Con un certificado que ya ha firmado, el documento se
+   abre directamente así.
+
+| Tropiezo | Qué se ve |
+| --- | --- |
+| Otra persona está firmando | Quién, a la izquierda, y «Firmar» desactivado; al acabar, «Ya puedes firmar» |
+| Tu firma no cuenta | «Tienes que volver a firmar» y por qué, sobre el panel de firma |
+| Sin conexión antes de firmar | «No se ha firmado», y se vuelve a pulsar «Firmar» |
+| Sin conexión al enviar | «No sabemos si tu firma ha llegado», con «Comprobar» |
+| Caducado, o han dejado de compartirlo | «Ya no se puede firmar. Pide un enlace nuevo.» |
+
+### Seguir y terminar
+
+Historias: «3 · Lo compartes tú».
+
+- **«Firmado por todos»**: cualquiera que lo tenga abierto ve «Guardar PDF
+  firmado…» en el panel derecho y, al guardarlo, «Abrir el PDF».
+- **«Dejar de compartir…»** pide confirmación y dice qué se pierde: las firmas de
+  los demás o, si ya han firmado todos, el PDF de quien no lo haya guardado.
+- **Caducado**: desaparecen el mensaje y el correo; queda «Dejar de compartir…».
+
+### Volver a encontrarlas
+
+Historias: «5 · Encuentras las que tienes en marcha».
+
+- **Los estados de la fila**: «Falta tu firma», «Faltan N firmas», «Firmado por
+  todos», «Caducado» y «Ya no se comparte». Esta última sale atenuada y no se
+  abre, como un reciente que no se encuentra.
+- **Cerrar la pestaña no deja de compartir**: la fila sigue en la lista.
+- **Si alguien firma algo que compartes y no lo tienes delante**, sale un aviso
+  abajo, «Luis Peña ha firmado Contrato de arrendamiento.pdf», con «Ver».
+
+## Componentes y tokens
+
+`MainWindow`, `DocumentTabs`, `Welcome`, `DropZone`, `DocumentViewer`,
+`SigningPanel`, `SignaturesPanel`, `SignatureCards`, `Dialog`, `Admonition`,
+`Menu`, `ProgressBar`, `Badge`, `Button` e `Icon`. La columna izquierda es la de
+la [Firma masiva](firma-masiva.md). Texto con `.rf-title`, `.rf-body`,
+`.rf-label` y `.rf-caption`; atenuado con `--rf-text-muted`; el punto, con
+`--rf-primary`.
+
+## Decisiones
+
+- **Se firma antes de compartir.** «Pedir firmas» desde un PDF sin firmar
+  mezclaba firmar y mandar en el mismo panel. Queda fuera quien manda un
+  documento sin firmarlo.
+- **La izquierda es para el estado y la derecha para firmar**, como en la Firma
+  masiva. Se descartaron el asistente por pasos y una sección propia con los
+  documentos y las personas a la vez, porque no se sabía qué lista mandaba.
+- **Los nombres repetidos no son un error**: «¿Quién eres?» lo resuelve.
+- **La espera, en la columna y no en un diálogo**: el documento sigue a la vista.
+- **Lista propia, fuera de los recientes.** Olvidar un PDF que ya está en el
+  disco no es lo mismo que olvidar uno que espera firmas.
+- **«Abrir» en vez de «Abrir PDF…»**, porque también abre carpetas, enlaces y
+  firmas conjuntas.
+- **Nada nuevo a la derecha de la cabecera.** Se descartó un botón «Firmas
+  conjuntas» junto al ☰ por la guía de GNOME, y una pestaña «Inicio» fija, que
+  cambiaba la aplicación a quien no usa la firma conjunta.
+- **La ventana al estilo de VS Code** queda aparte, en el
+  [#2415](https://github.com/sgomez/rfirma/issues/2415).

@@ -1,0 +1,46 @@
+/* PROTOTIPO desechable de dónde se ven las firmas conjuntas. */
+.places-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rf-primary);
+}
+.places-row {
+  align-items: center;
+}
+.places-row__yours {
+  color: var(--rf-text);
+  font-weight: var(--rf-ui-strong-weight);
+}
+.places-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+.places-empty {
+  gap: 32px;
+}
+.places-empty__list {
+  width: 520px;
+}
+.places-toast {
+  position: absolute;
+  bottom: 84px;
+  left: calc((100% - 380px) / 2);
+  z-index: 20;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--rf-border-subtle);
+  border-radius: var(--rf-radius-lg);
+  background: var(--rf-bg);
+  box-shadow: var(--rf-shadow-elevated);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
