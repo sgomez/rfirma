@@ -9,6 +9,12 @@ pub const MOST_SIGNERS: usize = 10;
 /// Lo que puede ocupar el PDF, porque Drive interpone una página al descargar sin cuenta uno grande.
 pub const LARGEST_DOCUMENT: usize = 10 * 1024 * 1024;
 
+/// Lo que puede ocupar una versión con sus firmas, en bytes.
+pub const LARGEST_VERSION: usize = 2 * LARGEST_DOCUMENT;
+
+/// Lo que `age` añade como mucho a lo que cifra, en bytes.
+pub const ENCRYPTION_OVERHEAD: usize = 64 * 1024;
+
 /// Las parejas de reserva y firma de cada invitado: una colisión puede gastar una sin guardar nada.
 pub const TURNS_PER_GUEST: usize = 4;
 
@@ -78,8 +84,13 @@ impl<'a> NewRound<'a> {
 
     /// Cuántas parejas de reserva y firma necesita.
     pub fn turns(&self) -> usize {
-        (self.signers.len() - 1) * TURNS_PER_GUEST
+        turns_for(self.signers.len())
     }
+}
+
+/// Las parejas de reserva y firma de una ronda de tantos firmantes; quien organiza ya ha firmado.
+pub fn turns_for(signers: usize) -> usize {
+    signers.saturating_sub(1) * TURNS_PER_GUEST
 }
 
 /// La posición de quien organiza entre los firmantes.

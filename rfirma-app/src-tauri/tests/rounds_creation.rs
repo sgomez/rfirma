@@ -1,5 +1,6 @@
 //! Crear una ronda de firmas con el adaptador HTTP de verdad contra un Drive falso (grada B, ADR-0014).
 
+#[allow(dead_code)]
 #[path = "support/fake_drive.rs"]
 mod fake_drive;
 
@@ -13,7 +14,7 @@ use rfirma_lib::rounds::domain::invitation::Invitation;
 use rfirma_lib::rounds::domain::key::RoundKey;
 use rfirma_lib::rounds::domain::round::{CreatedRound, NewRound, Progress};
 use rfirma_lib::rounds::ports::DriveAccess;
-use rfirma_lib::rounds::RoundsRoot;
+use rfirma_lib::rounds::{OpenRounds, RoundsRoot};
 
 const DOCUMENT: &str = "Contrato de alquiler.pdf";
 const ORGANIZER: &str = "GIL LOPEZ MARTA";
@@ -33,6 +34,7 @@ fn rounds_on(drive: &FakeDrive) -> RoundsRoot {
     RoundsRoot {
         access: Arc::new(SignedIn(TOKEN)),
         drive: drive.service(),
+        opened: OpenRounds::default(),
     }
 }
 
@@ -69,7 +71,7 @@ fn the_link_leads_to_everything_needed_to_sign() {
 
     let created = create_on(&drive).expect("la ronda se crea");
 
-    assert_eq!(created.expires_at, GOOGLE_DATE.1 + SEVEN_DAYS);
+    assert_eq!(created.expires_at, GOOGLE_DATE + SEVEN_DAYS);
     let (invitation, key) = behind(&created.link.to_string(), &drive);
     assert_eq!(invitation.version, 1);
     assert_eq!(invitation.document_name, DOCUMENT);
@@ -82,7 +84,7 @@ fn the_link_leads_to_everything_needed_to_sign() {
         names(&[ORGANIZER, GUESTS[0], GUESTS[1]])
     );
     assert_eq!(invitation.organizer, 0);
-    assert_eq!(invitation.created_at, GOOGLE_DATE.1);
+    assert_eq!(invitation.created_at, GOOGLE_DATE);
     assert_eq!(invitation.reservation_seconds, 600);
     assert_eq!(
         key.decrypt(&drive.content_of(&invitation.original)),
@@ -325,6 +327,7 @@ fn what_goes_wrong_never_tells_the_link_the_names_or_an_address() {
     let nobody_answers = RoundsRoot {
         access: Arc::new(SignedIn(TOKEN)),
         drive: service,
+        opened: OpenRounds::default(),
     };
     let round = NewRound::of(PDF, DOCUMENT, ORGANIZER, &names(&GUESTS)).expect("cabe");
     let failures = [

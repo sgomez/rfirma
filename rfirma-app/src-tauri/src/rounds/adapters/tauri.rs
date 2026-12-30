@@ -1,8 +1,9 @@
-//! Las órdenes de la ronda de firmas: si un documento se puede compartir, crear la ronda con su avance y abrir el programa de correo con el mensaje.
+//! Las órdenes de la ronda de firmas: si un documento se puede compartir, crear la ronda con su avance, abrir el programa de correo con el mensaje y abrir la ronda de un enlace, con su documento y quién es la persona.
 
 use tauri::{Emitter as _, Manager as _};
 
-use super::views::{CreatedRoundView, RoundProgressView};
+use super::versions::BridgeVersions;
+use super::views::{CreatedRoundView, RoundParticipantView, RoundProgressView, RoundView};
 use crate::crossing::Failure;
 use crate::documents::domain::document::Document;
 use crate::documents::DocumentsRoot;
@@ -64,6 +65,45 @@ pub fn open_round_mail(
             .opener()
             .open_url(mail_to_nobody(&subject, &message), None::<&str>)
             .map_err(|_| Failure::new("unknown", "no se ha podido abrir el programa de correo"))
+    })
+}
+
+/// Abre la firma conjunta del enlace que haya en el texto pegado y cuenta cómo va; no reserva ni firma nada.
+#[tauri::command(async)]
+pub fn open_round(text: String, app_handle: tauri::AppHandle) -> Result<RoundView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let signing = app_handle.state::<SigningRoot>();
+        let (id, round) = app_handle
+            .state::<RoundsRoot>()
+            .open(&text, &BridgeVersions(&signing.isolate))?;
+        Ok(RoundView::of(id, &round))
+    })
+}
+
+/// Los bytes de la última versión del documento de una firma conjunta abierta, que no pasa por el disco.
+#[tauri::command(async)]
+pub fn read_round_document(
+    id: String,
+    app_handle: tauri::AppHandle,
+) -> Result<tauri::ipc::Response, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let round = app_handle.state::<RoundsRoot>().opened.get(&id)?;
+        Ok(tauri::ipc::Response::new(round.standing.latest.clone()))
+    })
+}
+
+/// Quién es la persona en una firma conjunta abierta con ese certificado, propuesta o la que haya elegido.
+#[tauri::command(async)]
+pub fn round_participant(
+    id: String,
+    certificate: String,
+    chosen: Option<usize>,
+    app_handle: tauri::AppHandle,
+) -> Result<RoundParticipantView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let round = app_handle.state::<RoundsRoot>().opened.get(&id)?;
+        let certificate = app_handle.state::<IdentityRoot>().chosen(&certificate)?;
+        Ok(crate::rounds::participant_of(&round, &certificate, chosen).into())
     })
 }
 

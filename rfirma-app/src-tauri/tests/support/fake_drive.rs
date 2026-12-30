@@ -12,8 +12,11 @@ use serde_json::{json, Value};
 /// El único *token* que vale.
 pub const TOKEN: &str = "ya29.el-token-del-organizador";
 
-/// La fecha que Google pone en todas sus respuestas, y la misma en segundos desde 1970.
-pub const GOOGLE_DATE: (&str, u64) = ("Tue, 10 Mar 2026 09:00:00 GMT", 1_773_133_200);
+/// La fecha que Google pone en sus respuestas mientras no se le cambie el reloj, el 10 de marzo de 2026 a las 9:00 UTC, en segundos desde 1970.
+pub const GOOGLE_DATE: u64 = 1_773_133_200;
+
+/// Lo que lleva un fichero de trabajo sin usar.
+const EMPTY: &[u8] = b"RFIRMA-EMPTY\n";
 
 /// En qué se aparta el servicio de una cuenta corriente.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -59,6 +62,9 @@ struct Shelf {
     received: Vec<Received>,
     minted: usize,
     files_created: usize,
+    clock: u64,
+    burnt: Vec<String>,
+    late: BTreeMap<String, usize>,
 }
 
 /// El Drive falso, vivo mientras viva la prueba.
@@ -77,6 +83,7 @@ impl FakeDrive {
             root: format!("http://127.0.0.1:{port}"),
             shelf: Arc::new(Mutex::new(Shelf {
                 behaviour,
+                clock: GOOGLE_DATE,
                 ..Shelf::default()
             })),
         };
@@ -117,6 +124,32 @@ impl FakeDrive {
         self.shelf().stored[id].content.clone()
     }
 
+    /// Escribe un fichero de trabajo, que ya no se puede volver a escribir.
+    pub fn write(&self, id: &str, content: Vec<u8>) {
+        let mut shelf = self.shelf();
+        shelf.stored.get_mut(id).expect("existe").content = content;
+    }
+
+    /// Gasta la URL de subida de un fichero sin guardar nada, como una colisión.
+    pub fn burn(&self, id: &str) {
+        self.shelf().burnt.push(id.to_owned());
+    }
+
+    /// Enseña vacío un fichero ya escrito las próximas `reads` veces que se lea.
+    pub fn show_late(&self, id: &str, reads: usize) {
+        self.shelf().late.insert(id.to_owned(), reads);
+    }
+
+    /// Borra todo, como quien cancela la ronda.
+    pub fn delete_everything(&self) {
+        self.shelf().stored.clear();
+    }
+
+    /// Pone el reloj de Google a esa hora, en segundos desde 1970.
+    pub fn set_the_clock(&self, at: u64) {
+        self.shelf().clock = at;
+    }
+
     /// Lo que se le ha pedido.
     pub fn received(&self) -> Vec<Received> {
         self.shelf().received.clone()
@@ -132,13 +165,17 @@ impl FakeDrive {
         };
         let answer = self.answer(&received, &headers, &body);
         self.shelf().received.push(received);
-        let _ = write_answer(connection, &answer);
+        let clock = self.shelf().clock;
+        let _ = write_answer(connection, &answer, clock);
     }
 
     fn answer(&self, asked: &Received, headers: &BTreeMap<String, String>, body: &[u8]) -> Answer {
         let (path, query) = asked.path.split_once('?').unwrap_or((&asked.path, ""));
         if path == "/uc" {
             return self.shelf().downloaded(parameter(query, "id"));
+        }
+        if path == "/session" {
+            return self.shelf().upload_status(parameter(query, "id"));
         }
         if asked.authorization.as_deref() != Some(&format!("Bearer {TOKEN}")) {
             return Answer::status(401);
@@ -236,7 +273,26 @@ impl Shelf {
         Answer::status(204)
     }
 
-    fn downloaded(&self, id: &str) -> Answer {
+    /// Lo que contesta una URL de subida a la que solo se le pregunta cuánto tiene.
+    fn upload_status(&self, id: &str) -> Answer {
+        match self.stored.get(id) {
+            None => Answer::status(404),
+            Some(_) if self.burnt.iter().any(|burnt| burnt == id) => Answer::status(404),
+            Some(stored) if stored.content == EMPTY => Answer::status(308),
+            Some(_) => Answer::status(200),
+        }
+    }
+
+    fn is_shown_late(&mut self, id: &str) -> bool {
+        self.late.get_mut(id).is_some_and(|reads| {
+            let is_late = *reads > 0;
+            *reads = reads.saturating_sub(1);
+            is_late
+        })
+    }
+
+    fn downloaded(&mut self, id: &str) -> Answer {
+        let is_late = self.is_shown_late(id);
         let Some(stored) = self.stored.get(id) else {
             return Answer::status(404);
         };
@@ -253,7 +309,11 @@ impl Shelf {
         }
         Answer {
             kind: "application/octet-stream",
-            body: stored.content.clone(),
+            body: if is_late {
+                EMPTY.to_vec()
+            } else {
+                stored.content.clone()
+            },
             ..Answer::status(200)
         }
     }
@@ -320,18 +380,21 @@ fn read_request(connection: &TcpStream) -> Option<(Received, BTreeMap<String, St
     Some((received, headers, body))
 }
 
-fn write_answer(mut connection: TcpStream, answer: &Answer) -> std::io::Result<()> {
+fn write_answer(mut connection: TcpStream, answer: &Answer, clock: u64) -> std::io::Result<()> {
     let location = answer
         .location
         .as_ref()
         .map(|url| format!("Location: {url}\r\n"))
         .unwrap_or_default();
+    let date = chrono::DateTime::from_timestamp(clock.try_into().expect("cabe"), 0)
+        .expect("es una fecha")
+        .format("%a, %d %b %Y %H:%M:%S GMT");
     write!(
         connection,
         "HTTP/1.1 {} -\r\nDate: {}\r\nContent-Type: {}\r\nContent-Length: {}\r\n{location}\
          Connection: close\r\n\r\n",
         answer.status,
-        GOOGLE_DATE.0,
+        date,
         answer.kind,
         answer.body.len()
     )?;

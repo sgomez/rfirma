@@ -10,6 +10,7 @@ use crate::rounds::domain::key::{RoundKey, RoundLink};
 use crate::rounds::domain::round::{
     CreatedRound, NewRound, Progress, EMPTY_FILE, LIFETIME_SECONDS, ORGANIZER, RESERVATION_SECONDS,
 };
+use crate::rounds::domain::version::sha256_of;
 use crate::rounds::ports::{CreatedFolder, LinkReader, OrganizerDrive};
 
 /// Los nombres van sin cifrar: no dicen nada del documento ni de las personas.
@@ -75,7 +76,7 @@ impl Creation<'_> {
             .share_by_link(&self.folder.id)
             .map_err(forbidden)?;
         let file = self.empty_file(0)?;
-        if reader.read(&file).map_err(forbidden)? != EMPTY_FILE {
+        if reader.read(&file, EMPTY_FILE.len()).map_err(forbidden)? != EMPTY_FILE {
             return Err(RoundError::new(
                 Situation::LinkSharingForbidden,
                 "sin cuenta se lee otra cosa",
@@ -168,13 +169,6 @@ fn paired(mut files: Vec<(usize, WorkFile)>) -> Vec<Turn> {
         })
     })
     .collect()
-}
-
-fn sha256_of(content: &[u8]) -> String {
-    openssl::sha::sha256(content)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect()
 }
 
 /// La cuenta de los ficheros puestos en Drive, que sale en orden aunque los pongan varios hilos.
