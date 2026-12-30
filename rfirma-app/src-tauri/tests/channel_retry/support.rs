@@ -416,15 +416,14 @@ fn the_codecs() -> CodecTable {
 }
 
 fn the_inbox(live: &Arc<LiveErrand>, desk: &ADesk) -> SiteOperations {
-    let (arrived, called, delivered) = (Arc::clone(live), Arc::clone(live), Arc::clone(live));
+    let (noticed, delivered) = (Arc::clone(live), Arc::clone(live));
     let desk = desk.clone();
-    SiteOperations::of(
-        move || arrived.browser_arrived(),
+    errand::inbox_to_the_errand(
+        move |notice| notice(&noticed),
         move |url, _origin, reply| {
             desk.with(|desk| errand::attend(desk, url, reply, &delivered));
         },
     )
-    .when_the_site_calls_again(move || called.the_site_calls_again())
 }
 
 pub fn echo() -> String {

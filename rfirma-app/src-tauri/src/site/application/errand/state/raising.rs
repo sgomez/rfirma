@@ -52,7 +52,7 @@ impl LiveErrand {
 
     /// La sede ha vuelto a llamar con la operación en vuelo: trae la ventana delante si espera a la persona.
     pub fn the_site_calls_again(&self) {
-        // El candado sigue tomado al traerla: consentir espera a que acabe, y el PIN sale después.
+        // El candado ordena la petición antes del consentimiento; el foco cambia después, en el bucle de eventos.
         let mut raising = crate::lock(&self.raising);
         if !raising.is_allowed() || !self.asks_the_person() {
             return;
@@ -70,10 +70,7 @@ impl LiveErrand {
 
     /// La persona ha consentido: desde aquí nada le quita el foco al PIN.
     pub(in crate::site::application::errand) fn the_person_consents(&self) {
-        let mut raising = crate::lock(&self.raising);
-        if self.the_area_to_mark().is_none() {
-            raising.consented = true;
-        }
+        crate::lock(&self.raising).consented = true;
     }
 
     /// Se abre un diálogo de guardar o de abrir, que la ventana no debe tapar.
@@ -82,3 +79,6 @@ impl LiveErrand {
         DialogInFront(self)
     }
 }
+
+#[cfg(test)]
+mod tests;

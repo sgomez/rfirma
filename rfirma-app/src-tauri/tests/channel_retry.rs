@@ -124,6 +124,31 @@ fn a_retry_past_the_interval_brings_the_window_forward_again() {
 }
 
 #[test]
+fn a_site_that_never_stops_insisting_does_not_put_off_the_next_time() {
+    let interval = Duration::from_millis(500);
+    let site = ALaunch::raising_at_most_every(interval, ADesk::default());
+    let mut first = site.a_client();
+    let mut second = site.a_client();
+    site.ask(
+        &mut first,
+        &an_operation("selectcert"),
+        chooses_a_certificate,
+    );
+
+    let started = std::time::Instant::now();
+    while site.raised() < 2 {
+        assert!(
+            started.elapsed() < PATIENCE,
+            "los reintentos callados han alargado el plazo"
+        );
+        site.say(&mut second, &echo());
+        std::thread::sleep(interval / 10);
+    }
+
+    assert!(started.elapsed() >= interval);
+}
+
+#[test]
 fn a_retry_that_does_not_bring_the_window_forward_spends_no_interval() {
     let site = ALaunch::raising_at_most_every(LONG, ADesk::default());
     let mut first = site.a_client();
