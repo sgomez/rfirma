@@ -447,7 +447,7 @@ def propose(
     asked: str,
     open_body: str,
 ) -> tuple[str | None, str]:
-    """Deja en el árbol lo que lleva la PR de versión; sin versión, no hay PR."""
+    """La versión de la PR que queda preparada en el árbol y su descripción, o `None` y por qué no hay."""
     current = cargo_version(root)
     if f"v{current}" not in releases:
         if asked not in ("", current):
@@ -457,7 +457,7 @@ def propose(
         changes = changes_since(root, previous_tag(root, current), titles)
         body = section_body(root, changes)
         if body == changelog_section(root, current):
-            return None, pr_body(current, None, changes)
+            return None, nothing_to_propose(changes)
         refresh_section(root, current, today, body)
         return current, pr_body(current, None, changes)
 
@@ -465,9 +465,26 @@ def propose(
     changes = changes_since(root, f"v{current}", titles)
     version = chosen or next_version(current, changes)
     if not any(change.visible for change in changes):
-        return None, pr_body(version, chosen, changes)
+        return None, nothing_to_propose(changes)
     bump(root, version, today, section_body(root, changes))
     return version, pr_body(version, chosen, changes)
+
+
+def nothing_to_propose(changes: list[Change]) -> str:
+    return "\n\n".join(
+        ["No hay nada que llevar a una PR de versión.", *pending_notice(changes)]
+    )
+
+
+def pending_notice(changes: list[Change]) -> list[str]:
+    pending = pending_lines(changes)
+    if not pending:
+        return []
+    return [
+        "### Títulos por corregir",
+        "El changelog no entiende el título de estas PR y no las anuncia:",
+        "\n".join(pending),
+    ]
 
 
 def pr_body(version: str, chosen: str | None, changes: list[Change]) -> str:
@@ -482,13 +499,7 @@ def pr_body(version: str, chosen: str | None, changes: list[Change]) -> str:
             "título de su PR; para quitarla, ponle un tipo que no sale, como `chore`."
         ),
     ]
-    pending = pending_lines(changes)
-    if pending:
-        paragraphs += [
-            "### Títulos por corregir",
-            "El changelog no entiende el título de estas PR y no las anuncia:",
-            "\n".join(pending),
-        ]
+    paragraphs += pending_notice(changes)
     if chosen:
         paragraphs += [
             (
@@ -578,7 +589,7 @@ def run(arguments: argparse.Namespace) -> int:
         print(f"versión {arguments.version} en todos sus sitios", file=sys.stderr)
         return report(root, check(root, arguments.version))
     if arguments.verb == "propose":
-        version, body = propose(
+        version, message = propose(
             root,
             today,
             read_titles(arguments.titles),
@@ -586,9 +597,11 @@ def run(arguments: argparse.Namespace) -> int:
             arguments.choose,
             arguments.open_body.read_text(encoding="utf-8"),
         )
-        arguments.body.write_text(body, encoding="utf-8")
-        print(body, file=sys.stderr)
-        return 0 if version is None else report(root, check(root, version))
+        print(message, file=sys.stderr)
+        if version is None:
+            return 0
+        arguments.body.write_text(message, encoding="utf-8")
+        return report(root, check(root, version))
     if arguments.verb == "changelog":
         print(changelog_section(root, arguments.version or cargo_version(root)))
         return 0

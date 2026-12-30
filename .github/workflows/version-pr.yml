@@ -1,0 +1,108 @@
+# Mantiene al día la PR de versión; la etiqueta la pone el titular con `just release` (ADR-0015).
+name: Version PR
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Otra versión, X.Y.Z, en vez de la propuesta. Se mantiene hasta fusionar.
+        type: string
+
+permissions: {}
+
+# Con `queue: max` un push no desaloja de la cola un lanzamiento a mano con su versión.
+concurrency:
+  group: version-pr
+  queue: max
+
+env:
+  BRANCH: release/next-version
+
+jobs:
+  version-pr:
+    name: PR de versión
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: version-pr
+    steps:
+      # El token del workflow no sirve: la PR que abre no pasa el CI (ADR-0015).
+      - name: Token de la App
+        id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.VERSION_PR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.VERSION_PR_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      # La punta de main y no el commit del evento, que en la cola puede ser ya viejo.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
+
+      - name: Prepara la versión
+        id: propose
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          CHOSEN: ${{ inputs.version }}
+          TEMP_DIR: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          gh pr list --state merged --base main --limit 1000 --json number,title > "$TEMP_DIR/titles.json"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name' > "$TEMP_DIR/releases"
+          gh pr list --state open --base main --head "$BRANCH" --json number,body,isCrossRepository \
+            --jq 'map(select(.isCrossRepository | not))[0] // {}' > "$TEMP_DIR/open.json"
+          jq -r '.body // ""' "$TEMP_DIR/open.json" > "$TEMP_DIR/open-body.md"
+          version="$(scripts/app_version.py propose \
+            --titles "$TEMP_DIR/titles.json" \
+            --releases "$TEMP_DIR/releases" \
+            --open-body "$TEMP_DIR/open-body.md" \
+            --body "$TEMP_DIR/body.md" \
+            --choose "$CHOSEN" 2> "$TEMP_DIR/message")" || { cat "$TEMP_DIR/message" >&2; exit 1; }
+          tee -a "$GITHUB_STEP_SUMMARY" < "$TEMP_DIR/message"
+          {
+            echo "version=$version"
+            echo "number=$(jq -r '.number // empty' "$TEMP_DIR/open.json")"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Abre o actualiza la PR
+        if: steps.propose.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP: ${{ steps.app.outputs.app-slug }}[bot]
+          VERSION: ${{ steps.propose.outputs.version }}
+          NUMBER: ${{ steps.propose.outputs.number }}
+          TEMP_DIR: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          title="chore: version $VERSION"
+          git switch --quiet -C "$BRANCH"
+          git -c user.name="$APP" -c user.email="$APP@users.noreply.github.com" commit --quiet -am "$title"
+          pushed="refs/remotes/origin/$BRANCH"
+          if git rev-parse --quiet --verify "$pushed" > /dev/null \
+              && [ "$(git rev-parse "$pushed^{tree}" "$pushed^")" = "$(git rev-parse 'HEAD^{tree}' 'HEAD^')" ]; then
+            echo "La rama ya está al día."
+          else
+            git push --force origin "HEAD:refs/heads/$BRANCH"
+          fi
+          if [ -n "$NUMBER" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" \
+              -f title="$title" -F "body=@$TEMP_DIR/body.md" --jq .html_url
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pulls" \
+              -f head="$BRANCH" -f base=main -f title="$title" -F "body=@$TEMP_DIR/body.md" --jq .html_url
+          fi
+
+      - name: Cierra la PR que ya no lleva nada
+        if: steps.propose.outputs.version == '' && steps.propose.outputs.number != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          NUMBER: ${{ steps.propose.outputs.number }}
+        run: |
+          set -euo pipefail
+          gh pr close "$NUMBER"
+          git push origin --delete "$BRANCH"

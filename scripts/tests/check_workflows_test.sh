@@ -203,4 +203,10 @@ breaks pull-request-target "ningun workflow usa pull_request_target" .github/wor
 breaks title-interpolated-in-run "nunca interpolados" .github/workflows/pr-title.yml \
     's|"\$TITLE"|"${{ github.event.pull_request.title }}"|'
 
+breaks app-key-outside-version-pr "solo aparece en .github/workflows/version-pr.yml" .github/workflows/ci.yml \
+    '0,/^    steps:$/s||    env:\n      VERSION_PR_APP_PRIVATE_KEY: x\n    steps:|'
+
+breaks version-pr-without-environment "dentro de 'environment: version-pr'" .github/workflows/version-pr.yml \
+    '/^    environment: version-pr$/d'
+
 echo "OK  check-workflows.sh: cada invariante tiene un caso que la rompe y el arbol limpio la cumple"

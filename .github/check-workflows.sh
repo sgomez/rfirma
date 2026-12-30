@@ -185,6 +185,21 @@ if [ -n "$minisign_fuera" ]; then
 fi
 echo "OK  la clave minisign de las actualizaciones solo aparece en $RELEASE"
 
+VERSION_PR=.github/workflows/version-pr.yml
+app_fuera="$(grep -rn 'VERSION_PR_APP_PRIVATE_KEY' .github/workflows .github/actions \
+    | grep -v "^$VERSION_PR:" | sin_comentarios || true)"
+if [ -n "$app_fuera" ]; then
+    printf '%s\n' "$app_fuera" >&2
+    echo >&2
+    echo "la clave de la App de la PR de version solo aparece en $VERSION_PR (ADR-0015)." >&2
+    exit 1
+fi
+if ! grep -q '^    environment: version-pr$' "$VERSION_PR"; then
+    echo "$VERSION_PR tiene que correr dentro de 'environment: version-pr', que solo admite main (ADR-0015)." >&2
+    exit 1
+fi
+echo "OK  la clave de la App solo aparece en $VERSION_PR, dentro de su entorno"
+
 for linea in "$RELEASE|      google-client-id: \${{ vars.RFIRMA_GOOGLE_CLIENT_ID }}" \
     "$RELEASE|      google-client-secret: \${{ vars.RFIRMA_GOOGLE_CLIENT_SECRET }}" \
     "$BUILD|  RFIRMA_GOOGLE_CLIENT_ID: \${{ inputs.google-client-id }}" \
