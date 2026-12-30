@@ -43,6 +43,7 @@ pub struct LiveErrand {
     consent: Mutex<Option<PendingConsent>>,
     moment: Arc<Mutex<Option<Moment>>>,
     revelation: Mutex<Option<RevelationHandle>>,
+    backing_threshold: Mutex<Option<Duration>>,
     window: Mutex<Option<Arc<dyn SiteWindow>>>,
     raising: Mutex<Raising>,
     delivered: Mutex<Option<Acknowledgement>>,

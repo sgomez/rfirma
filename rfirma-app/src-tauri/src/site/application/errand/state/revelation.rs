@@ -37,6 +37,34 @@ impl LiveErrand {
         self.arm_expiring_wait(window, threshold, RevelationAction::Show);
     }
 
+    /// Guarda el plazo de respaldo del arranque, para volver a armarlo con el mismo.
+    pub fn keep_the_backing_threshold(&self, threshold: Duration) {
+        *crate::lock(&self.backing_threshold) = Some(threshold);
+    }
+
+    /// Vuelve a armar el temporizador de respaldo si el trámite aún espera a su navegador.
+    pub fn rearm_backing_timeout(&self) {
+        let awaited = self
+            .current()
+            .is_some_and(|errand| errand.arrival() == ArrivalMode::Awaited);
+        let threshold = *crate::lock(&self.backing_threshold);
+        if let (true, false, Some(window), Some(threshold)) = (
+            awaited,
+            self.has_the_browser_arrived(),
+            self.the_window(),
+            threshold,
+        ) {
+            self.arm_backing_timeout(window, threshold);
+            if self.has_the_browser_arrived() {
+                self.cancel_backing_timeout();
+            }
+        }
+    }
+
+    fn has_the_browser_arrived(&self) -> bool {
+        self.arrived.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
     /// Arma la espera de que se sirva un rechazo retenido por el canal, que se enseña al
     /// cumplirse o al vencer el plazo.
     pub fn arm_channel_refusal_wait(&self, window: Arc<dyn SiteWindow>, threshold: Duration) {
