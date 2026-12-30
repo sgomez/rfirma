@@ -119,6 +119,7 @@ export function App({
     titlebar,
     windowTheme,
     windowClosing,
+    clock,
   } = ports;
   const [dialog, setDialog] = useState<VersionDialog>(null);
   const [view, setView] = useState<ActiveView>(null);
@@ -155,7 +156,7 @@ export function App({
     windowClosing,
   );
   const front = massShown ? massSigning.template : documents.active;
-  const roundList = useRoundList(ports.rounds);
+  const roundList = useRoundList(ports.rounds, clock);
   const sharedRounds = useSharedRounds(roundList.backend, documents, front, roundList.rounds);
   const sharedInFront = sharedRounds.inFront;
   const roundClosing = useRoundClosing(sharedRounds.inHand, documents.close, windowClosing);
@@ -216,6 +217,7 @@ export function App({
   });
   const shared = useSharedRoundView({
     sharedRounds,
+    roundList,
     sharing,
     journey,
     sizeBytes,
@@ -242,7 +244,10 @@ export function App({
     certificates: certificateListing.listing,
     onOpenPreferences: () => setView("roundPreferences"),
     onOpenHelp: openHelp,
+    clock,
+    now: roundList.now,
     onCreated: sharing.created,
+    onOpenedLater: sharing.openedLater,
   });
   const startedRound = startRound.started;
   const isDocumentHeld =

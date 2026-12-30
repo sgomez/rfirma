@@ -77,6 +77,7 @@ const statusPort = tauriStatusPort();
 // `RenderErrorBoundary` que envuelve a `RootView`, y crear uno nuevo en cada
 // pintada de `RootView` lo habría dejado sin compartir.
 const externalDestinations = tauriExternalDestinationOpener();
+const clock = () => new Date();
 const titlebar =
   menuAnchorFor(navigator.userAgent) === "titlebar"
     ? tauriNativeTitlebar()
@@ -141,6 +142,7 @@ function RootView() {
           status: statusPort,
           titlebar,
           windowClosing: tauriWindowClosing(),
+          clock,
         }}
         initialSignature={initialSignature}
         version={appVersion}

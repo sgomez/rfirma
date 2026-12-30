@@ -23,7 +23,7 @@ interface RoundColumnProps {
   /** Hasta cuándo se puede firmar, en segundos desde 1970. */
   expiresAt: number;
   life?: RoundLife;
-  /** Lo que se está esperando, bajo el encabezado. */
+  /** Lo que se está esperando o de cuándo es lo que se ve, bajo el encabezado. */
   waiting?: ReactNode;
   /** Junto al encabezado. */
   action?: ReactNode;

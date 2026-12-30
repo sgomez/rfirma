@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { classify, type NamedFailure } from "../errors/classify";
+import { answeredWith, type Freshness } from "./freshness";
 import type { GoogleAccount, GoogleSession } from "./googleAccount";
 import { fieldsOf, type NameField, namesIn } from "./names";
-import type { CreatedRound, RoundProgress, RoundsBackend } from "./round";
+import { type CreatedRound, type RoundProgress, type RoundsBackend, whyNotChecked } from "./round";
 import { roundMessage } from "./roundMessage";
+import type { Clock } from "./useFreshness";
 import type { RoundOffer } from "./useRoundOffer";
 
 /** Por dónde va la creación del enlace. */
@@ -15,7 +17,7 @@ export type RoundStage =
   | { kind: "google" }
   | { kind: "creating"; progress: RoundProgress | null }
   | { kind: "failed"; failure: NamedFailure }
-  | { kind: "created"; round: CreatedRound };
+  | { kind: "created"; round: CreatedRound; freshness: Freshness };
 
 /** Por dónde se entra en Google: con la sesión que haya, iniciándola o con otra cuenta. */
 export type GoogleWay = "session" | "signIn" | "otherAccount";
@@ -64,8 +66,11 @@ interface StartingRoundInput {
   /** Los documentos abiertos: al cerrar uno se olvida lo que se inició con él. */
   openIds: readonly string[];
   offer: RoundOffer | null;
-  /** Lleva la pestaña al documento compartido; `false` si no se ha podido abrir. */
-  onCreated: (documentId: string, created: CreatedRound) => Promise<boolean>;
+  clock: Clock;
+  /** Lleva la pestaña al documento compartido; falla si no se ha podido abrir. */
+  onCreated: (documentId: string, created: CreatedRound) => Promise<void>;
+  /** Lo mismo, cuando la persona ya ha visto que se ha creado. */
+  onOpenedLater: (documentId: string, created: CreatedRound) => Promise<void>;
 }
 
 export function useStartingRound({
@@ -74,7 +79,9 @@ export function useStartingRound({
   activeId,
   openIds,
   offer,
+  clock,
   onCreated,
+  onOpenedLater,
 }: StartingRoundInput) {
   const { t, i18n } = useTranslation();
   const [started, setStarted] = useState<Readonly<Record<string, StartedRound>>>({});
@@ -133,8 +140,10 @@ export function useStartingRound({
       const round = await rounds.create(source.document, namesIn(fields), (progress) =>
         stage({ kind: "creating", progress }),
       );
-      if (!(await onCreated(id, round)))
-        update(id, { stage: { kind: "created", round }, announcing: true });
+      await onCreated(id, round).catch(() => {
+        const freshness = { at: clock(), asked: null };
+        update(id, { stage: { kind: "created", round, freshness }, announcing: true });
+      });
     } catch (thrown) {
       const failure = classify(thrown);
       if (failure.situation === "googleSessionNeeded" && way === "session" && isCurrent()) {
@@ -181,6 +190,16 @@ export function useStartingRound({
       if (activeId === null) return;
       if (shown?.stage.kind === "google") stopWaitingForGoogle();
       update(activeId, { stage: WRITING });
+    },
+    /** Vuelve a intentar abrir el que se ha creado, que trae cómo va. */
+    updateCreated: async () => {
+      if (activeId === null || shown?.stage.kind !== "created") return;
+      const { stage } = shown;
+      const now = (freshness: Freshness) => update(activeId, { stage: { ...stage, freshness } });
+      now({ ...stage.freshness, asked: "updating" });
+      await onOpenedLater(activeId, stage.round).catch((thrown) =>
+        now(answeredWith(stage.freshness, whyNotChecked(thrown), clock())),
+      );
     },
     closeAnnouncement: () => {
       if (activeId !== null) update(activeId, { announcing: false });

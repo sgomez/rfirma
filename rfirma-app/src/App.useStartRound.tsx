@@ -10,6 +10,7 @@ import { RoundCreatedDialog } from "./rounds/RoundCreatedDialog";
 import type { RoundsBackend } from "./rounds/round";
 import { StartingRoundColumn } from "./rounds/StartingRoundColumn";
 import { StartRoundButton } from "./rounds/StartRoundButton";
+import type { Clock } from "./rounds/useFreshness";
 import { type SignedDocumentInFront, useRoundOffer } from "./rounds/useRoundOffer";
 import { useStartingRound } from "./rounds/useStartingRound";
 import { SignedDocumentPanel } from "./signing/SignaturesPanel";
@@ -24,7 +25,10 @@ interface StartRoundInput {
   certificates: unknown;
   onOpenPreferences: () => void;
   onOpenHelp: () => void;
+  clock: Clock;
+  now: Date;
   onCreated: Parameters<typeof useStartingRound>[0]["onCreated"];
+  onOpenedLater: Parameters<typeof useStartingRound>[0]["onOpenedLater"];
 }
 
 interface StartRound {
@@ -44,7 +48,10 @@ export function useStartRound({
   certificates,
   onOpenPreferences,
   onOpenHelp,
+  clock,
+  now,
   onCreated,
+  onOpenedLater,
 }: StartRoundInput): StartRound {
   const offer = useRoundOffer(rounds, hidden ? null : signedInFront(active, journey), certificates);
   const starting = useStartingRound({
@@ -53,7 +60,9 @@ export function useStartRound({
     activeId: hidden ? null : (active?.id ?? null),
     openIds: tabs.map(({ id }) => id),
     offer,
+    clock,
     onCreated,
+    onOpenedLater,
   });
   const { shown, creating } = starting;
   const button = offer && (
@@ -70,6 +79,7 @@ export function useStartRound({
         <StartingRoundColumn
           round={shown}
           actions={starting}
+          now={now}
           onOpenPreferences={onOpenPreferences}
           onOpenHelp={onOpenHelp}
         />

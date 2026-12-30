@@ -1,6 +1,7 @@
 //! La columna izquierda de un documento recién compartido: cuántas firmas van, hasta cuándo, cada persona y, al pie, el mensaje.
 
 import { type PersonInColumn, RoundColumn } from "./RoundColumn";
+import { RoundFreshness, type RoundFreshnessProps } from "./RoundFreshness";
 import { RoundShareFoot } from "./RoundShareFoot";
 
 interface RoundSharedColumnProps {
@@ -9,6 +10,7 @@ interface RoundSharedColumnProps {
   guests: readonly string[];
   /** Hasta cuándo se puede firmar, en segundos desde 1970. */
   expiresAt: number;
+  freshness: RoundFreshnessProps;
   copied: boolean;
   mailNotOpened: boolean;
   onCopy: () => void;
@@ -20,6 +22,7 @@ export function RoundSharedColumn({
   signedAt,
   guests,
   expiresAt,
+  freshness,
   copied,
   mailNotOpened,
   onCopy,
@@ -30,7 +33,7 @@ export function RoundSharedColumn({
     ...guests.map((name) => ({ name, state: "pending" as const, signedAt: null })),
   ];
   return (
-    <RoundColumn people={people} expiresAt={expiresAt}>
+    <RoundColumn people={people} expiresAt={expiresAt} waiting={<RoundFreshness {...freshness} />}>
       <RoundShareFoot
         leads
         copied={copied}

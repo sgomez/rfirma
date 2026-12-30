@@ -39,6 +39,8 @@ export interface RoundsInHand {
   update: (round: SharedRound) => void;
   /** Han dejado de compartir uno que está abierto. */
   isGone: (id: string) => void;
+  /** Lo vuelve a leer y lo pone al día; falla si no se puede leer, salvo que hayan dejado de compartirlo. */
+  lookAgain: (id: string) => Promise<void>;
   /** Olvida cómo iba, también si no se sabía si la firma había llegado. */
   forget: (id: string) => void;
   choose: (id: string, signer: number) => void;
@@ -75,6 +77,19 @@ export function useRoundsInHand(
     [rounds, change],
   );
 
+  const lookAt = useCallback(
+    async (id: string, isWanted: () => boolean = () => true) => {
+      try {
+        const round = await rounds.lookAgain(id);
+        if (isWanted()) change(id, (was) => lookedAtAgain(was, round));
+      } catch (thrown) {
+        if (!isNoLongerShared(thrown)) throw thrown;
+        if (isWanted()) change(id, (was) => ({ ...was, life: "noLongerShared" }));
+      }
+    },
+    [rounds, change],
+  );
+
   const waiting = openIds
     .filter((id) => {
       const inHand = byId[id];
@@ -85,18 +100,10 @@ export function useRoundsInHand(
     if (waiting === "") return;
     let timer: ReturnType<typeof setTimeout>;
     let current = true;
-    const lookAt = async (id: string) => {
-      try {
-        const round = await rounds.lookAgain(id);
-        if (current) change(id, (was) => lookedAtAgain(was, round));
-      } catch (thrown) {
-        if (current && isNoLongerShared(thrown))
-          change(id, (was) => ({ ...was, life: "noLongerShared" }));
-      }
-    };
+    const look = (id: string) => lookAt(id, () => current).catch(() => {});
     const later = () => {
       timer = setTimeout(async () => {
-        await Promise.all(waiting.split(" ").map(lookAt));
+        await Promise.all(waiting.split(" ").map(look));
         if (current) later();
       }, LOOK_AGAIN_MS);
     };
@@ -105,7 +112,7 @@ export function useRoundsInHand(
       current = false;
       clearTimeout(timer);
     };
-  }, [rounds, waiting, change]);
+  }, [waiting, lookAt]);
 
   // Para no ofrecer a quien ha firmado mientras tanto.
   const readAgain = async (id: string) => {
@@ -137,6 +144,7 @@ export function useRoundsInHand(
     },
     update: (round) => change(round.id, (was) => lookedAtAgain(was, round)),
     isGone: (id) => change(id, (was) => ({ ...was, life: "noLongerShared" })),
+    lookAgain: (id) => lookAt(id),
     forget: (id) => {
       const { [id]: _, ...rest } = now.current;
       now.current = rest;

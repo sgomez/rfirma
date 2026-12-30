@@ -8,6 +8,7 @@ import type { PreferencesStore } from "./preferences/preferences";
 import type { WindowTheme } from "./preferences/theme";
 import type { GoogleAccount } from "./rounds/googleAccount";
 import type { RoundsBackend } from "./rounds/round";
+import type { Clock } from "./rounds/useFreshness";
 import type { NativeTitlebar } from "./shell/nativeTitlebar";
 import type { WindowClosing } from "./shell/windowClosing";
 import type { CertificateStore } from "./signing/certificate";
@@ -60,4 +61,6 @@ export interface MainWindowPorts {
   windowTheme: WindowTheme;
   /** Quien puede vetar el cierre de la ventana. */
   windowClosing: WindowClosing;
+  /** La hora del equipo. */
+  clock: Clock;
 }

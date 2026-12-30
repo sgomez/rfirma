@@ -58,6 +58,7 @@ function Start({ moment = "reopened", started }: StartProps) {
     write: (fields) => change({ fields }),
     create: () => change({ stage: { kind: "google" } }),
     backToNames: () => change({ stage: { kind: "writing" } }),
+    updateCreated: fn(async () => {}),
     closeAnnouncement: () => change({ announcing: false }),
     copyMessage: async () => change({ copied: true }),
     mailMessage: fn(async () => {}),
@@ -147,6 +148,7 @@ function Start({ moment = "reopened", started }: StartProps) {
                 <StartingRoundColumn
                   round={round}
                   actions={actions}
+                  now={STORY_SIGNED_AT}
                   onOpenPreferences={fn()}
                   onOpenHelp={fn()}
                 />

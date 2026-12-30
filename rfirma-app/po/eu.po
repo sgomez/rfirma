@@ -2235,6 +2235,30 @@ msgstr "{{name}} sinatzen ari da"
 msgid "rounds.weWillTellYou"
 msgstr "Amaitu bezain laster jakinaraziko dizugu."
 
+#. De cuándo es lo que se ve de la firma conjunta, si es de hoy.
+msgid "rounds.updatedAt"
+msgstr "{{time}}etan eguneratua"
+
+#. Lo mismo, si no es de hoy; {{date}} es como «29 dic».
+msgid "rounds.updatedOn"
+msgstr "Eguneratua: {{date}}, {{time}}"
+
+#. Botón que consulta las firmas en ese momento.
+msgid "rounds.update"
+msgstr "Eguneratu"
+
+#. Mientras se consultan.
+msgid "rounds.updating"
+msgstr "Eguneratzen…"
+
+#. Delante de «Actualizado a las…».
+msgid "rounds.offline"
+msgstr "Konexiorik gabe."
+
+#. Delante de «Actualizado a las…», si no es por la conexión.
+msgid "rounds.notUpdated"
+msgstr "Ezin izan da eguneratu."
+
 #. La otra persona ha terminado.
 msgid "rounds.youCanSign"
 msgstr "Orain sina dezakezu"

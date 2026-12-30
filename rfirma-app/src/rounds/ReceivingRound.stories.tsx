@@ -20,6 +20,7 @@ import { DocumentViewer } from "../viewer/DocumentViewer";
 import { storyPdf } from "../viewer/testing/storyPdf";
 import { OpenLinkDialog } from "./OpenLinkDialog";
 import { RoundFrame } from "./RoundFrame";
+import type { RoundFreshnessProps } from "./RoundFreshness";
 import { RoundsInMenu, RoundsSection } from "./RoundRows";
 import { RoundSaveFoot } from "./RoundSaveFoot";
 import { RoundSigningLead } from "./RoundSigningLead";
@@ -31,6 +32,7 @@ import { SharedRoundPanel } from "./SharedRoundPanel";
 import {
   aPastedLink,
   aRoundInHand,
+  aStoryFreshness,
   STORY_BUSY,
   STORY_COMPLETE,
   STORY_GUEST_CERTIFICATE,
@@ -51,6 +53,8 @@ interface ReceiveProps {
   link?: PastedLink;
   /** El documento compartido que hay abierto. */
   inHand?: RoundInHand;
+  /** De cuándo es lo que se ve de él. */
+  freshness?: RoundFreshnessProps;
   certificate?: Certificate;
   /** Las que hay en la lista. */
   known?: readonly RememberedRound[];
@@ -59,6 +63,7 @@ interface ReceiveProps {
 function Receive({
   link,
   inHand,
+  freshness = aStoryFreshness(),
   certificate = STORY_GUEST_CERTIFICATE,
   known = [],
 }: ReceiveProps) {
@@ -99,7 +104,11 @@ function Receive({
         }
         viewer={
           inHand ? (
-            <RoundFrame column={<SharedRoundColumn inHand={inHand} onStopWaiting={fn()} />}>
+            <RoundFrame
+              column={
+                <SharedRoundColumn inHand={inHand} onStopWaiting={fn()} freshness={freshness} />
+              }
+            >
               <DocumentViewer pdf={PDF} placement={null} onOpen={fn()} />
             </RoundFrame>
           ) : (
@@ -253,6 +262,28 @@ export const Sending: Story = {
 export const Signed: Story = {
   name: "7 · Has firmado, faltan otros",
   args: { inHand: aRoundInHand({ round: STORY_SIGNED_BY_GUEST }) },
+};
+
+const GUEST_HAS_SIGNED = aRoundInHand({ round: STORY_SIGNED_BY_GUEST });
+
+export const Updating: Story = {
+  name: "7 · Pulsas «Actualizar»",
+  args: { inHand: GUEST_HAS_SIGNED, freshness: aStoryFreshness("updating") },
+};
+
+export const Yesterday: Story = {
+  name: "7 · Lo que ves no es de hoy",
+  args: { inHand: GUEST_HAS_SIGNED, freshness: aStoryFreshness(null, 1) },
+};
+
+export const UpdatedOffline: Story = {
+  name: "Problema · sin conexión al actualizar",
+  args: { inHand: GUEST_HAS_SIGNED, freshness: aStoryFreshness("offline") },
+};
+
+export const NotUpdated: Story = {
+  name: "Problema · no se ha podido actualizar",
+  args: { inHand: GUEST_HAS_SIGNED, freshness: aStoryFreshness("failed") },
 };
 
 export const Complete: Story = {

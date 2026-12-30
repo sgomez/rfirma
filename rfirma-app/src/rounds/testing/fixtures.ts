@@ -3,7 +3,9 @@
 import { fn } from "storybook/test";
 import type { NamedFailure } from "../../errors/classify";
 import { aReport, aSignatureBy, PERSONAL_CERTIFICATE } from "../../signing/testing/storyReports";
+import type { Asked } from "../freshness";
 import { fieldsOf } from "../names";
+import type { RoundFreshnessProps } from "../RoundFreshness";
 import type { CreatedRound, RoundSigner, SharedRound } from "../round";
 import { openedAs, type RoundInHand } from "../roundInHand";
 import type { PastedLink, PastedStage } from "../usePastedLink";
@@ -49,7 +51,21 @@ const STORY_ROUND: CreatedRound = {
   expiresAt: new Date(2027, 0, 5, 12).getTime() / 1000,
 };
 
-export const STORY_CREATED: RoundStage = { kind: "created", round: STORY_ROUND };
+const STORY_UPDATED_AT = new Date(STORY_SIGNED_AT);
+STORY_UPDATED_AT.setHours(11, 4);
+
+/** La franja de lo que se actualizó a las 11:04; con `daysLater`, vista ese otro día. */
+export function aStoryFreshness(asked: Asked = null, daysLater = 0): RoundFreshnessProps {
+  const now = new Date(STORY_UPDATED_AT);
+  now.setDate(now.getDate() + daysLater);
+  return { freshness: { at: STORY_UPDATED_AT, asked }, now, onUpdate: fn() };
+}
+
+export const STORY_CREATED: RoundStage = {
+  kind: "created",
+  round: STORY_ROUND,
+  freshness: { at: STORY_UPDATED_AT, asked: null },
+};
 
 function aFailure(situation: NamedFailure["situation"]): NamedFailure {
   return { situation, detail: situation, attemptsLeft: null };

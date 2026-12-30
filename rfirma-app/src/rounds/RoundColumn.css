@@ -139,6 +139,21 @@
   border-bottom: 1px solid var(--rf-border-subtle);
 }
 
+.round-freshness {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px 4px 16px;
+  border-bottom: 1px solid var(--rf-border-subtle);
+}
+
+.round-freshness__update {
+  flex-shrink: 0;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+
 .round-waiting__line {
   display: flex;
   align-items: baseline;

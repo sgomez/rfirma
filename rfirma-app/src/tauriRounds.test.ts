@@ -106,6 +106,29 @@ describe("the rounds ports over Tauri", () => {
     await vi.waitFor(() => expect(stop).toHaveBeenCalledOnce());
   });
 
+  it("hears when a check starts and how each one went", async () => {
+    listen.mockResolvedValue(vi.fn());
+    const heard: unknown[] = [];
+    const went = [{ id: "contrato", outcome: "offline" }];
+
+    tauriRounds().onChecking(() => heard.push("empieza"));
+    tauriRounds().onChecked((rounds) => heard.push(rounds));
+    expect(listen.mock.calls.map(([event]) => event)).toEqual([
+      "rounds-checking",
+      "rounds-checked",
+    ]);
+    listen.mock.calls[0]?.[1]({ payload: null });
+    listen.mock.calls[1]?.[1]({ payload: went });
+
+    expect(heard).toEqual(["empieza", went]);
+  });
+
+  it("asks the backend to check them now", async () => {
+    invoke.mockResolvedValue([]);
+    await tauriRounds().check();
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("check_rounds");
+  });
+
   it.each([
     ["read_google_session", () => tauriGoogleAccount().read()],
     ["sign_in_to_google", () => tauriGoogleAccount().signIn()],

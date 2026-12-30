@@ -49,7 +49,7 @@ describe("who the person is", () => {
     expect(screen.queryByRole("application")).not.toBeInTheDocument();
     const summary = within(await column());
     expect(summary.queryByText("¿Quién eres?")).not.toBeInTheDocument();
-    expect(summary.queryAllByRole("button")).toHaveLength(0);
+    expect(summary.getAllByRole("button").map((each) => each.textContent)).toEqual(["Actualizar"]);
     await user.click(who);
     expect(names()).toEqual(["Ana Ruiz", "Ana Ferrer"]);
     await user.click(screen.getByRole("option", { name: "Ana Ferrer" }));
