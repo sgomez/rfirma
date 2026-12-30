@@ -3,6 +3,7 @@
 pub mod batch;
 pub mod batch_error;
 pub mod channel;
+pub mod connection_signs;
 pub mod download;
 pub mod local_ca;
 pub mod protocol;

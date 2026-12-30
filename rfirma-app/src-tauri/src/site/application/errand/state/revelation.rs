@@ -54,6 +54,7 @@ impl LiveErrand {
             self.the_window(),
             threshold,
         ) {
+            self.forget_the_signs();
             self.arm_backing_timeout(window, threshold);
             if self.has_the_browser_arrived() {
                 self.cancel_backing_timeout();
@@ -95,6 +96,7 @@ impl LiveErrand {
         let timer_state = Arc::clone(&state);
         let timer_window = Arc::clone(&window);
         let timer_moment = Arc::clone(&self.moment);
+        let timer_signs = Arc::clone(&self.signs);
 
         std::thread::spawn(move || {
             let (lock, cvar) = &*timer_state;
@@ -111,7 +113,8 @@ impl LiveErrand {
                 drop(inner);
                 match action {
                     RevelationAction::Show => {
-                        *timer_moment.lock().unwrap() = Some(Moment::Unreachable);
+                        let cause = crate::lock(&timer_signs).probable_cause();
+                        *timer_moment.lock().unwrap() = Some(Moment::Unreachable(cause));
                         timer_window.show();
                     }
                     RevelationAction::ShowTheRefusal => timer_window.show(),

@@ -291,7 +291,7 @@ fn the_backing_timeout_expires_and_reveals_the_unreachable_window() {
     );
     assert_eq!(
         live.moment(),
-        Some(Moment::Unreachable),
+        Some(Moment::Unreachable(None)),
         "el momento anotado es Unreachable"
     );
 }

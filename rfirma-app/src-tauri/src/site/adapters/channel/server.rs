@@ -10,7 +10,10 @@ use tokio::sync::oneshot;
 use tokio_tungstenite::tungstenite::handshake::server::Request;
 use tokio_tungstenite::tungstenite::Message;
 
-use crate::site::adapters::channel::acceptor::{LocalTlsAcceptor, LocalTlsStream};
+use crate::site::adapters::channel::acceptor::LocalTlsAcceptor;
+use crate::site::adapters::channel::before_the_request::{
+    up_to_its_first_byte, PortKind, SpokenStream,
+};
 use crate::site::adapters::channel::bind::{LoopbackAcceptor, LoopbackListeners};
 use crate::site::adapters::channel::conversation::{another_operation_in_flight, answer, Answer};
 use crate::site::adapters::cookies::OperationCookies;
@@ -35,6 +38,7 @@ pub async fn serve(
     let not_listening =
         |error: std::io::Error| ChannelError::new(Situation::NotListening, error.to_string());
     let port = listener.port().map_err(not_listening)?;
+    let kind = listener.kind();
     let acceptor = Arc::new(acceptor_for(certificate)?);
     let listener = listener.into_async().map_err(not_listening)?;
     let runtime = tokio::runtime::Handle::current();
@@ -42,7 +46,7 @@ pub async fn serve(
     let (stop, stopped) = oneshot::channel();
     let start = Delivery::of(move || {
         runtime.spawn(accept_until_stopped(
-            listener, acceptor, duty, operations, stopped,
+            listener, kind, acceptor, duty, operations, stopped,
         ));
     });
 
@@ -85,6 +89,7 @@ pub(crate) fn acceptor_for(
 
 async fn accept_until_stopped(
     listener: LoopbackAcceptor,
+    port: PortKind,
     acceptor: Arc<LocalTlsAcceptor>,
     duty: ChannelDuty,
     operations: SiteOperations,
@@ -103,7 +108,7 @@ async fn accept_until_stopped(
                 let operations = operations.clone();
                 let clients = clients.clone();
                 tokio::spawn(async move {
-                    let _ = attend(stream, peer, &acceptor, &duty, &operations, &clients).await;
+                    let _ = attend(stream, peer, port, &acceptor, &duty, &operations, &clients).await;
                 });
             }
         }
@@ -149,7 +154,7 @@ impl Drop for FirstClient {
     }
 }
 
-type Socket = tokio_tungstenite::WebSocketStream<LocalTlsStream>;
+type Socket = tokio_tungstenite::WebSocketStream<SpokenStream>;
 
 enum Waited {
     Reply(String),
@@ -210,7 +215,7 @@ fn reply_sent_through(sender: oneshot::Sender<String>) -> (Acknowledged, ReplyHa
 /// Acepta el saludo TLS ya cifrado, tomando el `Origin` que trae; nunca lo rechaza por su valor.
 #[allow(clippy::result_large_err)]
 async fn accept_with_the_origin_of_the_greeting(
-    encrypted: LocalTlsStream,
+    encrypted: SpokenStream,
 ) -> Result<(Socket, SiteOrigin), tokio_tungstenite::tungstenite::Error> {
     let mut origin = SiteOrigin::absent();
     let socket = tokio_tungstenite::accept_hdr_async(encrypted, |request: &Request, response| {
@@ -229,13 +234,16 @@ async fn accept_with_the_origin_of_the_greeting(
 async fn attend(
     stream: tokio::net::TcpStream,
     peer: SocketAddr,
+    port: PortKind,
     acceptor: &LocalTlsAcceptor,
     duty: &ChannelDuty,
     operations: &SiteOperations,
     clients: &Clients,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let from_loopback = peer.ip().is_loopback();
-    let encrypted = acceptor.accept(stream).await?;
+    let Some(encrypted) = up_to_its_first_byte(stream, acceptor, port, operations).await else {
+        return Ok(());
+    };
     let (mut socket, origin) = accept_with_the_origin_of_the_greeting(encrypted).await?;
     let _first = clients
         .is_the_first()
