@@ -1,0 +1,61 @@
+name: Algo no funciona
+description: rFirma falla, se queda a medias o hace algo raro
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. rFirma está sin terminar y todavía falla, así que esto ayuda mucho.
+
+        Si el problema es con el DNIe, otra tarjeta o el lector, usa mejor el otro formulario. Y si es un problema de seguridad, no lo cuentes aquí: mira [cómo avisar en privado](https://github.com/sgomez/rfirma/security/policy).
+  - type: textarea
+    id: steps
+    attributes:
+      label: ¿Qué estabas haciendo?
+      description: Paso a paso, para que pueda repetirlo.
+      placeholder: |
+        1. Abro un PDF
+        2. Elijo el certificado
+        3. Pulso «Firmar»
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: ¿Qué ha pasado?
+      description: Si sale un mensaje de error, cópialo tal cual. También puedes pegar una captura.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: ¿Qué esperabas que pasara?
+      description: Si es evidente, déjalo en blanco.
+  - type: input
+    id: site
+    attributes:
+      label: Sede electrónica y navegador
+      description: Solo si te pasa al firmar desde una web.
+      placeholder: sede.ejemplo.gob.es, Firefox 150
+  - type: textarea
+    id: debug-info
+    attributes:
+      label: Datos de tu equipo
+      description: |
+        Abre una terminal, ejecuta esto y pega aquí lo que salga:
+
+        - Flatpak: `flatpak run me.sgomez.rfirma --debug-info`
+        - macOS: `/Applications/rfirma.app/Contents/MacOS/rfirma --debug-info`
+        - Los demás: `rfirma --debug-info`
+
+        Si no puedes, dime al menos qué versión de rFirma usas, cómo la instalaste y en qué sistema.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Antes de enviarlo
+      options:
+        - label: He comprobado que no se ve ningún dato personal (nombre, DNI, certificados, documentos), tampoco en las capturas.
+          required: true

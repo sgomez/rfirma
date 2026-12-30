@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Preguntas, ideas y comentarios
+  - name: Ideas, dudas y traducciones
     url: https://github.com/sgomez/rfirma/discussions
-    about: Si no es un fallo concreto, empieza aquí. Es el sitio preferido para dudas, sugerencias de usabilidad, correcciones de las traducciones y cualquier cosa que no sepas dónde encaja.
+    about: Si se te ocurre una mejora, tienes una duda o has visto una traducción mal, cuéntamelo en Discussions.
+  - name: Problemas de seguridad
+    url: https://github.com/sgomez/rfirma/security/advisories/new
+    about: No lo publiques en un issue. Avísame en privado desde aquí.

@@ -1,0 +1,70 @@
+name: Problema con el DNIe, una tarjeta o un lector
+description: La tarjeta no aparece, no deja meter el PIN o no firma
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. No tengo todas las tarjetas ni todos los lectores, así que cuanto más me cuentes, mejor.
+
+        **No pongas nunca tu PIN**, ni el número del DNI, ni el de soporte.
+  - type: input
+    id: card
+    attributes:
+      label: Tarjeta
+      placeholder: DNIe 4.0, tarjeta de la FNMT, de un colegio profesional…
+    validations:
+      required: true
+  - type: input
+    id: reader
+    attributes:
+      label: Lector
+      description: Marca y modelo. Si viene integrado en el portátil, dime cuál es.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: ¿Qué estabas haciendo y qué ha pasado?
+      description: Si sale un mensaje de error, cópialo tal cual.
+    validations:
+      required: true
+  - type: dropdown
+    id: elsewhere
+    attributes:
+      label: ¿Te funciona la tarjeta en otro programa del mismo equipo?
+      description: Por ejemplo, en AutoFirma o en el navegador.
+      options:
+        - "Sí"
+        - "No"
+        - No lo he probado
+    validations:
+      required: true
+  - type: input
+    id: module
+    attributes:
+      label: Módulo PKCS#11
+      description: Solo si has configurado uno a mano. Si no sabes qué es, déjalo en blanco.
+      placeholder: /usr/lib/opensc-pkcs11.so
+  - type: textarea
+    id: debug-info
+    attributes:
+      label: Datos de tu equipo
+      description: |
+        Con el lector conectado y la tarjeta puesta, abre una terminal, ejecuta esto y pega aquí lo que salga:
+
+        - Flatpak: `flatpak run me.sgomez.rfirma --debug-info`
+        - macOS: `/Applications/rfirma.app/Contents/MacOS/rfirma --debug-info`
+        - Los demás: `rfirma --debug-info`
+
+        Si no puedes, dime al menos qué versión de rFirma usas, cómo la instalaste y en qué sistema.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Antes de enviarlo
+      options:
+        - label: He comprobado que no se ve ningún dato personal (nombre, DNI, certificados, documentos), tampoco en las capturas.
+          required: true
