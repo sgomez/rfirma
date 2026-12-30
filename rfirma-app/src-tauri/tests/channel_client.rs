@@ -232,6 +232,7 @@ async fn a_site_launch_ends_with_the_echo_answered_over_the_open_channel() {
             self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         }
         fn show(&self) {}
+        fn raise(&self) {}
         fn hide(&self) {}
         fn close(&self) {}
         fn errand_ended(&self, _delivered: rfirma_lib::site::ports::Acknowledgement) {}
@@ -283,6 +284,9 @@ impl rfirma_lib::site::application::startup::SiteWindow for RecordingWindow {
     }
     fn show(&self) {
         self.0.lock().expect("candado").push("show".to_owned());
+    }
+    fn raise(&self) {
+        self.0.lock().expect("candado").push("raise".to_owned());
     }
     fn hide(&self) {}
     fn close(&self) {

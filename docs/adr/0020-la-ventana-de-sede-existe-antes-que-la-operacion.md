@@ -40,6 +40,20 @@ es callejón con WebSocket y `service`, donde el navegador llega por el canal
 local que ella cifra: el servidor intermedio no pasa por él, y AutoFirma
 tampoco mira su certificado local en ese transporte.
 
+**La ventana ya enseñada vuelve delante si la sede llama otra vez mientras
+espera a la persona.** La señal es un mensaje que el canal WebSocket admite, eco
+u operación, con otra operación en vuelo, llegue por la misma conexión o por
+otra; el eco cuenta porque es lo primero que manda un reintento, y por la misma
+conexión nada más llega hasta que se contesta. El canal avisa al recibirlo y no
+decide; decide el trámite, que la trae (`SiteWindow::raise`) solo con un
+consentimiento, una confirmación o un área por contestar: nunca desde que la
+persona consiente, para no quitarle el foco al PIN, ni con un diálogo de guardar
+o de abrir delante. Como mucho una vez cada treinta segundos desde la última,
+porque hay sedes que relanzan solas. Traerla delante no es enseñarla: no vuelve
+a publicar el momento, que borraría lo que la persona ya ha elegido. Lo que
+recibe la sede no cambia (ADR-0024). `service` queda fuera, porque su cliente
+manda varias peticiones por operación.
+
 ## Considered Options
 
 - **Callar el rechazo del arranque que la sede ya ha recibido** (la versión

@@ -3,6 +3,7 @@
 mod area;
 mod chosen_document;
 mod consent;
+mod raising;
 mod revelation;
 
 use crate::site::application::startup::{HeldLaunch, SiteWindow};
@@ -20,6 +21,7 @@ use crate::site::ports::{Acknowledgement, ReplyHandle, Scratch};
 pub(super) use area::AreaToMark;
 use consent::PendingConsent;
 pub(super) use consent::{PendingBatch, PendingLocalBatch, PendingSignature, ServerSignature};
+use raising::Raising;
 use revelation::RevelationHandle;
 
 /// Códec negociado, compartido entre el trámite y quien lo apuntó.
@@ -42,6 +44,7 @@ pub struct LiveErrand {
     moment: Arc<Mutex<Option<Moment>>>,
     revelation: Mutex<Option<RevelationHandle>>,
     window: Mutex<Option<Arc<dyn SiteWindow>>>,
+    raising: Mutex<Raising>,
     delivered: Mutex<Option<Acknowledgement>>,
     stuck: Mutex<Option<CertificateRef>>,
     arrived: std::sync::atomic::AtomicBool,

@@ -119,6 +119,12 @@ fn rows_of(step: &ErrandStep) -> Vec<ListedCertificate> {
     match step {
         ErrandStep::AskingForConsent { certificates, .. } => certificates.clone(),
         ErrandStep::AskingToSign(asked) => asked.certificates.clone(),
+        other => rows_of_a_batch(other),
+    }
+}
+
+fn rows_of_a_batch(step: &ErrandStep) -> Vec<ListedCertificate> {
+    match step {
         ErrandStep::AskingToSignTheBatch(asked) => asked.certificates.clone(),
         ErrandStep::AskingToSignTheLocalBatch(asked) => asked.certificates.clone(),
         other => panic!("la operacion pide consentimiento: {other:?}"),
