@@ -77,17 +77,6 @@ fn local_ca_trust(
     }
 }
 
-fn keyring_with_the_pin(
-) -> Result<Box<dyn identity::ports::Keyring + Send + Sync>, identity::domain::keyring::KeyringError>
-{
-    Ok(Box::new(identity::adapters::DesktopKeyring::new()?))
-}
-
-/// El llavero del escritorio por los secretos con nombre que guarda.
-fn named_secrets() -> identity::ports::NamedSecretsFactory {
-    Arc::new(|| Ok(Box::new(identity::adapters::DesktopKeyring::new()?)))
-}
-
 /// Compone las raíces, con la invocación pendiente del escritorio o vacía en rol de sede.
 fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Invocation>) -> Roots {
     let memory = Arc::new(signing::adapters::memory::Memory::at(&paths));
@@ -105,7 +94,7 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         memory: memory.clone(),
         folder: Arc::new(identity::adapters::folder::RealInstalledFolder),
         prompter: prompter.clone(),
-        keyring: Arc::new(keyring_with_the_pin),
+        keyring: identity::adapters::keyring_with_the_pin(),
     };
     let documents = DocumentsRoot {
         documents_folder: desktop::adapters::paths::documents_folder().unwrap_or_default(),
@@ -126,7 +115,8 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         memory: memory.clone(),
         paths,
     };
-    let (google, rounds) = rounds::of_this_desktop(memory.clone(), named_secrets());
+    let (google, rounds) =
+        rounds::of_this_desktop(memory.clone(), identity::adapters::named_secrets());
     let signing = SigningRoot {
         memory,
         isolate: signing::adapters::isolate::Isolate::start(),
@@ -253,6 +243,9 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             identity::adapters::tauri::list_certificates,
             identity::adapters::tauri::list_certificates_other_than_cards,
             identity::adapters::tauri::read_card_readers,
+            identity::adapters::tauri::read_site_default_certificate,
+            identity::adapters::tauri::choose_site_default_certificate,
+            identity::adapters::tauri::forget_site_default_certificate,
             signing::adapters::tauri::begin_signing,
             signing::adapters::tauri::sign_with_pin,
             signing::adapters::tauri::finish_signing,

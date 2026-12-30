@@ -71,6 +71,14 @@ impl CertificateRef {
         self
     }
 
+    /// La misma referencia sin la etiqueta, que puede nombrar al titular, si el `CKA_ID` basta para reencontrarlo (ADR-0010).
+    pub fn without_its_label(mut self) -> Self {
+        if self.cka_id.is_some() {
+            self.label.clear();
+        }
+        self
+    }
+
     /// El proveedor que guarda su clave, si su almacén lo dice.
     pub fn key_provider(&self) -> Option<&str> {
         self.key_provider.as_deref()
@@ -120,9 +128,15 @@ impl CertificateRef {
     pub fn is_the_same_as(&self, other: &Self) -> bool {
         self.module == other.module
             && self.token_label == other.token_label
-            && self.label == other.label
+            && self.has_the_label_of(other)
             && agree(self.cka_id.as_deref(), other.cka_id.as_deref())
             && agree(self.init_args.as_deref(), other.init_args.as_deref())
+    }
+
+    fn has_the_label_of(&self, other: &Self) -> bool {
+        let told_apart_by_id = self.cka_id.is_some() && other.cka_id.is_some();
+        let unlabelled = self.label.is_empty() || other.label.is_empty();
+        self.label == other.label || (unlabelled && told_apart_by_id)
     }
 }
 

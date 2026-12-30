@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
+use rfirma_lib::desktop::adapters::paths::Paths;
 use rfirma_lib::identity::adapters::folder::RealInstalledFolder;
 use rfirma_lib::identity::adapters::pkcs11;
 use rfirma_lib::identity::application::certificates;
@@ -10,6 +11,7 @@ use rfirma_lib::identity::domain::keyring::KeyringError;
 use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
 use rfirma_lib::identity::domain::store::Store;
 use rfirma_lib::identity::ports::{Keyring, Token};
+use rfirma_lib::signing::adapters::memory::Memory;
 
 /// Contraseña de los `.p12` del kit de pruebas (`active-rsa.p12`, `active-ecc.p12`).
 const KIT_PASSWORD: &str = "1234";
@@ -255,8 +257,13 @@ fn emptying_the_store_after_losing_the_pin_allows_installing_again() {
     let installed = an_empty_installation();
     install(installed.path(), &kit_p12(), KIT_PASSWORD).expect("el primero deberia instalarse");
 
-    certificates::empty_the_store(&RealInstalledFolder, installed.path())
-        .expect("vaciar el almacen deberia funcionar tras confirmarlo la persona");
+    let remembered = tempfile::tempdir().expect("deberia haber directorio temporal");
+    certificates::empty_the_store(
+        &RealInstalledFolder,
+        &Memory::at(&Paths::under(remembered.path())),
+        installed.path(),
+    )
+    .expect("vaciar el almacen deberia funcionar tras confirmarlo la persona");
     assert!(installed_stores(installed.path()).is_empty());
 
     install(installed.path(), &kit_p12(), KIT_PASSWORD)

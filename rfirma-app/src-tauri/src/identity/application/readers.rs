@@ -91,6 +91,20 @@ pub fn heard_across(
     listed.certificates()
 }
 
+/// Los certificados del último listado; solo si no hay ninguno lista los almacenes y lo guarda.
+pub fn last_listing_or_a_new_one(
+    token: &dyn Token,
+    stores: &[Store],
+    last: &LastListing,
+) -> Result<Vec<TokenCertificate>, TokenError> {
+    if let Some(found) = last.found() {
+        return Ok(found);
+    }
+    let found = with_their_chains(token, heard_across(token, stores, last)?);
+    last.keep(&found);
+    Ok(found)
+}
+
 /// El certificado del asa, tomado del último listado; solo si no hay ninguno lista los almacenes y lo guarda (ADR-0011).
 pub fn chosen_from_the_last_listing(
     token: &dyn Token,
@@ -99,14 +113,7 @@ pub fn chosen_from_the_last_listing(
     listed: &ListedCertificates,
     handle: &str,
 ) -> Result<TokenCertificate, TokenError> {
-    let found = match last.found() {
-        Some(found) => found,
-        None => {
-            let found = with_their_chains(token, heard_across(token, stores, last)?);
-            last.keep(&found);
-            found
-        }
-    };
+    let found = last_listing_or_a_new_one(token, stores, last)?;
     usable_certificate(&found, &last.failures(), handle, listed).cloned()
 }
 

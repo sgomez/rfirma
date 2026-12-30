@@ -2,7 +2,7 @@
 name = "rfirma"
 version = "0.18.0"
 edition = "2021"
-rust-version = "1.88"
+rust-version = "1.89"
 description = "rfirma: firma y cofirma de PDFs en PAdES con firma visible."
 license = "EUPL-1.2"
 publish = false

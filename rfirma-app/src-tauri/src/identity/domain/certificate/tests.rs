@@ -498,3 +498,22 @@ fn a_certificate_with_ca_true_is_an_authority_and_one_without_it_is_not() {
     assert!(authority.is_an_authority());
     assert!(!holder.is_an_authority());
 }
+
+#[test]
+fn a_reference_without_its_label_still_recognises_its_certificate_and_only_that_one() {
+    let listed = CertificateRef::new("/usr/lib/x.so", "token", "NOMBRE - 12345678Z", vec![0x01]);
+    let other = CertificateRef::new("/usr/lib/x.so", "token", "NOMBRE - 12345678Z", vec![0x02]);
+
+    let unlabelled = listed.clone().without_its_label();
+
+    assert_eq!(unlabelled.label(), "");
+    assert!(unlabelled.is_the_same_as(&listed));
+    assert!(!unlabelled.is_the_same_as(&other));
+}
+
+#[test]
+fn a_reference_with_no_cka_id_keeps_the_label_that_tells_it_apart() {
+    let signing = CertificateRef::new("dnie", "DNIe", "CertFirmaDigital", None);
+
+    assert_eq!(signing.clone().without_its_label(), signing);
+}
