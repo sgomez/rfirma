@@ -220,18 +220,39 @@ def changelog_entry(subject: str, body: str) -> tuple[str, str] | None:
     return category, f"- {description[0].upper()}{description[1:]}{reference}."
 
 
+def credits(root: Path, commit: str) -> str:
+    trailers = git(
+        root,
+        "log",
+        "--reverse",
+        "--format=%(trailers:key=Reported-by,valueonly)",
+        commit,
+        f"^{commit}^1",
+    )
+    names = list(dict.fromkeys(filter(None, map(str.strip, trailers.splitlines()))))
+    if not names:
+        return ""
+    *others, last = names
+    return (
+        f" Gracias a {', '.join(others)} y {last}." if others else f" Gracias a {last}."
+    )
+
+
 def section_body(root: Path, since: str) -> str:
-    log = git(root, "log", "--first-parent", "--format=%s%x1f%b%x1e", f"{since}..HEAD")
+    log = git(
+        root, "log", "--first-parent", "--format=%H%x1f%s%x1f%b%x1e", f"{since}..HEAD"
+    )
     commits = [
-        record.strip("\n").partition("\x1f")
+        record.strip("\n").split("\x1f", 2)
         for record in log.split("\x1e")
         if record.strip()
     ]
     lines: dict[str, list[str]] = {category: [] for category in CATEGORY_ORDER}
-    for subject, _, body in reversed(commits):
+    for commit, subject, body in reversed(commits):
         found = changelog_entry(subject, body)
         if found:
-            lines[found[0]].append(found[1])
+            category, entry = found
+            lines[category].append(entry + credits(root, commit))
     blocks = [
         f"### {category}\n" + "\n".join(lines[category])
         for category in CATEGORY_ORDER
