@@ -13,6 +13,7 @@ use crate::identity::domain::listed::{Listed, ListedSkipping};
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::identity::domain::readers::{Listing, Reader, UnsupportedDnie};
 use crate::identity::domain::secret::{PinWarning, SecretName, StoreSecret};
+use crate::identity::domain::site_default::SiteDefaultCertificate;
 use crate::identity::domain::store::Store;
 use crate::memory_error::MemoryError;
 use crate::signing::domain::Language;
@@ -180,11 +181,11 @@ pub trait CertificateMemory {
     /// Olvida el certificado recordado.
     fn forget_the_certificate(&self) -> Result<(), MemoryError>;
 
-    /// El certificado por defecto en las sedes, solo para reconocerlo con `is_the_same_as`: puede no llevar etiqueta.
-    fn site_default_certificate(&self) -> Option<CertificateRef>;
+    /// El certificado por defecto en las sedes, si la persona ha puesto uno.
+    fn site_default_certificate(&self) -> Option<SiteDefaultCertificate>;
 
     /// Pone el certificado por defecto en las sedes, digan lo que digan los interruptores de actividad.
-    fn remember_the_site_default(&self, reference: &CertificateRef) -> Result<(), MemoryError>;
+    fn remember_the_site_default(&self, certificate: &TokenCertificate) -> Result<(), MemoryError>;
 
     /// Quita el certificado por defecto en las sedes.
     fn forget_the_site_default(&self) -> Result<(), MemoryError>;

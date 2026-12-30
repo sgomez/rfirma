@@ -10,9 +10,10 @@ use crate::documents::application::documents::OpenedDocuments;
 use crate::documents::domain::document::Document;
 use crate::identity::application::certificates::ListedCertificates;
 use crate::identity::application::tests::NoToken;
-use crate::identity::domain::certificate::{CertificateRef, ListedCertificate, TokenCertificate};
+use crate::identity::domain::certificate::{ListedCertificate, TokenCertificate};
 use crate::identity::domain::error::TokenError;
 use crate::identity::domain::secret::StoreSecret;
+use crate::identity::domain::site_default::SiteDefaultCertificate;
 use crate::identity::domain::store::Store;
 use crate::identity::ports::CertificateMemory as _;
 use crate::identity::ports::Token as _;
@@ -335,13 +336,13 @@ impl Neighbours for TheNeighbours<'_> {
         self.memory.configuration().honour_automatic_selection
     }
 
-    fn site_default(&self) -> Option<CertificateRef> {
+    fn site_default(&self) -> Option<SiteDefaultCertificate> {
         self.memory.site_default_certificate()
     }
 
-    fn save_site_default(&self, chosen: Option<&CertificateRef>) {
+    fn save_site_default(&self, chosen: Option<&TokenCertificate>) {
         let _ = match chosen {
-            Some(reference) => self.memory.remember_the_site_default(reference),
+            Some(certificate) => self.memory.remember_the_site_default(certificate),
             None => self.memory.forget_the_site_default(),
         };
     }
@@ -455,11 +456,11 @@ impl Neighbours for ASignerThatSucceeds<'_> {
         self.neighbours.automatic_selection_honoured()
     }
 
-    fn site_default(&self) -> Option<CertificateRef> {
+    fn site_default(&self) -> Option<SiteDefaultCertificate> {
         self.neighbours.site_default()
     }
 
-    fn save_site_default(&self, chosen: Option<&CertificateRef>) {
+    fn save_site_default(&self, chosen: Option<&TokenCertificate>) {
         self.neighbours.save_site_default(chosen);
     }
 

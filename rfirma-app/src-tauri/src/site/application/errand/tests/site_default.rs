@@ -6,6 +6,7 @@ use super::automatic_selection::{
 use super::support::*;
 use super::support_requests::a_signature;
 use crate::documents::application::documents::OpenedDocuments;
+use crate::identity::adapters::dnie::dnie_store;
 use crate::identity::application::tests::{
     a_certificate_with_id, a_usable_certificate, an_expired_certificate, listed_from,
 };
@@ -21,6 +22,12 @@ use crate::site::domain::protocol::AfirmaUrl;
 /// Un certificado utilizable con su propio `CKA_ID`, que es por lo que se reencuentra el de por defecto.
 fn usable(label: &str, cka_id: u8) -> TokenCertificate {
     a_certificate_with_id(label, cka_id, a_usable_certificate(label).der())
+}
+
+/// El certificado de firma de un DNIe leído con rdnie: todos comparten coordenadas y ninguno trae `CKA_ID`.
+fn on_a_dnie() -> TokenCertificate {
+    let reference = CertificateRef::new(dnie_store(), "DNIe", "CertFirmaDigital", None);
+    TokenCertificate::new(reference, a_usable_certificate("FIRMA").der().to_vec())
 }
 
 /// Una persona con sus certificados y su memoria en disco, delante de una sede.
@@ -48,7 +55,7 @@ impl APerson {
 
     fn having_by_default(self, position: usize) -> Self {
         self.memory
-            .remember_the_site_default(self.ours[position].reference())
+            .remember_the_site_default(&self.ours[position])
             .expect("la memoria de pruebas escribe");
         self
     }
@@ -81,7 +88,17 @@ impl APerson {
 
     /// Consiente con la fila dada y la casilla tal como la manda la ventana.
     fn consents(&self, url: &AfirmaUrl, row: usize, the_box: Option<bool>) {
-        self.before(url, &[0, 1], |desk, rows| {
+        self.consents_among(url, &[0, 1], row, the_box);
+    }
+
+    fn consents_among(
+        &self,
+        url: &AfirmaUrl,
+        accepted: &[usize],
+        row: usize,
+        the_box: Option<bool>,
+    ) {
+        self.before(url, accepted, |desk, rows| {
             consent(
                 desk,
                 Choice::of(&rows[row].id).with_the_box(the_box),
@@ -94,9 +111,7 @@ impl APerson {
     /// La posición del certificado por defecto que ha quedado guardado, si ha quedado alguno.
     fn by_default(&self) -> Option<usize> {
         let saved = self.memory.site_default_certificate()?;
-        self.ours
-            .iter()
-            .position(|one| saved.is_the_same_as(one.reference()))
+        self.ours.iter().position(|one| saved.matches(one))
     }
 }
 
@@ -150,13 +165,30 @@ fn a_site_default_that_is_nowhere_marks_no_row_and_is_not_forgotten() {
     let absent = usable("TARJETA", 9);
     person
         .memory
-        .remember_the_site_default(absent.reference())
+        .remember_the_site_default(&absent)
         .expect("la memoria de pruebas escribe");
 
     let rows = person.sees(&a_selection(""), &[0, 1]);
 
     assert_eq!(marked(&rows), [false, false]);
     assert!(person.memory.site_default_certificate().is_some());
+}
+
+#[test]
+fn the_dnie_of_another_person_is_not_the_default_nor_clears_it() {
+    let hers = on_a_dnie();
+    let someone_elses = APerson::with(vec![on_a_dnie()]);
+    someone_elses
+        .memory
+        .remember_the_site_default(&hers)
+        .expect("la memoria de pruebas escribe");
+
+    let rows = someone_elses.sees(&a_selection(""), &[0]);
+    assert_eq!(marked(&rows), [false]);
+
+    someone_elses.consents_among(&a_selection(""), &[0], 0, Some(false));
+    let saved = someone_elses.memory.site_default_certificate();
+    assert!(saved.is_some_and(|saved| saved.matches(&hers)));
 }
 
 #[test]

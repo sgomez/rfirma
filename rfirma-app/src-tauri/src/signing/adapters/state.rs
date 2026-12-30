@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::desktop::domain::version_check::VersionCheck;
 use crate::documents::domain::recents::Recents;
 use crate::identity::domain::certificate::CertificateRef;
+use crate::identity::domain::site_default::SiteDefaultCertificate;
 use crate::signing::domain::{BoxSize, Spot, VisibleContent};
 
 /// Estado acumulado por la aplicación entre ejecuciones (ADR-0010).
@@ -20,7 +21,7 @@ pub struct State {
     /// Referencia al último certificado utilizado.
     pub certificate: Option<CertificateRef>,
     /// Certificado por defecto en las sedes, elegido por la persona.
-    pub site_default_certificate: Option<CertificateRef>,
+    pub site_default_certificate: Option<SiteDefaultCertificate>,
     /// Última carpeta abierta fuera del sandbox (ADR-0011).
     pub last_open_folder: Option<PathBuf>,
     /// Última comprobación de versión realizada.

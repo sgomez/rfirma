@@ -8,9 +8,10 @@ use super::support::*;
 use super::support_requests::*;
 use crate::documents::application::documents::OpenedDocuments;
 use crate::identity::application::tests::{a_usable_certificate, listed_from};
-use crate::identity::domain::certificate::{CertificateRef, ListedCertificate, TokenCertificate};
+use crate::identity::domain::certificate::{ListedCertificate, TokenCertificate};
 use crate::identity::domain::error::TokenError;
 use crate::identity::domain::secret::StoreSecret;
+use crate::identity::domain::site_default::SiteDefaultCertificate;
 use crate::signing::application::tests::a_memory;
 use crate::site::adapters::frontier;
 use crate::site::application::errand::*;
@@ -59,11 +60,11 @@ impl Neighbours for ALockedPdf<'_> {
         self.neighbours.automatic_selection_honoured()
     }
 
-    fn site_default(&self) -> Option<CertificateRef> {
+    fn site_default(&self) -> Option<SiteDefaultCertificate> {
         self.neighbours.site_default()
     }
 
-    fn save_site_default(&self, chosen: Option<&CertificateRef>) {
+    fn save_site_default(&self, chosen: Option<&TokenCertificate>) {
         self.neighbours.save_site_default(chosen);
     }
 

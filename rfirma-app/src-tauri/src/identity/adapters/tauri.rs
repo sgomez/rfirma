@@ -91,9 +91,7 @@ pub fn choose_site_default_certificate(
 ) -> Result<(), Failure> {
     crate::crossing::unless_it_panics(|| {
         let chosen = identity.chosen(&id)?;
-        Ok(identity
-            .memory
-            .remember_the_site_default(chosen.reference())?)
+        Ok(identity.memory.remember_the_site_default(&chosen)?)
     })
 }
 

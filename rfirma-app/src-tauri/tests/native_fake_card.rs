@@ -124,6 +124,7 @@ mod the_site_window {
     use rfirma_lib::identity::domain::error::TokenError;
     use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
     use rfirma_lib::identity::domain::secret::StoreSecret;
+    use rfirma_lib::identity::domain::site_default::SiteDefaultCertificate;
     use rfirma_lib::identity::domain::store::Store;
     use rfirma_lib::identity::ports::CertificateMemory;
     use rfirma_lib::memory_error::MemoryError;
@@ -158,13 +159,13 @@ mod the_site_window {
             Ok(())
         }
 
-        fn site_default_certificate(&self) -> Option<CertificateRef> {
+        fn site_default_certificate(&self) -> Option<SiteDefaultCertificate> {
             None
         }
 
         fn remember_the_site_default(
             &self,
-            _reference: &CertificateRef,
+            _certificate: &TokenCertificate,
         ) -> Result<(), MemoryError> {
             Ok(())
         }
@@ -232,11 +233,11 @@ mod the_site_window {
             false
         }
 
-        fn site_default(&self) -> Option<CertificateRef> {
+        fn site_default(&self) -> Option<SiteDefaultCertificate> {
             None
         }
 
-        fn save_site_default(&self, _chosen: Option<&CertificateRef>) {
+        fn save_site_default(&self, _chosen: Option<&TokenCertificate>) {
             unreachable!("la firma con la tarjeta no pone certificado por defecto")
         }
 

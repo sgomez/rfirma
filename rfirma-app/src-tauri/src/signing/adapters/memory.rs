@@ -8,7 +8,8 @@ use crate::desktop::adapters::paths::Paths;
 use crate::desktop::domain::version_check::VersionCheck;
 use crate::documents::domain::destination::{DestinationFolder, DestinationMode};
 use crate::documents::domain::recents::Recents;
-use crate::identity::domain::certificate::CertificateRef;
+use crate::identity::domain::certificate::{CertificateRef, TokenCertificate};
+use crate::identity::domain::site_default::SiteDefaultCertificate;
 use crate::lock;
 use crate::memory_error::MemoryError;
 use crate::rounds::domain::remembered::RememberedRounds;
@@ -217,12 +218,12 @@ impl crate::identity::ports::CertificateMemory for Memory {
         self.touch_state(|state| state.certificate = None)
     }
 
-    fn site_default_certificate(&self) -> Option<CertificateRef> {
+    fn site_default_certificate(&self) -> Option<SiteDefaultCertificate> {
         self.state().ok()?.into_value().site_default_certificate
     }
 
-    fn remember_the_site_default(&self, reference: &CertificateRef) -> Result<(), MemoryError> {
-        let chosen = reference.clone().without_its_label();
+    fn remember_the_site_default(&self, certificate: &TokenCertificate) -> Result<(), MemoryError> {
+        let chosen = SiteDefaultCertificate::of(certificate);
         self.state
             .update(|state| state.site_default_certificate = Some(chosen))
     }

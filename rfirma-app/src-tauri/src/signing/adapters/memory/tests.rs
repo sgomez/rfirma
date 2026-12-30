@@ -3,7 +3,7 @@ use crate::desktop::adapters::paths::Paths;
 use crate::documents::domain::recents::Badge;
 use crate::documents::domain::recents::RecentDocument;
 use crate::documents::ports::DocumentsMemory;
-use crate::identity::domain::certificate::CertificateRef;
+use crate::identity::domain::certificate::{CertificateRef, TokenCertificate};
 use crate::identity::ports::CertificateMemory;
 use crate::signing::adapters::state::{State, VisibleSignatureMemory};
 use crate::signing::domain::Language;
@@ -486,13 +486,14 @@ fn a_chosen_language_wins_over_the_language_of_the_system() {
     assert_eq!(memory.configuration().language, Language::Catalan);
 }
 
-fn a_browser_certificate() -> CertificateRef {
-    CertificateRef::new(
+fn a_browser_certificate() -> TokenCertificate {
+    let reference = CertificateRef::new(
         "/usr/lib/libsoftokn3.so",
         "NSS Certificate DB",
         "APELLIDO APELLIDO NOMBRE - 12345678Z",
         vec![0x01],
-    )
+    );
+    TokenCertificate::new(reference, b"APELLIDO 12345678Z".to_vec())
 }
 
 #[test]
@@ -509,7 +510,7 @@ fn the_site_default_comes_back_in_the_next_session_and_can_be_removed() {
     assert!(next_session
         .site_default_certificate()
         .expect("deberia recordarse")
-        .is_the_same_as(&certificate));
+        .matches(&certificate));
 
     memory.forget_the_site_default().expect("deberia quitarse");
     assert_eq!(next_session.site_default_certificate(), None);

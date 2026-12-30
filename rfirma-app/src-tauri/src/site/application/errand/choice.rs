@@ -41,7 +41,7 @@ impl<'a> Choice<'a> {
         certificates: &dyn Neighbours,
     ) {
         match self.use_by_default {
-            Some(true) => certificates.save_site_default(Some(chosen.reference())),
+            Some(true) => certificates.save_site_default(Some(chosen)),
             Some(false) if arrived_as_the_default(filter, found, chosen, certificates) => {
                 certificates.save_site_default(None);
             }
@@ -69,7 +69,7 @@ fn arrived_as_the_default(
         within_the_scope(filter, found.to_vec(), certificates)
             .unwrap_or_default()
             .iter()
-            .any(|copy| copy.is_a_copy_of(chosen) && saved.is_the_same_as(copy.reference()))
+            .any(|copy| copy.is_a_copy_of(chosen) && saved.matches(copy))
     })
 }
 

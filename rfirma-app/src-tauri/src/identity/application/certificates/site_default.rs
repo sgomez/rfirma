@@ -25,7 +25,7 @@ pub fn site_default_in(listing: &CardListing<'_>) -> SiteDefault {
         last_listing_or_a_new_one(listing.token, &listing.stores, listing.last).unwrap_or_default();
     copies_of_each_certificate(holders_only(found))
         .into_iter()
-        .find(|copies| saved.is_among(copies))
+        .find(|copies| copies.iter().any(|copy| saved.matches(copy)))
         .map_or(SiteDefault::NotFound, |copies| {
             SiteDefault::Found(Box::new(row_behind(copies, listing)))
         })

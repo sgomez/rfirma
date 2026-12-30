@@ -346,7 +346,7 @@ fn removing_the_p12_of_the_site_default_forgets_it_and_removing_another_does_not
     let another = an_installed_reference(&installed, 0x02);
     let memory = a_memory(home.path());
     memory
-        .remember_the_site_default(&by_default)
+        .remember_the_site_default(&TokenCertificate::new(by_default.clone(), Vec::new()))
         .expect("deberia guardarse");
 
     remove(&memory, &installed, another);
@@ -365,14 +365,17 @@ fn emptying_the_store_forgets_a_site_default_that_was_in_it_and_no_other() {
     let on_a_card = a_certificate("FIRMA", &[]);
 
     memory
-        .remember_the_site_default(on_a_card.reference())
+        .remember_the_site_default(&on_a_card)
         .expect("deberia guardarse");
     an_installed_reference(&installed, 0x01);
     empty_the_store(&folder, &memory, &installed).expect("deberia vaciarse");
     assert!(memory.site_default_certificate().is_some());
 
     memory
-        .remember_the_site_default(&an_installed_reference(&installed, 0x01))
+        .remember_the_site_default(&TokenCertificate::new(
+            an_installed_reference(&installed, 0x01),
+            Vec::new(),
+        ))
         .expect("deberia guardarse");
     empty_the_store(&folder, &memory, &installed).expect("deberia vaciarse");
     assert_eq!(memory.site_default_certificate(), None);

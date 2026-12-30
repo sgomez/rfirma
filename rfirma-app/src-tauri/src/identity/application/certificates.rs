@@ -179,7 +179,7 @@ fn rows_handled_by(
         .map(|copies| {
             let by_default = site_default
                 .as_ref()
-                .is_some_and(|saved| saved.is_among(&copies));
+                .is_some_and(|saved| copies.iter().any(|copy| saved.matches(copy)));
             let row = ChosenCopy::among(
                 copies,
                 |reference| reference.class_under(installed_dir),
@@ -442,7 +442,7 @@ pub fn remove_installed(
     }
     if memory
         .site_default_certificate()
-        .is_some_and(|saved| saved.is_the_same_as(&reference))
+        .is_some_and(|saved| saved.reference().is_the_same_as(&reference))
     {
         let _ = memory.forget_the_site_default();
     }
@@ -457,7 +457,7 @@ pub fn empty_the_store(
 ) -> Result<(), InstallError> {
     let loses_the_site_default = memory
         .site_default_certificate()
-        .is_some_and(|saved| saved.class_under(installed_dir) == StoreClass::Installed);
+        .is_some_and(|saved| saved.reference().class_under(installed_dir) == StoreClass::Installed);
     folder.remove(installed_dir).map_err(|error| {
         InstallError::Store(MemoryError::new(
             StoreSituation::Unwritable,

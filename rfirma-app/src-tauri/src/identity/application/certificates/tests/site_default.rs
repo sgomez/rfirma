@@ -2,6 +2,7 @@ use std::path::Path;
 
 use super::super::{site_default_in, ListedCertificates, SiteDefault};
 use super::{StoresWith, CARD, SOFTOKEN};
+use crate::identity::adapters::dnie::dnie_store;
 use crate::identity::application::readers::{CardListing, LastListing};
 use crate::identity::application::tests::a_kit_certificate;
 use crate::identity::domain::certificate::{CertificateRef, ListedCertificate, TokenCertificate};
@@ -62,7 +63,7 @@ impl Desktop {
 
     fn puts_by_default(&self, certificate: &TokenCertificate) {
         self.memory()
-            .remember_the_site_default(certificate.reference())
+            .remember_the_site_default(certificate)
             .expect("deberia guardarse");
     }
 }
@@ -154,4 +155,19 @@ fn a_site_default_with_no_store_that_opens_is_not_found() {
     desktop.puts_by_default(&certificate);
 
     assert_eq!(desktop.site_default(), SiteDefault::NotFound);
+}
+
+#[test]
+fn the_dnie_of_another_person_is_not_the_site_default() {
+    let on_a_dnie = |file: &str| {
+        let reference = CertificateRef::new(dnie_store(), "DNIe", "CertFirmaDigital", None);
+        TokenCertificate::new(reference, a_kit_certificate(file).der().to_vec())
+    };
+    let (hers, someone_elses) = (on_a_dnie("active-rsa.p12"), on_a_dnie("nie-rsa.p12"));
+    let mut desktop = Desktop::with(vec![someone_elses]);
+    desktop.stores = vec![dnie_store()];
+    desktop.puts_by_default(&hers);
+
+    assert_eq!(desktop.site_default(), SiteDefault::NotFound);
+    assert!(!desktop.lists()[0].site_default);
 }

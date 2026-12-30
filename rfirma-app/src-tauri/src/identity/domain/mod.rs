@@ -16,4 +16,5 @@ pub mod readers;
 pub mod rsa;
 pub mod secret;
 pub mod seen_dnie;
+pub mod site_default;
 pub mod store;

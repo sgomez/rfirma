@@ -10,8 +10,7 @@ use crate::signing::application::tests::a_memory;
 use crate::site::application::errand::*;
 
 #[test]
-fn a_sticky_selection_opens_the_window_with_the_desk_remembered_row_preselected_and_answers_nothing(
-) {
+fn a_sticky_selection_with_nothing_stuck_opens_the_window_and_answers_nothing() {
     let home = tempfile::tempdir().expect("deberia haber directorio temporal");
     let memory = a_memory(home.path());
     let ours = vec![a_usable_certificate("FIRMA")];
@@ -43,8 +42,8 @@ fn a_sticky_selection_opens_the_window_with_the_desk_remembered_row_preselected_
     };
     assert!(sticky);
     assert!(
-        rows[0].remembered,
-        "la fila recordada llega preseleccionada"
+        !rows[0].stuck,
+        "nada se ha fijado todavía en la sesión: el último usado no cuenta"
     );
     assert_eq!(
         what_the_site_received(&mut wire),

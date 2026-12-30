@@ -6,10 +6,11 @@ use std::sync::Arc;
 
 use crate::crossing::Failure;
 use crate::identity::domain::algorithm::Digest;
-use crate::identity::domain::certificate::{CertificateRef, ListedCertificate, TokenCertificate};
+use crate::identity::domain::certificate::{ListedCertificate, TokenCertificate};
 use crate::identity::domain::error::TokenError;
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::identity::domain::secret::StoreSecret;
+use crate::identity::domain::site_default::SiteDefaultCertificate;
 use crate::signing::domain::bridge::{
     BridgeError, Format, SignatureOperation, SignatureVerdict, XadesVariant,
 };
@@ -396,10 +397,10 @@ pub trait Neighbours {
     fn automatic_selection_honoured(&self) -> bool;
 
     /// El certificado por defecto en las sedes, si la persona ha puesto uno.
-    fn site_default(&self) -> Option<CertificateRef>;
+    fn site_default(&self) -> Option<SiteDefaultCertificate>;
 
     /// Pone ese certificado por defecto en las sedes, o quita el que hubiera; un fallo al escribir no detiene el trámite.
-    fn save_site_default(&self, chosen: Option<&CertificateRef>);
+    fn save_site_default(&self, chosen: Option<&TokenCertificate>);
 
     /// Si la persona permite firmar con SHA-1 fuera de XML.
     fn sha1_allowed(&self) -> bool;

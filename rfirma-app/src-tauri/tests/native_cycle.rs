@@ -116,12 +116,11 @@ mod full_cycle {
 
     use std::path::PathBuf;
 
-    use rfirma_lib::identity::domain::certificate::{
-        CertificateRef, ListedCertificate, TokenCertificate,
-    };
+    use rfirma_lib::identity::domain::certificate::{ListedCertificate, TokenCertificate};
     use rfirma_lib::identity::domain::error::TokenError;
     use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
     use rfirma_lib::identity::domain::secret::StoreSecret;
+    use rfirma_lib::identity::domain::site_default::SiteDefaultCertificate;
     use rfirma_lib::site::domain::signing::{SigningRefusal, SiteSignature};
     use rfirma_lib::site::ports::{Neighbours, SiteSigningRequest};
 
@@ -157,11 +156,11 @@ mod full_cycle {
             unreachable!("el filtrado no decide el consentimiento")
         }
 
-        fn site_default(&self) -> Option<CertificateRef> {
+        fn site_default(&self) -> Option<SiteDefaultCertificate> {
             unreachable!("el filtrado no elige certificado")
         }
 
-        fn save_site_default(&self, _chosen: Option<&CertificateRef>) {
+        fn save_site_default(&self, _chosen: Option<&TokenCertificate>) {
             unreachable!("el filtrado no elige certificado")
         }
 

@@ -377,8 +377,13 @@ la persona consiente. El fijado de `sticky` no cambia.
   si la ventana consiente sola no se guarda nada.
 - **Mismas coordenadas, sin la etiqueta.** La etiqueta de un certificado del
   navegador suele ser el nombre y el DNI del titular, así que no se guarda si
-  hay `CKA_ID`, que basta para reencontrarlo. Sin `CKA_ID`, como en el DNIe
-  leído con rdnie, la etiqueta es lo único que lo distingue y se conserva.
+  hay `CKA_ID`. Sin `CKA_ID`, como en el DNIe leído con rdnie, la etiqueta
+  separa los certificados de una misma tarjeta y se conserva.
+- **Y la huella del certificado**, el SHA-256 de su DER: solo es el de por
+  defecto si coinciden las coordenadas y la huella. Las coordenadas de un DNIe
+  leído con rdnie son las mismas en todos los DNIe, así que sin ella llegaría
+  marcado el de otra persona. Un certificado renovado es otro y hay que volver a
+  ponerlo por defecto.
 - **Uno que no se encuentra no se olvida**: puede ser una tarjeta fuera del
   lector. Se olvida cuando la persona lo quita, o al quitar su `.p12` del
   Almacén de rFirma o vaciarlo entero.
