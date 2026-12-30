@@ -118,16 +118,26 @@ de las cabeceras de los componentes.
   contenido.
 - **Quien decide «no ha llegado» es el backend**, no un temporizador del frontal.
   Nunca se cierra sola.
-- **La reparación no diagnostica.** rFirma no puede saber si el permiso del
-  navegador se denegó, así que son dos recetas, Chrome y Firefox, y la persona
-  elige la suya. Solo texto, sin capturas: el aviso del navegador se describe por
-  su forma y se cita el botón que hay que pulsar.
+- **La reparación diagnostica una causa probable.** El backend la deduce de cómo
+  acaban las conexiones y la ventana enseña solo su receta, sin pestañas: el
+  permiso en Chromium, el permiso en Firefox o la CA local con «Instalar». Sin
+  causa son dos recetas, Chrome y Firefox, y la persona elige la suya. El título
+  no cambia y ningún texto afirma que la persona haya bloqueado nada. Solo texto,
+  sin capturas: el aviso del navegador se describe por su forma y se cita el
+  botón que hay que pulsar.
+- **En Chromium el orden depende del aviso**: pendiente, primero «Permitir»;
+  cerrado, primero el ajuste. Siempre van los dos pasos, porque la sede puede
+  haber cerrado la conexión con el aviso aún en pantalla.
+- **Firefox no distingue «sin contestar» de «bloqueado»**, así que su receta es
+  una sola y acaba con reiniciar el navegador, también en la general: un bloqueo
+  sin recordar no aparece en los ajustes.
 - **El bloque de la CA local va aparte y primero en Chrome**: sin CA el navegador
   ni llega a preguntar.
 - **La dirección de ajustes de Chrome se copia, no se pulsa**: un `chrome://` no
   es navegable desde fuera.
 - **La frase obligatoria vive en el pie**, no como tercer paso de cada receta:
-  «reintentar» es un botón de la sede, y esta ventana no lo tiene.
+  «reintentar» es un botón de la sede, y esta ventana no lo tiene. Con la CA local
+  diagnosticada el pie añade reiniciar el navegador, y se lee entero.
 - **Quien avisa de que el canal no se abre es esta ventana, no el escritorio**: el
   aviso llega donde duele y con la reparación al lado, así que el escritorio no
   estrena ninguna franja de diagnóstico para lo mismo.
@@ -356,7 +366,9 @@ de la ventana real; las decisiones de abajo son las de cada momento.
   la persona la situación es la misma.
 - **El aviso «Falta la CA local» sale solo cuando rFirma sabe que falta**, y
   siempre encima de las pestañas. Entonces «Instalar» es la acción principal y
-  «Cerrar» queda discreto, porque instalarla es lo que desbloquea el trámite.
+  «Cerrar» queda discreto, porque instalarla es lo que desbloquea el trámite. Con
+  la CA local como causa probable el aviso dice que el navegador no la reconoce,
+  no que falte, y es lo único del cuerpo.
 - **Las recetas de Chrome y Firefox van en las pestañas del sistema de diseño**,
   en la variante con raya, y cada receta es el panel de su pestaña. La frase de
   reintentar va en el pie, a la izquierda.

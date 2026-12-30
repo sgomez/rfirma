@@ -10,7 +10,7 @@ import { Row } from "../design-system/Row";
 import { Stack } from "../design-system/Stack";
 import { Tab, Tabs } from "../design-system/Tabs";
 import { useDefaultButton } from "../design-system/useDefaultButton";
-import { CHROME_LOCAL_NETWORK_SETTINGS, type SigningPhase } from "./errand";
+import { CHROME_LOCAL_NETWORK_SETTINGS, type ProbableCause, type SigningPhase } from "./errand";
 import { SedeBody } from "./SedeFrame";
 import { SedeOrigin } from "./SedeOrigin";
 import "./SedeWindow.css";
@@ -24,24 +24,28 @@ interface SedeAwaitingProps {
   asks?: Asks;
   moment: "waiting" | "unreachable";
   localCaMissing?: boolean;
+  probableCause?: ProbableCause | null;
   onInstallLocalCa: () => void;
   onCancel: () => void;
 }
 
-/** La espera del canal y, cuando no llega, las recetas del navegador y, si falta la CA local, su aviso. */
+/** La espera del canal y, cuando no llega, la receta de la causa probable o, sin ella, las de ambos navegadores. */
 export function SedeAwaiting({
   origin,
   asks = "signature",
   moment,
   localCaMissing = false,
+  probableCause = null,
   onInstallLocalCa,
   onCancel,
 }: SedeAwaitingProps) {
   const { t } = useTranslation();
   const [browser, setBrowser] = useState<Browser>("chrome");
   const repairing = moment === "unreachable";
-  const installing = repairing && localCaMissing;
-  const closing = repairing && !localCaMissing;
+  const cause = repairing ? probableCause : null;
+  const unrecognised = cause?.kind === "localCaNotRecognised";
+  const installing = repairing && (localCaMissing || unrecognised);
+  const closing = repairing && !installing;
   const installButton = useDefaultButton(installing);
   const closeButton = useDefaultButton(closing);
 
@@ -49,7 +53,7 @@ export function SedeAwaiting({
     <Admonition
       tone="warning"
       className="sede-ending__detail"
-      title={t("sede.repair.caMissing")}
+      title={unrecognised ? t("sede.repair.caNotRecognised") : t("sede.repair.caMissing")}
       action={
         <Button ref={installButton} variant="primary" onClick={onInstallLocalCa}>
           {t("status.actions.install")}
@@ -67,7 +71,9 @@ export function SedeAwaiting({
       footer={
         repairing ? (
           <>
-            <p className="rf-hint sede-passing__retry">{t("sede.repair.retry")}</p>
+            <p className="rf-hint sede-passing__retry">
+              {unrecognised ? t("sede.repair.caRetry") : t("sede.repair.retry")}
+            </p>
             <Button
               ref={closeButton}
               variant={closing ? "primary" : "ghost"}
@@ -93,12 +99,30 @@ export function SedeAwaiting({
           {repairing && (
             <>
               {localCa}
-              <BrowserRecipes browser={browser} onChoose={setBrowser} />
+              {cause === null ? (
+                <BrowserRecipes browser={browser} onChoose={setBrowser} />
+              ) : (
+                <CauseRecipe cause={cause} />
+              )}
             </>
           )}
         </div>
       </div>
     </SedeBody>
+  );
+}
+
+/** La receta del permiso de la causa probable; la CA local no tiene más que su aviso. */
+function CauseRecipe({ cause }: { cause: ProbableCause }) {
+  if (cause.kind === "localCaNotRecognised") return null;
+  return (
+    <div className="sede-passing__recipe">
+      {cause.kind === "chromiumPermission" ? (
+        <ChromeRecipe promptPending={cause.promptPending} />
+      ) : (
+        <FirefoxRecipe />
+      )}
+    </div>
   );
 }
 
@@ -236,38 +260,61 @@ export function SedeFileTransfer({ origin, transfer }: SedeFileTransferProps) {
 /** Cuál de las dos recetas se está leyendo. */
 type Browser = "chrome" | "firefox";
 
-/** Los dos pasos para permitir la red local en Chrome. */
-function ChromeRecipe() {
+/** Los dos pasos para permitir la red local en Chrome, primero el que aún se puede dar. */
+function ChromeRecipe({ promptPending = true }: { promptPending?: boolean }) {
   const { t } = useTranslation();
   return (
     <Stack as="ol" className="sede-waiting__steps">
-      <li className="rf-prose">{t("sede.repair.chromeAllow")}</li>
-      <li className="rf-prose">
-        {t("sede.repair.chromeGone")}
-        <Row as="span" gap="xs" className="sede-waiting__address">
-          {/* Un `chrome://` no es navegable desde fuera: se copia, no se pulsa. */}
-          <code className="rf-body">{CHROME_LOCAL_NETWORK_SETTINGS}</code>
-          <Button
-            variant="ghost"
-            onClick={() => void navigator.clipboard.writeText(CHROME_LOCAL_NETWORK_SETTINGS)}
-          >
-            <Icon name="copy" size={14} />
-            {t("actions.copy")}
-          </Button>
-        </Row>
-        <span className="rf-hint">{t("sede.repair.chromePadlock")}</span>
-      </li>
+      {promptPending ? (
+        <>
+          <li className="rf-prose">{t("sede.repair.chromeAllow")}</li>
+          <li className="rf-prose">
+            {t("sede.repair.chromeGone")}
+            <ChromeSetting />
+          </li>
+        </>
+      ) : (
+        <>
+          <li className="rf-prose">
+            {t("sede.repair.chromeSettings")}
+            <ChromeSetting />
+          </li>
+          <li className="rf-prose">{t("sede.repair.chromeStillThere")}</li>
+        </>
+      )}
     </Stack>
   );
 }
 
-/** Los dos pasos para permitir la red local en Firefox. */
+/** La dirección del ajuste de Chrome para copiar y la ruta por el candado. */
+function ChromeSetting() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Row as="span" gap="xs" className="sede-waiting__address">
+        {/* Un `chrome://` no es navegable desde fuera: se copia, no se pulsa. */}
+        <code className="rf-body">{CHROME_LOCAL_NETWORK_SETTINGS}</code>
+        <Button
+          variant="ghost"
+          onClick={() => void navigator.clipboard.writeText(CHROME_LOCAL_NETWORK_SETTINGS)}
+        >
+          <Icon name="copy" size={14} />
+          {t("actions.copy")}
+        </Button>
+      </Row>
+      <span className="rf-hint">{t("sede.repair.chromePadlock")}</span>
+    </>
+  );
+}
+
+/** Los pasos para permitir la red local en Firefox. */
 function FirefoxRecipe() {
   const { t } = useTranslation();
   return (
     <Stack as="ol" className="sede-waiting__steps">
       <li className="rf-prose">{t("sede.repair.firefoxAllow")}</li>
       <li className="rf-prose">{t("sede.repair.firefoxGone")}</li>
+      <li className="rf-prose">{t("sede.repair.firefoxRestart")}</li>
     </Stack>
   );
 }

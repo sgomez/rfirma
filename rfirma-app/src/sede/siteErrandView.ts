@@ -1,7 +1,13 @@
 //! Los tipos de lo que empuja el backend (`SiteErrandView`, `SiteStageView`) y de cómo acaban sus órdenes. Sin React.
 
 import type { Certificate } from "../signing/certificate";
-import type { DocumentType, LocalBatchItem, SignatureRound, SigningKind } from "./errand";
+import type {
+  DocumentType,
+  LocalBatchItem,
+  ProbableCause,
+  SignatureRound,
+  SigningKind,
+} from "./errand";
 
 /**
  * **El trámite tal como lo emite el backend**: `commands::SiteErrandView`,
@@ -106,7 +112,7 @@ export type SiteStageView =
       outcome: { kind: "refused"; situation: string; detail: string; server?: string | null };
     }
   | { kind: "noCertificate"; reason: "none" | "excluded"; owned: number }
-  | { kind: "unreachable" }
+  | { kind: "unreachable"; probableCause: ProbableCause | null }
   | { kind: "oldWebClient" };
 
 /**

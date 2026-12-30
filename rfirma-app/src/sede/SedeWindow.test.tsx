@@ -3,7 +3,16 @@ import { describe, expect, it } from "vitest";
 import { renderWithCatalog } from "../testing/render";
 import { CHROME_LOCAL_NETWORK_SETTINGS, noErrand } from "./errand";
 import { SedeWindow } from "./SedeWindow";
-import { NoChannel, OldWebClient, Unreachable, Waiting } from "./testing/fixtures/sedeErrands";
+import {
+  ChromiumPromptClosed,
+  ChromiumPromptPending,
+  FirefoxPermission,
+  LocalCaNotRecognised,
+  NoChannel,
+  OldWebClient,
+  Unreachable,
+  Waiting,
+} from "./testing/fixtures/sedeErrands";
 import { sedeErrand } from "./testing/fixtures/sedeView";
 import { scriptedFrom } from "./testing/fixtures/sedeWindow";
 
@@ -74,7 +83,7 @@ describe("SedeWindow", () => {
       expect(calls.cancel).not.toHaveBeenCalled();
     });
 
-    it("offers the two recipes as tabs, each with its panel, and never diagnoses which one is the problem", () => {
+    it("offers the two recipes as tabs, each with its panel, when there is no probable cause", () => {
       const { port } = scriptedFrom(Unreachable);
       renderWithCatalog(<SedeWindow errands={port} />);
 
@@ -88,6 +97,7 @@ describe("SedeWindow", () => {
       fireEvent.click(screen.getByRole("tab", { name: "Firefox" }));
 
       expect(screen.getByRole("tab", { name: "Firefox" })).toHaveAttribute("aria-selected", "true");
+      expect(screen.getByText("Si tampoco sale ahí, reinicia Firefox.")).toBeInTheDocument();
     });
 
     it("says nothing about the local CA when rFirma does not know it is missing", () => {
@@ -115,6 +125,69 @@ describe("SedeWindow", () => {
       renderWithCatalog(<SedeWindow errands={port} />);
 
       expect(screen.getByRole("button", { name: "Instalar" })).toHaveFocus();
+    });
+  });
+
+  describe("1 · the request has not arrived, with a probable cause", () => {
+    const steps = () => screen.getAllByRole("listitem").map((step) => step.textContent);
+
+    it("shows only Chromium's recipe, with «Permitir» first while the prompt is pending", () => {
+      const { port } = scriptedFrom(ChromiumPromptPending);
+      renderWithCatalog(<SedeWindow errands={port} />);
+
+      expect(screen.queryByRole("tab")).toBeNull();
+      expect(steps()).toEqual([
+        "Pulsa Permitir en la franja bajo la barra de direcciones.",
+        expect.stringContaining(CHROME_LOCAL_NETWORK_SETTINGS),
+      ]);
+      expect(screen.getByRole("button", { name: "Cerrar" })).toHaveFocus();
+    });
+
+    it("puts the setting's address first once Chromium's prompt is closed", () => {
+      const { port } = scriptedFrom(ChromiumPromptClosed);
+      renderWithCatalog(<SedeWindow errands={port} />);
+
+      expect(screen.queryByRole("tab")).toBeNull();
+      const [first, second] = steps();
+      expect(first).toContain("Permite el acceso a la red local en los ajustes del navegador:");
+      expect(first).toContain(CHROME_LOCAL_NETWORK_SETTINGS);
+      expect(first).toContain("O: candado › Configuración de sitios › Acceso a la red local.");
+      expect(screen.getByRole("button", { name: "Copiar" })).toBeInTheDocument();
+      expect(second).toBe("Si el aviso sigue ahí, pulsa Permitir.");
+    });
+
+    it("shows only Firefox's recipe, which ends by restarting the browser", () => {
+      const { port } = scriptedFrom(FirefoxPermission);
+      renderWithCatalog(<SedeWindow errands={port} />);
+
+      expect(screen.queryByRole("tab")).toBeNull();
+      expect(steps()).toEqual([
+        "Pulsa Permitir en el panel junto a la barra de direcciones.",
+        expect.stringContaining("Si ya no está:"),
+        "Si tampoco sale ahí, reinicia Firefox.",
+      ]);
+    });
+
+    it("offers to install the local CA as the only, focused, main action", () => {
+      const { port, calls } = scriptedFrom(LocalCaNotRecognised);
+      renderWithCatalog(<SedeWindow errands={port} />);
+
+      expect(screen.queryByRole("tab")).toBeNull();
+      expect(screen.queryByRole("listitem")).toBeNull();
+      expect(
+        screen.getByText("Parece que tu navegador no reconoce la CA local de rFirma."),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Después, vuelve a la sede y pulsa Reintentar. Si sigue sin funcionar, reinicia el navegador.",
+        ),
+      ).toBeInTheDocument();
+      const install = screen.getByRole("button", { name: "Instalar" });
+      expect(install).toHaveClass("rf-btn--primary");
+      expect(install).toHaveFocus();
+      expect(screen.getByRole("button", { name: "Cerrar" })).not.toHaveClass("rf-btn--primary");
+      fireEvent.click(install);
+      expect(calls.installLocalCa).toHaveBeenCalledOnce();
     });
   });
 
