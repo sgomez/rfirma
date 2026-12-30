@@ -78,7 +78,6 @@ async fn the_remote_batch_of(mode: BenchMode) {
         return;
     }
 
-    let _turn = ONE_AT_A_TIME.lock().await;
     let material = ChannelMaterial::fresh();
 
     let home = tempfile::tempdir().expect("deberia haber directorio temporal");
@@ -184,7 +183,6 @@ async fn the_remote_xml_batch_of(mode: BenchMode) {
         return;
     }
 
-    let _turn = ONE_AT_A_TIME.lock().await;
     let material = ChannelMaterial::fresh();
 
     let home = tempfile::tempdir().expect("deberia haber directorio temporal");
@@ -334,7 +332,6 @@ async fn the_remote_batch_fails_when_the_presigner_is_down() {
         return;
     }
 
-    let _turn = ONE_AT_A_TIME.lock().await;
     let material = ChannelMaterial::fresh();
 
     let home = tempfile::tempdir().expect("deberia haber directorio temporal");

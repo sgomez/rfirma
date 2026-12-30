@@ -151,10 +151,6 @@ pub const THE_TOKEN_SECRET: &str = "1234";
 /// Intentos de atar la ubicación del canal antes de darla por ocupada.
 pub const PORT_ATTEMPTS: usize = 60;
 
-/// Los casos que se turnan: la confianza de la CA local con la que sirven los servlets del lote es
-/// del proceso entero.
-pub static ONE_AT_A_TIME: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
 /// Modo en el que se fuerza al `autoscript.js` publicado a hablar, porque nunca manda `v=3` por
 /// websocket por su cuenta.
 #[derive(Clone, Copy)]

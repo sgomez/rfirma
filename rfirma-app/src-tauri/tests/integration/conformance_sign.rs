@@ -123,8 +123,7 @@ async fn the_published_client_signs_a_binary_challenge_as_a_bare_pkcs1() {
 }
 
 /// Dos trámites de sede a la vez en el mismo proceso, cada uno con su propia terna de `ports=`
-/// (ID-06): no hay techo de trámites simultáneos ni estado global que los estorbe. No toma
-/// `ONE_AT_A_TIME`, porque eso solo lo necesitan los casos de lote con servlets.
+/// (ID-06): no hay techo de trámites simultáneos ni estado global que los estorbe.
 #[tokio::test(flavor = "multi_thread", worker_threads = 8)]
 #[ignore = "grada C: necesita la libreria nativa (RFIRMA_LIB_DIR) y el token de pruebas"]
 async fn two_published_clients_sign_at_once_in_the_same_process() {

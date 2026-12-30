@@ -34,6 +34,7 @@ path = "src/lib.rs"
 # Un solo binario enlaza la crate; los demás son las guardas de structural-guards.sh (ADR-0057).
 [[test]]
 name = "integration"
+path = "tests/integration/main.rs"
 
 [[test]]
 name = "files_stay_small"

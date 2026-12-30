@@ -7,6 +7,7 @@ pub mod fake_drive;
 pub mod fake_google;
 pub mod google_session;
 pub mod native_cycle;
+pub mod own_process;
 pub mod pkcs11_token;
 pub mod revisions;
 pub mod round_machine;

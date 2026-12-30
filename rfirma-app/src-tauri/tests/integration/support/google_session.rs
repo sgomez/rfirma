@@ -38,18 +38,15 @@ impl Keyring {
     }
 
     /// Lee y guarda, pero no borra.
-    #[allow(dead_code)]
     pub fn refuses_to_forget(&self, error: KeyringError) {
         *self.keeping.lock().unwrap() = Some(error);
     }
 
     /// Guarda y borra, pero no deja leer; con `None`, vuelve a dejar.
-    #[allow(dead_code)]
     pub fn refuses_to_read(&self, error: Option<KeyringError>) {
         *self.hiding.lock().unwrap() = error;
     }
 
-    #[allow(dead_code)]
     pub fn times_read(&self, name: &str) -> usize {
         let reads = self.reads.lock().unwrap();
         reads.iter().filter(|read| *read == name).count()

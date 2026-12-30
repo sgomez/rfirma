@@ -1,7 +1,8 @@
-//! Prueba de grada C de que el puente no pierde el JSON que devuelve; mide la residente del proceso, así que con `cargo test` se corre filtrada.
+//! Prueba de grada C de que el puente no pierde el JSON que devuelve, medido en la residente de un proceso propio.
 
 use std::path::{Path, PathBuf};
 
+use crate::support::own_process::alone_in_its_process;
 use rfirma_lib::signing::adapters::ffi::{locate, NativeBridge};
 use rfirma_lib::signing::domain::bridge::{
     Format, PreSignRequest, SignatureOperation, XadesVariant,
@@ -70,13 +71,18 @@ fn a_hundred_thousand_round_trips_do_not_leak(bridge: &NativeBridge, format: For
 #[test]
 #[ignore = "grada C: necesita librfirma_crypto.so (just test-native)"]
 fn a_hundred_thousand_round_trips_per_format_do_not_leak_the_json_of_the_bridge() {
-    let bridge = bridge();
+    alone_in_its_process(
+        "native_leak::a_hundred_thousand_round_trips_per_format_do_not_leak_the_json_of_the_bridge",
+        || {
+            let bridge = bridge();
 
-    for format in [
-        Format::Pades,
-        Format::Cades,
-        Format::Xades(XadesVariant::Enveloping),
-    ] {
-        a_hundred_thousand_round_trips_do_not_leak(&bridge, format);
-    }
+            for format in [
+                Format::Pades,
+                Format::Cades,
+                Format::Xades(XadesVariant::Enveloping),
+            ] {
+                a_hundred_thousand_round_trips_do_not_leak(&bridge, format);
+            }
+        },
+    );
 }

@@ -1,8 +1,9 @@
-//! Prueba de grada C de lo que cuesta en residente la primera firma XAdES; mide todo el proceso, así que con `cargo test` se corre filtrada.
+//! Prueba de grada C de lo que cuesta en residente la primera firma XAdES, medido en un proceso propio.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use crate::support::own_process::alone_in_its_process;
 use rfirma_lib::identity::adapters::pkcs11;
 use rfirma_lib::identity::domain::algorithm::SignatureAlgorithm;
 use rfirma_lib::identity::domain::certificate::TokenCertificate;
@@ -87,15 +88,20 @@ fn resident_bytes() -> u64 {
 #[ignore = "grada C: necesita el token y librfirma_crypto.so (just test-native)"]
 fn the_first_xades_signature_does_not_blow_the_resident_memory_up() {
     const CEILING: u64 = 128 * 1024 * 1024;
-    let bridge = bridge();
-    let certificate = signing_certificate();
+    alone_in_its_process(
+        "native_first_xades::the_first_xades_signature_does_not_blow_the_resident_memory_up",
+        || {
+            let bridge = bridge();
+            let certificate = signing_certificate();
 
-    let before = resident_bytes();
-    sign_xades(&bridge, &certificate);
-    let growth = resident_bytes().saturating_sub(before);
+            let before = resident_bytes();
+            sign_xades(&bridge, &certificate);
+            let growth = resident_bytes().saturating_sub(before);
 
-    assert!(
-        growth < CEILING,
-        "la primera firma XAdES ha añadido {growth} bytes de residente"
+            assert!(
+                growth < CEILING,
+                "la primera firma XAdES ha añadido {growth} bytes de residente"
+            );
+        },
     );
 }
