@@ -1,5 +1,6 @@
-//! Las órdenes de la ronda de firmas: si un documento se puede compartir, crear la ronda con su avance, abrir el programa de correo con el mensaje, la sesión de Google de quien organiza y abrir la ronda de un enlace, con su documento y quién es la persona.
+//! Las órdenes de la ronda de firmas: si un documento se puede compartir, crear la ronda con su avance, abrir el programa de correo con el mensaje, la sesión de Google de quien organiza, su cliente propio y abrir la ronda de un enlace, con su documento y quién es la persona.
 
+use std::io::Read as _;
 use std::sync::Arc;
 
 use tauri::{Emitter as _, Manager as _};
@@ -13,6 +14,7 @@ use crate::documents::domain::document::Document;
 use crate::documents::DocumentsRoot;
 use crate::identity::IdentityRoot;
 use crate::rounds::domain::error::{RoundError, Situation};
+use crate::rounds::domain::google::CLIENT_FILE_LIMIT;
 use crate::rounds::domain::mail::mail_to_nobody;
 use crate::rounds::domain::round::NewRound;
 use crate::rounds::{GoogleSession, Ownership, RoundsRoot};
@@ -112,6 +114,53 @@ pub fn cancel_google_sign_in(app_handle: tauri::AppHandle) -> Result<(), Failure
 #[tauri::command(async)]
 pub fn sign_out_of_google(app_handle: tauri::AppHandle) -> Result<GoogleSessionView, Failure> {
     crate::crossing::unless_it_panics(|| Ok(session(&app_handle).sign_out()?.into()))
+}
+
+/// El identificador del cliente de Google propio, si hay uno puesto.
+#[tauri::command(async)]
+pub fn read_own_google_client(app_handle: tauri::AppHandle) -> Result<Option<String>, Failure> {
+    crate::crossing::unless_it_panics(|| Ok(session(&app_handle).own_client_id()))
+}
+
+/// Elige con el diálogo del sistema el JSON de un cliente propio, lo pone y cierra la sesión; devuelve su identificador, o nada si no se elige ninguno.
+#[tauri::command(async)]
+pub fn choose_own_google_client(app_handle: tauri::AppHandle) -> Result<Option<String>, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        use tauri_plugin_dialog::DialogExt;
+
+        let dialog = app_handle.dialog().file().add_filter("JSON", &["json"]);
+        let Some(chosen) = dialog.blocking_pick_file() else {
+            return Ok(None);
+        };
+        let session = session(&app_handle);
+        session.use_own_client(&start_of(chosen)?)?;
+        Ok(session.own_client_id())
+    })
+}
+
+/// Quita el cliente de Google propio, cierra la sesión y dice cómo queda.
+#[tauri::command(async)]
+pub fn remove_own_google_client(
+    app_handle: tauri::AppHandle,
+) -> Result<GoogleSessionView, Failure> {
+    crate::crossing::unless_it_panics(|| Ok(session(&app_handle).forget_own_client()?.into()))
+}
+
+/// El principio del fichero, uno más de lo que se admite para que se note si sobra; el fallo no dice la ruta.
+fn start_of(chosen: tauri_plugin_dialog::FilePath) -> Result<Vec<u8>, RoundError> {
+    let unreadable = || {
+        RoundError::new(
+            Situation::ClientFileInvalid,
+            "no se ha podido leer el fichero",
+        )
+    };
+    let path = chosen.into_path().map_err(|_| unreadable())?;
+    let file = std::fs::File::open(path).map_err(|_| unreadable())?;
+    let mut start = Vec::new();
+    file.take(CLIENT_FILE_LIMIT as u64 + 1)
+        .read_to_end(&mut start)
+        .map_err(|_| unreadable())?;
+    Ok(start)
 }
 
 fn session(app: &tauri::AppHandle) -> Arc<GoogleSession> {

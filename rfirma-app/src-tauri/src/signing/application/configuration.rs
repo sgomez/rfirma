@@ -106,6 +106,7 @@ pub fn merged(live: &Configuration, chosen: &Preferences) -> Configuration {
         show_welcome: chosen.show_welcome,
         honour_automatic_selection: chosen.honour_automatic_selection,
         allow_sha1: chosen.allow_sha1,
+        google_client_id: live.google_client_id.clone(),
     }
 }
 

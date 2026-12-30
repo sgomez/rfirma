@@ -6,21 +6,22 @@ use std::time::{Duration, SystemTime};
 use crate::identity::domain::keyring::KeyringError;
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::lock;
+use crate::rounds::application::client::Clients;
 use crate::rounds::domain::access::AccessToken;
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::google::{
     reaches_drive, Authorization, GoogleClient, Reply, SessionState,
 };
-use crate::rounds::ports::{GoogleAuthorization, Grant, SessionKeyring, WayBack};
+use crate::rounds::ports::{GoogleAuthorization, Grant, KeptSecret, WayBack};
 
 /// Un *token* de acceso se renueva este rato antes de caducar.
 const MARGIN: Duration = Duration::from_secs(60);
 
 /// La sesión, viva mientras lo esté rFirma.
 pub struct Session {
-    client: Option<GoogleClient>,
+    clients: Clients,
     google: Box<dyn GoogleAuthorization + Send + Sync>,
-    keyring: Box<dyn SessionKeyring + Send + Sync>,
+    keyring: Box<dyn KeptSecret + Send + Sync>,
     live: Mutex<Live>,
     waiting: Mutex<Option<Arc<dyn WayBack>>>,
 }
@@ -33,14 +34,14 @@ struct Live {
 }
 
 impl Session {
-    /// Una sobre ese servidor y ese llavero; sin cliente, no se puede iniciar.
+    /// Una sobre esos clientes, ese servidor y ese llavero; sin cliente, no se puede iniciar.
     pub fn with(
-        client: Option<GoogleClient>,
+        clients: Clients,
         google: Box<dyn GoogleAuthorization + Send + Sync>,
-        keyring: Box<dyn SessionKeyring + Send + Sync>,
+        keyring: Box<dyn KeptSecret + Send + Sync>,
     ) -> Self {
         Self {
-            client,
+            clients,
             google,
             keyring,
             live: Mutex::default(),
@@ -50,7 +51,7 @@ impl Session {
 
     /// Cómo está, sin preguntar a Google.
     pub fn state(&self) -> SessionState {
-        if self.client.is_none() {
+        if self.clients.in_use().is_none() {
             return SessionState::NoClient;
         }
         let mut live = lock(&self.live);
@@ -72,8 +73,8 @@ impl Session {
         let authorization = Authorization::generated()?;
         let back = listen()?;
         self.wait_only_for(Some(back.clone()));
-        let granted = open(&authorization.url(self.google.page(), client, back.address())?)
-            .and_then(|()| self.granted(client, &authorization, back.as_ref()));
+        let granted = open(&authorization.url(self.google.page(), &client, back.address())?)
+            .and_then(|()| self.granted(&client, &authorization, back.as_ref()));
 
         let mut live = lock(&self.live);
         let still_wanted = self.no_longer_waits_for(&back);
@@ -148,7 +149,7 @@ impl Session {
                 "no hay sesion de Google",
             ));
         };
-        let mut grant = self.google.renew(client, refresh).inspect_err(|error| {
+        let mut grant = self.google.renew(&client, refresh).inspect_err(|error| {
             if error.situation() == Situation::SessionNeeded {
                 *live = Live::default();
                 let _ = self.keyring.forget();
@@ -166,11 +167,40 @@ impl Session {
         lock(&self.live).access = None;
     }
 
-    fn client(&self) -> Result<&GoogleClient, RoundError> {
-        self.client.as_ref().ok_or_else(|| {
+    /// El identificador del cliente propio, si hay uno puesto.
+    pub fn own_client_id(&self) -> Option<String> {
+        self.clients.own_id()
+    }
+
+    /// Cierra la sesión y pone ese cliente propio.
+    pub fn use_own_client(&self, own: GoogleClient) -> Result<SessionState, RoundError> {
+        self.close_for_another_client()?;
+        self.clients.put(own)?;
+        Ok(self.state())
+    }
+
+    /// Cierra la sesión y quita el cliente propio; si no hay ninguno, no toca nada.
+    pub fn forget_own_client(&self) -> Result<SessionState, RoundError> {
+        if self.clients.own_id().is_some() {
+            self.close_for_another_client()?;
+            self.clients.remove()?;
+        }
+        Ok(self.state())
+    }
+
+    /// Un llavero que no contesta no impide cambiar de cliente; una sesión que sigue en él, sí.
+    fn close_for_another_client(&self) -> Result<(), RoundError> {
+        match self.sign_out() {
+            Err(error) if self.keyring.read().ok().flatten().is_some() => Err(error),
+            _ => Ok(()),
+        }
+    }
+
+    fn client(&self) -> Result<GoogleClient, RoundError> {
+        self.clients.in_use().ok_or_else(|| {
             RoundError::new(
                 Situation::NoGoogleClient,
-                "esta compilacion no lleva cliente de Google",
+                "no hay cliente de Google que usar",
             )
         })
     }

@@ -9,8 +9,10 @@ use std::sync::Arc;
 
 use adapters::drive::{outside_the_runtime, AccountDrive, DriveService, LinkDrive};
 use adapters::google::{client_of_this_build, GoogleService};
+use adapters::kept_secret::SecretInKeyring;
 use adapters::way_back::Loopback;
 pub use application::admission::Ownership;
+use application::client::Clients;
 pub use application::opening::{OpenRound, OpenRounds};
 pub use application::participant::{participant_of, Participant};
 use application::session::Session;
@@ -18,7 +20,7 @@ use domain::access::AccessToken;
 use domain::error::{RoundError, Situation};
 use domain::google::{GoogleClient, SessionState};
 use domain::round::{CreatedRound, NewRound, Progress};
-use ports::{DriveAccess, VersionReader};
+use ports::{DriveAccess, OwnClientMemory, VersionReader};
 
 use crate::crossing::Failure;
 use crate::identity::ports::NamedSecretsFactory;
@@ -86,13 +88,17 @@ impl RoundsRoot {
     }
 }
 
+/// Donde se recuerda el cliente propio.
+pub type OwnClientSettings = Arc<dyn OwnClientMemory + Send + Sync>;
+
 /// La sesión de Google de quien organiza, con el navegador, el llavero y el servidor de Google.
 pub struct GoogleSession(Session);
 
 impl GoogleSession {
     /// La de producción, con el cliente que lleva esta compilación.
-    pub fn of_this_build(secrets: NamedSecretsFactory) -> Self {
-        Self::with(client_of_this_build(), GoogleService::of_google(), secrets)
+    pub fn of_this_build(secrets: NamedSecretsFactory, own: OwnClientSettings) -> Self {
+        let google = GoogleService::of_google();
+        Self::with(client_of_this_build(), google, secrets, own)
     }
 
     /// La de ese cliente, contra ese servidor y sobre ese llavero.
@@ -100,9 +106,12 @@ impl GoogleSession {
         client: Option<GoogleClient>,
         google: GoogleService,
         secrets: NamedSecretsFactory,
+        own: OwnClientSettings,
     ) -> Self {
-        let keyring = adapters::session_keyring::SessionInKeyring(secrets);
-        Self(Session::with(client, Box::new(google), Box::new(keyring)))
+        let secret = SecretInKeyring::of_the_own_client(secrets.clone());
+        let clients = Clients::with(client, own, Box::new(secret));
+        let keyring = SecretInKeyring::of_the_session(secrets);
+        Self(Session::with(clients, Box::new(google), Box::new(keyring)))
     }
 
     /// Cómo está la sesión, sin preguntar a Google.
@@ -118,6 +127,22 @@ impl GoogleSession {
     ) -> Result<SessionState, RoundError> {
         self.0
             .sign_in(&|| Ok(Arc::new(Loopback::listening(goodbye)?)), open)
+    }
+
+    /// El identificador del cliente propio, si hay uno puesto.
+    pub fn own_client_id(&self) -> Option<String> {
+        self.0.own_client_id()
+    }
+
+    /// Pone el cliente del fichero que descarga la consola de Google en lugar del que hubiera, y cierra la sesión.
+    pub fn use_own_client(&self, file: &[u8]) -> Result<SessionState, RoundError> {
+        self.0
+            .use_own_client(GoogleClient::in_downloaded_file(file)?)
+    }
+
+    /// Quita el cliente propio y cierra la sesión.
+    pub fn forget_own_client(&self) -> Result<SessionState, RoundError> {
+        self.0.forget_own_client()
     }
 
     /// Deja de esperar al navegador.

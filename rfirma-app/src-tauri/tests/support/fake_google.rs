@@ -14,6 +14,8 @@ use crate::fake_drive::{read_request, write_answer, Answer, GOOGLE_DATE, TOKEN};
 
 pub const CLIENT_ID: &str = "0000-prueba.apps.googleusercontent.com";
 pub const CLIENT_SECRET: &str = "GOCSPX-el-secreto-del-cliente";
+pub const OWN_CLIENT_ID: &str = "1111-propio.apps.googleusercontent.com";
+pub const OWN_CLIENT_SECRET: &str = "GOCSPX-el-secreto-propio";
 pub const DRIVE_FILE: &str = "https://www.googleapis.com/auth/drive.file";
 pub const REFRESH_PREFIX: &str = "1//refresco-";
 
@@ -102,6 +104,15 @@ impl FakeGoogle {
         self.desk().authorizations.clone()
     }
 
+    /// Con qué cliente se ha pedido cada *token*.
+    pub fn clients_asking(&self) -> Vec<String> {
+        let desk = self.desk();
+        desk.asked
+            .iter()
+            .map(|form| form["client_id"].clone())
+            .collect()
+    }
+
     /// Cuántas veces se ha pedido un *token* de esa forma.
     pub fn times_asked(&self, grant: &str) -> usize {
         let desk = self.desk();
@@ -162,7 +173,11 @@ impl Desk {
 
     fn token(&mut self, form: BTreeMap<String, String>) -> Answer {
         self.asked.push(form.clone());
-        if form["client_id"] != CLIENT_ID || form["client_secret"] != CLIENT_SECRET {
+        let known = [
+            (CLIENT_ID, CLIENT_SECRET),
+            (OWN_CLIENT_ID, OWN_CLIENT_SECRET),
+        ];
+        if !known.contains(&(&form["client_id"], &form["client_secret"])) {
             return Answer::json(401, &json!({ "error": "invalid_client" }));
         }
         let mut granted = json!({
