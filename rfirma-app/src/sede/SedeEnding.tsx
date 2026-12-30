@@ -13,6 +13,7 @@ import {
   isSedeRefusal,
   OUTCOME_CLOSE_MS,
   REFUSAL_ACTION_OF,
+  type RefusalAction,
   type RefusalSituation,
   type SiteOutcome,
 } from "./errand";
@@ -20,6 +21,8 @@ import { SedeBody, useOutcomeClock } from "./SedeFrame";
 import { SedeOrigin } from "./SedeOrigin";
 import "./SedeWindow.css";
 import "./SedeEnding.css";
+
+const ACTIONS_THAT_STAY_OPEN: ReadonlySet<RefusalAction> = new Set(["closeOther", "reloadPage"]);
 
 interface SedeEndingProps {
   origin: string | null;
@@ -35,7 +38,7 @@ export function SedeEnding({ origin, outcome, onClose, onOpenHelp }: SedeEndingP
   const asksToAct =
     outcome.kind === "refused" &&
     isSedeRefusal(outcome.situation) &&
-    REFUSAL_ACTION_OF[outcome.situation] === "closeOther";
+    ACTIONS_THAT_STAY_OPEN.has(REFUSAL_ACTION_OF[outcome.situation]);
   const staysOpenForCause =
     outcome.kind === "refused" && outcome.situation === "untrustedServerCertificate";
   const staysOpen = carriesHelp || asksToAct || staysOpenForCause;
@@ -159,6 +162,8 @@ function RefusalSentence({ situation }: { situation: RefusalSituation }) {
       return <>{t("sede.refusals.closeOther")}</>;
     case "otherCertificate":
       return <>{t("sede.refusals.otherCertificate")}</>;
+    case "reloadPage":
+      return <>{t("sede.refusals.reloadPage")}</>;
   }
 }
 

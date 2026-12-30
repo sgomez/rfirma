@@ -25,6 +25,7 @@ const DETAILS: Partial<Record<RefusalSituation, string>> = {
   sha1: "SAF_03: el algoritmo 'SHA1withRSA' es SHA-1: rFirma firma con SHA-2",
   invoiceMultisignature: "SAF_05: multifirma de factura",
   unsupportedCountersignature: "SAF_06: contrafirma no admitida",
+  emptyServlet: "SAF_03: la operacion con servidor intermedio trae 'rtservlet' vacio",
   portsTaken: "SAF_09: puertos ocupados",
   untrustedServerCertificate:
     "SAF_09: el certificado del servidor sede.villaejemplo.es no es de confianza",
@@ -55,6 +56,7 @@ const SITUATION_LABELS: Record<RefusalSituation, string> = {
   batchInvalidPostsignResponse: "Lote: respuesta de postfirma no válida",
   batchSigningFailed: "Lote: la firma falló",
   untrustedServerCertificate: "Certificado de la sede no reconocido",
+  emptyServlet: "Servlet vacío",
   triphaseServerUrlMissing: "Trifásica: falta la URL del servidor",
   triphaseServerException: "Trifásica: excepción del servidor",
   triphaseServerUnreachable: "Trifásica: servidor inalcanzable",
@@ -158,7 +160,7 @@ const meta = {
       description: {
         component: [
           "El desenlace de sede con el esqueleto del consentimiento compacto. Arriba, la cabecera con solo el nombre de la sede, sin «Te pide la firma»; debajo, alineado a la izquierda con ese nombre, el icono a la izquierda del título, en la misma fila, sin nada de lo que se firmó; abajo, «Cerrar» donde estaba «Firmar», con los segundos que faltan para irse sola: «Cerrar (15)» baja hasta cerrar.",
-          "En el rechazo, bajo el título y alineados a la izquierda, una sola frase con la causa o con lo que puede hacer la persona, y el detalle técnico copiable con su nota para la sede. El desconocido añade «¿Te parece un fallo de rFirma?» con la ayuda, y como el que pide cerrar otro programa, no se cierra solo: el botón dice «Cerrar» a secas.",
+          "En el rechazo, bajo el título y alineados a la izquierda, una sola frase con la causa o con lo que puede hacer la persona, y el detalle técnico copiable con su nota para la sede. El desconocido añade «¿Te parece un fallo de rFirma?» con la ayuda, y como los que piden cerrar otro programa o recargar la página, no se cierra solo: el botón dice «Cerrar» a secas.",
           "No repitas qué se firmó ni cuántos documentos: eso ya se vio al consentir. No pongas la cuenta atrás en una frase aparte: la lleva el botón.",
         ].join("\n\n"),
       },
