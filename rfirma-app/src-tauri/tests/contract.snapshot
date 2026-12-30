@@ -39,6 +39,10 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async round_organizer(document: Option<String>) -> Result<Option<String>, Failure>
   async create_round(document: Option<String>, guests: Vec<String>) -> Result<CreatedRoundView, Failure>
   async open_round_mail(subject: String, message: String) -> Result<(), Failure>
+  async read_google_session() -> Result<GoogleSessionView, Failure>
+  async sign_in_to_google() -> Result<GoogleSessionView, Failure>
+  async cancel_google_sign_in() -> Result<(), Failure>
+  async sign_out_of_google() -> Result<GoogleSessionView, Failure>
   async open_round(text: String) -> Result<RoundView, Failure>
   async read_round_document(id: String) -> Result<tauri::ipc::Response, Failure>
   async round_participant(id: String, certificate: String, chosen: Option<usize>) -> Result<RoundParticipantView, Failure>
@@ -347,6 +351,12 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
   pub struct RoundProgressView
       done: usize
       total: usize
+
+  pub enum GoogleSessionView
+      NoClient
+      SignedOut
+      SignedIn
+      SignedInUntilExit
 
   pub struct RoundView
       id: String

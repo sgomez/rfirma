@@ -1,8 +1,9 @@
-//! Los tipos de la ronda de firmas que cruzan a la ventana: lo creado, el avance, cómo va una abierta, quién es la persona y los pasos de su firma (ADR-0011).
+//! Los tipos de la ronda de firmas que cruzan a la ventana: lo creado, el avance, cómo está la sesión de Google, cómo va una ronda abierta, quién es la persona y los pasos de su firma, sin ningún *token* (ADR-0011).
 
 use serde::Serialize;
 
 use crate::crossing::crossing;
+use crate::rounds::domain::google::SessionState;
 use crate::rounds::domain::round::{CreatedRound, Progress};
 use crate::rounds::{OpenRound, Outcome, Participant, Step};
 use crate::signing::adapters::views::PreviousSignaturesReportView;
@@ -45,6 +46,33 @@ impl From<Progress> for RoundProgressView {
         Self {
             done: progress.done,
             total: progress.total,
+        }
+    }
+}
+
+crossing! {
+    /// Cómo está la sesión de Google de quien organiza.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub enum GoogleSessionView {
+        /// Sin cliente de Google: no se pueden crear rondas.
+        NoClient,
+        /// Sin sesión.
+        SignedOut,
+        /// Iniciada y guardada.
+        SignedIn,
+        /// Iniciada, y se cierra al salir de rFirma.
+        SignedInUntilExit,
+    }
+}
+
+impl From<SessionState> for GoogleSessionView {
+    fn from(state: SessionState) -> Self {
+        match state {
+            SessionState::NoClient => Self::NoClient,
+            SessionState::SignedOut => Self::SignedOut,
+            SessionState::SignedIn => Self::SignedIn,
+            SessionState::SignedInUntilExit => Self::SignedInUntilExit,
         }
     }
 }

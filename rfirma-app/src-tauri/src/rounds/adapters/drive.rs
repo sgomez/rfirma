@@ -112,14 +112,14 @@ fn rejected(what: &str, status: StatusCode) -> RoundError {
 }
 
 /// El error de `reqwest` sin la URL, que lleva identificadores de la ronda.
-fn unreachable(what: &str, error: reqwest::Error) -> RoundError {
+pub(super) fn unreachable(what: &str, error: reqwest::Error) -> RoundError {
     RoundError::new(
         Situation::Unreachable,
         format!("{what}: {}", error.without_url()),
     )
 }
 
-fn unintelligible(what: &str) -> RoundError {
+pub(super) fn unintelligible(what: &str) -> RoundError {
     RoundError::new(
         Situation::Refused,
         format!("{what}: la respuesta no se entiende"),

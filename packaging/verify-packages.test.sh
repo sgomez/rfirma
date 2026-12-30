@@ -43,6 +43,20 @@ delivery() {
     echo "$dir"
 }
 
+# --- El contenido: el cliente de Google de las versiones publicadas ----------
+content="$tmp/content"
+mkdir -p "$content/licenses"
+touch "$content/librfirma_crypto.so" "$content/licenses/"{EUPL-1.2.md,EUPL-1.1.pdf,heroicons-MIT.txt}
+printf 'binario\0sin nada\0' > "$content/rfirma"
+verify="$root/packaging/verifica-contenido.sh"
+passes "contenido: una construcción sin cliente de Google" "$content"
+export RFIRMA_GOOGLE_CLIENT_ID=0000-prueba.apps.googleusercontent.com
+fails_with "contenido: el cliente de Google no ha llegado al paquete" "FALTA el cliente de Google" "$content"
+printf 'binario\0%s\0' "$RFIRMA_GOOGLE_CLIENT_ID" > "$content/rfirma"
+passes "contenido: el cliente de Google va dentro" "$content"
+unset RFIRMA_GOOGLE_CLIENT_ID
+verify="$root/packaging/verify-packages.sh"
+
 # --- Contra los resúmenes de la construcción --------------------------------
 built="$(delivery built)"
 (cd "$built" && sha256sum -- * > "$tmp/SHA256SUMS.build")

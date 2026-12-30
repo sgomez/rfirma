@@ -18,6 +18,18 @@ on:
         type: string
         required: false
         default: ''
+      google-client-id:
+        description: >-
+          El cliente de Google de rFirma (ADR-0056), que solo pasa release.yml.
+          Vacío, los paquetes no lo llevan.
+        type: string
+        required: false
+        default: ''
+      google-client-secret:
+        description: El «secreto» de ese cliente, que Google no trata como tal en una aplicación de escritorio.
+        type: string
+        required: false
+        default: ''
     outputs:
       version:
         description: La version construida, leida de Cargo.toml.
@@ -41,6 +53,8 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  RFIRMA_GOOGLE_CLIENT_ID: ${{ inputs.google-client-id }}
+  RFIRMA_GOOGLE_CLIENT_SECRET: ${{ inputs.google-client-secret }}
   FLATPAK_BUNDLE: packaging/flatpak/me.sgomez.rfirma.flatpak
 
 jobs:

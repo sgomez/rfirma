@@ -1,11 +1,13 @@
-//! Las órdenes de la ronda de firmas: si un documento se puede compartir, crear la ronda con su avance, abrir el programa de correo con el mensaje y abrir la ronda de un enlace, con su documento y quién es la persona, firmar en ella, dejar de esperar el turno y comprobar una firma.
+//! Las órdenes de la ronda de firmas: si un documento se puede compartir, crear la ronda, abrir el programa de correo con el mensaje, la sesión de Google de quien organiza, abrir la ronda de un enlace, quién es la persona, firmar en ella, dejar de esperar el turno y comprobar una firma.
+
+use std::sync::Arc;
 
 use tauri::{Emitter as _, Manager as _};
 
 use super::versions::BridgeVersions;
 use super::views::{
-    CreatedRoundView, RoundParticipantView, RoundProgressView, RoundSigningProgressView,
-    RoundSigningView, RoundView,
+    CreatedRoundView, GoogleSessionView, RoundParticipantView, RoundProgressView,
+    RoundSigningProgressView, RoundSigningView, RoundView,
 };
 use crate::crossing::Failure;
 use crate::documents::domain::document::Document;
@@ -14,8 +16,9 @@ use crate::identity::IdentityRoot;
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::mail::mail_to_nobody;
 use crate::rounds::domain::round::NewRound;
-use crate::rounds::{Outcome, Ownership, RoundsRoot};
+use crate::rounds::{GoogleSession, Outcome, Ownership, RoundsRoot};
 use crate::signing::adapters::orders::SigningOrder;
+use crate::signing::domain::catalog::translated;
 use crate::signing::domain::VisibleContent;
 use crate::signing::SigningRoot;
 
@@ -74,6 +77,51 @@ pub fn open_round_mail(
             .open_url(mail_to_nobody(&subject, &message), None::<&str>)
             .map_err(|_| Failure::new("unknown", "no se ha podido abrir el programa de correo"))
     })
+}
+
+/// Cómo está la sesión de Google de quien organiza.
+#[tauri::command(async)]
+pub fn read_google_session(app_handle: tauri::AppHandle) -> Result<GoogleSessionView, Failure> {
+    crate::crossing::unless_it_panics(|| Ok(session(&app_handle).state().into()))
+}
+
+/// Inicia sesión en Google en el navegador y dice cómo queda; espera hasta que la persona acabe allí o se cancele, y cancelar no es un fallo.
+#[tauri::command(async)]
+pub fn sign_in_to_google(app_handle: tauri::AppHandle) -> Result<GoogleSessionView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        use tauri_plugin_opener::OpenerExt;
+
+        let language = app_handle.state::<SigningRoot>().configuration().language;
+        let goodbye = translated(language, "googleSignIn.backToRfirma", &[]);
+        let state = session(&app_handle).sign_in(&goodbye, &|url| {
+            app_handle
+                .opener()
+                .open_url(url, None::<&str>)
+                .map_err(|_| {
+                    RoundError::new(Situation::Unexpected, "no se ha podido abrir el navegador")
+                })
+        })?;
+        Ok(state.into())
+    })
+}
+
+/// Deja de esperar a que la persona acepte en el navegador.
+#[tauri::command(async)]
+pub fn cancel_google_sign_in(app_handle: tauri::AppHandle) -> Result<(), Failure> {
+    crate::crossing::unless_it_panics(|| {
+        session(&app_handle).cancel_sign_in();
+        Ok(())
+    })
+}
+
+/// Cierra la sesión de Google: la borra de este equipo y la revoca.
+#[tauri::command(async)]
+pub fn sign_out_of_google(app_handle: tauri::AppHandle) -> Result<GoogleSessionView, Failure> {
+    crate::crossing::unless_it_panics(|| Ok(session(&app_handle).sign_out()?.into()))
+}
+
+fn session(app: &tauri::AppHandle) -> Arc<GoogleSession> {
+    app.state::<Arc<GoogleSession>>().inner().clone()
 }
 
 /// Abre la firma conjunta del enlace que haya en el texto pegado y cuenta cómo va; no reserva ni firma nada.

@@ -13,6 +13,8 @@ pub enum Situation {
     TooManySigners,
     /// Un PDF mayor de lo que admite una ronda.
     DocumentTooLarge,
+    /// Esta compilación no lleva cliente de Google y no hay otro.
+    NoGoogleClient,
     /// No hay sesión de Google, o ha dejado de valer.
     SessionNeeded,
     /// La cuenta no deja leer un fichero con el enlace.

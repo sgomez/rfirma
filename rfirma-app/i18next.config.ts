@@ -63,6 +63,8 @@ export default defineConfig({
       "updates.install.failed.*",
       // De `rfirma verify -v`: las imprime la terminal, no la ventana.
       "commandLine.verify.*",
+      // La página a la que vuelve el navegador la sirve Rust.
+      "googleSignIn.*",
       "languages.*",
       "panel.certificate.stores.*",
       "actions.chooseCertificate",

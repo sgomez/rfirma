@@ -7,7 +7,6 @@ mod fake_drive;
 use std::sync::{Arc, Mutex};
 
 use fake_drive::{Behaviour, FakeDrive, GOOGLE_DATE, TOKEN};
-use rfirma_lib::rounds::adapters::session::NoGoogleSession;
 use rfirma_lib::rounds::domain::access::AccessToken;
 use rfirma_lib::rounds::domain::error::{RoundError, Situation};
 use rfirma_lib::rounds::domain::invitation::Invitation;
@@ -27,6 +26,14 @@ struct SignedIn(&'static str);
 impl DriveAccess for SignedIn {
     fn access_token(&self) -> Result<AccessToken, RoundError> {
         Ok(AccessToken::new(self.0))
+    }
+}
+
+struct NobodySignedIn;
+
+impl DriveAccess for NobodySignedIn {
+    fn access_token(&self) -> Result<AccessToken, RoundError> {
+        Err(RoundError::new(Situation::SessionNeeded, "sin sesion"))
     }
 }
 
@@ -140,7 +147,7 @@ fn without_the_key_nothing_in_drive_can_be_read_and_no_name_tells_anything() {
     let link = created.link.to_string();
     let secret = link.split_once('#').expect("lleva la clave").1;
     let telling: Vec<&str> = [
-        "Contrato", "alquiler", "GIL", "MARTA", "Ana", "Ruiz", "Luis", "%PDF", secret,
+        "Contrato", "alquiler", ORGANIZER, "MARTA", GUESTS[0], GUESTS[1], "%PDF", secret,
     ]
     .into_iter()
     .collect();
@@ -283,7 +290,7 @@ fn a_round_needs_somebody_else_and_blank_names_are_nobody() {
 fn without_a_session_nothing_is_asked_to_drive() {
     let drive = FakeDrive::that(Behaviour::Ordinary);
     let rounds = RoundsRoot {
-        access: Arc::new(NoGoogleSession),
+        access: Arc::new(NobodySignedIn),
         ..rounds_on(&drive)
     };
     let round = NewRound::of(PDF, DOCUMENT, ORGANIZER, &names(&GUESTS)).expect("cabe");
