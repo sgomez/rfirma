@@ -208,3 +208,117 @@ fn a_cipher_key_of_eight_characters_that_are_not_eight_bytes_is_refused_naming_t
     assert_eq!(refusal.code(), SafCode::Params);
     assert_eq!(refusal.blame(), Some(Parameter::CipherKey));
 }
+
+fn assert_refused_by_an_empty_servlet(url: &str, empty: Parameter) {
+    let refusal = LaunchRequest::parse(url).expect_err(url);
+
+    assert_eq!(refusal.code(), SafCode::Params, "{url}");
+    assert_eq!(refusal.situation(), RefusalSituation::EmptyServlet, "{url}");
+    assert_eq!(refusal.blame(), Some(empty), "{url}");
+    assert_eq!(
+        refusal.detail(),
+        format!(
+            "la operacion con servidor intermedio trae '{}' vacio",
+            empty.name()
+        ),
+        "{url}"
+    );
+}
+
+fn assert_refused_but_not_by_an_empty_servlet(url: &str) {
+    let refusal = LaunchRequest::parse(url).expect_err(url);
+
+    assert_eq!(refusal.code(), SafCode::Params, "{url}");
+    assert_eq!(refusal.situation(), RefusalSituation::Unknown, "{url}");
+}
+
+fn relay_request_from(url: &str) -> RelayRequest {
+    let request = LaunchRequest::parse(url).expect(url);
+    let ChannelLocation::Relay(info) = request.location() else {
+        panic!("una operacion con servlet negocia canal de servidor intermedio: {url}");
+    };
+    info.request.clone()
+}
+
+#[test]
+fn a_fileid_launch_with_an_empty_rtservlet_and_no_usable_stservlet_names_rtservlet() {
+    for url in [
+        "afirma://sign?jvc=3&fileid=abc123&rtservlet=&key=12345678",
+        "afirma://sign?jvc=3&fileid=abc123&rtservlet=&stservlet=&key=12345678",
+    ] {
+        assert_refused_by_an_empty_servlet(url, Parameter::RetrieveServlet);
+    }
+}
+
+#[test]
+fn a_launch_with_an_empty_stservlet_and_no_parameters_to_retrieve_names_stservlet() {
+    for url in [
+        "afirma://sign?jvc=3&id=tx1&key=12345678&stservlet=&dat=ZmlybWFkbw",
+        "afirma://sign?jvc=3&id=tx1&key=12345678&stservlet=&rtservlet=&dat=ZmlybWFkbw",
+        "afirma://sign?id=tx1&stservlet=&rtservlet=https://relay.example/retrieve&dat=ZmlybWFkbw",
+        "afirma://sign?id=tx1&stservlet=&fileid=abc123&key=12345678",
+    ] {
+        assert_refused_by_an_empty_servlet(url, Parameter::StoreServlet);
+    }
+}
+
+#[test]
+fn a_document_by_fileid_with_an_empty_rtservlet_names_rtservlet() {
+    assert_refused_by_an_empty_servlet(
+        "afirma://sign?id=tx1&stservlet=https://relay.example/store&fileid=abc123&rtservlet=&key=12345678",
+        Parameter::RetrieveServlet,
+    );
+}
+
+#[test]
+fn an_absent_servlet_is_not_refused_as_an_empty_one() {
+    for url in [
+        "afirma://sign?id=tx1&stservlet=https://relay.example/store&fileid=abc123&key=12345678",
+        "afirma://sign?id=tx1&fileid=abc123&key=12345678",
+        "afirma://sign?id=tx1&dat=ZmlybWFkbw&key=12345678",
+    ] {
+        assert_refused_but_not_by_an_empty_servlet(url);
+    }
+}
+
+#[test]
+fn a_refusal_that_an_empty_servlet_does_not_cause_keeps_its_own_situation() {
+    for url in [
+        "afirma://sign?fileid=&rtservlet=&key=12345678",
+        "afirma://sign?stservlet=https://relay.example/store&fileid=abc123&rtservlet=&key=12345678",
+        "afirma://sign?id=tx1&stservlet=ftp://relay.example/store&fileid=abc123&rtservlet=",
+        "afirma://sign?id=tx1&stservlet=&fileid=abc123&rtservlet=ftp://relay.example/retrieve",
+    ] {
+        assert_refused_but_not_by_an_empty_servlet(url);
+    }
+}
+
+#[test]
+fn an_empty_stservlet_is_ignored_when_the_parameters_are_retrieved() {
+    assert_eq!(
+        relay_request_from(
+            "afirma://sign?stservlet=&fileid=abc123&rtservlet=https://relay.example/retrieve&key=12345678",
+        ),
+        RelayRequest::ParametersByFileId {
+            fileid: "abc123".to_owned(),
+            retrieve_servlet: "https://relay.example/retrieve".to_owned(),
+        }
+    );
+}
+
+#[test]
+fn an_empty_rtservlet_is_ignored_when_the_url_brings_the_data() {
+    for url in [
+        "afirma://sign?id=tx1&stservlet=https://relay.example/store&rtservlet=&dat=ZmlybWFkbw",
+        "afirma://sign?id=tx1&stservlet=https://relay.example/store&fileid=abc123&rtservlet=&dat=ZmlybWFkbw",
+    ] {
+        assert_eq!(
+            relay_request_from(url),
+            RelayRequest::Inline {
+                store_servlet: "https://relay.example/store".to_owned(),
+                id: "tx1".to_owned(),
+            },
+            "{url}"
+        );
+    }
+}

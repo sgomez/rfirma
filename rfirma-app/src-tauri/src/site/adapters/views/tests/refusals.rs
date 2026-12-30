@@ -158,6 +158,10 @@ fn each_refusal_situation_crosses_as_its_own_view() {
             RefusalSituation::UnsupportedCountersignature,
             RefusalSituationView::UnsupportedCountersignature,
         ),
+        (
+            RefusalSituation::EmptyServlet,
+            RefusalSituationView::EmptyServlet,
+        ),
         (RefusalSituation::Unknown, RefusalSituationView::Unknown),
     ] {
         assert_eq!(RefusalSituationView::from(situation), expected);

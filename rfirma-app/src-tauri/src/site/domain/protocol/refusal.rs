@@ -29,6 +29,8 @@ pub enum RefusalSituation {
     UnsupportedCountersignature,
     /// El servidor de donde la sede manda bajar el `dat` presenta un certificado TLS que el sistema no reconoce (ADR-0039).
     UntrustedServerCertificate,
+    /// Un servlet del servidor intermedio que hace falta viene vacío.
+    EmptyServlet,
     /// Cualquier otra situación no clasificada individualmente.
     #[default]
     Unknown,
