@@ -6,7 +6,6 @@ use super::automatic_selection::{
 use super::support::*;
 use super::support_requests::a_signature;
 use crate::documents::application::documents::OpenedDocuments;
-use crate::identity::adapters::dnie::dnie_store;
 use crate::identity::application::tests::{
     a_certificate_with_id, a_usable_certificate, an_expired_certificate, listed_from,
 };
@@ -26,7 +25,8 @@ fn usable(label: &str, cka_id: u8) -> TokenCertificate {
 
 /// El certificado de firma de un DNIe leído con rdnie: todos comparten coordenadas y ninguno trae `CKA_ID`.
 fn on_a_dnie() -> TokenCertificate {
-    let reference = CertificateRef::new(dnie_store(), "DNIe", "CertFirmaDigital", None);
+    let reference =
+        CertificateRef::new(Store::module("dnie:pcsc"), "DNIe", "CertFirmaDigital", None);
     TokenCertificate::new(reference, a_usable_certificate("FIRMA").der().to_vec())
 }
 
