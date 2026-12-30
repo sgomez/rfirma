@@ -6,3 +6,5 @@ pub mod following;
 pub mod opening;
 pub mod participant;
 pub mod remembering;
+pub mod session;
+pub mod signing;

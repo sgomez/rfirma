@@ -1954,3 +1954,7 @@ msgstr[2] "Veure els documents enviats"
 #. El botón del pie que pliega la vista ampliada y vuelve a la compacta.
 msgid "sede.consent.hideDocuments"
 msgstr "Amagar"
+
+#. La página que queda en el navegador tras aceptar o rechazar el inicio de sesión en Google, sin decir cuál de las dos.
+msgid "googleSignIn.backToRfirma"
+msgstr "Ja pots tancar aquesta pàgina i tornar a rFirma."

@@ -9,7 +9,6 @@ use rfirma_lib::desktop::adapters::paths::Paths;
 use rfirma_lib::identity::domain::keyring::{KeyringEntry, KeyringError};
 use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
 use rfirma_lib::identity::ports::NamedSecrets;
-use rfirma_lib::rounds::adapters::links::KeyringLinks;
 use rfirma_lib::rounds::Remembered;
 use rfirma_lib::signing::adapters::memory::Memory;
 
@@ -81,9 +80,9 @@ impl NamedSecrets for FakeKeyring {
 /// Las rondas del equipo cuya carpeta personal es esa.
 pub fn remembered_in(home: &Path, keyring: &FakeKeyring) -> Remembered {
     let keyring = keyring.clone();
-    Remembered::of(
+    rfirma_lib::rounds::remembered_in(
         Arc::new(Memory::at(&Paths::under(home))),
-        Arc::new(KeyringLinks(Arc::new(move || keyring.opened()))),
+        Arc::new(move || keyring.opened()),
     )
 }
 

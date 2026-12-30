@@ -1,10 +1,13 @@
-//! Las órdenes de la ronda de firmas: si un documento se puede compartir, crear la ronda con su avance, abrir el programa de correo con el mensaje y abrir la ronda de un enlace, con su documento y quién es la persona, y la lista de las recordadas.
+//! Las órdenes de la ronda de firmas: si un documento se puede compartir, crear la ronda y su mensaje, la sesión de Google de quien organiza, abrir la ronda de un enlace, la lista de las recordadas, quién es la persona, firmar, dejar de esperar el turno y comprobar una firma.
+
+use std::sync::Arc;
 
 use tauri::{Emitter as _, Manager as _};
 
 use super::versions::BridgeVersions;
 use super::views::{
-    CreatedRoundView, RememberedRoundView, RoundParticipantView, RoundProgressView, RoundView,
+    CreatedRoundView, GoogleSessionView, RememberedRoundView, RoundParticipantView,
+    RoundProgressView, RoundSigningProgressView, RoundSigningView, RoundView,
 };
 use crate::crossing::Failure;
 use crate::documents::domain::document::Document;
@@ -13,11 +16,17 @@ use crate::identity::IdentityRoot;
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::mail::mail_to_nobody;
 use crate::rounds::domain::round::NewRound;
-use crate::rounds::{Ownership, RoundsRoot};
+use crate::rounds::{GoogleSession, Outcome, Ownership, RoundsRoot};
+use crate::signing::adapters::orders::SigningOrder;
+use crate::signing::domain::catalog::translated;
+use crate::signing::domain::VisibleContent;
 use crate::signing::SigningRoot;
 
 /// Nombre del evento con el que sale cada paso de la creación de una ronda.
 pub const ROUND_PROGRESS: &str = "round-progress";
+
+/// Nombre del evento con el que sale cada paso de la firma en una ronda.
+pub const ROUND_SIGNING_PROGRESS: &str = "round-signing-progress";
 
 /// El nombre con el que la persona organizaría una firma conjunta de este documento, o nada si no la puede iniciar; sin asa, el que se acaba de firmar.
 #[tauri::command(async)]
@@ -70,6 +79,51 @@ pub fn open_round_mail(
     })
 }
 
+/// Cómo está la sesión de Google de quien organiza.
+#[tauri::command(async)]
+pub fn read_google_session(app_handle: tauri::AppHandle) -> Result<GoogleSessionView, Failure> {
+    crate::crossing::unless_it_panics(|| Ok(session(&app_handle).state().into()))
+}
+
+/// Inicia sesión en Google en el navegador y dice cómo queda; espera hasta que la persona acabe allí o se cancele, y cancelar no es un fallo.
+#[tauri::command(async)]
+pub fn sign_in_to_google(app_handle: tauri::AppHandle) -> Result<GoogleSessionView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        use tauri_plugin_opener::OpenerExt;
+
+        let language = app_handle.state::<SigningRoot>().configuration().language;
+        let goodbye = translated(language, "googleSignIn.backToRfirma", &[]);
+        let state = session(&app_handle).sign_in(&goodbye, &|url| {
+            app_handle
+                .opener()
+                .open_url(url, None::<&str>)
+                .map_err(|_| {
+                    RoundError::new(Situation::Unexpected, "no se ha podido abrir el navegador")
+                })
+        })?;
+        Ok(state.into())
+    })
+}
+
+/// Deja de esperar a que la persona acepte en el navegador.
+#[tauri::command(async)]
+pub fn cancel_google_sign_in(app_handle: tauri::AppHandle) -> Result<(), Failure> {
+    crate::crossing::unless_it_panics(|| {
+        session(&app_handle).cancel_sign_in();
+        Ok(())
+    })
+}
+
+/// Cierra la sesión de Google: la borra de este equipo y la revoca.
+#[tauri::command(async)]
+pub fn sign_out_of_google(app_handle: tauri::AppHandle) -> Result<GoogleSessionView, Failure> {
+    crate::crossing::unless_it_panics(|| Ok(session(&app_handle).sign_out()?.into()))
+}
+
+fn session(app: &tauri::AppHandle) -> Arc<GoogleSession> {
+    app.state::<Arc<GoogleSession>>().inner().clone()
+}
+
 /// Abre la firma conjunta del enlace que haya en el texto pegado y cuenta cómo va; no reserva ni firma nada.
 #[tauri::command(async)]
 pub fn open_round(text: String, app_handle: tauri::AppHandle) -> Result<RoundView, Failure> {
@@ -105,7 +159,8 @@ pub fn round_participant(
     crate::crossing::unless_it_panics(|| {
         let certificate = app_handle.state::<IdentityRoot>().chosen(&certificate)?;
         let rounds = app_handle.state::<RoundsRoot>();
-        Ok(rounds.participant(&id, &certificate, chosen)?.into())
+        let round = rounds.opened.get(&id)?;
+        Ok(rounds.participant(&round, &certificate, chosen).into())
     })
 }
 
@@ -149,6 +204,80 @@ pub fn share_round_again(
 #[tauri::command(async)]
 pub fn forget_round(id: String, app_handle: tauri::AppHandle) -> Result<(), Failure> {
     crate::crossing::unless_it_panics(|| Ok(app_handle.state::<RoundsRoot>().forget(&id)?))
+}
+
+/// Firma en una firma conjunta abierta, cuya asa va en `document`, y cuenta cada paso por `round-signing-progress`; el PIN se pide con el turno ya tomado.
+#[tauri::command(async)]
+pub fn sign_round(
+    order: SigningOrder,
+    chosen: Option<usize>,
+    app_handle: tauri::AppHandle,
+) -> Result<RoundSigningView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let id = &order.document;
+        let choice = order.choice()?;
+        let signing = app_handle.state::<SigningRoot>();
+        let identity = app_handle.state::<IdentityRoot>();
+        let certificate = identity.chosen(&order.certificate)?;
+        let _ = signing.memory.remember_visible_signature(
+            Some(&VisibleContent::from(&order.content)),
+            order.with_rubric,
+        );
+        let rounds = app_handle.state::<RoundsRoot>();
+        let outcome = rounds.sign(
+            id,
+            &BridgeVersions(&signing.isolate),
+            &|round| rounds.participant(round, &certificate, chosen),
+            &|step| {
+                let step = RoundSigningProgressView {
+                    id: id.clone(),
+                    step: step.into(),
+                };
+                let _ = app_handle.emit(ROUND_SIGNING_PROGRESS, step);
+            },
+            &|version| {
+                signing.signed_as_incremental_revision(
+                    version,
+                    &certificate,
+                    &choice,
+                    &identity.signer(),
+                )
+            },
+        )?;
+        if outcome == Outcome::Signed {
+            identity.remember_the_certificate(certificate.reference());
+        }
+        told(id, outcome, &app_handle)
+    })
+}
+
+/// Deja de esperar el turno de una firma conjunta; `sign_round` contesta cuando el turno ya está libre.
+#[tauri::command(async)]
+pub fn cancel_round_signing(id: String, app_handle: tauri::AppHandle) -> Result<(), Failure> {
+    crate::crossing::unless_it_panics(|| Ok(app_handle.state::<RoundsRoot>().stop_waiting(&id)?))
+}
+
+/// Comprueba si cuenta la firma que no se sabía si había llegado a una firma conjunta.
+#[tauri::command(async)]
+pub fn check_round_signature(
+    id: String,
+    app_handle: tauri::AppHandle,
+) -> Result<RoundSigningView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let signing = app_handle.state::<SigningRoot>();
+        let outcome = app_handle
+            .state::<RoundsRoot>()
+            .check_the_signature(&id, &BridgeVersions(&signing.isolate))?;
+        told(&id, outcome, &app_handle)
+    })
+}
+
+fn told(id: &str, outcome: Outcome, app: &tauri::AppHandle) -> Result<RoundSigningView, Failure> {
+    let round = app.state::<RoundsRoot>().opened.get(id)?;
+    Ok(RoundSigningView {
+        outcome: outcome.into(),
+        round: RoundView::of(id.to_owned(), &round),
+    })
 }
 
 struct Shareable {

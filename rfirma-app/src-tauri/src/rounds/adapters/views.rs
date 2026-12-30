@@ -1,12 +1,13 @@
-//! Los tipos de la ronda de firmas que cruzan a la ventana: lo creado, el avance, cómo va una abierta, quién es la persona y las recordadas (ADR-0011).
+//! Los tipos de la ronda de firmas que cruzan a la ventana: lo creado, el avance, cómo está la sesión de Google, cómo va una ronda abierta, quién es la persona, las recordadas y los pasos de su firma, sin ningún *token* (ADR-0011).
 
 use serde::Serialize;
 
 use crate::crossing::crossing;
 use crate::rounds::application::following::{RoundNews, SomeoneSigned};
+use crate::rounds::domain::google::SessionState;
 use crate::rounds::domain::remembered::{RememberedRound, RoundStatus};
 use crate::rounds::domain::round::{CreatedRound, Progress};
-use crate::rounds::{OpenRound, Participant};
+use crate::rounds::{OpenRound, Outcome, Participant, Step};
 use crate::signing::adapters::views::PreviousSignaturesReportView;
 
 crossing! {
@@ -52,6 +53,33 @@ impl From<Progress> for RoundProgressView {
 }
 
 crossing! {
+    /// Cómo está la sesión de Google de quien organiza.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub enum GoogleSessionView {
+        /// Sin cliente de Google: no se pueden crear rondas.
+        NoClient,
+        /// Sin sesión.
+        SignedOut,
+        /// Iniciada y guardada.
+        SignedIn,
+        /// Iniciada, y se cierra al salir de rFirma.
+        SignedInUntilExit,
+    }
+}
+
+impl From<SessionState> for GoogleSessionView {
+    fn from(state: SessionState) -> Self {
+        match state {
+            SessionState::NoClient => Self::NoClient,
+            SessionState::SignedOut => Self::SignedOut,
+            SessionState::SignedIn => Self::SignedIn,
+            SessionState::SignedInUntilExit => Self::SignedInUntilExit,
+        }
+    }
+}
+
+crossing! {
     /// Cómo va una ronda abierta con su enlace.
     #[derive(Clone, Serialize)]
     #[serde(rename_all = "camelCase")]
@@ -66,6 +94,8 @@ crossing! {
         pub expires_at: u64,
         /// Si ya no se puede firmar, según el reloj de Google.
         pub expired: bool,
+        /// Hasta cuándo tiene el turno quien está firmando, en segundos desde 1970.
+        pub turn_ends_at: Option<u64>,
         /// Las firmas del documento.
         pub signatures: PreviousSignaturesReportView,
     }
@@ -122,6 +152,7 @@ impl RoundView {
                 .collect(),
             expires_at: round.invitation.expires_at(),
             expired: round.has_expired(),
+            turn_ends_at: round.turn_ends_at(),
             signatures: round.signatures.clone().into(),
         }
     }
@@ -147,6 +178,76 @@ impl From<Participant> for RoundParticipantView {
             Participant::Unknown => (None, false),
         };
         Self { signer, signed }
+    }
+}
+
+crossing! {
+    /// Por dónde va la firma en una ronda.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub enum RoundSigningStepView {
+        WaitingForTurn,
+        Signing,
+        Sending,
+    }
+}
+
+impl From<Step> for RoundSigningStepView {
+    fn from(step: Step) -> Self {
+        match step {
+            Step::WaitingForTurn => Self::WaitingForTurn,
+            Step::Signing => Self::Signing,
+            Step::Sending => Self::Sending,
+        }
+    }
+}
+
+crossing! {
+    /// Un paso de la firma en una ronda, según se da.
+    #[derive(Clone, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct RoundSigningProgressView {
+        /// El asa de la ronda.
+        pub id: String,
+        /// El paso que empieza.
+        pub step: RoundSigningStepView,
+    }
+}
+
+crossing! {
+    /// En qué ha quedado la firma en una ronda.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub enum RoundOutcomeView {
+        Signed,
+        NotCounted,
+        Unknown,
+        SomeoneElseIsSigning,
+        Cancelled,
+    }
+}
+
+impl From<Outcome> for RoundOutcomeView {
+    fn from(outcome: Outcome) -> Self {
+        match outcome {
+            Outcome::Signed => Self::Signed,
+            Outcome::NotCounted => Self::NotCounted,
+            Outcome::Unknown => Self::Unknown,
+            Outcome::SomeoneElseIsSigning => Self::SomeoneElseIsSigning,
+            Outcome::Cancelled => Self::Cancelled,
+        }
+    }
+}
+
+crossing! {
+    /// El resultado de una firma en una ronda y cómo va la ronda tras ella.
+    #[derive(Clone, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct RoundSigningView {
+        /// En qué ha quedado.
+        pub outcome: RoundOutcomeView,
+        /// La ronda tal como estaba la última vez que se leyó, con quién está firmando y hasta cuándo.
+        pub round: RoundView,
     }
 }
 

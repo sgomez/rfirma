@@ -26,7 +26,7 @@ use desktop::DesktopRoot;
 use documents::DocumentsRoot;
 use event_loop::{build_and_run, Serving};
 use identity::IdentityRoot;
-use rounds::RoundsRoot;
+use rounds::{GoogleSession, RoundsRoot};
 use signing::SigningRoot;
 use site::SiteRoot;
 
@@ -52,6 +52,7 @@ pub struct Roots {
     pub signing: SigningRoot,
     pub site: SiteRoot,
     pub rounds: RoundsRoot,
+    pub google: Arc<GoogleSession>,
     pub dialogs: Arc<documents::adapters::dialogs::RealPortalDialogs>,
     pub prompter: Arc<signing::adapters::gtk_prompter::NativePinDialog>,
 }
@@ -74,6 +75,17 @@ fn local_ca_trust(
     }
 }
 
+fn keyring_with_the_pin(
+) -> Result<Box<dyn identity::ports::Keyring + Send + Sync>, identity::domain::keyring::KeyringError>
+{
+    Ok(Box::new(identity::adapters::DesktopKeyring::new()?))
+}
+
+/// El llavero del escritorio por los secretos con nombre que guarda.
+fn named_secrets() -> identity::ports::NamedSecretsFactory {
+    Arc::new(|| Ok(Box::new(identity::adapters::DesktopKeyring::new()?)))
+}
+
 /// Compone las raíces, con la invocación pendiente del escritorio o vacía en rol de sede.
 fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Invocation>) -> Roots {
     let memory = Arc::new(signing::adapters::memory::Memory::at(&paths));
@@ -91,10 +103,7 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         memory: memory.clone(),
         folder: Arc::new(identity::adapters::folder::RealInstalledFolder),
         prompter: prompter.clone(),
-        keyring: Arc::new(|| {
-            identity::adapters::DesktopKeyring::new()
-                .map(|keyring| Box::new(keyring) as Box<dyn identity::ports::Keyring + Send + Sync>)
-        }),
+        keyring: Arc::new(keyring_with_the_pin),
     };
     let documents = DocumentsRoot {
         documents_folder: desktop::adapters::paths::documents_folder().unwrap_or_default(),
@@ -115,14 +124,11 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         memory: memory.clone(),
         paths,
     };
-    let rounds = RoundsRoot::on_google(rounds::Remembered::of(
-        memory.clone(),
-        Arc::new(rounds::adapters::links::KeyringLinks(Arc::new(|| {
-            identity::adapters::DesktopKeyring::new().map(|keyring| {
-                Box::new(keyring) as Box<dyn identity::ports::NamedSecrets + Send + Sync>
-            })
-        }))),
-    ));
+    let google = Arc::new(GoogleSession::of_this_build(named_secrets()));
+    let rounds = RoundsRoot::on_google(
+        google.clone(),
+        rounds::remembered_in(memory.clone(), named_secrets()),
+    );
     let signing = SigningRoot {
         memory,
         isolate: signing::adapters::isolate::Isolate::start(),
@@ -161,6 +167,7 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         signing,
         site,
         rounds,
+        google,
         dialogs,
         prompter,
     }
@@ -225,6 +232,7 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
         signing,
         site,
         rounds,
+        google,
         dialogs: _,
         prompter: _,
     } = roots;
@@ -238,6 +246,7 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
         .manage(signing)
         .manage(site)
         .manage(rounds)
+        .manage(google)
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::DragDrop(drag) = event {
                 documents::adapters::dropping::told_about(window, drag);
@@ -301,6 +310,10 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::round_organizer,
             rounds::adapters::tauri::create_round,
             rounds::adapters::tauri::open_round_mail,
+            rounds::adapters::tauri::read_google_session,
+            rounds::adapters::tauri::sign_in_to_google,
+            rounds::adapters::tauri::cancel_google_sign_in,
+            rounds::adapters::tauri::sign_out_of_google,
             rounds::adapters::tauri::open_round,
             rounds::adapters::tauri::list_rounds,
             rounds::adapters::tauri::open_remembered_round,
@@ -308,6 +321,9 @@ fn with_the_roots(builder: tauri::Builder<tauri::Wry>, roots: Roots) -> tauri::B
             rounds::adapters::tauri::forget_round,
             rounds::adapters::tauri::read_round_document,
             rounds::adapters::tauri::round_participant,
+            rounds::adapters::tauri::sign_round,
+            rounds::adapters::tauri::cancel_round_signing,
+            rounds::adapters::tauri::check_round_signature,
             site::adapters::tauri::close_site_window,
             site::adapters::tauri::site_identify,
             site::adapters::tauri::site_decline,

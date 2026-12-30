@@ -1,4 +1,4 @@
-//! Las versiones del documento escritas a mano, para probar una ronda sin el puente ni el token.
+//! Un juez de versiones escrito a mano, para probar una ronda sin puente ni PDF de verdad.
 
 use rfirma_lib::rounds::domain::error::RoundError;
 use rfirma_lib::rounds::ports::VersionReader;

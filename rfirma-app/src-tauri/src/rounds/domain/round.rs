@@ -24,6 +24,12 @@ pub const LIFETIME_SECONDS: u64 = 7 * 24 * 60 * 60;
 /// Cuánto dura una reserva.
 pub const RESERVATION_SECONDS: u64 = 10 * 60;
 
+/// Lo que tarda Drive en enseñar a todos lo mismo tras una escritura; antes, lo que se lee no cuenta.
+pub const SETTLING_SECONDS: u64 = 10;
+
+/// Lo que se escribe en el fichero de firma para soltar el turno, que no es una firma.
+pub const RELEASED: &[u8] = b"cancelado";
+
 /// Lo que lleva un fichero de trabajo sin usar, lo único sin cifrar.
 pub const EMPTY_FILE: &[u8] = b"RFIRMA-EMPTY\n";
 

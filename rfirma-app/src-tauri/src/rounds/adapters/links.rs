@@ -2,13 +2,13 @@
 
 use crate::identity::domain::keyring::{KeyringEntry, KeyringError};
 use crate::identity::domain::protected_secret::ProtectedSecret;
-use crate::identity::ports::SecretsFactory;
+use crate::identity::ports::NamedSecretsFactory;
 use crate::rounds::domain::key::RoundLink;
 use crate::rounds::domain::pasted::link_in;
 use crate::rounds::ports::LinkKeeper;
 
 /// Los enlaces en ese llavero.
-pub struct KeyringLinks(pub SecretsFactory);
+pub struct KeyringLinks(pub NamedSecretsFactory);
 
 fn entry_of(id: &str) -> KeyringEntry {
     KeyringEntry::named(format!("ronda-{id}"))

@@ -38,6 +38,7 @@ fn the_window_receives_how_each_person_is_doing_and_nothing_that_opens_the_round
     assert_eq!(view["signers"][1]["organizer"], false);
     assert_eq!(view["expiresAt"], 605_800);
     assert_eq!(view["expired"], false);
+    assert_eq!(view["turnEndsAt"], 660);
     let link = round.link.to_string();
     let key = link.split_once('#').expect("lleva clave").1;
     assert!(!view.to_string().contains(key));

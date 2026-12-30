@@ -212,7 +212,7 @@ fn the_list_of_commands_is_closed_and_this_is_how_long_it_is() {
         .map(|(_, source)| production_half(source).matches("#[tauri::command").count())
         .sum();
 
-    assert_eq!(orders, 84, "la lista de ordenes es cerrada a proposito");
+    assert_eq!(orders, 95, "la lista de ordenes es cerrada a proposito");
 }
 
 #[test]
@@ -295,6 +295,26 @@ fn every_command_that_touches_the_portal_runs_off_the_main_thread() {
             "#[tauri::command(async)]",
             "«{name}» llama a un blocking_* de un plugin desde el hilo del bucle de \
              eventos: tiene que ser #[tauri::command(async)] o la ventana se clava sin error"
+        );
+    }
+}
+
+#[test]
+fn every_command_of_the_google_session_runs_off_the_main_thread() {
+    let source = production_half(source_of("rounds/adapters/tauri.rs"));
+
+    for command in [
+        "pub fn read_google_session(",
+        "pub fn sign_in_to_google(",
+        "pub fn cancel_google_sign_in(",
+        "pub fn sign_out_of_google(",
+    ] {
+        let declaration = source
+            .find(command)
+            .unwrap_or_else(|| panic!("no esta la orden «{command}»"));
+        assert!(
+            source[..declaration].ends_with("#[tauri::command(async)]\n"),
+            "«{command}» tiene que ser #[tauri::command(async)]"
         );
     }
 }

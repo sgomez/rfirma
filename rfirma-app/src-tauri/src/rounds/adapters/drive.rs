@@ -1,7 +1,8 @@
-//! Google Drive por HTTP: `AccountDrive`, con la cuenta de quien organiza, y `LinkDrive`, que lee sin cuenta y no conoce ningún *token*.
+//! Google Drive por HTTP: `AccountDrive`, con la cuenta de quien organiza, y `LinkDrive`, que lee y escribe sin cuenta y no conoce ningún *token*.
 
 use std::io::Read as _;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 
 use reqwest::blocking::{Client, RequestBuilder, Response};
@@ -14,9 +15,12 @@ use crate::rounds::domain::access::AccessToken;
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::invitation::WorkFile;
 use crate::rounds::domain::round::EMPTY_FILE;
-use crate::rounds::ports::{CreatedFolder, LinkReader, OrganizerDrive, WorkFileState};
+use crate::rounds::ports::{CreatedFolder, LinkReader, LinkWriter, OrganizerDrive, WorkFileState};
 
 const TIMEOUT: Duration = Duration::from_secs(120);
+
+/// Una firma son varios megas, y no toda conexión los sube en dos minutos.
+const UPLOAD_TIMEOUT: Duration = Duration::from_secs(600);
 
 /// Cuántas veces se pide lo mismo mientras Drive diga que ahora no puede.
 const ATTEMPTS: u32 = 6;
@@ -27,15 +31,15 @@ const LATE_READS: u32 = 10;
 const FOLDER_TYPE: &str = "application/vnd.google-apps.folder";
 const BINARY_TYPE: &str = "application/octet-stream";
 
-/// Dónde está Drive y cómo se espera entre reintentos.
-#[derive(Clone, Debug)]
+/// Dónde está Drive y cómo se espera.
+#[derive(Clone)]
 pub struct DriveService {
     /// La raíz de la API.
     pub api: String,
     /// La página de la que se descarga sin cuenta.
     pub download: String,
     /// Cómo se espera.
-    pub wait: fn(Duration),
+    pub wait: Arc<dyn Fn(Duration) + Send + Sync>,
 }
 
 impl DriveService {
@@ -44,7 +48,7 @@ impl DriveService {
         Self {
             api: "https://www.googleapis.com".to_owned(),
             download: "https://drive.google.com/uc".to_owned(),
-            wait: std::thread::sleep,
+            wait: Arc::new(std::thread::sleep),
         }
     }
 
@@ -108,14 +112,14 @@ fn rejected(what: &str, status: StatusCode) -> RoundError {
 }
 
 /// El error de `reqwest` sin la URL, que lleva identificadores de la ronda.
-fn unreachable(what: &str, error: reqwest::Error) -> RoundError {
+pub(super) fn unreachable(what: &str, error: reqwest::Error) -> RoundError {
     RoundError::new(
         Situation::Unreachable,
         format!("{what}: {}", error.without_url()),
     )
 }
 
-fn unintelligible(what: &str) -> RoundError {
+pub(super) fn unintelligible(what: &str) -> RoundError {
     RoundError::new(
         Situation::Refused,
         format!("{what}: la respuesta no se entiende"),
@@ -352,6 +356,18 @@ impl LinkReader for LinkDrive {
 
     fn google_time(&self) -> u64 {
         self.google_time.load(Ordering::Relaxed)
+    }
+}
+
+impl LinkWriter for LinkDrive {
+    fn write(&self, file: &WorkFile, content: &[u8]) {
+        let _ = self
+            .uploads
+            .put(&file.upload_url)
+            .header(CONTENT_TYPE, BINARY_TYPE)
+            .timeout(UPLOAD_TIMEOUT)
+            .body(content.to_vec())
+            .send();
     }
 }
 

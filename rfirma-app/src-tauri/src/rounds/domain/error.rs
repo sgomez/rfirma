@@ -13,6 +13,8 @@ pub enum Situation {
     TooManySigners,
     /// Un PDF mayor de lo que admite una ronda.
     DocumentTooLarge,
+    /// Esta compilación no lleva cliente de Google y no hay otro.
+    NoGoogleClient,
     /// No hay sesión de Google, o ha dejado de valer.
     SessionNeeded,
     /// La cuenta no deja leer un fichero con el enlace.
@@ -27,6 +29,12 @@ pub enum Situation {
     LinkLost,
     /// El llavero no responde o no se deja leer.
     KeyringClosed,
+    /// La ronda ha caducado.
+    Expired,
+    /// Se han gastado todas las reservas de la ronda.
+    NoTurnsLeft,
+    /// No se sabe cuál de las personas de la ronda es.
+    WhoIsSigning,
     /// Drive no contesta, o contesta que ahora no puede.
     Unreachable,
     /// Drive ha dicho que no.

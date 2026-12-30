@@ -66,7 +66,7 @@ impl Remembered {
         );
     }
 
-    /// Apunta la que se acaba de abrir; si ya estaba, la pone al día y deja de ser novedad.
+    /// Apunta la que se acaba de abrir, si no estaba, y vuelve a guardar su enlace.
     pub fn opened(&self, round: &OpenRound) {
         self.keep(
             &round.link,
@@ -83,26 +83,48 @@ impl Remembered {
         );
     }
 
+    /// Pone al día la que se acaba de leer para la persona, que deja de ser novedad; si no estaba, no la apunta.
+    pub fn is_as_read(&self, round: &OpenRound) {
+        self.touch(&round.link.fingerprint(), |known| {
+            known.last = round.last_known();
+            known.news = false;
+        });
+    }
+
+    /// Cambia una ronda recordada y la guarda, si con eso cambia algo.
+    fn touch(&self, id: &str, change: impl Fn(&mut RememberedRound)) {
+        let changes = self.memory.rounds().find(id).is_some_and(|known| {
+            let before = known.clone();
+            change(known);
+            *known != before
+        });
+        if changes {
+            let _ = self.memory.update(&mut |rounds| {
+                if let Some(known) = rounds.find(id) {
+                    change(known);
+                }
+            });
+        }
+    }
+
     /// El enlace va delante: una ronda sin él no se podría volver a abrir.
     fn keep(&self, link: &RoundLink, round: RememberedRound) {
         let id = round.id.clone();
-        let was_there = self.memory.rounds().find(&id).is_some();
-        let is_kept = self.keeper.keep(&id, link).is_ok();
-        if !is_kept && !was_there {
+        if self.keeper.keep(&id, link).is_err() {
             return;
         }
-        let mut round = Some(round);
-        let written = self
-            .memory
-            .update(&mut |rounds| match (rounds.find(&id), round.take()) {
-                (Some(known), Some(now)) => {
-                    known.last = now.last;
-                    known.news = false;
-                }
-                (None, Some(new)) => rounds.rounds.insert(0, new),
-                _ => {}
-            });
-        if written.is_err() && !was_there {
+        let was_there = self.memory.rounds().find(&id).is_some();
+        let mut new = Some(round);
+        let written = was_there
+            || self
+                .memory
+                .update(&mut |rounds| {
+                    if rounds.find(&id).is_none() {
+                        rounds.rounds.splice(0..0, new.take());
+                    }
+                })
+                .is_ok();
+        if !written {
             let _ = self.keeper.forget(&id);
             return;
         }
@@ -111,11 +133,9 @@ impl Remembered {
 
     /// Apunta que el enlace ya no abre nada.
     pub fn is_gone(&self, id: &str) {
-        let _ = self.memory.update(&mut |rounds| {
-            if let Some(known) = rounds.find(id) {
-                known.last.shared = false;
-                known.news = false;
-            }
+        self.touch(id, |known| {
+            known.last.shared = false;
+            known.news = false;
         });
     }
 
@@ -126,18 +146,11 @@ impl Remembered {
 
     /// Apunta quién es la persona; quien la organiza no deja de hacerlo por elegir otro certificado.
     pub fn note_the_person(&self, id: &str, person: usize) {
-        let is_new = self
-            .memory
-            .rounds()
-            .find(id)
-            .is_some_and(|known| !known.is_organized_here() && known.person != Some(person));
-        if is_new {
-            let _ = self.memory.update(&mut |rounds| {
-                if let Some(known) = rounds.find(id) {
-                    known.person = Some(person);
-                }
-            });
-        }
+        self.touch(id, |known| {
+            if !known.is_organized_here() {
+                known.person = Some(person);
+            }
+        });
     }
 
     /// El enlace de una ronda recordada.

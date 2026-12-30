@@ -57,6 +57,8 @@ pub struct Standing {
     pub awaits_a_signature: bool,
     /// El turno que se puede reservar, si nadie está firmando y queda alguno.
     pub free: Option<usize>,
+    /// El primer turno sin escribir, también si alguien está firmando.
+    pub unwritten: Option<usize>,
 }
 
 /// Cómo va la ronda de ese original, con tantos turnos y reservas que duran `lasts` segundos.
@@ -68,11 +70,11 @@ pub fn settle(
 ) -> Result<Standing, RoundError> {
     let mut chain = Chain::from(original);
     let mut pending: Option<Pending> = None;
-    let mut free = None;
+    let mut unwritten = None;
     for turn in 0..turns {
         let reservation = match round.reservation(turn)? {
             TurnState::Free => {
-                free = Some(turn);
+                unwritten = Some(turn);
                 break;
             }
             TurnState::Wasted => continue,
@@ -96,7 +98,8 @@ pub fn settle(
     Ok(Standing {
         latest: chain.latest,
         signed: chain.signed,
-        free: free.filter(|_| signing.is_none()),
+        free: unwritten.filter(|_| signing.is_none()),
+        unwritten,
         signing,
         awaits_a_signature,
     })

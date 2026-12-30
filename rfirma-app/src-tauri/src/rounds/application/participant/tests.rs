@@ -46,6 +46,7 @@ pub(in crate::rounds) fn a_round_signed_by(signed: &[(usize, &TokenCertificate)]
             signing: None,
             free: None,
             awaits_a_signature: false,
+            unwritten: None,
         },
         signatures: DocumentSignatures::new(everybody.map(a_signature_of).collect(), false),
         signed_at,

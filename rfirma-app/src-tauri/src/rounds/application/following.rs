@@ -51,7 +51,7 @@ impl Checkpoint {
         if round.standing.awaits_a_signature {
             return Self::AwaitingASignature;
         }
-        match round.standing.free {
+        match round.standing.unwritten {
             Some(turn) => Self::NextReservation {
                 reservation: round.invitation.turns[turn].reservation.clone(),
                 expires_at: round.invitation.expires_at(),

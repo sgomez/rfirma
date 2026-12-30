@@ -109,7 +109,7 @@ fn types_named_by(signature: &str) -> Vec<&str> {
 }
 
 /// Tipos de salida que no contienen información procedente de un documento.
-const OUTPUTS_WITH_NO_DOCUMENT_BEHIND: [&str; 54] = [
+const OUTPUTS_WITH_NO_DOCUMENT_BEHIND: [&str; 59] = [
     "StatusView",
     "CertificateView",
     "StoreMarkView",
@@ -156,6 +156,7 @@ const OUTPUTS_WITH_NO_DOCUMENT_BEHIND: [&str; 54] = [
     "TerminalNoCertificateView",
     "MassSigningPhaseView",
     "RoundProgressView",
+    "GoogleSessionView",
     "RoundView",
     "RoundSignerView",
     "RoundSignerStateView",
@@ -164,6 +165,10 @@ const OUTPUTS_WITH_NO_DOCUMENT_BEHIND: [&str; 54] = [
     "RememberedRoundStatusView",
     "RoundNewsView",
     "RoundSignedView",
+    "RoundSigningStepView",
+    "RoundSigningProgressView",
+    "RoundOutcomeView",
+    "RoundSigningView",
 ];
 
 /// Ruta de prueba simulando un enlace concedido por el portal.

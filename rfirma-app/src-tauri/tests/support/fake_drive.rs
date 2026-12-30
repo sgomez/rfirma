@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use rfirma_lib::rounds::adapters::drive::DriveService;
@@ -36,6 +36,26 @@ pub enum Behaviour {
     IsBusyTheFirstTime,
 }
 
+/// Qué deja Drive de varias escrituras simultáneas en el mismo fichero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Collision {
+    /// Se guarda una, y a quien la mandó se le dice que no; a las demás, que sí.
+    Win,
+    /// No se guarda ninguna y el fichero ya no se puede escribir.
+    Burn,
+    /// Se dan todas por perdidas y una aparece a los tres segundos.
+    Late,
+}
+
+/// Qué pasa al subir algo a un fichero cuando se corta la conexión.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cut {
+    /// Ha llegado, pero no la respuesta.
+    AfterStoring,
+    /// No ha llegado.
+    BeforeStoring,
+}
+
 /// Lo que hay guardado: una carpeta o un fichero.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Stored {
@@ -65,6 +85,12 @@ struct Shelf {
     clock: u64,
     burnt: Vec<String>,
     late: BTreeMap<String, usize>,
+    awaited: BTreeMap<String, (Collision, usize)>,
+    colliding: BTreeMap<String, usize>,
+    appearing: Vec<(u64, String, Vec<u8>)>,
+    cuts: BTreeMap<String, Cut>,
+    is_down: bool,
+    cuts_this_answer: bool,
 }
 
 /// El Drive falso, vivo mientras viva la prueba.
@@ -72,6 +98,7 @@ struct Shelf {
 pub struct FakeDrive {
     root: String,
     shelf: Arc<Mutex<Shelf>>,
+    collided: Arc<Condvar>,
 }
 
 impl FakeDrive {
@@ -86,6 +113,7 @@ impl FakeDrive {
                 clock: GOOGLE_DATE,
                 ..Shelf::default()
             })),
+            collided: Arc::default(),
         };
         let serving = drive.clone();
         std::thread::spawn(move || {
@@ -97,12 +125,15 @@ impl FakeDrive {
         drive
     }
 
-    /// Cómo se llega a él, sin esperar entre reintentos.
+    /// Cómo se llega a él; esperar adelanta su reloj y no duerme.
     pub fn service(&self) -> DriveService {
+        let shelf = Arc::clone(&self.shelf);
         DriveService {
             api: self.root.clone(),
             download: format!("{}/uc", self.root),
-            wait: |_: Duration| {},
+            wait: Arc::new(move |time: Duration| {
+                shelf.lock().expect("ningun hilo ha reventado").clock += time.as_secs();
+            }),
         }
     }
 
@@ -140,6 +171,27 @@ impl FakeDrive {
         self.shelf().late.insert(id.to_owned(), reads);
     }
 
+    /// Las próximas `writers` escrituras en ese fichero se esperan unas a otras y chocan así.
+    pub fn collide_on(&self, id: &str, collision: Collision, writers: usize) {
+        let awaited = (collision, writers);
+        self.shelf().awaited.insert(id.to_owned(), awaited);
+    }
+
+    /// Deja de contestar en cuanto alguien suba algo a ese fichero.
+    pub fn cut_on_upload_to(&self, id: &str, cut: Cut) {
+        self.shelf().cuts.insert(id.to_owned(), cut);
+    }
+
+    /// Contesta o no a partir de ahora.
+    pub fn answers(&self, answers: bool) {
+        self.shelf().is_down = !answers;
+    }
+
+    /// La hora de Google.
+    pub fn now(&self) -> u64 {
+        self.shelf().clock
+    }
+
     /// Borra todo, como quien cancela la ronda.
     pub fn delete_everything(&self) {
         self.shelf().stored.clear();
@@ -163,9 +215,18 @@ impl FakeDrive {
         let Some((received, headers, body)) = read_request(&connection) else {
             return;
         };
+        if self.shelf().is_down {
+            return;
+        }
         let answer = self.answer(&received, &headers, &body);
-        self.shelf().received.push(received);
-        let clock = self.shelf().clock;
+        let mut shelf = self.shelf();
+        shelf.received.push(received);
+        let clock = shelf.clock;
+        if std::mem::take(&mut shelf.cuts_this_answer) {
+            shelf.is_down = true;
+            return;
+        }
+        drop(shelf);
         let _ = write_answer(connection, &answer, clock);
     }
 
@@ -175,7 +236,11 @@ impl FakeDrive {
             return self.shelf().downloaded(parameter(query, "id"));
         }
         if path == "/session" {
-            return self.shelf().upload_status(parameter(query, "id"));
+            let id = parameter(query, "id");
+            if headers.contains_key("content-range") {
+                return self.shelf().upload_status(id);
+            }
+            return self.uploaded(id, body);
         }
         if asked.authorization.as_deref() != Some(&format!("Bearer {TOKEN}")) {
             return Answer::status(401);
@@ -209,7 +274,70 @@ impl FakeDrive {
     }
 }
 
+impl FakeDrive {
+    /// Lo que contesta una URL de subida a la que se le manda el contenido.
+    fn uploaded(&self, id: &str, body: &[u8]) -> Answer {
+        let mut shelf = self.shelf();
+        let Some((collision, writers)) = shelf.awaited.get(id).copied() else {
+            return shelf.written(id, body);
+        };
+        let position = shelf.colliding.entry(id.to_owned()).or_default();
+        *position += 1;
+        let is_the_last = *position == writers;
+        if !is_the_last {
+            let waiting = |shelf: &mut Shelf| shelf.awaited.contains_key(id);
+            let done = self.collided.wait_while(shelf, waiting);
+            drop(done.expect("ningun hilo ha reventado"));
+            return Answer::status(if collision == Collision::Win {
+                200
+            } else {
+                503
+            });
+        }
+        shelf.awaited.remove(id);
+        self.collided.notify_all();
+        match collision {
+            Collision::Win => {
+                shelf.written(id, body);
+                return Answer::status(503);
+            }
+            Collision::Burn => {}
+            Collision::Late => {
+                let appears_at = shelf.clock + 3;
+                shelf
+                    .appearing
+                    .push((appears_at, id.to_owned(), body.to_vec()));
+            }
+        }
+        shelf.burnt.push(id.to_owned());
+        Answer::status(400)
+    }
+}
+
 impl Shelf {
+    /// Guarda en un fichero de trabajo que todavía se puede escribir.
+    fn written(&mut self, id: &str, body: &[u8]) -> Answer {
+        let cut = self.cuts.remove(id);
+        self.cuts_this_answer = cut.is_some();
+        let is_open = self.upload_status(id).status == 308;
+        if !is_open || cut == Some(Cut::BeforeStoring) {
+            return Answer::status(404);
+        }
+        self.stored.get_mut(id).expect("existe").content = body.to_vec();
+        Answer::status(200)
+    }
+
+    fn show_what_was_late(&mut self) {
+        let clock = self.clock;
+        let shown = self
+            .appearing
+            .extract_if(.., |(at, _, _)| *at <= clock)
+            .collect::<Vec<_>>();
+        for (_, id, content) in shown {
+            self.stored.get_mut(&id).expect("existe").content = content;
+        }
+    }
+
     fn is_broken(&self) -> bool {
         match self.behaviour {
             Behaviour::BreaksAfter(files) | Behaviour::BreaksForGoodAfter(files) => {
@@ -292,6 +420,7 @@ impl Shelf {
     }
 
     fn downloaded(&mut self, id: &str) -> Answer {
+        self.show_what_was_late();
         let is_late = self.is_shown_late(id);
         let Some(stored) = self.stored.get(id) else {
             return Answer::status(404);
@@ -319,15 +448,17 @@ impl Shelf {
     }
 }
 
-struct Answer {
-    status: u16,
-    kind: &'static str,
-    location: Option<String>,
-    body: Vec<u8>,
+/// Una respuesta por escribir.
+pub struct Answer {
+    pub status: u16,
+    pub kind: &'static str,
+    pub location: Option<String>,
+    pub body: Vec<u8>,
 }
 
 impl Answer {
-    fn status(status: u16) -> Self {
+    /// Solo el código.
+    pub fn status(status: u16) -> Self {
         Self {
             status,
             kind: "application/json",
@@ -336,7 +467,8 @@ impl Answer {
         }
     }
 
-    fn json(status: u16, body: &Value) -> Self {
+    /// Con ese cuerpo.
+    pub fn json(status: u16, body: &Value) -> Self {
         Self {
             body: body.to_string().into_bytes(),
             ..Self::status(status)
@@ -351,7 +483,10 @@ impl Answer {
     }
 }
 
-fn read_request(connection: &TcpStream) -> Option<(Received, BTreeMap<String, String>, Vec<u8>)> {
+/// La petición, con sus cabeceras y su cuerpo.
+pub fn read_request(
+    connection: &TcpStream,
+) -> Option<(Received, BTreeMap<String, String>, Vec<u8>)> {
     let mut reader = BufReader::new(connection);
     let mut first = String::new();
     reader.read_line(&mut first).ok()?;
@@ -380,7 +515,8 @@ fn read_request(connection: &TcpStream) -> Option<(Received, BTreeMap<String, St
     Some((received, headers, body))
 }
 
-fn write_answer(mut connection: TcpStream, answer: &Answer, clock: u64) -> std::io::Result<()> {
+/// Contesta con la hora de ese reloj y cierra.
+pub fn write_answer(mut connection: TcpStream, answer: &Answer, clock: u64) -> std::io::Result<()> {
     let location = answer
         .location
         .as_ref()
@@ -436,7 +572,8 @@ fn last_segment(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or_default()
 }
 
-fn parameter<'a>(query: &'a str, name: &str) -> &'a str {
+/// El valor de un parámetro, sin decodificar.
+pub fn parameter<'a>(query: &'a str, name: &str) -> &'a str {
     query
         .split('&')
         .filter_map(|pair| pair.split_once('='))

@@ -16,10 +16,10 @@ use fake_drive::{FakeDrive, GOOGLE_DATE};
 use rfirma_lib::desktop::adapters::paths::Paths;
 use rfirma_lib::identity::domain::keyring::KeyringError;
 use rfirma_lib::rounds::application::following::{RoundNews, SomeoneSigned};
-use rfirma_lib::rounds::domain::error::Situation;
+use rfirma_lib::rounds::domain::error::{RoundError, Situation};
 use rfirma_lib::rounds::domain::remembered::{RememberedRound, RoundStatus};
 use rfirma_lib::rounds::domain::round::NewRound;
-use rfirma_lib::rounds::{keep_checking, RoundsRoot};
+use rfirma_lib::rounds::{keep_checking, Outcome, Participant, RoundsRoot};
 use rfirma_lib::signing::adapters::memory::Memory;
 use rfirma_lib::signing::application::configuration_memory::Configuration;
 use round_on_drive::round_memory::{remembered_in, FakeKeyring};
@@ -494,6 +494,31 @@ fn a_remembered_round_is_brought_up_to_date_even_if_the_keyring_no_longer_answer
     open(&rounds, &round);
 
     assert_eq!(how_it_goes(&rounds).1, 1);
+}
+
+#[test]
+fn signing_leaves_the_list_up_to_date_without_waiting_for_the_check() {
+    let machine = Machine::new();
+    let round = a_round();
+    let rounds = machine.started(&round.drive);
+    let id = open(&rounds, &round);
+    rounds.remembered.note_the_person(&id, ANA);
+
+    let outcome: Result<_, RoundError> = rounds.sign(
+        &id,
+        &ByHand,
+        &|_| Participant::ToSign(ANA),
+        &|_| {},
+        &|version| Ok(signed_over(version, "2026-03-10T09", GUESTS[0])),
+    );
+
+    assert_eq!(outcome, Ok(Outcome::Signed));
+    assert_eq!(how_it_goes(&rounds), (RoundStatus::AwaitsOthers, 1));
+    assert!(!only_one(&rounds).news);
+    assert!(
+        rounds.check(&ByHand).is_none(),
+        "no es novedad para quien firma"
+    );
 }
 
 #[test]

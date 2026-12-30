@@ -19,6 +19,9 @@ jobs:
       contents: read
     with:
       expected-version: ${{ github.ref_name }}
+      # Variables y no secretos: van a la vista en cada paquete, y build.yml no ve ninguno (ADR-0015).
+      google-client-id: ${{ vars.RFIRMA_GOOGLE_CLIENT_ID }}
+      google-client-secret: ${{ vars.RFIRMA_GOOGLE_CLIENT_SECRET }}
 
   release:
     name: Firma y deja la Release en borrador

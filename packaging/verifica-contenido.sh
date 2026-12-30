@@ -140,6 +140,16 @@ case "$PAQUETE" in
         ;;
 esac
 
+# El cliente de Google de las versiones publicadas (ADR-0056): cada formato lo recibe por un camino distinto.
+if [ -z "${RFIRMA_GOOGLE_CLIENT_ID:-}" ]; then
+    echo "AVISO  sin cliente de Google: esta construcción no crea firmas conjuntas"
+elif ! grep -rqaF -- "$RFIRMA_GOOGLE_CLIENT_ID" "$LAB/contenido/"; then
+    echo "FALTA el cliente de Google en el paquete" >&2
+    exit 1
+else
+    echo "OK  el cliente de Google"
+fi
+
 # Las dependencias del .deb y del .rpm (ID-463): el vigilante enlaza libpcsclite,
 # el visor de facturas carga libxslt, y OpenSC y pcscd van recomendados. Se leen del paquete con las herramientas de
 # cada formato; el .rpm, sin `rpm`, por los nombres de su cabecera, que no va comprimida.
