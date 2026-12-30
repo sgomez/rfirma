@@ -28,9 +28,15 @@ Repo-specific facts:
   from the current titles of `feat`, `fix` and `perf` PRs merged into `main`,
   and a PR into `main` whose title it does not understand fails its check.
   Never edit a section by hand: fix the PR's title, even after merging. After
-  the conventional prefix, reuse the title of the issue the PR closes; with
-  no issue, write it in Spanish as the person using rFirma would notice the
-  change, not as the code does it. Whoever reported the change is credited
+  the conventional prefix, write it in Spanish as the person using rFirma
+  would notice the change, not as the code does it. Reuse the title of the
+  issue the PR closes when it already reads that way; a bug's usually names
+  the failure, and a `fix` says how things are now: «rFirma pide recargar la
+  página», not «se rechaza con un mensaje que no ayuda». A change to
+  something no release has shipped yet is a `chore`: the line that announces
+  it already covers it. **The reviewer checks the title of a PR into `main`
+  against these rules** and reports a wrong one as a finding, with the title
+  it proposes. Whoever reported the change is credited
   there from a `Reported-by: @<login>` trailer in one of the PR's commits,
   never from the title.
 - **Merge policy support**: both `merge: auto` and `merge: manual`.
