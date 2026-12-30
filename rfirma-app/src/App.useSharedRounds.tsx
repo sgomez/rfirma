@@ -7,9 +7,11 @@ import type { Documents } from "./documents/useDocuments";
 import type { SigningJourney } from "./journey/useSigningJourney";
 import { OpenLinkDialog } from "./rounds/OpenLinkDialog";
 import { RoundSigningLead } from "./rounds/RoundSigningLead";
+import { RoundWho } from "./rounds/RoundWho";
 import type { RememberedRound, RoundsBackend, SharedRound } from "./rounds/round";
 import {
   asOrganizer,
+  isWhoSettled,
   meIn,
   type RoundInHand,
   rivalIn,
@@ -125,15 +127,28 @@ export function useSharedRoundView({
 }: SharedRoundViewInput): { column: ReactNode; panel: ReactNode } | null {
   const { state } = journey.certificate;
   const certificate = state.kind === "chosen" ? state.certificate.id : null;
-  const { identify } = inHand;
+  const { identify, dismiss } = inHand;
   const id = inFront?.round.id ?? null;
   const idle = inFront?.step === null;
   const round = inFront?.round;
   const chosen = inFront?.chosen;
+  // Hasta encontrar los certificados no se sabe si alguno ya ha firmado, y no se pregunta.
+  const searching = state.kind === "loading";
   // biome-ignore lint/correctness/useExhaustiveDependencies: la respuesta depende de cómo va y de quién ha dicho que es.
   useEffect(() => {
-    if (id !== null && certificate !== null && idle) void identify(id, certificate);
-  }, [identify, id, certificate, idle, round, chosen]);
+    if (id !== null && !searching && idle) void identify(id, certificate);
+  }, [identify, id, certificate, searching, idle, round, chosen]);
+
+  const isAsked = inFront !== null && !isWhoSettled(inFront);
+  const hasFailed = inFront?.notice?.kind === "failed";
+  const isRefused = journey.failure !== null;
+  const { back } = journey.signing;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `dismiss` y `back` cambian en cada pintada.
+  useEffect(() => {
+    if (id === null || !isAsked) return;
+    if (hasFailed) dismiss(id);
+    if (isRefused) back();
+  }, [id, isAsked, hasFailed, isRefused]);
 
   if (inFront === null) return null;
   const { identified, notice } = inFront;
@@ -143,12 +158,11 @@ export function useSharedRoundView({
     identified.certificate === certificate &&
     identified.chosen === inFront.chosen &&
     identified.round === inFront.round;
+  const failure = notice?.kind === "failed" ? notice.failure : journey.failure;
   return {
     column: (
       <SharedRoundColumn
         inHand={inFront}
-        onChoose={(signer) => inHand.choose(documentId, signer)}
-        onNotMe={() => inHand.notMe(documentId)}
         onStopWaiting={() => inHand.stopWaiting(documentId)}
         owner={sharing.owner}
       />
@@ -166,8 +180,14 @@ export function useSharedRoundView({
           certificate={journey.certificate}
           signature={journey.signature}
           destination={null}
-          lead={<RoundSigningLead notice={notice} />}
-          failure={notice?.kind === "failed" ? notice.failure : journey.failure}
+          lead={
+            <>
+              <RoundSigningLead notice={notice} />
+              <RoundWho inHand={inFront} onChoose={(signer) => inHand.choose(documentId, signer)} />
+            </>
+          }
+          onlyLead={isAsked}
+          failure={isAsked ? null : failure}
           signing={{
             running: inFront.step !== null,
             disabled:
@@ -177,8 +197,8 @@ export function useSharedRoundView({
               inHand.signing !== null,
             sign: journey.signing.sign,
             back: () => {
-              journey.signing.back();
-              inHand.dismiss(documentId);
+              back();
+              dismiss(documentId);
             },
           }}
         />

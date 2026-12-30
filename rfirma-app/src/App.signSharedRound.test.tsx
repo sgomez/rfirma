@@ -3,222 +3,44 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { inMemoryDocumentDrops } from "./documents/drops";
 import { inMemoryRecents } from "./documents/recents";
-import {
-  inMemoryRounds,
-  type RoundParticipant,
-  type RoundSigner,
-  type RoundSigningResult,
-  type RoundSigningStep,
-  type RoundsBackend,
-  type SharedRound,
-} from "./rounds/round";
-import { CONTRACT, column, openShared } from "./rounds/testing/harness";
+import { inMemoryRounds, type RoundsBackend } from "./rounds/round";
+import { column, openShared } from "./rounds/testing/harness";
 import { aRememberedRound } from "./rounds/testing/remembered";
+import {
+  ANA_FERRER,
+  ANA_RUIZ,
+  AS_RUIZ,
+  aSigning,
+  BUSY,
+  FERRER_SIGNED,
+  failure,
+  LUIS,
+  likeTheBackend,
+  MARTA,
+  mine,
+  names,
+  noQuestion,
+  people,
+  pressSign,
+  ROUND,
+  RUIZ_SIGNED,
+  readyToSign,
+  rowOf,
+  sayWho,
+  signButton,
+  signingOnce,
+  start,
+  whoAreYou,
+} from "./rounds/testing/signing";
 import { LOOK_AGAIN_MS } from "./rounds/useRoundsInHand";
 import { inMemoryNativeTitlebar } from "./shell/nativeTitlebar";
-import { inMemoryWindowClosing } from "./shell/windowClosing";
-import type { Certificate } from "./signing/certificate";
-import type { SigningOrder } from "./signing/flow";
 import { inMemoryMassSigning } from "./signing/massSigning";
 import { aMassSigningRow } from "./signing/testing/fixtures";
-import { previousSignatureOf, reportOf } from "./signing/testing/harness";
 import { DEFAULT_VISIBLE_SIGNATURE } from "./signing/visibleSignature";
-import { aCertificate, document, openPdf, pdfsOf, renderApp, row } from "./testing/harness";
-
-const [MARTA, ANA_RUIZ, ANA_FERRER, LUIS] = [0, 1, 2, 3];
-const TODAY = new Date();
-TODAY.setHours(10, 32, 0, 0);
-
-const people = (states: Partial<Record<number, RoundSigner["state"]>>): SharedRound["signers"] =>
-  CONTRACT.signers.map((each, position) => ({ ...each, state: states[position] ?? "pending" }));
-
-/** Han firmado quien organiza y Luis, y nadie está firmando. */
-const ROUND: SharedRound = {
-  ...CONTRACT,
-  signers: people({ [MARTA]: "signed", [LUIS]: "signed" }),
-};
-const BUSY: SharedRound = {
-  ...ROUND,
-  signers: people({ [MARTA]: "signed", [LUIS]: "signing" }),
-};
-const FERRER_SIGNED: SharedRound = {
-  ...ROUND,
-  signers: people({ [MARTA]: "signed", [LUIS]: "signed", [ANA_FERRER]: "signed" }),
-};
-const RUIZ_SIGNED: SharedRound = {
-  ...ROUND,
-  signers: people({ [MARTA]: "signed", [LUIS]: "signed", [ANA_RUIZ]: "signed" }).map(
-    (each, position) => (position === ANA_RUIZ ? { ...each, signature: 0 } : each),
-  ),
-  signatures: reportOf([
-    previousSignatureOf({
-      name: "RUIZ GIL ANA",
-      signingDate: { kind: "declared", at: TODAY.toISOString() },
-    }),
-  ]),
-};
-const AS_RUIZ: RoundParticipant = { signer: ANA_RUIZ, signed: false };
-
-const mine: Certificate = { ...aCertificate, remembered: true };
-const other: Certificate = { ...aCertificate, id: "otro", holderName: "FERRER GIL ANA" };
-
-type Options = Parameters<typeof renderApp>[0];
-
-function start(overrides: Partial<RoundsBackend> = {}, options: Options = {}) {
-  const user = userEvent.setup();
-  const pdfs = pdfsOf({ "Contrato.pdf": 4, "otro.pdf": 2 });
-  const read = vi.spyOn(pdfs, "open");
-  const windowClosing = inMemoryWindowClosing();
-  const participant = vi.fn<RoundsBackend["participant"]>(async (_id, _certificate, chosen) =>
-    chosen === null ? AS_RUIZ : { signer: chosen, signed: false },
-  );
-  renderApp({
-    rounds: inMemoryRounds({ open: async () => ROUND, participant, ...overrides }),
-    certificates: { list: async () => [mine, other] },
-    pdfs,
-    windowClosing,
-    initialSignature: { ...DEFAULT_VISIBLE_SIGNATURE, enabled: true },
-    ...options,
-  });
-  return { user, read, windowClosing, participant };
-}
-
-/** Quien contesta que es Ana Ruiz y, una vez firmado, que ya ha firmado. */
-const signingOnce = () =>
-  vi
-    .fn<RoundsBackend["participant"]>()
-    .mockResolvedValueOnce(AS_RUIZ)
-    .mockResolvedValue({ signer: ANA_RUIZ, signed: true });
-
-/** Una firma que la prueba lleva paso a paso. */
-function aSigning() {
-  let step: (step: RoundSigningStep) => void = () => {};
-  let finish: (result: RoundSigningResult) => void = () => {};
-  let fail: (thrown: unknown) => void = () => {};
-  const sign = vi.fn(
-    (_order: SigningOrder, _signer: number, onStep: (step: RoundSigningStep) => void) => {
-      step = onStep;
-      return new Promise<RoundSigningResult>((resolve, reject) => {
-        finish = resolve;
-        fail = reject;
-      });
-    },
-  );
-  return {
-    sign,
-    step: (next: RoundSigningStep) => act(() => step(next)),
-    finish: (outcome: RoundSigningResult["outcome"], round = ROUND) =>
-      act(async () => finish({ outcome, round })),
-    fail: (situation: string) => act(async () => fail({ situation, detail: "x" })),
-  };
-}
-
-const failure = (situation: string) => ({ situation, detail: "x" });
-const signButton = () => screen.findByRole("button", { name: "Firmar" });
-const readyToSign = async () => {
-  const button = await signButton();
-  await waitFor(() => expect(button).toBeEnabled());
-  return button;
-};
-const rowOf = async (name: string) => {
-  const row = within(await column())
-    .getAllByRole("listitem")
-    .find((each) => each.textContent?.startsWith(name));
-  if (row === undefined) throw new Error(`no hay fila de ${name}`);
-  return row;
-};
-
-async function pressSign(user: UserEvent) {
-  await openShared(user);
-  await user.click(await readyToSign());
-}
+import { document, openPdf, pdfsOf, renderApp, row } from "./testing/harness";
 
 afterEach(() => {
   vi.useRealTimers();
-});
-
-describe("who the person is", () => {
-  it("proposes them from the certificate chosen, in their own row", async () => {
-    const { user, participant } = start();
-
-    await openShared(user);
-
-    await readyToSign();
-    expect(await rowOf("Ana Ruiz (tú)")).toBeInTheDocument();
-    expect(participant).toHaveBeenCalledWith("contrato", mine.id, null);
-    expect(within(await column()).getAllByRole("button")).toHaveLength(1);
-  });
-
-  it("asks after «No soy yo», and does not sign until they choose", async () => {
-    const sign = vi.fn<RoundsBackend["sign"]>(() => new Promise(() => {}));
-    const { user, participant } = start({ sign });
-    await openShared(user);
-    await readyToSign();
-
-    await user.click(within(await column()).getByRole("button", { name: "No soy yo" }));
-
-    expect(within(await column()).getByText("¿Quién eres?")).toBeInTheDocument();
-    expect(await signButton()).toBeDisabled();
-    const choices = within(await column()).getAllByRole("button");
-    expect(choices.map((each) => each.textContent)).toEqual([
-      "Ana RuizSin firmar",
-      "Ana FerrerSin firmar",
-    ]);
-
-    await user.click(choices[1] as HTMLElement);
-
-    expect(await rowOf("Ana Ferrer (tú)")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(participant).toHaveBeenLastCalledWith("contrato", mine.id, ANA_FERRER),
-    );
-    await user.click(await readyToSign());
-    expect(sign.mock.lastCall?.[1]).toBe(ANA_FERRER);
-  });
-
-  it("asks when nobody or several people fit, also with repeated names", async () => {
-    const twins = {
-      ...ROUND,
-      signers: ROUND.signers.map((each, position) =>
-        position === ANA_FERRER ? { ...each, name: "Ana Ruiz" } : each,
-      ),
-    };
-    const sign = vi.fn<RoundsBackend["sign"]>(() => new Promise(() => {}));
-    const { user } = start({
-      open: async () => twins,
-      participant: async (_id, _certificate, chosen) => ({ signer: chosen, signed: false }),
-      sign,
-    });
-    await openShared(user);
-
-    expect(await screen.findByText("¿Quién eres?")).toBeInTheDocument();
-    expect(await signButton()).toBeDisabled();
-    const [, second] = within(await column()).getAllByRole("button", { name: /^Ana Ruiz/ });
-    await user.click(second as HTMLElement);
-    await user.click(await readyToSign());
-
-    expect(sign.mock.lastCall?.[1]).toBe(ANA_FERRER);
-  });
-
-  it("does not ask while there is no certificate to go by", async () => {
-    const { user } = start({}, { certificates: { list: async () => [other] } });
-    await openShared(user);
-
-    expect(await signButton()).toBeDisabled();
-    expect(screen.queryByText("¿Quién eres?")).not.toBeInTheDocument();
-  });
-
-  it("opens as signed with a certificate that has already signed", async () => {
-    const { user } = start({
-      open: async () => RUIZ_SIGNED,
-      participant: async () => ({ signer: ANA_RUIZ, signed: true }),
-    });
-    await openShared(user);
-
-    expect(await screen.findByText("Firmado a las 10:32")).toBeInTheDocument();
-    expect(await rowOf("Ana Ruiz (tú)")).toHaveTextContent("Firmado, 10:32");
-    expect(screen.queryByRole("button", { name: "Firmar" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "No soy yo" })).not.toBeInTheDocument();
-  });
 });
 
 describe("signing a shared document", () => {
@@ -322,18 +144,87 @@ describe("signing a shared document", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Ya no se puede firmar");
   });
 
-  it("asks again who they are if it is no longer known", async () => {
+  it("asks again who they are if it is no longer known, among those left now", async () => {
     const signing = aSigning();
-    const { user } = start({ sign: signing.sign });
+    const all = { ...ROUND, signers: people({ [MARTA]: "signed" }) };
+    const fewer = { ...ROUND, signers: people({ [MARTA]: "signed", [ANA_RUIZ]: "signed" }) };
+    const lookAgain = vi.fn(async () => fewer);
+    const { user } = start({ open: async () => all, sign: signing.sign, lookAgain });
     await pressSign(user);
 
     await signing.fail("roundWhoIsSigning");
 
-    expect(await screen.findByText("¿Quién eres?")).toBeInTheDocument();
+    expect(await whoAreYou()).toHaveTextContent("Elige tu nombre");
+    expect(screen.queryByRole("button", { name: "Firmar" })).not.toBeInTheDocument();
+    await user.click(await whoAreYou());
+    await waitFor(() => expect(names()).toEqual(["Ana Ferrer", "Luis Peña"]));
+  });
+
+  it("does not ask again when they turn out to be the only one left", async () => {
+    const signing = aSigning();
+    let now = ROUND;
+    const { user } = start({
+      sign: signing.sign,
+      participant: likeTheBackend(() => now),
+      lookAgain: async () => {
+        now = FERRER_SIGNED;
+        return now;
+      },
+    });
+    await openShared(user);
+    await sayWho(user, "Ana Ferrer");
+    await user.click(await readyToSign());
+
+    await signing.fail("roundWhoIsSigning");
+
+    await user.click(await readyToSign());
+    expect(noQuestion()).toBe(true);
+    expect(signing.sign.mock.lastCall?.[1]).toBe(ANA_RUIZ);
   });
 });
 
 describe("someone else signing", () => {
+  it("lets them say who they are meanwhile, and tells they can sign above it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { user } = start({
+      open: async () => BUSY,
+      lookAgain: async () => ROUND,
+      participant: likeTheBackend(() => BUSY),
+    });
+    await openShared(user);
+    expect(await screen.findByText("Luis Peña está firmando")).toBeInTheDocument();
+
+    await user.click(await whoAreYou());
+    expect(names()).toEqual(["Ana Ruiz", "Ana Ferrer"]);
+    await user.click(screen.getByRole("option", { name: "Ana Ruiz" }));
+
+    expect(await signButton()).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(LOOK_AGAIN_MS + 100));
+    const notice = await screen.findByText("Ya puedes firmar");
+    const order = notice.compareDocumentPosition(await whoAreYou());
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await readyToSign();
+  });
+
+  it("says who and does not let sign when it is the only signature left", async () => {
+    const last = {
+      ...BUSY,
+      signers: people({
+        [MARTA]: "signed",
+        [ANA_FERRER]: "signed",
+        [LUIS]: "signed",
+        [ANA_RUIZ]: "signing",
+      }),
+    };
+    const { user } = start({ open: async () => last, participant: likeTheBackend(() => last) });
+    await openShared(user);
+
+    expect(await rowOf("Ana Ruiz (tú)")).toBeInTheDocument();
+    expect(screen.getByText("Ana Ruiz está firmando")).toBeInTheDocument();
+    expect(await signButton()).toBeDisabled();
+    expect(noQuestion()).toBe(true);
+  });
+
   it("says who, does not let sign, and tells when they finish", async () => {
     const lookAgain = vi
       .fn<RoundsBackend["lookAgain"]>()

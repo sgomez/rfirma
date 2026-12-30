@@ -26,8 +26,9 @@ Los textos, las medidas y cada estado están en las historias: las de «Iniciar�
   lleva «(tú)». La espera y el turno de otra persona también salen aquí.
 - **Centro, el documento**, en el [visor](visor-de-documento.md) de siempre.
 - **Derecha, tu firma**: el [panel de firma](panel-de-firma.md) de siempre, sin
-  «Guardar en», porque la firma no se guarda en el equipo. Al firmar pasa a
-  «Firmado a las…» con las firmas del documento.
+  «Guardar en», porque la firma no se guarda en el equipo. Si faltan varias
+  personas, encima va «¿Quién eres?», y hasta contestarlo no hay nada más. Al
+  firmar pasa a «Firmado a las…» con las firmas del documento.
 
 Solo quien comparte tiene, a la izquierda, «Copiar mensaje con el enlace» y
 «Enviar por correo» al pie, y «Dejar de compartir…» en el menú ···.
@@ -84,9 +85,12 @@ Historias: «2 · Te llega un enlace».
 1. **«Enlace…»** abre un diálogo donde se pega el mensaje entero. En cuanto
    reconoce el enlace, abre el documento, sin botón de aceptar. Si no lo hay,
    está cortado, no funciona o no hay conexión, lo dice ahí.
-2. **Quién eres** sale del certificado elegido. «No soy yo», en tu fila, o un
-   certificado que no encaja con una sola persona llevan a «¿Quién eres?», y se
-   elige en la lista. Hasta entonces no se puede firmar.
+2. **«¿Quién eres?»**, a la derecha, es un desplegable como el del certificado,
+   con «Elige tu nombre» y quienes faltan por firmar y no están firmando. Al
+   elegir, el certificado, la firma visible y «Firmar» aparecen debajo, el foco
+   sigue en el desplegable y ahí mismo se cambia, salvo mientras firmas. Se
+   recuerda para la próxima vez. No se pregunta si solo falta una persona ni si
+   el certificado elegido ya ha firmado.
 3. **«Firmar»** muestra a la izquierda «Esperando turno…», que se puede cancelar,
    «Firmando…» y «Enviando la firma…». El PIN se pide al tener el turno.
 4. **«Firmado a las…»**. Con un certificado que ya ha firmado, el documento se
@@ -95,7 +99,8 @@ Historias: «2 · Te llega un enlace».
 | Tropiezo | Qué se ve |
 | --- | --- |
 | Otra persona está firmando | Quién, a la izquierda, y «Firmar» desactivado; al acabar, «Ya puedes firmar» |
-| Tu firma no cuenta | «Tienes que volver a firmar» y por qué, sobre el panel de firma |
+| Ya no se sabe quién eres | Otra vez «¿Quién eres?» |
+| Tu firma no cuenta | «Tienes que volver a firmar» y por qué, arriba del panel, sobre «¿Quién eres?» |
 | Sin conexión antes de firmar | «No se ha firmado», y se vuelve a pulsar «Firmar» |
 | Sin conexión al enviar | «No sabemos si tu firma ha llegado», con «Comprobar» |
 | Caducado, o han dejado de compartirlo | «Ya no se puede firmar. Pide un enlace nuevo.» |
@@ -128,7 +133,7 @@ Historias: «5 · Encuentras las que tienes en marcha».
 ## Componentes y tokens
 
 `MainWindow`, `DocumentTabs`, `Welcome`, `DropZone`, `DocumentViewer`,
-`SigningPanel`, `SignaturesPanel`, `SignatureCards`, `Dialog`, `Admonition`,
+`SigningPanel`, `Combobox`, `SignaturesPanel`, `SignatureCards`, `Dialog`, `Admonition`,
 `Menu`, `ProgressBar`, `Badge`, `Button` e `Icon`. La columna izquierda es la de
 la [Firma masiva](firma-masiva.md). Texto con `.rf-title`, `.rf-body`,
 `.rf-label` y `.rf-caption`; atenuado con `--rf-text-muted`; el punto, con
@@ -142,6 +147,14 @@ la [Firma masiva](firma-masiva.md). Texto con `.rf-title`, `.rf-body`,
 - **La izquierda es para el estado y la derecha para firmar**, como en la Firma
   masiva. Se descartaron el asistente por pasos y una sección propia con los
   documentos y las personas a la vez, porque no se sabía qué lista mandaba.
+- **Quién eres lo dices tú, no tu certificado**: quien organiza escribe un correo,
+  un mote o un nombre a medias. El certificado solo reconoce a quien ya ha
+  firmado.
+- **«¿Quién eres?», a la derecha y antes que nada**, porque ahí está «Firmar». Se
+  descartaron un texto junto a «Firmar», que no aclaraba cómo elegirse; «Soy yo»
+  en cada fila, un bloque sobre la lista y las opciones bajo el certificado, que
+  seguían apoyándose en él; y el desplegable en la columna izquierda, que obliga
+  a mirar a los dos lados.
 - **Los nombres repetidos no son un error**: «¿Quién eres?» lo resuelve.
 - **La espera, en la columna y no en un diálogo**: el documento sigue a la vista.
 - **Lista propia, fuera de los recientes.** Olvidar un PDF que ya está en el

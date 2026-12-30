@@ -48,6 +48,8 @@ interface SigningPanelProps {
   platform?: CardHelpPlatform;
   /** Lo que hay que saber antes de volver a firmar, sobre el certificado. */
   lead?: ReactNode;
+  /** Solo `lead`, sin nada que decidir ni pie: todavía no se sabe como quién se firma. */
+  onlyLead?: boolean;
   /** El botón que cierra el pie. */
   lastAction?: ReactNode;
 }
@@ -82,6 +84,7 @@ export function SigningPanel({
   onEmptyStore,
   platform,
   lead,
+  onlyLead = false,
   lastAction,
 }: SigningPanelProps) {
   const certificate = certificateSection.state;
@@ -111,85 +114,95 @@ export function SigningPanel({
         ) : (
           <>
             {lead}
-            <div className={signing ? "panel__controls--dim" : undefined}>
-              <CertificateSelect
-                certificates={
-                  certificate.kind === "unchosen" || certificate.kind === "chosen"
-                    ? certificate.certificates
-                    : []
-                }
-                chosen={chosen}
-                onChoose={certificateSection.choose}
-                searching={certificate.kind === "loading"}
-                absent={
-                  certificate.kind === "empty" || certificate.kind === "failed"
-                    ? certificate.kind
-                    : undefined
-                }
-                disabled={signing}
-              />
-            </div>
-            <ReaderLine reader={certificateSection.reader} platform={platform} />
-            <CertificateExits
-              state={certificate}
-              installFailure={certificateSection.installFailure}
-              onInstall={() => void certificateSection.install()}
-              onLookAgain={() => void certificateSection.lookAgain()}
-              onOpenHelp={onOpenHelp}
-            />
-
-            {previousSignatures.signatures.length > 0 && (
-              <PreviousSignaturesNotice
-                key={document.id}
-                report={previousSignatures}
-                certificate={chosen}
-              />
-            )}
-
-            <VisibleSignatureFieldset
-              signature={signatureSection}
-              certificate={certificate}
-              placementState={placementState}
-              signing={signing}
-            />
-
-            {visible && (
-              <div
-                className={
-                  signing ? "panel__model-controls panel__controls--dim" : "panel__model-controls"
-                }
-              >
-                <ModelFieldset
-                  signature={signature}
-                  onChangeSignature={onChangeSignature}
-                  certificate={chosen}
-                  rubric={rubric.value}
-                  rubricFailure={rubric.failure}
-                  emptyBox={emptyBox}
-                  onChooseRubric={rubric.choose}
+            {!onlyLead && (
+              <>
+                <div className={signing ? "panel__controls--dim" : undefined}>
+                  <CertificateSelect
+                    certificates={
+                      certificate.kind === "unchosen" || certificate.kind === "chosen"
+                        ? certificate.certificates
+                        : []
+                    }
+                    chosen={chosen}
+                    onChoose={certificateSection.choose}
+                    searching={certificate.kind === "loading"}
+                    absent={
+                      certificate.kind === "empty" || certificate.kind === "failed"
+                        ? certificate.kind
+                        : undefined
+                    }
+                    disabled={signing}
+                  />
+                </div>
+                <ReaderLine reader={certificateSection.reader} platform={platform} />
+                <CertificateExits
+                  state={certificate}
+                  installFailure={certificateSection.installFailure}
+                  onInstall={() => void certificateSection.install()}
+                  onLookAgain={() => void certificateSection.lookAgain()}
                   onOpenHelp={onOpenHelp}
                 />
-              </div>
+
+                {previousSignatures.signatures.length > 0 && (
+                  <PreviousSignaturesNotice
+                    key={document.id}
+                    report={previousSignatures}
+                    certificate={chosen}
+                  />
+                )}
+
+                <VisibleSignatureFieldset
+                  signature={signatureSection}
+                  certificate={certificate}
+                  placementState={placementState}
+                  signing={signing}
+                />
+
+                {visible && (
+                  <div
+                    className={
+                      signing
+                        ? "panel__model-controls panel__controls--dim"
+                        : "panel__model-controls"
+                    }
+                  >
+                    <ModelFieldset
+                      signature={signature}
+                      onChangeSignature={onChangeSignature}
+                      certificate={chosen}
+                      rubric={rubric.value}
+                      rubricFailure={rubric.failure}
+                      emptyBox={emptyBox}
+                      onChooseRubric={rubric.choose}
+                      onOpenHelp={onOpenHelp}
+                    />
+                  </div>
+                )}
+              </>
             )}
           </>
         )}
       </div>
 
-      <PanelFooter
-        failure={failure}
-        destination={destination?.value ?? null}
-        documentName={document.name}
-        onChangeDestination={destination?.chooseSingle && (() => void destination.chooseSingle?.())}
-        signing={signing}
-        blocked={blocked}
-        closed={previousSignatures.closed === true}
-        certificate={certificate}
-        signLabel={signingSection.label}
-        signDisabled={signingSection.disabled === true}
-        onSign={() => void signingSection.sign()}
-        onBack={signingSection.back}
-        lastAction={failure ? undefined : lastAction}
-      />
+      {!onlyLead && (
+        <PanelFooter
+          failure={failure}
+          destination={destination?.value ?? null}
+          documentName={document.name}
+          onChangeDestination={
+            destination?.chooseSingle && (() => void destination.chooseSingle?.())
+          }
+          signing={signing}
+          blocked={blocked}
+          closed={previousSignatures.closed === true}
+          certificate={certificate}
+          signLabel={signingSection.label}
+          signDisabled={signingSection.disabled === true}
+          onSign={() => void signingSection.sign()}
+          onBack={signingSection.back}
+          lastAction={failure ? undefined : lastAction}
+        />
+      )}
     </div>
   );
 }

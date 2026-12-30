@@ -1,39 +1,36 @@
-//! Quién es la persona en una ronda abierta según el certificado elegido; ayuda, no comprueba nada.
+//! Quién es la persona en una ronda abierta; ayuda, no comprueba nada y no mira el nombre del certificado.
 
 use crate::identity::domain::certificate::TokenCertificate;
-use crate::identity::domain::holder::holder_of;
 use crate::rounds::application::admission::is_of;
 use crate::rounds::application::opening::OpenRound;
-use crate::rounds::domain::person::probably;
 
 /// Quién es la persona.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Participant {
     /// Su certificado ya firmó en esta ronda, como esa persona.
     AlreadySigned(usize),
-    /// Es esa persona, propuesta o elegida, y le falta firmar.
+    /// Es esa persona y le falta firmar.
     ToSign(usize),
     /// Hay que preguntar.
     Unknown,
 }
 
-/// Quién es con ese certificado; `chosen`, si la persona ya ha dicho quién es.
+/// Quién es: la que firmó con ese certificado, la elegida, la recordada o la única que falta.
 pub fn participant_of(
     round: &OpenRound,
-    certificate: &TokenCertificate,
+    certificate: Option<&TokenCertificate>,
     chosen: Option<usize>,
+    remembered: Option<usize>,
 ) -> Participant {
-    if let Some(signer) = who_signed_with(round, certificate) {
+    if let Some(signer) = certificate.and_then(|certificate| who_signed_with(round, certificate)) {
         return Participant::AlreadySigned(signer);
     }
     let pending = round.pending();
-    let found = match chosen {
-        Some(chosen) => Some(chosen).filter(|chosen| pending.contains(chosen)),
-        None => {
-            let (holder, _) = holder_of(certificate.subject().as_deref());
-            probably(&holder, &round.invitation.signers, &pending)
-        }
-    };
+    let still_pending = |person: &usize| pending.contains(person);
+    let found = chosen
+        .filter(still_pending)
+        .or_else(|| remembered.filter(still_pending))
+        .or_else(|| pending.first().copied().filter(|_| pending.len() == 1));
     found.map_or(Participant::Unknown, Participant::ToSign)
 }
 

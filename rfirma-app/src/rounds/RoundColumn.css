@@ -38,7 +38,7 @@
 
 .round-person {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr);
   gap: 10px;
   align-items: center;
   box-sizing: border-box;
@@ -59,26 +59,6 @@
 .round-person--you {
   border-color: var(--rf-border-subtle);
   background: var(--rf-bg);
-}
-
-.round-person--choice {
-  border-color: var(--rf-border-strong);
-  background: var(--rf-bg);
-  cursor: pointer;
-}
-
-.round-person--choice:hover {
-  border-color: var(--rf-primary);
-}
-
-.round-person--choice:focus-visible {
-  outline: var(--rf-focus-ring-width) solid var(--rf-focus-ring);
-  outline-offset: calc(-1 * var(--rf-focus-ring-width));
-}
-
-.round-people__ask {
-  display: block;
-  padding: 4px 8px 8px;
 }
 
 .round-panel__foot {
