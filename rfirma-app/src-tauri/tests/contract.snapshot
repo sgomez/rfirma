@@ -725,6 +725,7 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       BatchInvalidPostsignResponse
       BatchSigningFailed
       UntrustedServerCertificate
+      EmptyServlet
       Unknown
 
   pub enum NoCertificateView

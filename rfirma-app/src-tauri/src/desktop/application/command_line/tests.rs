@@ -299,7 +299,7 @@ mod listaliases;
 mod listaliases_json;
 mod masssign;
 mod platform;
-#[path = "../../../../tests/command_line/schema.rs"]
+#[path = "../../../../tests/integration/support/schema.rs"]
 pub(super) mod schema;
 mod sha1;
 mod sign_config;

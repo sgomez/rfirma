@@ -1,10 +1,18 @@
 # Issue authoring: GitHub
 
-How child issues must be **created** so the `/developer` pipeline can find and
-work them. Annex to [`issue-tracker.md`](./issue-tracker.md), read by whatever
+How a spec must be titled and its child issues **created** so the `/developer`
+pipeline can find and work them. Annex to [`issue-tracker.md`](./issue-tracker.md), read by whatever
 splits a spec into children (`/to-tickets` and the like). **Nothing in the
 delivery pipeline reads this file** — by the time an issue is built or
 reviewed, the rules below have already been applied or not.
+
+### A spec's title MUST be a valid PR title
+
+The spec's PR copies the issue title, and a PR into `main` whose title the
+changelog does not understand fails its check. So title the spec
+`feat: <what the person using rFirma will notice>`, in Spanish, never
+`Spec: …`; `scripts/app_version.py title -- "<title>"` prints the changelog
+line it will leave, or the format it expects.
 
 ### Parent/child issues MUST be native sub-issues
 

@@ -1767,6 +1767,11 @@ msgstr ""
 msgid "sede.refusals.otherCertificate"
 msgstr "Non se pode asinar con ese certificado. Volve á sede e escolle outro."
 
+msgid "sede.refusals.reloadPage"
+msgstr ""
+"Pode que a páxina da sede non rematase de cargar. Recárgaa, agarda uns "
+"segundos e téntao de novo."
+
 #. La causa de seguridad, antes de la acción: la persona no lee el detalle técnico.
 msgid "sede.refusalCauses.sha1"
 msgstr "A sede pediu unha sinatura con SHA-1, que xa non é segura."

@@ -89,7 +89,7 @@ FNMT test key, so what it proves is the **contract** — a PKCS#1 over the DER
 bytes of the presign — not the card path.
 
 The same lane also runs **the real card path**:
-`rfirma-app/src-tauri/tests/native_cycle*.rs` drives the
+`rfirma-app/src-tauri/tests/integration/native_cycle*.rs` drives the
 whole triphase cycle with phase 2 on the **SoftHSM token**, over the four
 visible-signature cases (no text and no rubric, text only, rubric only, both)
 plus a cosignature, with `pdfsig` on every PDF it produces. The rubric is
@@ -227,7 +227,7 @@ for the FNMT test kit** — 90 days before `testdata/fnmt/active-rsa.p12`
 expires on **2028-10-30** it opens an issue. That warning lives in the cron and
 not in the fast lane on purpose: warning there would break every open PR at
 once, on an arbitrary day in 2028, with auto-merge on. The *hard* half of the
-guard is in the fast lane, in `rfirma-app/src-tauri/tests/fnmt_kit.rs`, and it
+guard is in the fast lane, in `rfirma-app/src-tauri/tests/integration/fnmt_kit.rs`, and it
 only fires once the certificate has actually expired.
 
 ### Running the same thing locally
@@ -268,7 +268,7 @@ and `just check-rust` — together exactly what `just check` runs, minus the
 downloads the conformance bench's fixture (`autoscript.js` at tag `v1.9.2`,
 pinned by `sha256`) into `testdata/conformance/`. CI runs it as its own,
 mandatory step in both lanes; locally it is optional, and without it
-`tests/conformance_*.rs` **skips** — which is the one way a local pass and a
+`tests/integration/conformance_*.rs` **skips** — which is the one way a local pass and a
 CI pass differ. Run it once and they mean the same thing again. In CI the bench
 never skips: the test checks the `CI` variable and fails instead (ADR-0014).
 

@@ -1775,6 +1775,11 @@ msgid "sede.refusals.otherCertificate"
 msgstr ""
 "Ezin da ziurtagiri horrekin sinatu. Itzuli egoitzara eta aukeratu beste bat."
 
+msgid "sede.refusals.reloadPage"
+msgstr ""
+"Baliteke egoitzaren orria guztiz kargatu ez izana. Kargatu berriro, itxaron "
+"segundo batzuk eta saiatu berriro."
+
 #. La causa de seguridad, antes de la acción: la persona no lee el detalle técnico.
 msgid "sede.refusalCauses.sha1"
 msgstr ""

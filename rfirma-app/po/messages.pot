@@ -1730,6 +1730,9 @@ msgstr ""
 msgid "sede.refusals.otherCertificate"
 msgstr ""
 
+msgid "sede.refusals.reloadPage"
+msgstr ""
+
 #. La causa de seguridad, antes de la acción: la persona no lee el detalle técnico.
 msgid "sede.refusalCauses.sha1"
 msgstr ""

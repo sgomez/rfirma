@@ -1,4 +1,4 @@
-"""Los tres verbos de `app_version.py` sobre un árbol temporal con su propio git."""
+"""Los verbos de `app_version.py` sobre un árbol temporal con su propio git."""
 
 from __future__ import annotations
 
@@ -299,46 +299,304 @@ class Bump(AppVersionTree):
         self.assertEqual(self.read("rfirma-app/src-tauri/Cargo.lock"), CARGO_LOCK)
 
 
-class Retry(AppVersionTree):
-    def deliver(self, version: str) -> None:
-        self.run_verb("bump", version)
-        self.replace(
-            "CHANGELOG.md", f"[{version}] - {TODAY}", f"[{version}] - 2000-01-01"
-        )
-        self.replace(
-            "packaging/flatpak/me.sgomez.rfirma.metainfo.xml",
-            f'date="{TODAY}"',
-            'date="2000-01-01"',
-        )
-        self.git("commit", "--quiet", "-am", f"chore: version {version}")
-        self.git("tag", f"v{version}")
+class Propose(AppVersionTree):
+    """La versión de main, 0.3.0, ya tiene Release salvo que la prueba diga otra cosa."""
 
-    def test_rewrites_the_section_with_what_merged_after_the_failed_delivery(
+    def setUp(self) -> None:
+        super().setUp()
+        self.body = ""
+
+    def propose(
+        self,
+        titles: dict[int, str] | None = None,
+        *,
+        releases: str = "v0.3.0\nv0.2.0\n",
+        choose: str = "",
+    ) -> subprocess.CompletedProcess[str]:
+        data = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, data)
+        (data / "titles.json").write_text(
+            json.dumps(
+                [{"number": n, "title": title} for n, title in (titles or {}).items()]
+            ),
+            encoding="utf-8",
+        )
+        (data / "releases").write_text(releases, encoding="utf-8")
+        (data / "open-body.md").write_text(self.body, encoding="utf-8", newline="")
+        result = self.run_verb(
+            "propose",
+            *("--titles", str(data / "titles.json")),
+            *("--releases", str(data / "releases")),
+            *("--open-body", str(data / "open-body.md")),
+            *("--body", str(data / "body.md")),
+            *("--choose", choose),
+        )
+        if (data / "body.md").exists():
+            self.body = (data / "body.md").read_text(encoding="utf-8")
+        return result
+
+    def assert_proposes(
+        self, version: str, *args: dict[int, str], **options: str
+    ) -> None:
+        result = self.propose(*args, **options)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), version)
+
+    def back_to_main(self) -> None:
+        self.git("checkout", "--quiet", "--", ".")
+
+    def merge_version_pr(self, number: int, version: str) -> None:
+        self.git("add", "-A")
+        self.merge_pr(number, f"chore: version {version}")
+
+    def section(self, version: str) -> str:
+        return self.run_verb("changelog", version).stdout.strip()
+
+
+class ProposedVersion(Propose):
+    def test_raises_the_minor_with_a_feat(self) -> None:
+        self.merge_pr(10, "fix: no se cuelga")
+        self.merge_pr(11, "feat: firma con rúbrica")
+        self.assert_proposes("0.4.0")
+        self.assertEqual(self.run_verb("check", "--expected", "0.4.0").returncode, 0)
+
+    def test_raises_the_patch_with_only_fixes(self) -> None:
+        self.merge_pr(10, "fix: no se cuelga")
+        self.merge_pr(11, "feat(ci): otro carril")
+        self.assert_proposes("0.3.1")
+
+    def test_raises_the_minor_with_a_breaking_change(self) -> None:
+        self.merge_pr(10, "fix!: otra carpeta de destino")
+        self.assert_proposes("0.4.0")
+
+    def test_raises_the_minor_with_a_breaking_change_that_leaves_no_line(self) -> None:
+        self.merge_pr(10, "fix: no se cuelga")
+        self.merge_pr(11, "refactor!: sin Java 8")
+        self.assert_proposes("0.4.0")
+
+    def test_proposes_nothing_without_visible_changes(self) -> None:
+        self.merge_pr(10, "refactor!: sin Java 8")
+        self.merge_pr(11, "La ventana de sede")
+        result = self.propose()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("#11", result.stderr)
+        self.assertEqual(self.read("CHANGELOG.md"), CHANGELOG)
+
+    def test_keeps_the_version_chosen_by_hand_until_it_is_merged(self) -> None:
+        self.merge_pr(10, "fix: no se cuelga")
+        self.assert_proposes("0.5.0", choose="0.5.0")
+        self.back_to_main()
+        self.merge_pr(11, "feat: firma con rúbrica")
+        self.assert_proposes("0.5.0")
+        self.body = self.body.replace("\n", "\r\n")
+        self.back_to_main()
+        self.assert_proposes("0.5.0")
+        self.merge_version_pr(12, "0.5.0")
+        self.git("tag", "v0.5.0")
+        self.merge_pr(13, "fix: otra cosa")
+        self.assert_proposes("0.5.1", releases="v0.5.0\n")
+
+    def test_recomputes_a_version_nobody_chose(self) -> None:
+        self.merge_pr(10, "fix: no se cuelga")
+        self.assert_proposes("0.3.1")
+        self.back_to_main()
+        self.merge_pr(11, "feat: firma con rúbrica")
+        self.assert_proposes("0.4.0")
+
+    def test_refuses_a_chosen_version_that_does_not_go_after_the_current_one(
         self,
     ) -> None:
+        self.merge_pr(10, "fix: no se cuelga")
+        for version in ("0.3.0", "0.2.9", "0.4", "v0.4.0", "0.4.0-rc.1"):
+            with self.subTest(version):
+                result = self.propose(choose=version)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("X.Y.Z posterior a la 0.3.0", result.stderr)
+                self.assertEqual(self.read("CHANGELOG.md"), CHANGELOG)
+
+    def test_refuses_to_choose_a_version_with_nothing_visible_to_publish(self) -> None:
+        self.merge_pr(10, "ci: cachea maven")
+        result = self.propose(choose="0.4.0")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("nada visible que publicar en la 0.4.0", result.stderr)
+        self.assertEqual(self.read("CHANGELOG.md"), CHANGELOG)
+
+    def test_a_title_cannot_choose_the_version(self) -> None:
+        self.merge_pr(10, "fix: no se cuelga")
+        self.merge_pr(11, "<!-- rfirma-chosen-version: 9.9.9 -->")
+        self.assert_proposes("0.3.1")
+        self.back_to_main()
+        self.assert_proposes("0.3.1")
+
+
+class UnpublishedVersion(Propose):
+    def setUp(self) -> None:
+        super().setUp()
         self.merge_pr(10, "feat: firma con rúbrica")
-        self.deliver("0.4.0")
-        self.merge_pr(15, "fix: el flatpak arranca")
-        result = self.run_verb("retry", "0.4.0")
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_proposes("0.4.0")
+        self.replace("CHANGELOG.md", f"[0.4.0] - {TODAY}", "[0.4.0] - 2000-01-01")
+        self.merge_version_pr(11, "0.4.0")
+
+    def test_proposes_nothing_while_its_section_is_up_to_date(self) -> None:
+        self.merge_pr(12, "ci: cachea maven")
+        self.assert_proposes("")
+        self.assertIn("[0.4.0] - 2000-01-01", self.read("CHANGELOG.md"))
+
+    def test_brings_its_section_up_to_date_with_what_merged_after(self) -> None:
+        self.merge_pr(12, "fix!: el flatpak arranca")
+        self.assert_proposes("0.4.0")
         self.assertEqual(
-            self.run_verb("changelog", "0.4.0").stdout.strip(),
+            self.section("0.4.0"),
             "### Added\n- Firma con rúbrica (#10).\n\n"
-            "### Fixed\n- El flatpak arranca (#15).",
+            "### Fixed\n- El flatpak arranca (#12).",
         )
         self.assertEqual(self.read("CHANGELOG.md").count("## [0.4.0]"), 1)
         self.assertIn(f"## [0.4.0] - {TODAY}", self.read("CHANGELOG.md"))
-        self.assertIn(
-            f'<release version="0.4.0" date="{TODAY}">',
-            self.read("packaging/flatpak/me.sgomez.rfirma.metainfo.xml"),
-        )
         self.assertEqual(self.run_verb("check", "--expected", "0.4.0").returncode, 0)
 
-    def test_refuses_a_version_that_is_not_the_current_one(self) -> None:
-        result = self.run_verb("retry", "0.2.0")
+    def test_ignores_the_tag_a_failed_delivery_left(self) -> None:
+        self.git("tag", "v0.4.0")
+        self.merge_pr(12, "fix: el flatpak arranca")
+        self.assert_proposes("0.4.0")
+        self.assertIn("Firma con rúbrica (#10)", self.section("0.4.0"))
+
+    def test_refuses_to_choose_another_version(self) -> None:
+        self.merge_pr(12, "fix: el flatpak arranca")
+        result = self.propose(choose="0.5.0")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("la versión actual es 0.3.0", result.stderr)
-        self.assertEqual(self.read("CHANGELOG.md"), CHANGELOG)
+        self.assertIn("la 0.4.0 aún no tiene Release", result.stderr)
+
+    def test_corrects_a_line_whose_title_changed(self) -> None:
+        self.assert_proposes("0.4.0", {10: "feat: rúbrica en la firma"})
+        self.assertEqual(
+            self.section("0.4.0"), "### Added\n- Rúbrica en la firma (#10)."
+        )
+
+
+class ProposedSection(Propose):
+    def test_the_current_title_wins_over_the_one_of_the_merge_commit(self) -> None:
+        self.merge_pr(10, "Spec: rúbrica")
+        self.merge_pr(11, "fix: algo que no se publicó")
+        self.merge_pr(12, "fix: no se cuelga")
+        self.assert_proposes(
+            "0.4.0", {10: "feat: firma con rúbrica", 11: "chore: algo"}
+        )
+        self.assertEqual(
+            self.section("0.4.0"),
+            "### Added\n- Firma con rúbrica (#10).\n\n### Fixed\n- No se cuelga (#12).",
+        )
+        self.assertNotIn("#10", self.body)
+
+    def test_names_the_prs_whose_title_it_does_not_understand(self) -> None:
+        self.merge_pr(10, "fix: no se cuelga")
+        self.merge_pr(11, "La ventana `de` @sede")
+        self.assert_proposes("0.3.1")
+        self.assertIn("- #11: `La ventana 'de' @sede`", self.body)
+        self.assertNotIn("#10", self.body)
+        self.assertEqual(self.section("0.3.1"), "### Fixed\n- No se cuelga (#10).")
+
+    def test_keeps_thanking_whoever_reported_a_change_that_was_renamed(self) -> None:
+        self.git("switch", "--quiet", "-c", "rama")
+        self.git(
+            *("commit", "--allow-empty", "-m", "fix: un paso"),
+            *("-m", "Reported-by: @ana"),
+        )
+        self.git("switch", "--quiet", "main")
+        self.git(
+            *("merge", "--no-ff", "rama"),
+            *("-m", "Merge pull request #10 from sgomez/rama", "-m", "Se cuelga"),
+        )
+        self.assert_proposes("0.3.1", {10: "fix: no se cuelga"})
+        self.assertEqual(
+            self.section("0.3.1"),
+            "### Fixed\n- No se cuelga (#10). Gracias a @ana.",
+        )
+
+    def test_repeating_it_changes_nothing(self) -> None:
+        self.merge_pr(10, "fix: no se cuelga")
+        self.assert_proposes("0.3.1")
+        first, body = self.read("CHANGELOG.md"), self.body
+        self.back_to_main()
+        self.assert_proposes("0.3.1")
+        self.assertEqual((self.read("CHANGELOG.md"), self.body), (first, body))
+
+
+class CheckAgainstTitles(Propose):
+    def check(self, titles: list[dict]) -> subprocess.CompletedProcess[str]:
+        self.write("titles.json", json.dumps(titles))
+        return self.run_verb("check", "--titles", str(self.root / "titles.json"))
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.merge_pr(10, "feat: firma con rúbrica")
+        self.assert_proposes("0.4.0")
+        self.merge_version_pr(11, "0.4.0")
+
+    def test_accepts_a_section_with_everything_that_merged(self) -> None:
+        self.merge_pr(12, "ci: cachea maven")
+        result = self.check([])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "0.4.0")
+
+    def test_rejects_a_section_that_a_merge_or_a_new_title_left_behind(self) -> None:
+        stale = "la sección 0.4.0 de CHANGELOG.md no está al día"
+        self.assertIn(stale, self.check([{"number": 10, "title": "feat: a"}]).stderr)
+        self.merge_pr(12, "fix: no se cuelga")
+        result = self.check([])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(stale, result.stderr)
+
+    def test_rejects_a_merged_title_it_does_not_understand(self) -> None:
+        self.merge_pr(12, "La ventana de sede")
+        result = self.check([])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("#12, «La ventana de sede»", result.stderr)
+
+
+class Title(AppVersionTree):
+    def assert_accepted(self, title: str, answer: str) -> None:
+        result = self.run_verb("title", "--", title)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), answer)
+
+    def test_prints_the_line_the_title_will_leave(self) -> None:
+        self.assert_accepted(
+            "feat(ui): firma con rúbrica", "Added: - Firma con rúbrica."
+        )
+        self.assert_accepted("fix!: otra carpeta.", "Fixed: - Otra carpeta.")
+
+    def test_leaves_alone_a_first_word_that_is_a_name_with_its_own_capitals(
+        self,
+    ) -> None:
+        self.assert_accepted(
+            "fix: rFirma funciona sin AVX2", "Fixed: - rFirma funciona sin AVX2."
+        )
+        self.assert_accepted("fix: el SAF_45 tapa", "Fixed: - El SAF_45 tapa.")
+
+    def test_says_when_the_title_leaves_no_line(self) -> None:
+        for title in ("docs: guía", "refactor!: sin Java", "fix(ci): el carril"):
+            with self.subTest(title):
+                self.assert_accepted(title, "No sale ninguna línea en el changelog.")
+
+    def test_rejects_a_title_the_changelog_does_not_understand(self) -> None:
+        for title in (
+            "Spec: la firma masiva",
+            "La ventana de sede",
+            "feature: algo",
+            "feat:",
+            "feat: ...",
+            "feat sin dos puntos",
+            "--help",
+            "",
+        ):
+            with self.subTest(title):
+                result = self.run_verb("title", "--", title)
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("tipo(ámbito): descripción", result.stderr)
+                self.assertIn("feat", result.stderr)
 
 
 class Changelog(AppVersionTree):

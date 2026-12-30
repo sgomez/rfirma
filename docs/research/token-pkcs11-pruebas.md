@@ -172,7 +172,7 @@ banco de pruebas no pierde nada al dárselas, y gana que el filtro de firmables
 no lo vacíe.
 
 El único certificado **sin** clave privada del proyecto vive ahora en el perfil
-NSS desechable de `tests/nss_store.rs`, que es donde hace falta para comprobar
+NSS desechable de `tests/integration/nss_store.rs`, que es donde hace falta para comprobar
 qué pasa al pedirle una firma a algo que no puede firmar.
 
 ## Ampliación: SoftHSM oculta sus claves privadas sin sesión, y no se puede cambiar (#100)

@@ -59,6 +59,7 @@ Busca en este índice, y si aun así necesitas el fichero, entra con
 | 0054 | El diario del trámite solo guarda campos cerrados: ni mensajes de error, ni datos del titular, ni más que el host de una URL |
 | 0055 | El informe de problema se envía a un GlitchTip propio y solo cuando la persona pulsa «Enviar»: un pánico, con su ubicación y su traza, sin su mensaje |
 | 0056 | La ronda de firmas vive en el Drive de quien la organiza: PAdES en cadena, contenido cifrado con la clave del enlace, reservas sin cuenta y sesión de Google solo para quien organiza |
+| 0057 | Las pruebas de integración del backend van en un solo binario, sin descubrimiento de cargo; las guardas estructurales, aparte |
 
 Los ADR que solo afectan a la suite de conformidad viven en `rfirma-conformance/docs/adr/` y
 comparten la numeración: el siguiente ADR, esté donde esté, toma el número libre más alto.
@@ -139,8 +140,8 @@ sistema de diseño entero (14 KB).
 
 Dos de ellos son **anexos de una sola fase**, y no se abren fuera de ella:
 `code-host-ci.md` (esperar, leer o clasificar el CI de una PR — incluye qué
-verifica de verdad el verde y los dos carriles) y `issue-authoring.md` (crear
-issues hijos: enlace nativo de sub-issue, `## Spec extract` y `## Complexity`).
+verifica de verdad el verde y los dos carriles) y `issue-authoring.md` (titular
+un spec y crear sus issues hijos: enlace nativo de sub-issue, `## Spec extract` y `## Complexity`).
 
 Los lee el orquestador y los trabajadores de `/developer`. **No los leas si no
 vas a publicar un issue o una PR.**

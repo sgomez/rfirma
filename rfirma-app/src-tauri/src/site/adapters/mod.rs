@@ -155,10 +155,20 @@ const CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// El cliente de los servicios de la sede: límite al conectar, ninguno a la respuesta (ADR-0037) y las cookies de la operación (ADR-0038).
 fn service_client(cookies: std::sync::Arc<cookies::OperationCookies>) -> reqwest::blocking::Client {
+    built(service_client_builder(cookies))
+}
+
+fn service_client_builder(
+    cookies: std::sync::Arc<cookies::OperationCookies>,
+) -> reqwest::blocking::ClientBuilder {
     reqwest::blocking::Client::builder()
         .cookie_provider(cookies)
         .connect_timeout(CONNECT_TIMEOUT)
         .timeout(None)
+}
+
+fn built(builder: reqwest::blocking::ClientBuilder) -> reqwest::blocking::Client {
+    builder
         .build()
         .expect("el cliente HTTP se construye con parametros validos")
 }

@@ -43,21 +43,21 @@ rfirma-app/src-tauri/src/rounds/` las junta en un índice.
 ## Cómo se prueba
 
 Los casos de uso, con el adaptador HTTP de verdad contra el Drive falso de
-`tests/support/fake_drive.rs`, que se carga con `#[path]`. No se dobla ningún
+`tests/integration/support/fake_drive.rs`. No se dobla ningún
 puerto de Drive. El reloj es la cabecera `Date` del Drive falso y la espera se
 inyecta (`DriveService::wait`): esperar adelanta ese reloj y ninguna prueba duerme.
 `FakeDrive::collide_on` hace chocar dos escrituras y `cut_on_upload_to` corta la
 conexión al enviar.
 
-`tests/support/round_on_drive.rs` monta encima una ronda con sus reservas y sus
+`tests/integration/support/round_on_drive.rs` monta encima una ronda con sus reservas y sus
 firmas. En grada B las versiones del documento son texto y las juzga el
-`VersionReader` de `tests/support/versions_by_hand.rs`; en grada C, el puente con firmas del token.
-`tests/rounds_stay_out_of_the_logs.rs` lee el código del contexto: ni imprime, ni
+`VersionReader` de `tests/integration/support/versions_by_hand.rs`; en grada C, el puente con firmas del token.
+`tests/integration/rounds_stay_out_of_the_logs.rs` lee el código del contexto: ni imprime, ni
 registra, ni revienta con un valor dentro.
 
-`tests/support/round_memory.rs` es un equipo: la memoria de verdad en una carpeta
+`tests/integration/support/round_memory.rs` es un equipo: la memoria de verdad en una carpeta
 temporal y un llavero en memoria que se puede quitar, negar o vaciar.
-`tests/support/round_machine.rs` monta sobre él una ronda recordada.
+`tests/integration/support/round_machine.rs` monta sobre él una ronda recordada.
 
 La sesión, igual, contra el servidor de autorización falso de
-`tests/support/fake_google.rs`; solo se doblan el llavero y abrir el navegador.
+`tests/integration/support/fake_google.rs`; solo se doblan el llavero y abrir el navegador.

@@ -1772,6 +1772,11 @@ msgstr ""
 "That certificate can't be used to sign. Go back to the site and choose "
 "another one."
 
+msgid "sede.refusals.reloadPage"
+msgstr ""
+"The site's page may not have finished loading. Reload it, wait a few seconds "
+"and try again."
+
 #. La causa de seguridad, antes de la acción: la persona no lee el detalle técnico.
 msgid "sede.refusalCauses.sha1"
 msgstr "The site asked for a SHA-1 signature, which is no longer secure."

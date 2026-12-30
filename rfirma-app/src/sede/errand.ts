@@ -88,7 +88,12 @@ export interface SiteDocument {
 }
 
 /** Lo que puede hacer la persona tras un rechazo de la sede. */
-type RefusalAction = "retry" | "contactSite" | "closeOther" | "otherCertificate";
+export type RefusalAction =
+  | "retry"
+  | "contactSite"
+  | "closeOther"
+  | "otherCertificate"
+  | "reloadPage";
 
 /** Cada rechazo propio de la sede, con la acción que lo cuenta. */
 export const REFUSAL_ACTION_OF = {
@@ -112,6 +117,7 @@ export const REFUSAL_ACTION_OF = {
   batchInvalidPostsignResponse: "retry",
   batchSigningFailed: "retry",
   untrustedServerCertificate: "contactSite",
+  emptyServlet: "reloadPage",
   triphaseServerUrlMissing: "contactSite",
   triphaseServerException: "retry",
   triphaseServerUnreachable: "retry",

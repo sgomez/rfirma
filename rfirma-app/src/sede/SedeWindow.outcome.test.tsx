@@ -21,6 +21,8 @@ import { scriptedErrand, scriptedFrom } from "./testing/fixtures/sedeWindow";
 const RETRY = "Vuelve a la sede e inténtalo de nuevo.";
 const CONTACT_SITE = "Contacta con la sede para terminar el trámite.";
 const CLOSE_OTHER = "Cierra el otro trámite o la otra aplicación de firma y vuelve a intentarlo.";
+const RELOAD_PAGE =
+  "Puede que la página de la sede no haya terminado de cargar. Recárgala, espera unos segundos y vuelve a intentarlo.";
 const SHA1_CAUSE = "La sede ha pedido una firma con SHA-1, que ya no es segura.";
 const INVOICE_MULTISIGNATURE_CAUSE =
   "La sede ha pedido añadir una segunda firma a una factura electrónica, que solo admite una.";
@@ -53,6 +55,7 @@ const SITE_ACTION: Record<
   batchInvalidPresignResponse: RETRY,
   batchInvalidPostsignResponse: RETRY,
   batchSigningFailed: RETRY,
+  emptyServlet: RELOAD_PAGE,
   triphaseServerUrlMissing: CONTACT_SITE,
   triphaseServerException: RETRY,
   triphaseServerUnreachable: RETRY,
@@ -203,6 +206,32 @@ describe("4 · outcome", () => {
 
       expect(calls.close).not.toHaveBeenCalled();
       expect(screen.queryByText(/se cerrará/i)).not.toBeInTheDocument();
+    });
+  });
+
+  describe("an empty servlet", () => {
+    const EMPTY_SERVLET = {
+      kind: "outcome",
+      outcome: { kind: "refused", situation: "emptyServlet", detail: "SAF_03: CRUDO" },
+    } as const;
+
+    it("does not offer the help link: it is not an rFirma bug", () => {
+      const { port } = scriptedErrand(EMPTY_SERVLET);
+      renderWithCatalog(<SedeWindow errands={port} />);
+
+      expect(screen.getByText("SAF_03: CRUDO")).toBeInTheDocument();
+      expect(screen.queryByText("¿Te parece un fallo de rFirma?")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Comentarios y ayuda/ })).not.toBeInTheDocument();
+    });
+
+    it("does not close by itself", async () => {
+      const { port, calls } = scriptedErrand(EMPTY_SERVLET);
+      renderWithCatalog(<SedeWindow errands={port} />);
+
+      await elapse(OUTCOME_CLOSE_MS * 2);
+
+      expect(calls.close).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Cerrar" })).toBeInTheDocument();
     });
   });
 

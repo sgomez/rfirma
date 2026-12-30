@@ -7,6 +7,7 @@ description = "rfirma: firma y cofirma de PDFs en PAdES con firma visible."
 license = "EUPL-1.2"
 publish = false
 default-run = "rfirma"
+autotests = false
 
 # El binario se llama igual que `command:` en el manifiesto flatpak
 # (packaging/flatpak/me.sgomez.rfirma.yml). Si cambias uno, cambia el otro.
@@ -29,6 +30,47 @@ required-features = ["console"]
 [lib]
 name = "rfirma_lib"
 path = "src/lib.rs"
+
+# Un solo binario enlaza la crate; los demás son las guardas de structural-guards.sh (ADR-0057).
+[[test]]
+name = "integration"
+path = "tests/integration/main.rs"
+
+[[test]]
+name = "files_stay_small"
+
+[[test]]
+name = "modules_open_with_a_header"
+
+[[test]]
+name = "adr_citations_resolve"
+
+[[test]]
+name = "comments_cite_nothing_that_rots"
+
+[[test]]
+name = "no_inline_test_modules"
+
+[[test]]
+name = "module_directions"
+
+[[test]]
+name = "single_cfg_os_site"
+
+[[test]]
+name = "design_system_stays_below_the_domain"
+
+[[test]]
+name = "window_directions"
+
+[[test]]
+name = "testing_stays_out_of_production"
+
+[[test]]
+name = "typography_stays_in_the_tokens"
+
+[[test]]
+name = "integration_tests_are_registered"
 
 [features]
 # NO LA QUITES, Y NO LA PONGAS POR OMISION.
