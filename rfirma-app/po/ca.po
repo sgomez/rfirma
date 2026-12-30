@@ -802,6 +802,10 @@ msgstr "En aquest document, de la pàgina {{from}} a la {{to}}"
 msgid "panel.placement.echo.here.list"
 msgstr "En aquest document, les pàgines {{pages}}"
 
+#. La insignia del certificado por defecto en las sedes, en la lista abierta de la ventana de sede.
+msgid "panel.certificate.siteDefault"
+msgstr "Per defecte"
+
 msgid "panel.certificate.title"
 msgstr "Certificat"
 
@@ -1429,6 +1433,15 @@ msgstr "Aparença"
 msgid "preferences.rememberVisibleSignature.label"
 msgstr "Recordar la signatura visible"
 
+msgid "preferences.siteDefault.label"
+msgstr "Certificat per defecte a les seus"
+
+msgid "preferences.siteDefault.none"
+msgstr "Cap"
+
+msgid "preferences.siteDefault.unavailable"
+msgstr "Certificat no disponible"
+
 msgid "preferences.consentCountdown.label"
 msgstr "Esperar 3 segons abans de signar"
 
@@ -1967,6 +1980,10 @@ msgstr "Veure signatures"
 
 msgid "sede.signatures.hide"
 msgstr "Amagar signatures"
+
+#. La casilla bajo el selector de certificado de la ventana de sede.
+msgid "sede.consent.useByDefault"
+msgstr "Fes servir per defecte a les seus"
 
 #. El botón del pie que abre la vista ampliada con el visor del documento o los documentos.
 msgid "sede.consent.viewDocuments"

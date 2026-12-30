@@ -29,6 +29,8 @@ const certificate: Certificate = {
   stores: ["card"],
   status: { kind: "valid", notAfter: 1_894_752_000 },
   remembered: false,
+  siteDefault: false,
+  stuck: false,
   installed: false,
 };
 

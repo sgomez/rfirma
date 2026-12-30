@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::desktop::domain::version_check::VersionCheck;
 use crate::documents::domain::recents::Recents;
 use crate::identity::domain::certificate::CertificateRef;
+use crate::identity::domain::site_default::SiteDefaultCertificate;
 use crate::signing::domain::{BoxSize, Spot, VisibleContent};
 
 /// Estado acumulado por la aplicación entre ejecuciones (ADR-0010).
@@ -19,6 +20,8 @@ pub struct State {
     pub visible_signature: Option<VisibleSignatureMemory>,
     /// Referencia al último certificado utilizado.
     pub certificate: Option<CertificateRef>,
+    /// Certificado por defecto en las sedes, elegido por la persona.
+    pub site_default_certificate: Option<SiteDefaultCertificate>,
     /// Última carpeta abierta fuera del sandbox (ADR-0011).
     pub last_open_folder: Option<PathBuf>,
     /// Última comprobación de versión realizada.
@@ -40,11 +43,13 @@ pub struct VisibleSignatureMemory {
 }
 
 impl State {
-    /// Olvida la actividad acumulada conservando la caché de versión.
+    /// Olvida la actividad acumulada conservando los datos exentos (ADR-0010).
     pub fn forget_everything(&mut self) {
-        let version_check = self.version_check.take();
-        *self = Self::default();
-        self.version_check = version_check;
+        *self = Self {
+            version_check: self.version_check.take(),
+            site_default_certificate: self.site_default_certificate.take(),
+            ..Self::default()
+        };
     }
 
     /// Si no hay nada que recordar.

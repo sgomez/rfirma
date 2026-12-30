@@ -9,6 +9,7 @@ use crate::identity::domain::browsers::{browser_named, BrowserChannel, NssOwner}
 use crate::identity::domain::certificate::{CertificateRef, TokenCertificate};
 use crate::identity::domain::error::{Situation, TokenError};
 use crate::identity::domain::secret::StoreSecret;
+use crate::identity::domain::site_default::SiteDefaultCertificate;
 use crate::identity::domain::store::Store;
 use crate::identity::domain::store::StoreClass;
 use crate::identity::ports::{CertificateMemory, Token};
@@ -385,6 +386,21 @@ impl CertificateMemory for NoMemory {
     }
 
     fn forget_the_certificate(&self) -> Result<(), MemoryError> {
+        Ok(())
+    }
+
+    fn site_default_certificate(&self) -> Option<SiteDefaultCertificate> {
+        None
+    }
+
+    fn remember_the_site_default(
+        &self,
+        _certificate: &TokenCertificate,
+    ) -> Result<(), MemoryError> {
+        Ok(())
+    }
+
+    fn forget_the_site_default(&self) -> Result<(), MemoryError> {
         Ok(())
     }
 }

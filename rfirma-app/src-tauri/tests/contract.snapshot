@@ -32,6 +32,9 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async open_signed_folder() -> Result<(), Failure>
   async list_certificates() -> Result<Vec<CertificateView>, Failure>
   async list_certificates_other_than_cards() -> Result<Vec<CertificateView>, Failure>
+  async read_site_default_certificate() -> Result<SiteDefaultView, Failure>
+  async choose_site_default_certificate(id: String) -> Result<(), Failure>
+  async forget_site_default_certificate() -> Result<(), Failure>
         read_card_readers() -> ReaderStatusView
   async install_certificate() -> Result<bool, Failure>
   async remove_certificate(id: String) -> Result<(), Failure>
@@ -86,9 +89,9 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async restart_mass_signing() -> Result<MassSigningListView, Failure>
   async open_mass_signing_destination() -> Result<(), Failure>
   async close_site_window() -> Result<(), Failure>
-  async site_identify(certificate: String) -> Result<(), Failure>
+  async site_identify(certificate: String, use_by_default: Option<bool>) -> Result<(), Failure>
   async site_decline() -> Result<(), Failure>
-  async site_begin_signing(certificate: String) -> Result<SecretView, Failure>
+  async site_begin_signing(certificate: String, use_by_default: Option<bool>) -> Result<SecretView, Failure>
   async site_confirm_signatures() -> Result<(), Failure>
   async site_mark_area(area: Option<PlacementOrder>) -> Result<bool, Failure>
   async site_expand_window(expanded: bool) -> Result<(), Failure>
@@ -335,7 +338,14 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
       stores: Vec<StoreMarkView>
       status: StatusView
       remembered: bool
+      siteDefault: bool
+      stuck: bool
       installed: bool
+
+  pub enum SiteDefaultView   (serde: etiqueta "kind")
+      Unset
+      Found { certificate: Box<CertificateView> }
+      NotFound
 
   pub enum CapacityView
       Personal

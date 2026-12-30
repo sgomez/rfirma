@@ -143,7 +143,8 @@ pub fn the_errand_of(roots: &Arc<Roots>, consents: &Arc<AtomicUsize>) -> SiteOpe
             .unwrap_or_else(|| {
                 panic!("el token de pruebas no ofrecio {THE_TEST_CERTIFICATE}: monta `just certs install`")
             });
-        errand::consent(&desk, &chosen.id, live).expect("el consentimiento deberia entregarse");
+        errand::consent(&desk, errand::Choice::of(&chosen.id), live)
+            .expect("el consentimiento deberia entregarse");
     })
 }
 
@@ -238,7 +239,8 @@ pub fn the_sign_errand_of(
             .expect("nadie envenena el apunte del firmante") =
             Some(signing_certificate.der().to_vec());
 
-        errand::consent(&desk, &chosen.id, live).expect("la prefirma deberia consentirse");
+        errand::consent(&desk, errand::Choice::of(&chosen.id), live)
+            .expect("la prefirma deberia consentirse");
         tokio::task::block_in_place(|| {
             sign_on_token(
                 &roots.identity.signer(),
@@ -273,7 +275,7 @@ pub fn the_errand_that_signs_unless_refused(roots: &Arc<Roots>) -> SiteOperation
                 panic!("el token de pruebas no ofrecio {THE_TEST_CERTIFICATE}: monta `just certs install`")
             });
 
-        if errand::consent(&desk, &chosen.id, live).is_err() {
+        if errand::consent(&desk, errand::Choice::of(&chosen.id), live).is_err() {
             return;
         }
         tokio::task::block_in_place(|| {
@@ -476,7 +478,8 @@ pub fn the_sign_and_save_errand_of(
             .expect("nadie envenena el apunte del firmante") =
             Some(signing_certificate.der().to_vec());
 
-        errand::consent(&desk, &chosen.id, live).expect("la prefirma debería consentirse");
+        errand::consent(&desk, errand::Choice::of(&chosen.id), live)
+            .expect("la prefirma debería consentirse");
         let saving_step = tokio::task::block_in_place(|| {
             sign_on_token(
                 &roots.identity.signer(),

@@ -398,7 +398,7 @@ export interface SiteErrandPort {
   /** Las noticias de los lectores de tarjetas: su estado y la lista de certificados con los filtros de la sede. */
   followReaders(onNews: (news: ReaderNews) => void): () => void;
   /** La persona consiente, con el asa del certificado que ha elegido. */
-  consent(certificateId: string): Promise<void>;
+  consent(certificateId: string, useByDefault?: boolean): Promise<void>;
   /** Sigue con lo que el validador del original señaló: se vuelve a comprobar sin preguntar. */
   confirmSignatures(): Promise<void>;
   /** Cierra el diálogo del área de la firma visible con la que marcó la persona, o cancelándolo con `null`. */

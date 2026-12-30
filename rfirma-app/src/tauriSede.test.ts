@@ -40,3 +40,19 @@ describe("the content of a site document over Tauri", () => {
     expect(content).toEqual({ kind: "xml", text: INVOICE_XML });
   });
 });
+
+describe("the consent over Tauri", () => {
+  beforeEach(() => {
+    invoke.mockReset();
+    invoke.mockResolvedValue(undefined);
+  });
+
+  it.each([
+    ["site_begin_signing", "beginSigning"],
+    ["site_identify", "identify"],
+  ] as const)("sends the box with %s", async (command, order) => {
+    await tauriSiteCommands()[order]("asa-1", true);
+
+    expect(invoke).toHaveBeenCalledWith(command, { certificate: "asa-1", useByDefault: true });
+  });
+});

@@ -41,6 +41,8 @@ export function anInstalledCertificate(overrides: Partial<Certificate> = {}): Ce
     stores: ["installed"],
     status: { kind: "valid", notAfter: IN_2030 },
     remembered: false,
+    siteDefault: false,
+    stuck: false,
     installed: true,
     ...overrides,
   };

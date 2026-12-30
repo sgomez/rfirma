@@ -234,7 +234,7 @@ fn a_certificate_the_site_no_longer_accepts_is_never_handed_over() {
         &SiteFilter::default(),
         false,
         &ours,
-        &handles[0],
+        Choice::of(&handles[0]),
         &crate::site::application::tests::Directory {
             certificates: ours.clone(),
             listed: &listed,
@@ -265,7 +265,7 @@ fn an_expired_certificate_the_site_admits_is_never_handed_over() {
         &SiteFilter::default(),
         false,
         &ours,
-        &handles[0],
+        Choice::of(&handles[0]),
         &crate::site::application::tests::Directory {
             certificates: ours.clone(),
             listed: &listed,

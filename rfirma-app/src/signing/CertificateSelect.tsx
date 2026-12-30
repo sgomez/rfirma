@@ -23,8 +23,16 @@ interface CertificateSelectProps {
   listMaxHeight?: number;
   /** Hacia dónde se despliega la lista: arriba cuando la caja vive al pie de la ventana. */
   opens?: "down" | "up";
+  /** La lista abierta señala el certificado por defecto en las sedes. */
+  marksSiteDefault?: boolean;
   /** Una nota al pie de la lista abierta. */
   footer?: string;
+  /** Poder no elegir ninguno: una primera opción sobre los certificados, con su texto. */
+  none?: { label: string; onChoose: () => void };
+  /** Hay uno guardado que no se encuentra: la caja lo dice y no marca ninguna opción. */
+  missing?: string;
+  /** El rótulo de la caja, si no es el del panel de firma. */
+  label?: string;
   /** Mientras se listan los certificados: la caja lo dice y no se abre. */
   searching?: boolean;
   /** Sin ninguno que elegir: la caja se queda en su sitio, desactivada, y lo dice. */
@@ -33,14 +41,20 @@ interface CertificateSelectProps {
   defaultOpen?: boolean;
 }
 
+const NONE_ID = "none";
+
 /** Con qué certificado se firma: la caja de dos líneas que al abrirse es un buscador (docs/design/panel-de-firma.md). */
 export function CertificateSelect({
   certificates,
   chosen,
   onChoose,
+  label,
+  none,
+  missing,
   listMaxHeight = 480,
   opens = "down",
   footer,
+  marksSiteDefault,
   searching = false,
   absent,
   disabled = false,
@@ -48,10 +62,14 @@ export function CertificateSelect({
 }: CertificateSelectProps) {
   const { t, i18n } = useTranslation();
   const grouped = groupCertificates(certificates);
+  const noneId = none && missing === undefined ? NONE_ID : null;
   const availableLabel = t("panel.certificate.groups.available");
   const unusableLabel = t("panel.certificate.groups.cannotUse");
 
-  const optionOf = (certificate: Certificate, group: string): ComboboxOption<Certificate> => {
+  const optionOf = (
+    certificate: Certificate,
+    group: string,
+  ): ComboboxOption<Certificate | null> => {
     const usable = isUsable(certificate.status);
     return {
       id: certificate.id,
@@ -64,18 +82,25 @@ export function CertificateSelect({
         : shortStatusWarning(certificate.status, i18n.language, t),
     };
   };
-  const options = [
+  const options: ComboboxOption<Certificate | null>[] = [
+    ...(none ? [{ id: NONE_ID, item: null, keywords: [none.label] }] : []),
     ...grouped.available.map((certificate) => optionOf(certificate, availableLabel)),
     ...grouped.unusable.map((certificate) => optionOf(certificate, unusableLabel)),
   ];
 
   return (
     <Combobox
-      label={t("panel.certificate.title")}
+      label={label ?? t("panel.certificate.title")}
       options={options}
-      value={chosen?.id ?? null}
-      onChange={onChoose}
-      renderOption={(certificate) => <CertificateCard certificate={certificate} />}
+      value={chosen?.id ?? noneId}
+      onChange={(certificate) => (certificate === null ? none?.onChoose() : onChoose(certificate))}
+      renderOption={(certificate) =>
+        certificate === null ? (
+          <span className="certificate-select__unchosen">{none?.label}</span>
+        ) : (
+          <CertificateCard certificate={certificate} marksSiteDefault={marksSiteDefault} />
+        )
+      }
       searchPlaceholder={t("panel.certificate.search")}
       emptyMessage={t("panel.certificate.noMatch")}
       countLabel={(shown, total) => t("panel.certificate.matches", { shown, total })}
@@ -86,7 +111,7 @@ export function CertificateSelect({
       disabled={searching || absent !== undefined || disabled}
       defaultOpen={defaultOpen}
     >
-      {closedBox(searching, absent, chosen, t)}
+      {closedBox(searching, absent, chosen, missing ?? none?.label, t)}
     </Combobox>
   );
 }
@@ -95,6 +120,7 @@ function closedBox(
   searching: boolean,
   absent: "empty" | "failed" | undefined,
   chosen: Certificate | null,
+  unchosenLabel: string | undefined,
   t: TFunction,
 ) {
   if (searching) {
@@ -115,6 +141,9 @@ function closedBox(
         {t(absent === "empty" ? "panel.certificate.empty.title" : "panel.certificate.failed.title")}
       </span>
     );
+  }
+  if (chosen === null && unchosenLabel !== undefined) {
+    return <span className="certificate-select__unchosen">{unchosenLabel}</span>;
   }
   if (chosen === null) {
     return (

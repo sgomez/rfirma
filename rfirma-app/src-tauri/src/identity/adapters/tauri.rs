@@ -1,11 +1,11 @@
-//! Las órdenes de identidad: listar los certificados, leer el estado de los lectores e instalar o quitar un `.p12`.
+//! Las órdenes de identidad: listar los certificados, el de por defecto en las sedes, leer el estado de los lectores e instalar o quitar un `.p12`.
 
 use tauri::State;
 
 use crate::identity::IdentityRoot;
 use crate::signing::SigningRoot;
 
-use super::views::{CertificateView, ReaderStatusView};
+use super::views::{CertificateView, ReaderStatusView, SiteDefaultView};
 use crate::crossing::Failure;
 use crate::identity::application::certificates::PasswordPrompt;
 use crate::identity::domain::keyring::KeyringError;
@@ -68,6 +68,37 @@ pub fn list_certificates_other_than_cards(
             .map(CertificateView::from)
             .collect())
     })
+}
+
+/// El certificado por defecto en las sedes: ninguno, el encontrado o uno guardado que no se encuentra (ADR-0010).
+#[tauri::command(async)]
+pub fn read_site_default_certificate(
+    identity: State<'_, IdentityRoot>,
+) -> Result<SiteDefaultView, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        Ok(
+            crate::identity::application::certificates::site_default_in(&identity.card_listing())
+                .into(),
+        )
+    })
+}
+
+/// Pone por defecto en las sedes un certificado utilizable del último listado.
+#[tauri::command(async)]
+pub fn choose_site_default_certificate(
+    id: String,
+    identity: State<'_, IdentityRoot>,
+) -> Result<(), Failure> {
+    crate::crossing::unless_it_panics(|| {
+        let chosen = identity.chosen(&id)?;
+        Ok(identity.memory.remember_the_site_default(&chosen)?)
+    })
+}
+
+/// Quita el certificado por defecto en las sedes, se encuentre o no.
+#[tauri::command(async)]
+pub fn forget_site_default_certificate(identity: State<'_, IdentityRoot>) -> Result<(), Failure> {
+    crate::crossing::unless_it_panics(|| Ok(identity.memory.forget_the_site_default()?))
 }
 
 /// El último estado anunciado de los lectores, para la ventana que se monta después del anuncio (ADR-0048).
@@ -152,6 +183,7 @@ pub fn empty_installed_store(identity: State<'_, IdentityRoot>) -> Result<(), Fa
     crate::crossing::unless_it_panics(|| {
         Ok(crate::identity::application::certificates::empty_the_store(
             identity.folder.as_ref(),
+            identity.memory.as_ref(),
             identity.installed_certificates(),
         )?)
     })

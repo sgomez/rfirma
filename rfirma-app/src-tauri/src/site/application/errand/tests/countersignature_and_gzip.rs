@@ -63,7 +63,8 @@ fn a_cades_countersignature_reaches_the_bridge_as_a_countersignature_over_its_ta
     };
 
     let chosen = asking.certificates[0].id.clone();
-    let Consented::SigningWith(_) = consent(&desk, &chosen, &live).expect("el certificado vale")
+    let Consented::SigningWith(_) =
+        consent(&desk, Choice::of(&chosen), &live).expect("el certificado vale")
     else {
         panic!("una firma se consiente firmando");
     };
@@ -118,7 +119,8 @@ fn a_xades_countersignature_reaches_the_bridge_as_a_countersignature_over_its_ta
     };
 
     let chosen = asking.certificates[0].id.clone();
-    let Consented::SigningWith(_) = consent(&desk, &chosen, &live).expect("el certificado vale")
+    let Consented::SigningWith(_) =
+        consent(&desk, Choice::of(&chosen), &live).expect("el certificado vale")
     else {
         panic!("una firma se consiente firmando");
     };
@@ -177,7 +179,8 @@ fn presign_params_of_a_countersignature_declaring(properties: &str) -> String {
         panic!("una contrafirma CAdES llega al consentimiento: {step:?}");
     };
     let chosen = asking.certificates[0].id.clone();
-    let Consented::SigningWith(_) = consent(&desk, &chosen, &live).expect("el certificado vale")
+    let Consented::SigningWith(_) =
+        consent(&desk, Choice::of(&chosen), &live).expect("el certificado vale")
     else {
         panic!("una firma se consiente firmando");
     };

@@ -93,7 +93,7 @@ fn finished_against(services: InMemoryBatchServices, declared: &str, honoured: b
         .already_chosen
         .clone()
         .unwrap_or_else(|| asked.certificates[0].id.clone());
-    consent(&desk, &chosen, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&chosen), &live).expect("el certificado sirve");
     let refused = finish_the_batch(&desk, &the_typed_secret(), &live)
         .expect_err("sin servlet de confianza no hay lote");
     let shown = live.moment();
@@ -218,7 +218,7 @@ fn failing_late_while(
     else {
         panic!("un lote pide consentimiento");
     };
-    consent(&desk, &asked.certificates[0].id, live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&asked.certificates[0].id), live).expect("el certificado sirve");
 
     std::thread::scope(|scope| {
         let releasing = scope.spawn(move || {

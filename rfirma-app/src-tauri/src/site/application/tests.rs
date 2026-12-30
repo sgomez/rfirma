@@ -9,6 +9,7 @@ use crate::identity::domain::certificate::{ListedCertificate, TokenCertificate};
 use crate::identity::domain::error::TokenError;
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::identity::domain::secret::StoreSecret;
+use crate::identity::domain::site_default::SiteDefaultCertificate;
 use crate::identity::ports::CertificateMemory;
 use crate::signing::domain::bridge::{BridgeError, Format, SignatureVerdict};
 use crate::site::domain::batch::{BatchFormat, TriphaseData};
@@ -425,6 +426,14 @@ impl Neighbours for InMemoryTokenSigning {
         unreachable!("las pruebas del lote remoto no preguntan por la selección automática")
     }
 
+    fn site_default(&self) -> Option<SiteDefaultCertificate> {
+        None
+    }
+
+    fn save_site_default(&self, _chosen: Option<&TokenCertificate>) {
+        unreachable!("las pruebas del lote remoto no guardan el certificado por defecto")
+    }
+
     fn sha1_allowed(&self) -> bool {
         self.sha1_allowed
     }
@@ -518,6 +527,17 @@ impl Neighbours for Directory<'_> {
 
     fn automatic_selection_honoured(&self) -> bool {
         false
+    }
+
+    fn site_default(&self) -> Option<SiteDefaultCertificate> {
+        self.memory.site_default_certificate()
+    }
+
+    fn save_site_default(&self, chosen: Option<&TokenCertificate>) {
+        let _ = match chosen {
+            Some(certificate) => self.memory.remember_the_site_default(certificate),
+            None => self.memory.forget_the_site_default(),
+        };
     }
 
     fn sha1_allowed(&self) -> bool {

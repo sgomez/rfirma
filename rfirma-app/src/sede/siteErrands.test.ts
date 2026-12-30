@@ -24,6 +24,16 @@ import {
  * `SedeWindow.test.tsx`, contra el doble, y esas pruebas no se tocan.
  */
 
+const ASKING_FOR_IDENTITY: SiteErrandView = {
+  origin: "sede.ejemplo.gob.es",
+  stage: {
+    kind: "askingForConsent",
+    certificates: [certificate()],
+    narrowed: false,
+    notAccepted: 0,
+  },
+};
+
 describe("la suscripción al trámite", () => {
   it("subscribes once and unsubscribes on teardown", () => {
     const { calls, stop, unwatch } = watched();
@@ -460,15 +470,7 @@ describe("los momentos que pone el adaptador", () => {
 
   it("hands the identity over without ever signing", async () => {
     const { push, port, calls, last } = watched();
-    push({
-      origin: "sede.ejemplo.gob.es",
-      stage: {
-        kind: "askingForConsent",
-        certificates: [certificate()],
-        narrowed: false,
-        notAccepted: 0,
-      },
-    });
+    push(ASKING_FOR_IDENTITY);
 
     await port.consent("handle-1");
 
@@ -478,6 +480,25 @@ describe("los momentos que pone el adaptador", () => {
       kind: "outcome",
       outcome: { kind: "signed", document: null },
     });
+  });
+
+  it.each([
+    ["a signature", "beginSigning", ASKING_TO_SIGN],
+    ["identity data", "identify", ASKING_FOR_IDENTITY],
+  ] as const)("hands the box on with the consent of %s", async (_, order, view) => {
+    const sent = vi.fn();
+    const { push, port, last } = watched({
+      [order]: async (...consented: unknown[]) => {
+        sent(...consented);
+        return { ok: true, value: { kind: "typedOnScreen" } };
+      },
+    });
+    push(view);
+    await vi.waitFor(() => expect(last()?.stage.kind).toBe("consent"));
+
+    await port.consent("handle-1", true);
+
+    expect(sent).toHaveBeenCalledWith("handle-1", true);
   });
 
   it("declines and shows the cancelled outcome when there was something to answer", async () => {

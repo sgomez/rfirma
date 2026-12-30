@@ -37,6 +37,16 @@ pub use macos_keychain::MacosKeychain as DesktopKeyring;
 #[cfg(windows)]
 pub use windows_credential_manager::WindowsCredentialManager as DesktopKeyring;
 
+/// El llavero del escritorio por el PIN del Almacén de rFirma.
+pub fn keyring_with_the_pin() -> crate::identity::ports::KeyringFactory {
+    std::sync::Arc::new(|| Ok(Box::new(DesktopKeyring::new()?)))
+}
+
+/// El llavero del escritorio por los secretos con nombre que guarda.
+pub fn named_secrets() -> crate::identity::ports::NamedSecretsFactory {
+    std::sync::Arc::new(|| Ok(Box::new(DesktopKeyring::new()?)))
+}
+
 /// Una consulta puntual a los lectores; `None`, si PC/SC no responde.
 #[cfg(any(target_os = "linux", windows, target_os = "macos"))]
 pub use pcsc::survey_readers;

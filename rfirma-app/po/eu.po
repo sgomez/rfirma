@@ -803,6 +803,10 @@ msgstr "Dokumentu honetan, {{from}}. orrialdetik {{to}}.era"
 msgid "panel.placement.echo.here.list"
 msgstr "Dokumentu honetan, orrialde hauek: {{pages}}"
 
+#. La insignia del certificado por defecto en las sedes, en la lista abierta de la ventana de sede.
+msgid "panel.certificate.siteDefault"
+msgstr "Lehenetsia"
+
 msgid "panel.certificate.title"
 msgstr "Ziurtagiria"
 
@@ -1430,6 +1434,15 @@ msgstr "Itxura"
 msgid "preferences.rememberVisibleSignature.label"
 msgstr "Gogoratu sinadura ikusgaia"
 
+msgid "preferences.siteDefault.label"
+msgstr "Egoitzetako ziurtagiri lehenetsia"
+
+msgid "preferences.siteDefault.none"
+msgstr "Bat ere ez"
+
+msgid "preferences.siteDefault.unavailable"
+msgstr "Ziurtagiria ez dago erabilgarri"
+
 msgid "preferences.consentCountdown.label"
 msgstr "Itxaron 3 segundo sinatu aurretik"
 
@@ -1973,6 +1986,10 @@ msgstr "Ikusi sinadurak"
 
 msgid "sede.signatures.hide"
 msgstr "Ezkutatu sinadurak"
+
+#. La casilla bajo el selector de certificado de la ventana de sede.
+msgid "sede.consent.useByDefault"
+msgstr "Erabili lehenetsi gisa egoitzetan"
 
 #. El botón del pie que abre la vista ampliada con el visor del documento o los documentos.
 msgid "sede.consent.viewDocuments"

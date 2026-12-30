@@ -1,7 +1,9 @@
 use super::{begin_for_the_site, finish_for_the_site, SiteTerms};
 use crate::identity::application::certificates::ListedCertificates;
 use crate::identity::application::tests::{a_certificate, NoMemory, NoToken};
+use crate::identity::domain::certificate::TokenCertificate;
 use crate::identity::domain::error::TokenError;
+use crate::identity::domain::site_default::SiteDefaultCertificate;
 use crate::signing::adapters::failures::told_of_cycle;
 use crate::signing::application::session::{config_for, SigningSession};
 use crate::signing::application::tests::{an_order, NoIsolate};
@@ -184,6 +186,14 @@ impl Neighbours for NobodyHasItOpen<'_> {
 
     fn automatic_selection_honoured(&self) -> bool {
         self.directory.automatic_selection_honoured()
+    }
+
+    fn site_default(&self) -> Option<SiteDefaultCertificate> {
+        self.directory.site_default()
+    }
+
+    fn save_site_default(&self, chosen: Option<&TokenCertificate>) {
+        self.directory.save_site_default(chosen);
     }
 
     fn sha1_allowed(&self) -> bool {

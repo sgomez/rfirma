@@ -79,7 +79,7 @@ fn a_cades_triphase_signature_hands_the_site_what_the_server_signed() {
     let url = a_cades_triphase("cosign");
     let step = attend_operation(&desk, &url, decoded(&url), &live);
     let chosen = the_only_row_of(remembered(&live, step));
-    let consented = consent(&desk, &chosen, &live).expect("el certificado sirve");
+    let consented = consent(&desk, Choice::of(&chosen), &live).expect("el certificado sirve");
     assert!(matches!(consented, Consented::SigningWith(_)));
     assert_eq!(
         live.the_certificate_awaiting_the_secret()
@@ -134,7 +134,8 @@ fn a_triphase_signature_without_server_url_is_refused_with_saf_03_once_the_certi
     let chosen = the_only_row_of(remembered(&live, step));
     assert_eq!(what_the_site_received(&mut wire), None);
 
-    let refused = consent(&desk, &chosen, &live).expect_err("no hay servidor al que llamar");
+    let refused =
+        consent(&desk, Choice::of(&chosen), &live).expect_err("no hay servidor al que llamar");
 
     assert!(matches!(refused, ConsentError::Refused(_)));
     assert_eq!(
@@ -172,7 +173,7 @@ fn a_triphase_server_that_fails_the_presign_is_refused_with_saf_40() {
     let url = a_cades_triphase("sign");
     let step = attend_operation(&desk, &url, decoded(&url), &live);
     let chosen = the_only_row_of(remembered(&live, step));
-    consent(&desk, &chosen, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&chosen), &live).expect("el certificado sirve");
 
     let refused = finish_the_server_signature(&desk, &the_typed_secret(), &live)
         .expect_err("el servidor fallo");
@@ -217,7 +218,7 @@ fn the_forms_of_a_triphase_signature(
     let url = a_triphase(format, "sign", data);
     let step = attend_operation(&desk, &url, decoded(&url), &live);
     let chosen = the_only_row_of(remembered(&live, step));
-    consent(&desk, &chosen, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&chosen), &live).expect("el certificado sirve");
     finish_the_server_signature(&desk, &the_typed_secret(), &live).expect("las tres fases salen");
     finish(&desk, &live).expect("la firma se entrega");
 
@@ -298,7 +299,7 @@ fn saved_through_the_server(url: &AfirmaUrl) -> SavedThroughTheServer {
 
     let step = attend_operation(&desk, url, decoded(url), &live);
     let chosen = the_only_row_of(remembered(&live, step));
-    consent(&desk, &chosen, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&chosen), &live).expect("el certificado sirve");
     finish_the_server_signature(&desk, &the_typed_secret(), &live).expect("las tres fases salen");
     let Some(ErrandStep::Saving(saving)) = finish(&desk, &live).expect("la firma se guarda") else {
         panic!("signandsave pasa al guardado");
@@ -374,7 +375,8 @@ fn signing_and_saving_in_triphase_without_server_url_is_refused_with_saf_03() {
     let step = attend_operation(&desk, &url, decoded(&url), &live);
     let chosen = the_only_row_of(remembered(&live, step));
 
-    let refused = consent(&desk, &chosen, &live).expect_err("no hay servidor al que llamar");
+    let refused =
+        consent(&desk, Choice::of(&chosen), &live).expect_err("no hay servidor al que llamar");
 
     assert!(matches!(refused, ConsentError::Refused(_)));
     assert_eq!(
@@ -412,7 +414,7 @@ fn signing_and_saving_against_a_failing_triphase_server_is_refused_with_saf_40()
     let url = a_triphase_sign_and_save("CAdEStri", b"los datos");
     let step = attend_operation(&desk, &url, decoded(&url), &live);
     let chosen = the_only_row_of(remembered(&live, step));
-    consent(&desk, &chosen, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&chosen), &live).expect("el certificado sirve");
 
     let refused = finish_the_server_signature(&desk, &the_typed_secret(), &live)
         .expect_err("el servidor fallo");
@@ -499,7 +501,7 @@ fn a_sticky_triphase_signature_consented_sticks_its_certificate_to_the_session()
     let url = a_triphase_with("CAdEStri", "sign", b"los datos", "&sticky=true");
     let step = attend_operation(&desk, &url, decoded(&url), &live);
     let chosen = the_only_row_of(remembered(&live, step));
-    consent(&desk, &chosen, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&chosen), &live).expect("el certificado sirve");
 
     assert!(
         live.the_stuck()

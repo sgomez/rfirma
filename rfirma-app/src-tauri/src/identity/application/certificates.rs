@@ -173,29 +173,37 @@ fn rows_handled_by(
     handled: impl FnOnce(Vec<CertificateRef>) -> Vec<String>,
 ) -> Vec<ListedCertificate> {
     let remembered = memory.remembered_certificate();
-    let rows: Vec<ChosenCopy> = copies_of_each_certificate(found)
+    let site_default = memory.site_default_certificate();
+    let rows: Vec<(ChosenCopy, bool)> = copies_of_each_certificate(found)
         .into_iter()
         .map(|copies| {
-            ChosenCopy::among(
+            let by_default = site_default
+                .as_ref()
+                .is_some_and(|saved| copies.iter().any(|copy| saved.matches(copy)));
+            let row = ChosenCopy::among(
                 copies,
                 |reference| reference.class_under(installed_dir),
                 remembered.as_ref(),
-            )
+            );
+            (row, by_default)
         })
         .collect();
     let handles = handled(
         rows.iter()
-            .map(|row| row.certificate.reference().clone())
+            .map(|(row, _)| row.certificate.reference().clone())
             .collect(),
     );
-    installed_copies.replace_paired(rows.iter().zip(&handles).filter_map(|(row, id)| {
+    installed_copies.replace_paired(rows.iter().zip(&handles).filter_map(|((row, _), id)| {
         row.installed_reference
             .clone()
             .map(|reference| (id.clone(), reference))
     }));
     rows.into_iter()
         .zip(handles)
-        .map(|(row, id)| listed_as(row, id))
+        .map(|((row, by_default), id)| ListedCertificate {
+            site_default: by_default,
+            ..listed_as(row, id)
+        })
         .collect()
 }
 
@@ -222,6 +230,8 @@ fn listed_as(row: ChosenCopy, id: String) -> ListedCertificate {
         from_a_dnie: certificate.is_from_a_dnie(),
         status: certificate.status(),
         remembered: row.remembered,
+        site_default: false,
+        stuck: false,
         installed: row.installed_reference.is_some(),
     }
 }
@@ -430,20 +440,34 @@ pub fn remove_installed(
     if memory.remembered_certificate().as_ref() == Some(&reference) {
         let _ = memory.forget_the_certificate();
     }
+    if memory
+        .site_default_certificate()
+        .is_some_and(|saved| saved.reference().is_the_same_as(&reference))
+    {
+        let _ = memory.forget_the_site_default();
+    }
     Ok(())
 }
 
 /// Vacía el Almacén de rFirma entero, a petición expresa de la persona tras perder su PIN (ADR-0034).
 pub fn empty_the_store(
     folder: &dyn InstalledFolder,
+    memory: &dyn CertificateMemory,
     installed_dir: &Path,
 ) -> Result<(), InstallError> {
+    let loses_the_site_default = memory
+        .site_default_certificate()
+        .is_some_and(|saved| saved.reference().class_under(installed_dir) == StoreClass::Installed);
     folder.remove(installed_dir).map_err(|error| {
         InstallError::Store(MemoryError::new(
             StoreSituation::Unwritable,
             format!("no se ha podido vaciar el Almacen de rFirma: {error}"),
         ))
-    })
+    })?;
+    if loses_the_site_default {
+        let _ = memory.forget_the_site_default();
+    }
+    Ok(())
 }
 
 fn not_from_the_last_listing() -> TokenError {
@@ -503,6 +527,9 @@ pub fn usable_certificate<'a>(
 
 mod counted;
 pub use counted::certificates_by_class;
+
+mod site_default;
+pub use site_default::{site_default_in, SiteDefault};
 
 #[cfg(test)]
 mod tests;

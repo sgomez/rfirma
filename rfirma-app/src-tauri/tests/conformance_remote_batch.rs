@@ -62,7 +62,8 @@ fn the_batch_errand_of(roots: &Arc<Roots>, signer: &Arc<Mutex<Option<Vec<u8>>>>)
             .expect("nadie envenena el apunte del firmante") =
             Some(signing_certificate.der().to_vec());
 
-        errand::consent(&desk, &chosen.id, live).expect("el lote deberia quedar consentido");
+        errand::consent(&desk, errand::Choice::of(&chosen.id), live)
+            .expect("el lote deberia quedar consentido");
         tokio::task::block_in_place(|| {
             signed_with_the_secret(&roots.identity, &roots.signing, &desk, live, "")
                 .expect("el lote deberia cerrarse con el secreto del token")
@@ -309,7 +310,8 @@ fn the_down_presigner_batch_errand_of(roots: &Arc<Roots>) -> SiteOperations {
                 panic!("el token de pruebas no ofrecio {THE_TEST_CERTIFICATE}: monta `just certs install`")
             });
 
-        errand::consent(&desk, &chosen.id, live).expect("el lote deberia quedar consentido");
+        errand::consent(&desk, errand::Choice::of(&chosen.id), live)
+            .expect("el lote deberia quedar consentido");
         tokio::task::block_in_place(|| {
             let outcome = errand::finish_the_batch(
                 &desk,

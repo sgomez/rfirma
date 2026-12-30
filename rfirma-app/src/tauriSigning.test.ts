@@ -194,6 +194,18 @@ describe("los puertos de firma sobre Tauri", () => {
     expect(invoke).toHaveBeenCalledWith("list_certificates_other_than_cards");
   });
 
+  it("reads, sets and removes the default certificate for sites with their own commands", async () => {
+    invoke.mockResolvedValue({ kind: "unset" });
+
+    await tauriCertificateStore().readSiteDefault();
+    await tauriCertificateStore().chooseSiteDefault("2a02");
+    await tauriCertificateStore().forgetSiteDefault();
+
+    expect(invoke).toHaveBeenCalledWith("read_site_default_certificate");
+    expect(invoke).toHaveBeenCalledWith("choose_site_default_certificate", { id: "2a02" });
+    expect(invoke).toHaveBeenCalledWith("forget_site_default_certificate");
+  });
+
   it("empties the rFirma store with its own command", async () => {
     invoke.mockResolvedValue(undefined);
 

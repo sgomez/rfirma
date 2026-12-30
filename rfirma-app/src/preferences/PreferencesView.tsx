@@ -19,6 +19,7 @@ import {
 } from "./PreferencesSections";
 import type { Preferences } from "./preferences";
 import { RoundsSection } from "./RoundsSection";
+import type { SiteDefaultFieldProps } from "./SiteDefaultField";
 
 /** Las secciones del índice, en el orden en que se apilan. */
 const SECTIONS = ["general", "signing", "certificates", "rounds", "appearance"] as const;
@@ -52,6 +53,8 @@ interface PreferencesViewProps {
    * que esta pantalla puede quitar. Un caducado sigue en la lista.
    */
   installedCertificates: readonly Certificate[];
+  /** El certificado por defecto en las sedes y los certificados de todos los almacenes entre los que se elige. */
+  siteDefault: Pick<SiteDefaultFieldProps, "store" | "listing">;
   /**
    * Abre el selector de ficheros y, con el elegido, pide su contraseña e
    * instala el `.p12`; responde si quedó alguno instalado.
@@ -129,6 +132,7 @@ export function PreferencesView({
   onChange,
   onForgetActivity,
   installedCertificates,
+  siteDefault,
   onInstallCertificate,
   onRemoveCertificate,
   onEmptyStore,
@@ -285,6 +289,10 @@ export function PreferencesView({
         titleId={titleId}
         saveFailure={saveFailure}
         preferences={preferences}
+        siteDefault={{
+          ...siteDefault,
+          onSave: (write) => change("signing", write),
+        }}
         onRememberVisibleSignatureChange={(checked) =>
           void change("signing", () =>
             onChange({ ...preferences, rememberVisibleSignature: checked }),

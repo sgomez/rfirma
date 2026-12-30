@@ -7,9 +7,10 @@ use rfirma_lib::identity::adapters::folder::RealInstalledFolder;
 use rfirma_lib::identity::adapters::pkcs11;
 use rfirma_lib::identity::application::certificates;
 use rfirma_lib::identity::application::certificates::ListedCertificates;
-use rfirma_lib::identity::domain::certificate::CertificateRef;
+use rfirma_lib::identity::domain::certificate::{CertificateRef, TokenCertificate};
 use rfirma_lib::identity::domain::keyring::KeyringError;
 use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
+use rfirma_lib::identity::domain::site_default::SiteDefaultCertificate;
 use rfirma_lib::identity::domain::store::Store;
 use rfirma_lib::identity::ports::{CertificateMemory, Keyring};
 use rfirma_lib::memory_error::MemoryError;
@@ -115,6 +116,21 @@ impl CertificateMemory for NoMemory {
     }
 
     fn forget_the_certificate(&self) -> Result<(), MemoryError> {
+        Ok(())
+    }
+
+    fn site_default_certificate(&self) -> Option<SiteDefaultCertificate> {
+        None
+    }
+
+    fn remember_the_site_default(
+        &self,
+        _certificate: &TokenCertificate,
+    ) -> Result<(), MemoryError> {
+        Ok(())
+    }
+
+    fn forget_the_site_default(&self) -> Result<(), MemoryError> {
         Ok(())
     }
 }

@@ -115,7 +115,9 @@ un límite del proceso, no de la sede.
   El documento de paso de cada operación se borra al acabar esa operación.
 - **La memoria entre sesiones (ADR-0010) se escribe releyendo.** Toda
   mutación relee el fichero y toca un solo campo; el proceso de sede no muta
-  ninguno, ni siquiera el último certificado usado. El fichero de estado
+  ninguno, ni siquiera el último certificado usado, con una excepción: el
+  certificado por defecto en las sedes, que la persona pone o quita al
+  consentir en la ventana de sede. El fichero de estado
   se lee del disco en cada acceso; la configuración, que la sede nunca
   escribe, conserva su copia viva.
 - **La CA local (ADR-0005) la refresca el escritorio.** El proceso de sede no

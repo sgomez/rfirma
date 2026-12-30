@@ -3,8 +3,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn, userEvent, within } from "storybook/test";
 import { inMemoryGoogleAccount, OWN_CLIENT } from "../rounds/googleAccount";
+import { inMemorySiteDefault, type SiteDefault } from "../signing/certificate";
 import { PreferencesView } from "./PreferencesView";
 import { anInstalledCertificate, defaults, IN_2020 } from "./testing/fixtures";
+
+const aSiteDefault = (saved?: SiteDefault) => ({
+  store: inMemorySiteDefault(saved),
+  listing: { kind: "listed" as const, certificates: [anInstalledCertificate()] },
+});
 
 const meta = {
   title: "Pantallas/Preferencias",
@@ -33,6 +39,7 @@ const meta = {
   args: {
     preferences: defaults,
     installedCertificates: [],
+    siteDefault: aSiteDefault(),
     onChooseDestination: fn(async () => {}),
     onChange: fn(async () => {}),
     onForgetActivity: fn(async () => {}),
@@ -87,6 +94,19 @@ export const SigningInTheDestinationFolder: Story = {
 export const SigningAllowingSha1: Story = {
   name: "2 · Firma, con SHA-1 permitido",
   args: { initialSection: "signing", preferences: { ...defaults, allowSha1: true } },
+};
+
+export const SigningWithADefaultCertificate: Story = {
+  name: "2 · Firma, con certificado por defecto",
+  args: {
+    initialSection: "signing",
+    siteDefault: aSiteDefault({ kind: "found", certificate: anInstalledCertificate() }),
+  },
+};
+
+export const SigningWithAnUnavailableDefaultCertificate: Story = {
+  name: "2 · Firma, con certificado por defecto no disponible",
+  args: { initialSection: "signing", siteDefault: aSiteDefault({ kind: "notFound" }) },
 };
 
 export const NoCertificates: Story = {

@@ -82,7 +82,8 @@ fn a_batch_goes_from_the_operation_to_the_wire_asking_the_secret_only_once() {
         "el consentimiento del lote no escribe nada en el cable"
     );
 
-    let consented = consent(&desk, &asked.certificates[0].id, &live).expect("el certificado sirve");
+    let consented =
+        consent(&desk, Choice::of(&asked.certificates[0].id), &live).expect("el certificado sirve");
     assert!(matches!(consented, Consented::SigningWith(_)));
 
     finish_the_batch(&desk, &the_typed_secret(), &live).expect("el lote sale entero");
@@ -123,7 +124,7 @@ fn a_batch_with_needcert_answers_the_result_and_the_signer() {
     let url = a_batch("&needcert=true");
     let step = attend_operation(&desk, &url, decoded(&url), &live);
     let chosen = the_only_row_of(remembered(&live, step));
-    consent(&desk, &chosen, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&chosen), &live).expect("el certificado sirve");
     finish_the_batch(&desk, &the_typed_secret(), &live).expect("el lote sale entero");
 
     let encode = base64::engine::general_purpose::STANDARD;
@@ -200,7 +201,7 @@ fn a_sticky_batch_leaves_the_certificate_stuck_in_its_session_already_chosen_in_
         Some(asked.certificates[0].id.as_str()),
         "'sticky' resuelve el certificado sin preguntar"
     );
-    assert!(asked.certificates[0].remembered);
+    assert!(asked.certificates[0].stuck);
 }
 
 #[test]
@@ -226,7 +227,7 @@ fn a_batch_whose_presigner_is_unreachable_is_answered_with_the_code_of_the_batch
     let url = a_batch("");
     let step = attend_operation(&desk, &url, decoded(&url), &live);
     let chosen = the_only_row_of(remembered(&live, step));
-    consent(&desk, &chosen, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&chosen), &live).expect("el certificado sirve");
 
     let refused =
         finish_the_batch(&desk, &the_typed_secret(), &live).expect_err("sin servlet no hay lote");
@@ -263,7 +264,7 @@ fn a_batch_whose_postsigner_answers_nothing_is_answered_with_the_code_of_a_faile
     let url = a_batch("");
     let step = attend_operation(&desk, &url, decoded(&url), &live);
     let chosen = the_only_row_of(remembered(&live, step));
-    consent(&desk, &chosen, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&chosen), &live).expect("el certificado sirve");
 
     finish_the_batch(&desk, &the_typed_secret(), &live)
         .expect_err("una postfirma invalida no sale");
@@ -305,7 +306,7 @@ fn a_json_batch_asked_with_jsonbatch_capitalised_reaches_the_presigner_as_the_le
 
     let step = attend_operation(&desk, &url, decoded(&url), &live);
     let chosen = the_only_row_of(remembered(&live, step));
-    consent(&desk, &chosen, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&chosen), &live).expect("el certificado sirve");
     finish_the_batch(&desk, &the_typed_secret(), &live)
         .expect_err("el prefirmador rechaza el lote");
 
@@ -383,7 +384,7 @@ fn closing_the_window_with_the_postsigner_hanging_answers_cancel_and_ends_the_er
     let url = a_batch("");
     let step = attend_operation(&desk, &url, decoded(&url), &live);
     let chosen = the_only_row_of(remembered(&live, step));
-    consent(&desk, &chosen, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&chosen), &live).expect("el certificado sirve");
 
     let live_ref = &live;
     let (closed, wire_said) = std::thread::scope(|scope| {
@@ -440,7 +441,7 @@ fn a_service_channel_attends_the_next_operation_while_a_postsigner_hangs() {
     let url = a_batch("");
     let step = attend_operation(&desk, &url, decoded(&url), &live);
     let chosen = the_only_row_of(remembered(&live, step));
-    consent(&desk, &chosen, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&chosen), &live).expect("el certificado sirve");
 
     let live_ref = &live;
     let (next, still_serving) = std::thread::scope(|scope| {

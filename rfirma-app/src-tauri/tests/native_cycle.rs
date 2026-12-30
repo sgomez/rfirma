@@ -120,6 +120,7 @@ mod full_cycle {
     use rfirma_lib::identity::domain::error::TokenError;
     use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
     use rfirma_lib::identity::domain::secret::StoreSecret;
+    use rfirma_lib::identity::domain::site_default::SiteDefaultCertificate;
     use rfirma_lib::site::domain::signing::{SigningRefusal, SiteSignature};
     use rfirma_lib::site::ports::{Neighbours, SiteSigningRequest};
 
@@ -153,6 +154,14 @@ mod full_cycle {
 
         fn automatic_selection_honoured(&self) -> bool {
             unreachable!("el filtrado no decide el consentimiento")
+        }
+
+        fn site_default(&self) -> Option<SiteDefaultCertificate> {
+            unreachable!("el filtrado no elige certificado")
+        }
+
+        fn save_site_default(&self, _chosen: Option<&TokenCertificate>) {
+            unreachable!("el filtrado no elige certificado")
         }
 
         fn sha1_allowed(&self) -> bool {

@@ -786,6 +786,10 @@ msgstr ""
 msgid "panel.placement.echo.here.list"
 msgstr ""
 
+#. La insignia del certificado por defecto en las sedes, en la lista abierta de la ventana de sede.
+msgid "panel.certificate.siteDefault"
+msgstr ""
+
 msgid "panel.certificate.title"
 msgstr ""
 
@@ -1408,6 +1412,15 @@ msgstr ""
 msgid "preferences.rememberVisibleSignature.label"
 msgstr ""
 
+msgid "preferences.siteDefault.label"
+msgstr ""
+
+msgid "preferences.siteDefault.none"
+msgstr ""
+
+msgid "preferences.siteDefault.unavailable"
+msgstr ""
+
 msgid "preferences.consentCountdown.label"
 msgstr ""
 
@@ -1911,6 +1924,10 @@ msgid "sede.signatures.show"
 msgstr ""
 
 msgid "sede.signatures.hide"
+msgstr ""
+
+#. La casilla bajo el selector de certificado de la ventana de sede.
+msgid "sede.consent.useByDefault"
 msgstr ""
 
 #. El botón del pie que abre la vista ampliada con el visor del documento o los documentos.

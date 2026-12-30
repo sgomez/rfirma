@@ -221,7 +221,8 @@ regla de caducidad nueva.
 La instancia única que `lib.rs` registra citando este ADR es del **proceso de
 escritorio** y solo de él (ADR-0024). Toda mutación relee el fichero y toca
 un solo campo, y el fichero de estado se lee del disco en cada acceso. El
-proceso de sede no muta nada: todo lo escribe el escritorio.
+proceso de sede solo escribe el certificado por defecto en las sedes (ADR-0024);
+todo lo demás lo escribe el escritorio.
 
 ## Enmienda: `setupWizardSeen` sustituye a `trustNoticeSeen`
 
@@ -352,3 +353,40 @@ la organiza otra persona, o con «Dejar de compartir…», si la organizas tú.
 
 El enlace, los nombres y las URL no aparecen en registros ni en un informe de
 problema (ADR-0054).
+
+## Enmienda: el certificado por defecto en las sedes
+
+El estado gana **el certificado por defecto en las sedes**, el que la persona
+elige para que llegue marcado en la ventana de sede. Es una memoria distinta de
+la del último usado, y en las sedes la sustituye: **la ventana de sede ya no
+marca el último usado**, que queda para la ventana principal y para
+`-certtui`. Esto deroga lo que decía la regla 2 de «El certificado recordado no
+le responde a una sede por sí solo» sobre preseleccionar con lo que persiste en
+`state.json`. Marcar sigue sin ser contestar: la sede no recibe nada hasta que
+la persona consiente. El fijado de `sticky` no cambia.
+
+- **Lo elige la persona, y aun así es estado.** El estado se relee en cada
+  acceso y cada cambio toca un solo campo; de la configuración, el escritorio
+  guarda una copia viva y pisaría lo que escribiera el proceso de sede.
+- **Es un dato exento**, como la comprobación de versión: ni apagar «Recordar mi
+  actividad» ni «Vaciar la lista» lo borran, y se guarda también con el
+  interruptor apagado.
+- **Lo escribe la persona, nunca la sede.** En la ventana de sede se guarda al
+  consentir, según la casilla: marcada pone el elegido; sin marcar lo quita solo
+  si el elegido era el de por defecto. Ningún parámetro de la sede lo toca, y
+  si la ventana consiente sola no se guarda nada.
+- **Mismas coordenadas, sin la etiqueta.** La etiqueta de un certificado del
+  navegador suele ser el nombre y el DNI del titular, así que no se guarda si
+  hay `CKA_ID`. Sin `CKA_ID`, como en el DNIe leído con rdnie, la etiqueta
+  separa los certificados de una misma tarjeta y se conserva.
+- **Y la huella del certificado**, el SHA-256 de su DER: solo es el de por
+  defecto si coinciden las coordenadas y la huella. Las coordenadas de un DNIe
+  leído con rdnie son las mismas en todos los DNIe, así que sin ella llegaría
+  marcado el de otra persona. Un certificado renovado es otro y hay que volver a
+  ponerlo por defecto.
+- **Uno que no se encuentra no se olvida**: puede ser una tarjeta fuera del
+  lector. Se olvida cuando la persona lo quita, o al quitar su `.p12` del
+  Almacén de rFirma o vaciarlo entero.
+- **Las escrituras del fichero se turnan con un cerrojo**, `state.json.lock`:
+  con dos procesos que lo escriben, releer antes de guardar no basta si lo hacen
+  a la vez.

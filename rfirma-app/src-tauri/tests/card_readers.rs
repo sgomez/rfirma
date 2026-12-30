@@ -12,8 +12,11 @@ use rfirma_lib::identity::application::certificates::{listed_rows, ListedCertifi
 use rfirma_lib::identity::application::readers::{
     follow_the_readers, follow_the_readers_apart, CardListing, LastListing, ReaderNews,
 };
-use rfirma_lib::identity::domain::certificate::{CertificateRef, ListedCertificate};
+use rfirma_lib::identity::domain::certificate::{
+    CertificateRef, ListedCertificate, TokenCertificate,
+};
 use rfirma_lib::identity::domain::readers::{Reader, ReaderStatus, ReadyCard};
+use rfirma_lib::identity::domain::site_default::SiteDefaultCertificate;
 use rfirma_lib::identity::domain::store::Store;
 use rfirma_lib::identity::ports::{CertificateMemory, ReaderWatch};
 use rfirma_lib::memory_error::MemoryError;
@@ -64,6 +67,21 @@ impl CertificateMemory for NoMemory {
     }
 
     fn forget_the_certificate(&self) -> Result<(), MemoryError> {
+        Ok(())
+    }
+
+    fn site_default_certificate(&self) -> Option<SiteDefaultCertificate> {
+        None
+    }
+
+    fn remember_the_site_default(
+        &self,
+        _certificate: &TokenCertificate,
+    ) -> Result<(), MemoryError> {
+        Ok(())
+    }
+
+    fn forget_the_site_default(&self) -> Result<(), MemoryError> {
         Ok(())
     }
 }

@@ -10,8 +10,7 @@ use crate::signing::application::tests::a_memory;
 use crate::site::application::errand::*;
 
 #[test]
-fn a_sticky_selection_opens_the_window_with_the_desk_remembered_row_preselected_and_answers_nothing(
-) {
+fn a_sticky_selection_with_nothing_stuck_opens_the_window_and_answers_nothing() {
     let home = tempfile::tempdir().expect("deberia haber directorio temporal");
     let memory = a_memory(home.path());
     let ours = vec![a_usable_certificate("FIRMA")];
@@ -43,8 +42,8 @@ fn a_sticky_selection_opens_the_window_with_the_desk_remembered_row_preselected_
     };
     assert!(sticky);
     assert!(
-        rows[0].remembered,
-        "la fila recordada llega preseleccionada"
+        !rows[0].stuck,
+        "nada se ha fijado todavía en la sesión: el último usado no cuenta"
     );
     assert_eq!(
         what_the_site_received(&mut wire),
@@ -81,7 +80,7 @@ fn a_sticky_selection_sticks_the_chosen_one_to_its_session_and_not_to_the_desk()
         request.filter(),
         sticky,
         &ours,
-        &rows[1].id,
+        Choice::of(&rows[1].id),
         &neighbours,
         &live,
     );
@@ -129,7 +128,7 @@ fn two_site_sessions_do_not_share_the_sticky_certificate() {
         request.filter(),
         sticky,
         &ours,
-        &rows[1].id,
+        Choice::of(&rows[1].id),
         &neighbours,
         &first,
     );
@@ -146,7 +145,7 @@ fn two_site_sessions_do_not_share_the_sticky_certificate() {
         panic!("'sticky' pregunta siempre");
     };
     assert!(
-        elsewhere.iter().all(|row| !row.remembered),
+        elsewhere.iter().all(|row| !row.stuck),
         "otra sesion no ve el certificado que fijo la primera"
     );
     assert_eq!(second.the_stuck(), None);
@@ -226,7 +225,7 @@ fn without_sticky_the_remembered_certificate_changes_nothing() {
         request.filter(),
         sticky,
         &ours,
-        &rows[0].id,
+        Choice::of(&rows[0].id),
         &neighbours,
         &live,
     );
@@ -266,10 +265,10 @@ fn a_sticky_sign_after_a_stuck_certificate_signs_with_it_without_asking() {
         panic!("hay certificados que la sede acepta: {step:?}");
     };
     assert!(
-        consent.certificates[0].remembered,
+        consent.certificates[0].stuck,
         "la fila fijada en la sesion llega preseleccionada"
     );
-    assert!(!consent.certificates[1].remembered);
+    assert!(!consent.certificates[1].stuck);
     assert_eq!(
         consent.already_chosen.as_deref(),
         Some(consent.certificates[0].id.as_str())
@@ -312,7 +311,7 @@ fn a_sticky_sign_and_save_after_a_stuck_certificate_signs_with_it_without_asking
         panic!("hay certificados que la sede acepta: {step:?}");
     };
     assert!(
-        consent.certificates[0].remembered,
+        consent.certificates[0].stuck,
         "la fila fijada en la sesion llega preseleccionada tambien en 'signandsave'"
     );
     assert!(consent.without_asking, "el fijado firma sin preguntar");
@@ -348,7 +347,7 @@ fn a_sign_without_sticky_ignores_the_stuck_certificate() {
         panic!("hay certificados que la sede acepta: {step:?}");
     };
     assert!(
-        consent.certificates.iter().all(|row| !row.remembered),
+        consent.certificates.iter().all(|row| !row.stuck),
         "sin 'sticky' en la firma no hay preseleccion por la sesion"
     );
     assert_eq!(consent.already_chosen, None);
@@ -389,7 +388,7 @@ fn a_sticky_sign_whose_filter_excludes_the_stuck_certificate_opens_without_prese
         "la ventana solo trae los que el filtro nuevo acepta"
     );
     assert!(
-        !consent.certificates[0].remembered,
+        !consent.certificates[0].stuck,
         "el filtro excluye al fijado, asi que no hay preseleccion"
     );
     assert_eq!(consent.already_chosen, None);
@@ -468,7 +467,7 @@ fn a_sticky_sign_stuck_on_the_second_copy_of_a_certificate_preselects_its_only_r
 
     let rows = rows_of_a_sticky_sign(ours, 1);
 
-    let preselected: Vec<bool> = rows.iter().map(|row| row.remembered).collect();
+    let preselected: Vec<bool> = rows.iter().map(|row| row.stuck).collect();
     assert_eq!(preselected, vec![true], "las dos copias son una sola fila");
 }
 
@@ -484,7 +483,7 @@ fn a_sticky_sign_after_a_certificate_with_two_copies_preselects_the_stuck_row() 
 
     let rows = rows_of_a_sticky_sign(ours, 2);
 
-    let preselected: Vec<bool> = rows.iter().map(|row| row.remembered).collect();
+    let preselected: Vec<bool> = rows.iter().map(|row| row.stuck).collect();
     assert_eq!(
         preselected,
         vec![false, true, false],
@@ -513,7 +512,7 @@ fn a_sticky_sign_consented_sticks_its_certificate_to_the_session() {
     let ErrandStep::AskingToSign(asked) = remembered(&live, step) else {
         panic!("hay certificados que la sede acepta");
     };
-    consent(&desk, &asked.certificates[0].id, &live).expect("el certificado vale");
+    consent(&desk, Choice::of(&asked.certificates[0].id), &live).expect("el certificado vale");
 
     assert!(
         live.the_stuck()

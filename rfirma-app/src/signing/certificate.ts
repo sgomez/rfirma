@@ -123,6 +123,10 @@ export interface Certificate {
    * error, es que no está (ADR-0010).
    */
   remembered: boolean;
+  /** Si es el certificado por defecto en las sedes (ADR-0010). */
+  siteDefault: boolean;
+  /** Si es el que `sticky` fijó en la sesión de sede en curso (ADR-0010). */
+  stuck: boolean;
   /** Si rFirma lo instaló desde un `.p12`: Preferencias solo enseña y quita estos. */
   installed: boolean;
 }
@@ -227,12 +231,15 @@ export function groupCertificates(certificates: readonly Certificate[]): Certifi
   return { available, unusable };
 }
 
-/** El que la sede trae puesto: el recordado si se puede usar, y si no el primero utilizable de la lista. */
+/** El que la sede trae puesto: el fijado en la sesión, si no el de por defecto, y si no el único utilizable. */
 export function sitePreselection(certificates: readonly Certificate[]): Certificate | null {
-  const remembered = certificates.find(
-    (certificate) => certificate.remembered && isUsable(certificate.status),
+  const { available } = groupCertificates(certificates);
+  return (
+    available.find((certificate) => certificate.stuck) ??
+    available.find((certificate) => certificate.siteDefault) ??
+    (available.length === 1 ? available[0] : undefined) ??
+    null
   );
-  return remembered ?? groupCertificates(certificates).available[0] ?? null;
 }
 
 /** «06/2027»: mes y año de caducidad, sin traducir su formato. */
@@ -241,12 +248,44 @@ export function expiryMonthYear(notAfter: number): string {
   return `${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
 }
 
+/** El certificado por defecto en las sedes: ninguno, el encontrado o uno guardado que no está en ningún almacén. */
+export type SiteDefault =
+  | { kind: "unset" }
+  | { kind: "found"; certificate: Certificate }
+  | { kind: "notFound" };
+
+/** Leer, poner y quitar el certificado por defecto en las sedes. */
+export interface SiteDefaultStore {
+  readSiteDefault(): Promise<SiteDefault>;
+  /** Pone por defecto el certificado de esa fila, por su asa. */
+  chooseSiteDefault(id: string): Promise<void>;
+  forgetSiteDefault(): Promise<void>;
+}
+
+/** El doble en memoria: lo elegido se busca por su asa entre `certificates`. */
+export function inMemorySiteDefault(
+  initial: SiteDefault = { kind: "unset" },
+  certificates: readonly Certificate[] = [],
+): SiteDefaultStore {
+  let saved = initial;
+  return {
+    readSiteDefault: async () => saved,
+    chooseSiteDefault: async (id) => {
+      const certificate = certificates.find((one) => one.id === id);
+      saved = certificate === undefined ? { kind: "notFound" } : { kind: "found", certificate };
+    },
+    forgetSiteDefault: async () => {
+      saved = { kind: "unset" };
+    },
+  };
+}
+
 /**
  * De dónde salen los certificados del token. Es un puerto por lo mismo que lo
  * son el selector de documentos y el origen del PDF: quien habla con PKCS#11 es
  * el backend, y la ventana no conoce a Tauri.
  */
-export interface CertificateStore {
+export interface CertificateStore extends SiteDefaultStore {
   /** Los certificados que hay ahora mismo en los tokens conectados. */
   list(): Promise<readonly Certificate[]>;
   /**
@@ -307,6 +346,7 @@ export interface ReaderNews {
  */
 export function emptyCertificateStore(): CertificateStore {
   return {
+    ...inMemorySiteDefault(),
     list: async () => [],
     listOtherThanCards: async () => [],
     install: async () => false,

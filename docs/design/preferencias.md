@@ -9,7 +9,8 @@ Componentes: `rfirma-app/src/preferences/PreferencesView.tsx` (la vista, con el
 estado y el modal de confirmación), `PreferencesSections.tsx` (una pieza por
 sección) y los primitivos `design-system/Select.tsx` y `design-system/Switch.tsx`. La lista de certificados pinta cada fila
 con `CertificateCard` (`signing/CertificateCard.tsx`), la misma pieza del selector de
-certificado. Historias: `PreferencesView.stories.tsx`, en «Pantallas/Preferencias»,
+certificado. El certificado por defecto en las sedes es `SiteDefaultField.tsx`
+sobre ese selector, `signing/CertificateSelect.tsx`. Historias: `PreferencesView.stories.tsx`, en «Pantallas/Preferencias»,
 con los ajustes y los certificados de ejemplo de `preferences/testing/fixtures.ts`.
 
 ## Casos de uso que la usan
@@ -26,6 +27,9 @@ Una por sección y por variante de lo que enseña:
   quien corre bajo el sandbox.
 - `SigningNextToTheOriginal` y `SigningInTheDestinationFolder`: los dos radios
   del destino, con cada uno elegido.
+- `SigningWithADefaultCertificate` y `SigningWithAnUnavailableDefaultCertificate`:
+  el certificado por defecto en las sedes, puesto y sin encontrarse; el resto de
+  historias de Firma lo enseñan sin poner.
 - `NoCertificates` y `CertificatesInstalled`: la lista vacía, y con un
   certificado personal, uno de representación y uno caducado.
 - `Appearance`: tema e idioma.
@@ -97,6 +101,14 @@ Un solo grupo, **Privacidad** (`preferences.sections.privacy`):
   dos radios: junto al original y en la carpeta elegida, con el **nombre** de la
   carpeta —no su ruta— y «Cambiar carpeta…», que abre el selector de directorio
   del sistema. Sin él, solo la carpeta y su botón.
+- **Certificado por defecto en las sedes** (`preferences.siteDefault.*`): el
+  selector de certificado, con su buscador y sus tarjetas, y «Ninguno» como
+  primera opción. Ofrece los de todos los almacenes, con los que no sirven
+  desactivados. La caja enseña el puesto, «Ninguno» o «Certificado no
+  disponible» si el guardado no está en ningún almacén; no dice cuál, porque del
+  titular no se guarda nada ([ADR-0010](../adr/0010-memoria-entre-sesiones.md)),
+  y se quita eligiendo «Ninguno». Se relee al abrir Preferencias: la ventana de
+  sede también lo escribe. Sin textos de ayuda.
 - **Esperar antes de firmar** (`preferences.consentCountdown.label`): la pausa
   de tres segundos de la ventana de sede, y de nada más
   ([ventana-de-sede.md](ventana-de-sede.md)). Es el mismo ajuste que ofrece el
@@ -170,7 +182,7 @@ varios paneles, un aviso común obliga a leer el texto para saber qué se rompi�
 
 ## Componentes y tokens
 
-Los primitivos `Button`, `Dialog`, `Row` y `Stack`; `CertificateCard` y
+Los primitivos `Button`, `Dialog`, `Row` y `Stack`; `CertificateSelect`, `CertificateCard` y
 `ErrorNotice`; `Select` y `Switch`, del sistema de diseño; `.rf-label`,
 `.rf-title`, `.rf-prose`, `.rf-hint`, `.rf-divider`; `--rf-surface` y
 `--rf-border-subtle`. La geometría (índice de 220 px, panel de 720 px como

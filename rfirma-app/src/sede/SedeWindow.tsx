@@ -132,7 +132,7 @@ function SedeDialog({
       receivedFailure={received?.errand === errand ? received.failure : null}
       reader={reader}
       liveCertificates={live?.errand === errand ? live.certificates : null}
-      onConsent={(certificateId) => void errands.consent(certificateId)}
+      onConsent={(...consented) => void errands.consent(...consented)}
       onConfirmSignatures={() => errands.confirmSignatures()}
       onMarkArea={(area) => errands.markArea(area)}
       onCancel={() => void errands.cancel()}

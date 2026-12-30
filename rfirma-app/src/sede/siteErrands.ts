@@ -92,7 +92,7 @@ export interface SiteCommands {
    */
   readErrand(): Promise<SiteErrandView | null>;
   /** `site_identify`: la persona se identifica ante la sede. */
-  identify(certificate: string): Promise<StageResult<void>>;
+  identify(certificate: string, useByDefault?: boolean): Promise<StageResult<void>>;
   /** `site_confirm_signatures`: fija la clave confirmada y vuelve a validar. */
   confirmSignatures(): Promise<StageResult<void>>;
   /** `site_mark_area`: `true` si el trámite sigue al consentimiento, `false` si la sede ya tiene su respuesta. */
@@ -100,7 +100,7 @@ export interface SiteCommands {
   /** `site_decline`: la sede recibe `CANCEL` en el acto. */
   decline(): Promise<void>;
   /** `site_begin_signing`: prefirma, y dice cómo pedir el secreto. */
-  beginSigning(certificate: string): Promise<StageResult<StoreSecret>>;
+  beginSigning(certificate: string, useByDefault?: boolean): Promise<StageResult<StoreSecret>>;
   /** `sign_with_pin`: la misma orden que el recorrido local (ADR-0001). */
   signWithPin(secret: string): Promise<SecretResult<void>>;
   /** `site_finish_signing`: postfirma, y la sede recibe la firma. */
@@ -223,7 +223,7 @@ export function siteErrands(commands: SiteCommands): SiteErrandPort {
     if (done.value !== null) finish({ kind: "loaded", fileCount: done.value });
   };
 
-  const consent = async (certificateId: string) => {
+  const consent = async (certificateId: string, useByDefault?: boolean) => {
     const stage = errand?.stage;
     if (errand === null || stage?.kind !== "consent") return;
     const certificate = stage.certificates.find((one) => one.id === certificateId);
@@ -240,7 +240,7 @@ export function siteErrands(commands: SiteCommands): SiteErrandPort {
     // que hay.
     if (errand.operation === "selectcert") {
       move({ kind: "signing", certificate, phase: "returning" });
-      const identified = await commands.identify(certificateId);
+      const identified = await commands.identify(certificateId, useByDefault);
       if (arrival !== arrivals) return;
       finish(identified.ok ? { kind: "signed", document: null } : refusedBy(identified.failure));
       return;
@@ -249,7 +249,7 @@ export function siteErrands(commands: SiteCommands): SiteErrandPort {
     signing = { certificate, document: stage.document, signs: stage.signs };
     move({ kind: "signing", certificate, phase: "signing" });
     if (stage.sha1ToAllow) await commands.allowSha1Once();
-    const begun = await commands.beginSigning(certificateId);
+    const begun = await commands.beginSigning(certificateId, useByDefault);
     if (arrival !== arrivals) return;
     if (!begun.ok && (begun.failure.situation as string) === DECLINED) {
       finish({ kind: "cancelled", document: stage.document });

@@ -13,6 +13,7 @@ use rfirma_lib::identity::domain::certificate::{
 use rfirma_lib::identity::domain::error::TokenError;
 use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
 use rfirma_lib::identity::domain::secret::StoreSecret;
+use rfirma_lib::identity::domain::site_default::SiteDefaultCertificate;
 use rfirma_lib::identity::domain::store::{Store, StoreClass};
 use rfirma_lib::signing::domain::bridge::{BridgeError, Format, SignatureVerdict};
 use rfirma_lib::site::adapters::batch_services::RelayBatchServices;
@@ -189,6 +190,14 @@ impl Neighbours for ADesk {
         false
     }
 
+    fn site_default(&self) -> Option<SiteDefaultCertificate> {
+        None
+    }
+
+    fn save_site_default(&self, _chosen: Option<&TokenCertificate>) {
+        unreachable!("ninguna prueba guarda el certificado por defecto")
+    }
+
     fn sha1_allowed(&self) -> bool {
         false
     }
@@ -250,6 +259,8 @@ fn the_row() -> ListedCertificate {
         from_a_dnie: false,
         status: CertificateStatus::Valid { not_after: 0 },
         remembered: false,
+        site_default: false,
+        stuck: false,
         installed: false,
     }
 }
@@ -360,7 +371,7 @@ impl ALaunch {
 
     pub fn consent(&self) {
         self.desk
-            .with(|desk| errand::consent(desk, THE_CERTIFICATE, &self.live))
+            .with(|desk| errand::consent(desk, errand::Choice::of(THE_CERTIFICATE), &self.live))
             .expect("la persona consiente");
     }
 

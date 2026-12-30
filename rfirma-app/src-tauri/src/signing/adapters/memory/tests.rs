@@ -2,7 +2,9 @@ use super::*;
 use crate::desktop::adapters::paths::Paths;
 use crate::documents::domain::recents::Badge;
 use crate::documents::domain::recents::RecentDocument;
-use crate::identity::domain::certificate::CertificateRef;
+use crate::documents::ports::DocumentsMemory;
+use crate::identity::domain::certificate::{CertificateRef, TokenCertificate};
+use crate::identity::ports::CertificateMemory;
 use crate::signing::adapters::state::{State, VisibleSignatureMemory};
 use crate::signing::domain::Language;
 use crate::signing::domain::{BoxSize, Datum, PhrasePart, Spot, VisibleContent};
@@ -115,9 +117,6 @@ fn what_the_application_accumulated_comes_back_too() {
 
 #[test]
 fn two_processes_that_touch_different_fields_do_not_erase_each_other() {
-    use crate::documents::ports::DocumentsMemory;
-    use crate::identity::ports::CertificateMemory;
-
     let certificate = CertificateRef::new(
         "/usr/lib/softhsm/libsofthsm2.so",
         "rfirma-test",
@@ -485,4 +484,153 @@ fn a_chosen_language_wins_over_the_language_of_the_system() {
     let memory = Memory::at_with_system_language(&paths, Language::English);
 
     assert_eq!(memory.configuration().language, Language::Catalan);
+}
+
+fn a_browser_certificate() -> TokenCertificate {
+    let reference = CertificateRef::new(
+        "/usr/lib/libsoftokn3.so",
+        "NSS Certificate DB",
+        "APELLIDO APELLIDO NOMBRE - 12345678Z",
+        vec![0x01],
+    );
+    TokenCertificate::new(reference, b"APELLIDO 12345678Z".to_vec())
+}
+
+#[test]
+fn the_site_default_comes_back_in_the_next_session_and_can_be_removed() {
+    let directory = tempfile::tempdir().expect("deberia haber directorio temporal");
+    let (memory, _) = a_memory(directory.path());
+    let certificate = a_browser_certificate();
+
+    memory
+        .remember_the_site_default(&certificate)
+        .expect("deberia guardarse");
+
+    let (next_session, _) = a_memory(directory.path());
+    assert!(next_session
+        .site_default_certificate()
+        .expect("deberia recordarse")
+        .matches(&certificate));
+
+    memory.forget_the_site_default().expect("deberia quitarse");
+    assert_eq!(next_session.site_default_certificate(), None);
+}
+
+#[test]
+fn neither_the_holder_nor_the_id_number_of_the_site_default_reach_the_file() {
+    let directory = tempfile::tempdir().expect("deberia haber directorio temporal");
+    let (memory, paths) = a_memory(directory.path());
+
+    memory
+        .remember_the_site_default(&a_browser_certificate())
+        .expect("deberia guardarse");
+
+    let written = fs::read_to_string(paths.state_file()).expect("deberia leerse");
+    assert!(written.contains("libsoftokn3.so"));
+    assert!(!written.contains("APELLIDO"), "{written}");
+    assert!(!written.contains("12345678Z"), "{written}");
+}
+
+#[test]
+fn the_site_default_survives_turning_the_activity_off_and_emptying_the_list() {
+    let directory = tempfile::tempdir().expect("deberia haber directorio temporal");
+    let (memory, _) = a_memory(directory.path());
+    memory
+        .remember_state(&Configuration::default(), &a_state(directory.path()))
+        .expect("deberia guardarse");
+    memory
+        .remember_the_site_default(&a_browser_certificate())
+        .expect("deberia guardarse");
+
+    memory.forget_activity().expect("deberia olvidarse");
+    assert!(memory.site_default_certificate().is_some());
+
+    memory
+        .remember_configuration(&Configuration {
+            remember_activity: false,
+            ..Configuration::default()
+        })
+        .expect("deberia guardarse la configuracion");
+
+    assert!(memory.site_default_certificate().is_some());
+    assert_eq!(
+        memory.remembered_certificate(),
+        None,
+        "el resto de la actividad si se ha ido"
+    );
+}
+
+#[test]
+fn the_site_default_can_be_set_and_removed_with_the_activity_off() {
+    let directory = tempfile::tempdir().expect("deberia haber directorio temporal");
+    let (memory, _) = a_memory(directory.path());
+    memory
+        .remember_configuration(&Configuration {
+            remember_activity: false,
+            ..Configuration::default()
+        })
+        .expect("deberia guardarse la configuracion");
+
+    memory
+        .remember_the_site_default(&a_browser_certificate())
+        .expect("deberia guardarse");
+    assert!(memory.site_default_certificate().is_some());
+
+    memory.forget_the_site_default().expect("deberia quitarse");
+    assert_eq!(memory.site_default_certificate(), None);
+}
+
+#[test]
+fn the_site_default_and_the_rest_of_the_state_do_not_erase_each_other_across_processes() {
+    let directory = tempfile::tempdir().expect("deberia haber directorio temporal");
+    let paths = Paths::under(directory.path());
+    let desktop = Memory::at(&paths);
+    let site = Memory::at(&paths);
+    let used = CertificateRef::new("/usr/lib/x.so", "rfirma-test", "FIRMA", vec![0x02]);
+    desktop
+        .remember_state(&Configuration::default(), &a_state(directory.path()))
+        .expect("deberia guardarse");
+
+    site.remember_the_site_default(&a_browser_certificate())
+        .expect("deberia guardarse");
+    desktop
+        .remember_the_certificate(&used)
+        .expect("deberia guardarse");
+
+    let stored = desktop.state().expect("deberia leerse").into_value();
+    assert_eq!(stored.recents.len(), 1);
+    assert_eq!(stored.certificate, Some(used));
+    assert!(stored.site_default_certificate.is_some());
+}
+
+#[test]
+fn processes_writing_at_the_same_time_lose_nothing() {
+    let directory = tempfile::tempdir().expect("deberia haber directorio temporal");
+    let paths = Paths::under(directory.path());
+    let folder = directory.path().join("Firmados");
+
+    for _ in 0..50 {
+        let start = std::sync::Barrier::new(3);
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let site = Memory::at(&paths);
+                start.wait();
+                site.remember_the_site_default(&a_browser_certificate())
+                    .expect("deberia guardarse el de por defecto");
+            });
+            scope.spawn(|| {
+                let desktop = Memory::at(&paths);
+                start.wait();
+                desktop
+                    .remember_last_open_folder(&folder)
+                    .expect("deberia guardarse la carpeta");
+            });
+            start.wait();
+        });
+
+        let desktop = Memory::at(&paths);
+        assert_eq!(desktop.last_open_folder(), Some(folder.clone()));
+        assert!(desktop.site_default_certificate().is_some());
+        fs::remove_file(paths.state_file()).expect("deberia borrarse");
+    }
 }

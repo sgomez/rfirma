@@ -84,7 +84,8 @@ fn a_local_batch_reaches_the_consent_with_a_summary_of_every_item() {
         "el consentimiento del lote local no escribe nada en el cable"
     );
 
-    let consented = consent(&desk, &asked.certificates[0].id, &live).expect("el certificado sirve");
+    let consented =
+        consent(&desk, Choice::of(&asked.certificates[0].id), &live).expect("el certificado sirve");
     assert!(matches!(consented, Consented::SigningWith(_)));
 
     finish_the_local_batch(&desk, &the_typed_secret(), &live).expect("el lote local contesta");
@@ -191,7 +192,7 @@ fn signing_the_local_batch_signs_the_documents_of_the_consent_without_writing_th
         panic!("un lote local pide consentimiento");
     };
     assert_eq!(writes.count(), 3, "el consentimiento escribe cada elemento");
-    consent(&desk, &asked.certificates[0].id, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&asked.certificates[0].id), &live).expect("el certificado sirve");
 
     finish_the_local_batch(&desk, &the_typed_secret(), &live).expect("el lote local contesta");
 
@@ -264,7 +265,7 @@ fn a_local_batch_that_stops_on_error_skips_what_came_before_and_after() {
     let ErrandStep::AskingToSignTheLocalBatch(asked) = remembered(&live, step) else {
         panic!("un lote local pide consentimiento");
     };
-    consent(&desk, &asked.certificates[0].id, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&asked.certificates[0].id), &live).expect("el certificado sirve");
 
     finish_the_local_batch(&desk, &the_typed_secret(), &live).expect("el lote local contesta");
 
@@ -304,7 +305,7 @@ fn a_local_batch_without_stoponerror_signs_around_the_failure() {
     let ErrandStep::AskingToSignTheLocalBatch(asked) = remembered(&live, step) else {
         panic!("un lote local pide consentimiento");
     };
-    consent(&desk, &asked.certificates[0].id, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&asked.certificates[0].id), &live).expect("el certificado sirve");
 
     finish_the_local_batch(&desk, &the_typed_secret(), &live).expect("el lote local contesta");
 
@@ -346,7 +347,7 @@ fn a_card_failure_in_a_local_batch_without_stoponerror_fails_the_whole_batch_wit
     let ErrandStep::AskingToSignTheLocalBatch(asked) = remembered(&live, step) else {
         panic!("un lote local pide consentimiento");
     };
-    consent(&desk, &asked.certificates[0].id, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&asked.certificates[0].id), &live).expect("el certificado sirve");
 
     let refused = finish_the_local_batch(&desk, &the_typed_secret(), &live);
 
@@ -381,7 +382,7 @@ fn a_local_batch_with_needcert_answers_the_signer() {
     let ErrandStep::AskingToSignTheLocalBatch(asked) = remembered(&live, step) else {
         panic!("un lote local pide consentimiento");
     };
-    consent(&desk, &asked.certificates[0].id, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&asked.certificates[0].id), &live).expect("el certificado sirve");
 
     finish_the_local_batch(&desk, &the_typed_secret(), &live).expect("el lote local contesta");
 
@@ -426,7 +427,7 @@ fn a_sticky_local_batch_leaves_the_certificate_stuck_in_its_session_already_chos
         Some(asked.certificates[0].id.as_str()),
         "'sticky' resuelve el certificado sin preguntar"
     );
-    assert!(asked.certificates[0].remembered);
+    assert!(asked.certificates[0].stuck);
 }
 
 #[test]
@@ -493,7 +494,7 @@ fn a_local_batch_in_format_none_returns_the_bare_pkcs1_of_each_item() {
     let ErrandStep::AskingToSignTheLocalBatch(asked) = remembered(&live, step) else {
         panic!("un lote local en NONE pide consentimiento");
     };
-    consent(&desk, &asked.certificates[0].id, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&asked.certificates[0].id), &live).expect("el certificado sirve");
     finish_the_local_batch(&desk, &the_typed_secret(), &live).expect("el lote local contesta");
 
     let result = the_batch_result(&mut wire);
@@ -539,7 +540,7 @@ fn a_local_batch_without_format_is_refused_with_saf_20_only_after_the_consent() 
     };
     assert_eq!(what_the_site_received(&mut wire), None);
 
-    consent(&desk, &asked.certificates[0].id, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&asked.certificates[0].id), &live).expect("el certificado sirve");
     let refused = finish_the_local_batch(&desk, &the_typed_secret(), &live);
 
     assert!(matches!(refused, Err(ConsentError::Refused(_))));
@@ -578,7 +579,7 @@ fn a_local_batch_without_algorithm_is_refused_with_saf_20_only_after_the_consent
     let ErrandStep::AskingToSignTheLocalBatch(asked) = remembered(&live, step) else {
         panic!("el algoritmo del lote local se lee al firmarlo, no antes de elegir certificado");
     };
-    consent(&desk, &asked.certificates[0].id, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&asked.certificates[0].id), &live).expect("el certificado sirve");
     let refused = finish_the_local_batch(&desk, &the_typed_secret(), &live);
 
     assert!(matches!(refused, Err(ConsentError::Refused(_))));

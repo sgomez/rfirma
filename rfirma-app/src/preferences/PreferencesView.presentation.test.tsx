@@ -80,7 +80,7 @@ describe("Firma", () => {
     expect(signing.getByText("Dónde guardar")).toBeInTheDocument();
     expect(signing.getByText("Documentos")).toBeInTheDocument();
     expect(signing.getByRole("button", { name: "Cambiar carpeta…" })).toBeInTheDocument();
-    expect(signing.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(signing.queryByRole("combobox", { name: "Dónde guardar" })).not.toBeInTheDocument();
     expect(signing.queryByRole("radiogroup")).not.toBeInTheDocument();
     expect(signing.queryByText(/\/home\//)).not.toBeInTheDocument();
   });

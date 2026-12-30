@@ -30,6 +30,8 @@ function aCertificate(overrides: Partial<Certificate> = {}): Certificate {
     stores: ["card"],
     status: { kind: "valid", notAfter: 1_894_752_000 },
     remembered: false,
+    siteDefault: false,
+    stuck: false,
     installed: false,
     ...overrides,
   };
@@ -325,20 +327,42 @@ describe("installedCertificates", () => {
 describe("sitePreselection", () => {
   const expired = { kind: "expired", notAfter: 1_600_000_000 } as const;
 
-  it("takes the remembered certificate when it can be used", () => {
-    const remembered = aCertificate({ id: "r", holderName: "Zoe", remembered: true });
-    expect(sitePreselection([aCertificate({ id: "a", holderName: "Ana" }), remembered])).toBe(
-      remembered,
+  it("takes the site default when it can be used", () => {
+    const byDefault = aCertificate({ id: "d", holderName: "Zoe", siteDefault: true });
+    expect(sitePreselection([aCertificate({ id: "a", holderName: "Ana" }), byDefault])).toBe(
+      byDefault,
     );
   });
 
-  it("falls back to the first usable row of the list when the remembered one has expired", () => {
+  it("takes the certificate stuck to the session over the site default", () => {
+    const stuck = aCertificate({ id: "s", holderName: "Zoe", stuck: true });
+    const byDefault = aCertificate({ id: "d", holderName: "Ana", siteDefault: true });
+    expect(sitePreselection([byDefault, stuck])).toBe(stuck);
+  });
+
+  it("chooses none of several without a site default, not even the remembered one", () => {
     const certificates = [
-      aCertificate({ id: "r", holderName: "Ana", remembered: true, status: expired }),
+      aCertificate({ id: "a", holderName: "Ana", remembered: true }),
       aCertificate({ id: "z", holderName: "Zoe" }),
-      aCertificate({ id: "b", holderName: "Bea" }),
     ];
-    expect(sitePreselection(certificates)?.id).toBe("b");
+    expect(sitePreselection(certificates)).toBeNull();
+  });
+
+  it("takes the only usable certificate, whatever else has expired", () => {
+    const certificates = [
+      aCertificate({ id: "a", holderName: "Ana", status: expired }),
+      aCertificate({ id: "z", holderName: "Zoe" }),
+    ];
+    expect(sitePreselection(certificates)?.id).toBe("z");
+  });
+
+  it("ignores an expired site default", () => {
+    const byDefault = aCertificate({ id: "d", siteDefault: true, status: expired });
+    const one = aCertificate({ id: "b", holderName: "Bea" });
+    const other = aCertificate({ id: "z", holderName: "Zoe" });
+
+    expect(sitePreselection([byDefault, one])).toBe(one);
+    expect(sitePreselection([byDefault, one, other])).toBeNull();
   });
 
   it("never preselects a certificate that cannot be used", () => {

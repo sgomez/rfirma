@@ -1,4 +1,8 @@
-use super::{CapacityView, CertificateView, ReaderNewsView, SecretView, StatusView, StoreMarkView};
+use super::{
+    CapacityView, CertificateView, ReaderNewsView, SecretView, SiteDefaultView, StatusView,
+    StoreMarkView,
+};
+use crate::identity::application::certificates::SiteDefault;
 use crate::identity::application::readers::ReaderNews;
 use crate::identity::domain::browsers::{browser_named, BrowserChannel, NssOwner};
 use crate::identity::domain::certificate::{Capacity, CertificateStatus, ListedCertificate};
@@ -93,6 +97,8 @@ fn a_view() -> CertificateView {
             not_after: 1_900_000_000,
         },
         remembered: false,
+        site_default: false,
+        stuck: false,
         installed: false,
     }
 }
@@ -115,6 +121,8 @@ fn a_row_in(stores: Vec<StoreClass>, from_a_dnie: bool) -> ListedCertificate {
         from_a_dnie,
         status: CertificateStatus::Valid { not_after: 0 },
         remembered: false,
+        site_default: false,
+        stuck: false,
         installed: false,
     }
 }
@@ -256,4 +264,20 @@ fn the_reader_news_crosses_with_its_status_as_a_kind_and_the_list_only_when_it_c
             "{status:?}"
         );
     }
+}
+
+#[test]
+fn the_three_cases_of_the_site_default_cross_apart() {
+    let crossed = |site_default: SiteDefault| {
+        serde_json::to_value(SiteDefaultView::from(site_default)).expect("serializa")
+    };
+
+    assert_eq!(crossed(SiteDefault::Unset)["kind"], "unset");
+    assert_eq!(crossed(SiteDefault::NotFound)["kind"], "notFound");
+
+    let row = a_row_in(vec![StoreClass::Card], false);
+    let id = row.id.clone();
+    let found = crossed(SiteDefault::Found(Box::new(row)));
+    assert_eq!(found["kind"], "found");
+    assert_eq!(found["certificate"]["id"], id.as_str());
 }

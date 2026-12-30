@@ -65,12 +65,13 @@ export function tauriSiteCommands(): SiteCommands {
     },
     followReaders: (onNews) => tauriCertificateStore().followReaders(onNews),
     readErrand: () => invoke<SiteErrandView | null>("read_site_errand"),
-    identify: (certificate) => stage(() => invoke<void>("site_identify", { certificate })),
+    identify: (certificate, useByDefault) =>
+      stage(() => invoke<void>("site_identify", { certificate, useByDefault })),
     confirmSignatures: () => stage(() => invoke<void>("site_confirm_signatures")),
     markArea: (area) => stage(() => invoke<boolean>("site_mark_area", { area })),
     decline: () => invoke<void>("site_decline"),
-    beginSigning: (certificate) =>
-      stage(() => invoke<StoreSecret>("site_begin_signing", { certificate })),
+    beginSigning: (certificate, useByDefault) =>
+      stage(() => invoke<StoreSecret>("site_begin_signing", { certificate, useByDefault })),
     signWithPin: (pin) => stage(() => invoke<void>("sign_with_pin", { pin })),
     finishSigning: () => stage(() => invoke<void>("site_finish_signing")),
     saveFile: () => stage(() => invoke<boolean>("site_save_file")),

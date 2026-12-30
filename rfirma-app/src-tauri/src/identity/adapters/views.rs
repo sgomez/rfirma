@@ -4,6 +4,7 @@ use serde::Serialize;
 
 use crate::crossing::crossing;
 
+use crate::identity::application::certificates::SiteDefault;
 use crate::identity::application::readers::ReaderNews;
 use crate::identity::domain::certificate::{Capacity, CertificateStatus, ListedCertificate};
 use crate::identity::domain::readers::{ReaderStatus, ReadyCard};
@@ -140,8 +141,39 @@ crossing! {
         pub status: StatusView,
         /// Si alguna de sus copias fue la usada en la última firma.
         pub remembered: bool,
+        /// Si es el certificado por defecto en las sedes (ADR-0010).
+        pub site_default: bool,
+        /// Si es el que `sticky` fijó en la sesión de sede en curso (ADR-0010).
+        pub stuck: bool,
         /// Si rFirma lo instaló desde un `.p12`: Preferencias solo enseña y quita estos.
         pub installed: bool,
+    }
+}
+
+crossing! {
+    /// El certificado por defecto en las sedes, tal como lo lee la ventana principal.
+    #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+    #[serde(tag = "kind", rename_all = "camelCase")]
+    pub enum SiteDefaultView {
+        Unset,
+        /// El guardado, con el asa de su fila si está en el listado.
+        Found {
+            certificate: Box<CertificateView>,
+        },
+        /// Hay uno guardado y ahora mismo no está en ningún almacén.
+        NotFound,
+    }
+}
+
+impl From<SiteDefault> for SiteDefaultView {
+    fn from(site_default: SiteDefault) -> Self {
+        match site_default {
+            SiteDefault::Unset => Self::Unset,
+            SiteDefault::Found(row) => Self::Found {
+                certificate: Box::new((*row).into()),
+            },
+            SiteDefault::NotFound => Self::NotFound,
+        }
     }
 }
 
@@ -187,6 +219,8 @@ impl From<ListedCertificate> for CertificateView {
                 .collect(),
             status: certificate.status.into(),
             remembered: certificate.remembered,
+            site_default: certificate.site_default,
+            stuck: certificate.stuck,
             installed: certificate.installed,
         }
     }
