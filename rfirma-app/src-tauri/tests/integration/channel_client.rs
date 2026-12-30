@@ -1,8 +1,6 @@
 //! Cliente de canal para probar el canal local de punta a punta (ADR-0005).
 
-#[path = "channel_client/support.rs"]
-mod support;
-use support::*;
+use crate::support::channel::*;
 
 use rfirma_lib::site::adapters::channel::{bind_first_free, THE_PORT_OF_THE_THIRD_PROTOCOL};
 use rfirma_lib::site::adapters::codec::V4Codec;

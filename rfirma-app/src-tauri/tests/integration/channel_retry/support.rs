@@ -34,7 +34,7 @@ use rfirma_lib::site::ports::{
     ValidationEngine,
 };
 
-use super::channel_support::*;
+use crate::support::channel::*;
 
 pub const THE_CERTIFICATE: &str = "certificado";
 

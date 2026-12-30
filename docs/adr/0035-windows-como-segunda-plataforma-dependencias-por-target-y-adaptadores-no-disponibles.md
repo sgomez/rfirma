@@ -240,7 +240,7 @@ se sustituye.
 El job `windows` de `platforms.yml` corre en `windows-latest`: compila la `.dll` (cacheada con la
 misma clave que la de Linux y otro `runner.os`), pasa `rustfmt` y `clippy`, las pruebas de
 `--lib` y las del canal local (`channel_client`, `channel_operations`,
-`service_acknowledgement`) en una pasada instrumentada (`just test-windows`). Las gradas B y C no
+`service_acknowledgement`) con cobertura (`just test-windows`). Las gradas B y C no
 corren: faltan softhsm, NSS y poppler.
 
 No corre en cada PR, sino cuando el PR toca algo que solo compila Windows o que cambia cómo se

@@ -1,7 +1,4 @@
-//! Andamiaje compartido por `channel_client.rs` y `channel_operations.rs`: el canal sobre un puerto efímero y el cliente `wss://` que le habla.
-
-// Cada fichero usa un subconjunto distinto: no todos se usan en todos.
-#![allow(dead_code)]
+//! Andamiaje compartido de las pruebas del canal: el canal sobre un puerto efímero y el cliente `wss://` que le habla.
 
 pub use std::time::Duration;
 

@@ -24,7 +24,7 @@ una vista a la vez. El trámite no conoce ni `Failure` ni `SafCode`: devuelve la
 situación. Dos cosas que salen mal si se olvidan:
 
 - **Un código no se escribe a mano.** Se construye un `WireAnswer` y se llama a
-  `on_the_wire()`. `tests/site_frontier_guards.rs` pone en rojo cualquier código
+  `on_the_wire()`. `tests/integration/site_frontier_guards.rs` pone en rojo cualquier código
   acuñado, comprueba que el elegido esté en el catálogo y que no sea nunca
   `SAF_48`, que la 1.9.2 no puede producir; y `SafCode` no se construye desde
   texto, con el cebo en `compile_fail.rs` de la raíz.
