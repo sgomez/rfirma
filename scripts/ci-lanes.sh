@@ -42,7 +42,7 @@ done
 inert() {
     case "$1" in
         docs/design/* | rfirma-conformance/console/*) return 1 ;;
-        docs/* | rfirma-conformance/* | .claude/* | .agents/* | skills-lock.json) return 0 ;;
+        docs/* | rfirma-conformance/* | .claude/* | .agents/* | .github/ISSUE_TEMPLATE/* | skills-lock.json) return 0 ;;
         */*) return 1 ;;
         *.md) return 0 ;;
     esac

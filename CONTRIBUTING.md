@@ -24,10 +24,8 @@ están: son mis notas de trabajo.
 
 ## Cómo puedes ayudar
 
-- **¿Algo no funciona?** Cuéntalo en
-  [Discussions](https://github.com/sgomez/rfirma/discussions) y dime qué versión
-  usas, en qué sistema y navegador, qué hiciste y qué pasó. Si hace falta un
-  issue, lo abrimos desde ahí.
+- **¿Algo no funciona?** [Abre un issue](https://github.com/sgomez/rfirma/issues/new/choose).
+  El formulario te va pidiendo lo que necesito saber.
 - **¿Lo has probado con una tarjeta, un lector o una sede poco habitual?**
   Cuéntamelo, también si ha ido bien. Yo no puedo probarlo todo.
 - **¿Sabes de dónde viene el fallo?** Explícalo también. Si quieres enseñarme
