@@ -7,6 +7,12 @@ import type { PreviousSignaturesReport } from "../signing/previousSignatures";
 import type { PdfDocument } from "../viewer/pdf";
 import type { DocumentContent, ReceivedDocument } from "./received";
 
+/** Por qué es probable que no haya llegado la petición de la sede. */
+export type ProbableCause =
+  | { kind: "chromiumPermission"; promptPending: boolean }
+  | { kind: "firefoxPermission" }
+  | { kind: "localCaNotRecognised" };
+
 /**
  * El trámite que abre una sede electrónica por `afirma://`, en el lado de la
  * interfaz (docs/design/ventana-de-sede.md).
@@ -256,7 +262,7 @@ export type ErrandStage =
    * El navegador no ha conectado en el plazo previsto. El backend decide y
    * publica este momento a través del puerto.
    */
-  | { kind: "unreachable" }
+  | { kind: "unreachable"; probableCause: ProbableCause | null }
   /**
    * La página usa un cliente web anterior al mínimo. Es un aviso y no un
    * callejón: el canal ya está abierto y la operación que llegue lo sustituye.

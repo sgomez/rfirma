@@ -2,7 +2,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { sedeMomentMeta } from "../../.storybook/decorators/sedeWindow";
-import type { SigningPhase } from "./errand";
+import type { ProbableCause, SigningPhase } from "./errand";
 import { SedeAwaiting, SedeFileTransfer, SedeSigningProgress } from "./SedePassing";
 import { sedeErrand, sedeViewActions } from "./testing/fixtures/sedeView";
 
@@ -11,6 +11,7 @@ const ORIGIN = sedeErrand({ kind: "waiting" }).origin;
 interface PassingDesignProps {
   moment: "waiting" | "unreachable";
   localCaMissing: boolean;
+  probableCause: ProbableCause | null;
   asks: "signature" | "identity";
   phase: SigningPhase;
   kind: "saving" | "loading";
@@ -24,13 +25,20 @@ function originOf(withOrigin: boolean) {
   return withOrigin ? ORIGIN : null;
 }
 
-function AwaitingDesign({ moment, localCaMissing, asks, withOrigin }: PassingDesignProps) {
+function AwaitingDesign({
+  moment,
+  localCaMissing,
+  probableCause,
+  asks,
+  withOrigin,
+}: PassingDesignProps) {
   return (
     <SedeAwaiting
       origin={originOf(withOrigin)}
       asks={asks}
       moment={moment}
       localCaMissing={localCaMissing}
+      probableCause={probableCause}
       onInstallLocalCa={sedeViewActions.onInstallLocalCa}
       onCancel={sedeViewActions.onCancel}
     />
@@ -67,6 +75,7 @@ const meta = {
   args: {
     moment: "waiting",
     localCaMissing: false,
+    probableCause: null,
     asks: "signature",
     phase: "signing",
     kind: "saving",
@@ -76,6 +85,7 @@ const meta = {
     withOrigin: true,
   },
   argTypes: {
+    probableCause: { table: { disable: true } },
     withOrigin: {
       description:
         "Si se sabe qué sede lo pidió; sin origen, la cabecera la nombra sin identificar",
@@ -87,7 +97,7 @@ const meta = {
       description: {
         component: [
           "Los momentos de paso con el esqueleto del consentimiento compacto. Arriba, la misma cabecera que al consentir; en la espera y la firma, con lo que pide la sede; al guardar o cargar, solo su nombre. Debajo, alineado a la izquierda, solo el título.",
-          "Cuando la petición no llega, la pantalla da las recetas del permiso del navegador. Si rFirma sabe que falta su CA local, lo dice en el único aviso de la pantalla, con «Instalar» a su derecha como principal, y siempre encima de las pestañas de Chrome y Firefox; bajo ellas va la receta del navegador elegido. El pie conserva las posiciones del consentimiento: a la izquierda, qué hacer tras permitir, que cede si no cabe; a la derecha, «Cerrar», que es el principal cuando no hay aviso.",
+          "Cuando la petición no llega y hay una causa probable, la pantalla da solo su receta, sin pestañas: el permiso en Chromium o en Firefox, o la CA local con «Instalar». Sin causa, da las recetas del permiso del navegador. Si rFirma sabe que falta su CA local, lo dice en el único aviso de la pantalla, con «Instalar» a su derecha como principal, y siempre encima de las pestañas de Chrome y Firefox; bajo ellas va la receta del navegador elegido. El pie conserva las posiciones del consentimiento: a la izquierda, qué hacer tras permitir, que cede si no cabe; a la derecha, «Cerrar», que es el principal cuando no hay aviso.",
           "Mientras se espera o se firma, «Cancelar» queda a la derecha; mientras se envía la firma y mientras el diálogo del sistema guarda o carga, el pie queda vacío a la misma altura.",
         ].join("\n\n"),
       },
@@ -172,3 +182,21 @@ export const Transfer: Story = {
     phase: hidden,
   },
 };
+
+const unreachableBecause = (probableCause: ProbableCause): Story => ({
+  args: { moment: "unreachable", probableCause },
+});
+
+export const ChromiumPromptPending = unreachableBecause({
+  kind: "chromiumPermission",
+  promptPending: true,
+});
+
+export const ChromiumPromptClosed = unreachableBecause({
+  kind: "chromiumPermission",
+  promptPending: false,
+});
+
+export const FirefoxPermission = unreachableBecause({ kind: "firefoxPermission" });
+
+export const LocalCaNotRecognised = unreachableBecause({ kind: "localCaNotRecognised" });

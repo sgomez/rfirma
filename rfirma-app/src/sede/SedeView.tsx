@@ -91,6 +91,7 @@ export function SedeView({
             asks={asks}
             moment={stage.kind === "waiting" ? "waiting" : "unreachable"}
             localCaMissing={stage.kind === "noChannel" && stage.reason === "localCaMissing"}
+            probableCause={stage.kind === "unreachable" ? stage.probableCause : null}
             onInstallLocalCa={onInstallLocalCa}
             onCancel={onCancel}
           />
