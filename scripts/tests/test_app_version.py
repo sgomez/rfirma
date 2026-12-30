@@ -249,6 +249,26 @@ class Bump(AppVersionTree):
             "### Fixed\n- No se cuelga al cancelar (#13).",
         )
 
+    def test_thanks_whoever_the_commits_of_a_pr_name_as_reporter(self) -> None:
+        self.git("branch", "-M", "main")
+        self.git("switch", "--quiet", "-c", "rama")
+        for reporters in (["@ana"], ["@ana", "@luis"]):
+            trailers = "\n".join(f"Reported-by: {name}" for name in reporters)
+            self.git("commit", "--allow-empty", "-m", "fix: un paso", "-m", trailers)
+        self.git("switch", "--quiet", "main")
+        self.merge_pr(9, "fix: otra cosa")
+        self.git(
+            *("merge", "--no-ff", "rama"),
+            *("-m", "Merge pull request #10 from sgomez/rama"),
+            *("-m", "fix: no se cuelga"),
+        )
+        self.assertEqual(self.run_verb("bump", "0.4.0").returncode, 0)
+        self.assertEqual(
+            self.run_verb("changelog", "0.4.0").stdout.strip(),
+            "### Fixed\n- Otra cosa (#9).\n"
+            "- No se cuelga (#10). Gracias a @ana y @luis.",
+        )
+
     def test_says_so_when_nothing_visible_changed(self) -> None:
         self.merge_pr(11, "ci: cachea maven")
         self.run_verb("bump", "0.3.1")

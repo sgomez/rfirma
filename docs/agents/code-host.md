@@ -28,7 +28,9 @@ Repo-specific facts:
   from the titles of `feat`, `fix` and `perf` PRs merged into `main`. After
   the conventional prefix, reuse the title of the issue the PR closes; with
   no issue, write it in Spanish as the person using rFirma would notice the
-  change, not as the code does it.
+  change, not as the code does it. Whoever reported the change is credited
+  there from a `Reported-by: @<login>` trailer in one of the PR's commits,
+  never from the title.
 - **Merge policy support**: both `merge: auto` and `merge: manual`.
 - **Publishing commits**: `git push origin <branch>` (from a local
   fix branch — `fix/pr-<PR>`, or `agent/developer/fix-pr-<PR>` under /developer:
