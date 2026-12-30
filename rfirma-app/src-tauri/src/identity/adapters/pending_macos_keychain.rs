@@ -1,10 +1,10 @@
 //! `PendingMacosKeychain`, el llavero de macOS que aún no existe: sin Keychain Services falla como un Linux sin Secret Service (ADR-0035, ADR-0040).
 
-use crate::identity::domain::keyring::KeyringError;
+use crate::identity::domain::keyring::{KeyringEntry, KeyringError};
 use crate::identity::domain::protected_secret::ProtectedSecret;
-use crate::identity::ports::Keyring;
+use crate::identity::ports::NamedSecrets;
 
-/// El adaptador de `Keyring` pendiente sobre el llavero de macOS.
+/// El adaptador de `NamedSecrets` pendiente sobre el llavero de macOS.
 pub struct PendingMacosKeychain;
 
 impl PendingMacosKeychain {
@@ -14,12 +14,19 @@ impl PendingMacosKeychain {
     }
 }
 
-impl Keyring for PendingMacosKeychain {
-    fn pin(&self) -> Result<ProtectedSecret, KeyringError> {
+impl NamedSecrets for PendingMacosKeychain {
+    fn read(&self, _entry: &KeyringEntry) -> Result<Option<ProtectedSecret>, KeyringError> {
         Err(KeyringError::NoKeyring)
     }
 
-    fn create_pin(&self) -> Result<ProtectedSecret, KeyringError> {
+    fn save(&self, _entry: &KeyringEntry, _secret: &ProtectedSecret) -> Result<(), KeyringError> {
+        Err(KeyringError::NoKeyring)
+    }
+
+    fn forget(&self, _entry: &KeyringEntry) -> Result<(), KeyringError> {
         Err(KeyringError::NoKeyring)
     }
 }
+
+#[cfg(test)]
+mod tests;
