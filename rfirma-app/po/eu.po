@@ -2224,9 +2224,9 @@ msgstr "Bilatu zure izena"
 msgid "rounds.noNameMatches"
 msgstr "Ez dago bat datorren izenik"
 
-#. Solo firma una persona a la vez.
+#. Mientras se reserva el turno, antes de pedir el PIN.
 msgid "rounds.waitingForTurn"
-msgstr "Txandaren zain…"
+msgstr "Sinadura prestatzen…"
 
 msgid "rounds.cancelling"
 msgstr "Bertan behera uzten…"
@@ -2234,7 +2234,7 @@ msgstr "Bertan behera uzten…"
 msgid "rounds.sending"
 msgstr "Sinadura bidaltzen…"
 
-#. Lo que suele tardar «Esperando turno…».
+#. Lo que suele tardar «Preparando la firma…».
 msgid "rounds.usualTurn"
 msgstr "15 segundo inguru"
 

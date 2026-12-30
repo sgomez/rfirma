@@ -93,7 +93,7 @@ Historias: «2 · Te llega un enlace».
    sigue en el desplegable y ahí mismo se cambia, salvo mientras firmas. Se
    recuerda para la próxima vez. No se pregunta si solo falta una persona ni si
    el certificado elegido ya ha firmado.
-3. **«Firmar»** muestra a la izquierda «Esperando turno…», que se puede cancelar,
+3. **«Firmar»** muestra a la izquierda «Preparando la firma…», que se puede cancelar,
    «Firmando…» y «Enviando la firma…». El PIN se pide al tener el turno.
 4. **«Firmado a las…»**. Con un certificado que ya ha firmado, el documento se
    abre directamente así.

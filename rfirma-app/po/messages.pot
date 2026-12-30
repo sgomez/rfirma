@@ -2159,7 +2159,7 @@ msgstr ""
 msgid "rounds.noNameMatches"
 msgstr ""
 
-#. Solo firma una persona a la vez.
+#. Mientras se reserva el turno, antes de pedir el PIN.
 msgid "rounds.waitingForTurn"
 msgstr ""
 
@@ -2169,7 +2169,7 @@ msgstr ""
 msgid "rounds.sending"
 msgstr ""
 
-#. Lo que suele tardar «Esperando turno…».
+#. Lo que suele tardar «Preparando la firma…».
 msgid "rounds.usualTurn"
 msgstr ""
 
