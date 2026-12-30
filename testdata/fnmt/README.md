@@ -126,7 +126,7 @@ openssl pkcs12 -in active-rsa.p12 -passin pass:1234 -clcerts -nokeys -legacy -no
 ninguna prueba firma con él, solo lo listan. La guardia va partida a propósito
 (ADR-0014):
 
-- la **prueba dura** vive en `rfirma-app/src-tauri/tests/fnmt_kit.rs`, es de
+- la **prueba dura** vive en `rfirma-app/src-tauri/tests/integration/fnmt_kit.rs`, es de
   **grada A** y corre en el **carril rápido**: el día que el certificado caduque
   falla nombrando el fichero, la fecha y el enlace a STCERES;
 - el **aviso a 90 días** vive en el **cron semanal** de

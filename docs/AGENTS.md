@@ -59,6 +59,7 @@ Busca en este índice, y si aun así necesitas el fichero, entra con
 | 0054 | El diario del trámite solo guarda campos cerrados: ni mensajes de error, ni datos del titular, ni más que el host de una URL |
 | 0055 | El informe de problema se envía a un GlitchTip propio y solo cuando la persona pulsa «Enviar»: un pánico, con su ubicación y su traza, sin su mensaje |
 | 0056 | La ronda de firmas vive en el Drive de quien la organiza: PAdES en cadena, contenido cifrado con la clave del enlace, reservas sin cuenta y sesión de Google solo para quien organiza |
+| 0057 | Las pruebas de integración del backend van en un solo binario, sin descubrimiento de cargo; las guardas estructurales, aparte |
 
 Los ADR que solo afectan a la suite de conformidad viven en `rfirma-conformance/docs/adr/` y
 comparten la numeración: el siguiente ADR, esté donde esté, toma el número libre más alto.

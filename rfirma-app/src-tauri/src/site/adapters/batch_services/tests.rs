@@ -281,3 +281,14 @@ fn an_untrusted_server_certificate_is_its_own_situation_and_names_the_server() {
     assert_eq!(error.situation(), Situation::UntrustedServerCertificate);
     assert_eq!(error.untrusted_server(), Some("127.0.0.1"));
 }
+
+#[test]
+fn a_server_vouched_for_by_the_given_root_is_reached() {
+    let (url, root_pem) = crate::site::adapters::header_probe::tls_server_answering("contenido");
+
+    let answer = RelayBatchServices::trusting(&root_pem)
+        .presign(&url, BatchFormat::Json, "bG90ZQ", &[])
+        .expect("la CA dada avala al servidor");
+
+    assert_eq!(answer, b"contenido");
+}

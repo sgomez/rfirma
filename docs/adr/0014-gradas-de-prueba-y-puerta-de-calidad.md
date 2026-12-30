@@ -50,7 +50,7 @@ necesite.
 
 El caso que obliga a escribirlo es el **banco de conformidad** (TD-55): el `autoscript.js`
 publicado en el tag `v1.9.2` de `clienteafirma`, corriendo bajo Node contra el canal `wss://` de
-rfirma en `tests/conformance_*.rs`. El sujeto es **nuestro** canal; el cliente publicado es
+rfirma en `tests/integration/conformance_*.rs`. El sujeto es **nuestro** canal; el cliente publicado es
 el instrumento, y es un fichero de 219 KB con su huella. **Es grada B, en el carril rápido**, y
 es el único sitio donde se mide que hablamos el mismo dialecto que el cliente que ejecutan las
 sedes de verdad. Lo baja `just autoscript` —el pin, URL y `sha256`, vive en el `justfile`— y el
@@ -78,7 +78,7 @@ verdad: ofrecer tres puertos y quedarse con el que abra.
 
 ### Las pruebas de la grada C se compilan siempre y se ejecutan solo en el lento
 
-Se marcan con **`#[ignore]`**, en un fichero que lo dice por su nombre (`tests/native_cycle.rs`),
+Se marcan con **`#[ignore]`**, en un fichero que lo dice por su nombre (`tests/integration/native_cycle.rs`),
 y el carril lento ejecuta solo esas con `--run-ignored only` en `test-native` para no repetir los tests unitarios. Descartada una *feature* de cargo, que
 además las sacaría de la compilación.
 
@@ -89,7 +89,7 @@ solo el coste de *ejecutar* se paga en los tres minutos.
 
 Las `conformance_*` de la grada C pasan por el cliente publicado byte a byte, pero con las esperas
 fijas de su `setTimeout` (3 s antes del primer intento, reintentos de 2 y 3 s) divididas entre diez
-(`RFIRMA_BENCH_CLOCK_DIVISOR`, que fija `tests/support/mod.rs`): sin ello cada prueba duerme unos
+(`RFIRMA_BENCH_CLOCK_DIVISOR`, que fija `tests/integration/support/bench/mod.rs`): sin ello cada prueba duerme unos
 5 s y el carril paga 90 s de reloj. Lo que se pierde es el tiempo real de espera, no el protocolo;
 la consola de `rfirma-conformance` no lo fija y corre con el reloj real. `test-native` lanza 8 hilos
 porque estas pruebas esperan, no calculan.
@@ -134,7 +134,7 @@ etiqueta, y se lanza en local cuando alguien lo decide.
 ## La prueba del ciclo completo tiene dueño
 
 Es el **único sub-issue vertical** de #10: el último de la cadena, bloqueado por todos los
-módulos, y su entregable es `tests/native_cycle.rs` más el paso de `pdfsig`. Necesita el puente
+módulos, y su entregable es `tests/integration/native_cycle.rs` más el paso de `pdfsig`. Necesita el puente
 Java, la FFI, PKCS#11, el PDF y `pdfsig` a la vez, así que no pertenece a ningún módulo del
 corte horizontal. Su cuerpo tiene que decir **por qué** es la excepción, o el siguiente agente
 que lea el spec creerá que el corte se rompió por descuido.
@@ -331,6 +331,9 @@ tarda menos de un segundo. Son las mismas pruebas que corre `cargo test` en el c
 así que el umbral, el baseline y la regla tienen un único sitio, el fichero de la guarda. Existe
 porque una guarda de estas que saltaba en el CI costaba una vuelta entera de más de diez minutos
 por algo que se ve leyendo el árbol.
+
+Las demás pruebas de integración van en un solo binario, y cargo no descubre ninguna por su cuenta:
+el motivo, en el [ADR-0057](0057-las-pruebas-de-integracion-del-backend-van-en-un-solo-binario.md).
 
 Las guardas corren además en un `pre-commit`, solas. Tardan 0,6 segundos, y en el push eran el
 rojo más frecuente: al commitear, el rojo llega en el mismo paso y no después de lanzar el push y

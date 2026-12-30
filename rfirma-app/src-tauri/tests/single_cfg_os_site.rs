@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// Los ficheros autorizados, relativos a la raíz del repositorio.
-const AUTHORISED_SITES: [&str; 40] = [
+const AUTHORISED_SITES: [&str; 35] = [
     "rfirma-app/src-tauri/build.rs",
     "rfirma-app/src-tauri/src/desktop/adapters/channel.rs",
     "rfirma-app/src-tauri/src/desktop/adapters/choice/tests.rs",
@@ -38,14 +38,9 @@ const AUTHORISED_SITES: [&str; 40] = [
     "rfirma-app/src-tauri/src/site/adapters/scratch.rs",
     "rfirma-app/src-tauri/src/site/adapters/xslt/mod.rs",
     "rfirma-app/src-tauri/src/startup_dialog.rs",
-    "rfirma-app/src-tauri/tests/card_readers.rs",
-    "rfirma-app/src-tauri/tests/command_line_pin_fd.rs",
-    "rfirma-app/src-tauri/tests/fake_card.rs",
-    "rfirma-app/src-tauri/tests/masssign_cut.rs",
-    "rfirma-app/src-tauri/tests/native_fake_card.rs",
-    "rfirma-app/src-tauri/tests/native_leak.rs",
-    "rfirma-app/src-tauri/tests/native_rounds_signing.rs",
-    "rfirma-app/src-tauri/tests/support/softhsm.rs",
+    "rfirma-app/src-tauri/tests/integration/main.rs",
+    "rfirma-app/src-tauri/tests/integration/support/mod.rs",
+    "rfirma-app/src-tauri/tests/integration/support/softhsm.rs",
 ];
 
 /// Fichero de esta prueba para no acusarse a sí misma.

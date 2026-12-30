@@ -24,7 +24,7 @@ una vista a la vez. El trámite no conoce ni `Failure` ni `SafCode`: devuelve la
 situación. Dos cosas que salen mal si se olvidan:
 
 - **Un código no se escribe a mano.** Se construye un `WireAnswer` y se llama a
-  `on_the_wire()`. `tests/site_frontier_guards.rs` pone en rojo cualquier código
+  `on_the_wire()`. `tests/integration/site_frontier_guards.rs` pone en rojo cualquier código
   acuñado, comprueba que el elegido esté en el catálogo y que no sea nunca
   `SAF_48`, que la 1.9.2 no puede producir; y `SafCode` no se construye desde
   texto, con el cebo en `compile_fail.rs` de la raíz.
@@ -49,7 +49,7 @@ situación. Dos cosas que salen mal si se olvidan:
 - Las pruebas del trámite van en `application/errand/tests/`, repartidas por
   comportamiento, con el códec, el transporte y los dos motores del puente
   doblados. Dos oráculos siguen
-  congelados: `tests/contract_discovers_adapters.rs` compara `just contract`
+  congelados: `tests/integration/contract_discovers_adapters.rs` compara `just contract`
   con `tests/contract.snapshot`, y la grada C del canal y el banco de conformidad no
   se tocan.
 - **Todo `Format` que nombra la sede llega al consentimiento**: el trámite no

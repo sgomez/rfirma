@@ -96,6 +96,10 @@ macos_trust_allow := "src/site/adapters/macos_trust.rs"
 # El adaptador de rades, que el CI no compila en las pruebas: se mide a mano con su feature.
 rades_allow := "src/signing/application/rades.rs"
 
+# Los modulos del binario unico que miden los carriles de Windows y macOS, en su propia
+# pasada: el filtro de `cargo test` se aplicaria tambien a `--lib`.
+local_channel_tests := "channel_client:: channel_operations:: service_acknowledgement::"
+
 autoscript_sha256 := "567998128f1cd8017c304a8c187f6912a0c56b0feebb02fffa2aa33732e40439"
 autoscript_url := "https://raw.githubusercontent.com/ctt-gob-es/clienteafirma/v" + autofirma_version + "/afirma-ui-miniapplet-deploy/src/main/webapp/js/autoscript.js"
 
@@ -148,7 +152,7 @@ check-java: test-java
 check-ts: check-po lint-ts lint-i18n knip build-ts test-ts test-site-driver
 
 # Sin `cargo build --release` ni `cargo test` sueltos; la instantanea del
-# contrato la compara `tests/contract_discovers_adapters.rs` dentro de la pasada instrumentada.
+# contrato la compara `tests/integration/contract_discovers_adapters.rs` dentro de la pasada instrumentada.
 [linux]
 [group('ci')]
 check-rust: lint-rust machete crap test-softhsm-kit
@@ -406,11 +410,14 @@ test-native: (certs "install") check-native build-ts llvm-cov-tag
     cd {{ tauri }} && cargo crap --path '{{ ffi_allow }}' --lcov "{{ coverage_out }}/crap-ffi/lcov.info" --threshold 30 --fail-above
     cd {{ bridge }} && {{ maven }} test -DexcludedGroups= -Dgroups=gradaC
 
-# Pruebas de --lib y del canal local en una pasada instrumentada, y la puerta CRAP de `windows_allow` (ADR-0035).
+# Pruebas de --lib y del canal local con cobertura, y la puerta CRAP de `windows_allow` (ADR-0035).
 [group('ci')]
 test-windows: vcpkg-libs build-ts
     mkdir -p "{{ coverage_out }}/windows"
-    cd {{ tauri }} && {{ no_debuginfo }} cargo llvm-cov {{ prod_features }} --lib --test channel_client --test channel_operations --test service_acknowledgement --lcov --output-path "{{ coverage_out }}/windows/lcov.info"
+    cd {{ tauri }} && cargo llvm-cov clean --workspace
+    cd {{ tauri }} && {{ no_debuginfo }} cargo llvm-cov --no-report {{ prod_features }} --lib
+    cd {{ tauri }} && {{ no_debuginfo }} cargo llvm-cov --no-report {{ prod_features }} --test integration -- {{ local_channel_tests }}
+    cd {{ tauri }} && {{ no_debuginfo }} cargo llvm-cov report --lcov --output-path "{{ coverage_out }}/windows/lcov.info"
     cd {{ tauri }} && cargo crap --path '{{ windows_allow }}' --lcov "{{ coverage_out }}/windows/lcov.info" --threshold 30 --fail-above
 
 # La prueba de humo del binario de consola de Windows: `rfirma.com` desde cmd, PowerShell y Git Bash (ADR-0041).
@@ -423,7 +430,10 @@ smoke-console: vcpkg-libs build-ts
 [group('ci')]
 test-macos: build-ts
     mkdir -p "{{ coverage_out }}/macos"
-    cd {{ tauri }} && {{ no_debuginfo }} cargo llvm-cov {{ prod_features }} --lib --test channel_client --test channel_operations --test service_acknowledgement --lcov --output-path "{{ coverage_out }}/macos/lcov.info"
+    cd {{ tauri }} && cargo llvm-cov clean --workspace
+    cd {{ tauri }} && {{ no_debuginfo }} cargo llvm-cov --no-report {{ prod_features }} --lib
+    cd {{ tauri }} && {{ no_debuginfo }} cargo llvm-cov --no-report {{ prod_features }} --test integration -- {{ local_channel_tests }}
+    cd {{ tauri }} && {{ no_debuginfo }} cargo llvm-cov report --lcov --output-path "{{ coverage_out }}/macos/lcov.info"
     cd {{ tauri }} && cargo crap --path '{{ macos_store_allow }}' --lcov "{{ coverage_out }}/macos/lcov.info" --threshold 30 --fail-above
     cd {{ tauri }} && cargo crap --path '{{ macos_trust_allow }}' --lcov "{{ coverage_out }}/macos/lcov.info" --threshold 30 --fail-above
 
