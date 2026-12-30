@@ -1,10 +1,11 @@
 //! El componente `App` de la ventana principal: compone los `App.use*`, reparte su estado por el árbol y entrega el `AppHandle` que abre sus vistas desde fuera.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { forgetActivity } from "./App.forgetActivity";
 import type { MainWindowPorts } from "./App.ports";
 import { useDropNotices } from "./App.useDropNotices";
+import { useHideMassSigningOnAnotherDocument } from "./App.useHideMassSigningOnAnotherDocument";
 import { useMassSigningClosing } from "./App.useMassSigningClosing";
 import { useNativeTitlebar } from "./App.useNativeTitlebar";
 import { useOpenShortcut } from "./App.useOpenShortcut";
@@ -18,7 +19,7 @@ import { DocumentTabs } from "./documents/DocumentTabs";
 import { DragVeil } from "./documents/DragVeil";
 import { isAPdf } from "./documents/document";
 import type { RecentDocument } from "./documents/recents";
-import { type Documents, useDocuments } from "./documents/useDocuments";
+import { useDocuments } from "./documents/useDocuments";
 import { useDragging } from "./documents/useDragging";
 import { useOpenPdf } from "./documents/useOpenPdf";
 import { Welcome } from "./documents/Welcome";
@@ -546,22 +547,4 @@ function longestOf(list: MassSigningList | null): number | null {
     row.refusal === null && row.pages !== null ? [row.pages] : [],
   );
   return pages.length === 0 ? null : Math.max(...pages);
-}
-
-/** Un documento traído delante, abierto, soltado o elegido, quita de delante la Firma masiva, salvo mientras firma. */
-function useHideMassSigningOnAnotherDocument(
-  documents: Documents,
-  hideable: boolean,
-  hide: () => void,
-) {
-  const { broughtToFront, active, reopen } = documents;
-  const seen = useRef({ times: broughtToFront, id: active?.id ?? null });
-  useEffect(() => {
-    const before = seen.current;
-    const id = active?.id ?? null;
-    seen.current = { times: broughtToFront, id };
-    if (!hideable || id === null || before.times === broughtToFront) return;
-    hide();
-    if (before.id === id) reopen();
-  }, [broughtToFront, active, hideable, hide, reopen]);
 }
