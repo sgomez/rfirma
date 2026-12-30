@@ -317,10 +317,12 @@ fn relay_request_of(url: &AfirmaUrl) -> Result<RelayRequest, Refusal> {
                 fileid,
                 retrieve_servlet,
             }),
-            (Some(_), None) if came_empty(url, "rtservlet") => {
+            (Some(_), None) if came_empty(url, Parameter::RetrieveServlet) => {
                 Err(empty_servlet(Parameter::RetrieveServlet))
             }
-            _ if came_empty(url, "stservlet") => Err(empty_servlet(Parameter::StoreServlet)),
+            _ if came_empty(url, Parameter::StoreServlet) => {
+                Err(empty_servlet(Parameter::StoreServlet))
+            }
             _ => Err(Refusal::params(
                 "la operacion con servidor intermedio no trae 'stservlet' ni 'fileid' con \
                  'rtservlet', y sin eso no se puede subir la respuesta",
@@ -336,7 +338,7 @@ fn relay_request_of(url: &AfirmaUrl) -> Result<RelayRequest, Refusal> {
         return Ok(RelayRequest::Inline { store_servlet, id });
     };
     let Some(retrieve_servlet) = retrieve_servlet else {
-        if came_empty(url, "rtservlet") {
+        if came_empty(url, Parameter::RetrieveServlet) {
             return Err(empty_servlet(Parameter::RetrieveServlet));
         }
         return Err(Refusal::params(
@@ -360,8 +362,8 @@ fn given(url: &AfirmaUrl, name: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-fn came_empty(url: &AfirmaUrl, name: &str) -> bool {
-    url.parameter(name).is_some_and(str::is_empty)
+fn came_empty(url: &AfirmaUrl, parameter: Parameter) -> bool {
+    url.parameter(parameter.name()).is_some_and(str::is_empty)
 }
 
 fn empty_servlet(blame: Parameter) -> Refusal {
