@@ -13,6 +13,7 @@ use crate::identity::adapters::views::SecretView;
 use crate::identity::ports::OriginWindow;
 use crate::signing::adapters::orders::PlacementOrder;
 use crate::signing::SigningRoot;
+use crate::site::application::errand::{consent, Choice};
 
 /// Cierra la ventana del trámite de sede.
 #[tauri::command(async)]
@@ -29,11 +30,14 @@ pub fn close_site_window(app: tauri::AppHandle) -> Result<(), Failure> {
 
 /// Identifica a la persona ante la sede con el certificado elegido.
 #[tauri::command(async)]
-pub fn site_identify(certificate: String, app_handle: tauri::AppHandle) -> Result<(), Failure> {
+pub fn site_identify(
+    certificate: String,
+    use_by_default: Option<bool>,
+    app_handle: tauri::AppHandle,
+) -> Result<(), Failure> {
     crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
-        site_window::with_the_desk(&app_handle, |desk, live| {
-            crate::site::application::errand::consent(desk, &certificate, live)
-        })?;
+        let choice = Choice::of(&certificate).with_the_box(use_by_default);
+        site_window::with_the_desk(&app_handle, |desk, live| consent(desk, choice, live))?;
         Ok(())
     })
 }
@@ -51,12 +55,13 @@ pub fn site_decline(site: State<'_, SiteRoot>) -> Result<(), Failure> {
 #[tauri::command(async)]
 pub fn site_begin_signing(
     certificate: String,
+    use_by_default: Option<bool>,
     app_handle: tauri::AppHandle,
 ) -> Result<SecretView, Failure> {
     crate::site::adapters::panic::unless_it_panics_in(&app_handle, || {
-        let consented = site_window::with_the_desk(&app_handle, |desk, live| {
-            crate::site::application::errand::consent(desk, &certificate, live)
-        })?;
+        let choice = Choice::of(&certificate).with_the_box(use_by_default);
+        let consented =
+            site_window::with_the_desk(&app_handle, |desk, live| consent(desk, choice, live))?;
         match consented {
             crate::site::application::errand::Consented::SigningWith(secret) => {
                 Ok(SecretView::from(secret))

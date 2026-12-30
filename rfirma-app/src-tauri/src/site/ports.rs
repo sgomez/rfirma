@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use crate::crossing::Failure;
 use crate::identity::domain::algorithm::Digest;
-use crate::identity::domain::certificate::{ListedCertificate, TokenCertificate};
+use crate::identity::domain::certificate::{CertificateRef, ListedCertificate, TokenCertificate};
 use crate::identity::domain::error::TokenError;
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::identity::domain::secret::StoreSecret;
@@ -394,6 +394,12 @@ pub trait Neighbours {
 
     /// Si la persona deja que la sede elija sola el único candidato (ADR-0032).
     fn automatic_selection_honoured(&self) -> bool;
+
+    /// El certificado por defecto en las sedes, si la persona ha puesto uno.
+    fn site_default(&self) -> Option<CertificateRef>;
+
+    /// Pone ese certificado por defecto en las sedes, o quita el que hubiera; un fallo al escribir no detiene el trámite.
+    fn save_site_default(&self, chosen: Option<&CertificateRef>);
 
     /// Si la persona permite firmar con SHA-1 fuera de XML.
     fn sha1_allowed(&self) -> bool;

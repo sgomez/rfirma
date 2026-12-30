@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use crate::identity::application::certificates::ListedCertificates;
-use crate::identity::domain::certificate::{ListedCertificate, TokenCertificate};
+use crate::identity::domain::certificate::{CertificateRef, ListedCertificate, TokenCertificate};
 use crate::identity::domain::error::TokenError;
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::identity::domain::secret::StoreSecret;
@@ -425,6 +425,14 @@ impl Neighbours for InMemoryTokenSigning {
         unreachable!("las pruebas del lote remoto no preguntan por la selección automática")
     }
 
+    fn site_default(&self) -> Option<CertificateRef> {
+        None
+    }
+
+    fn save_site_default(&self, _chosen: Option<&CertificateRef>) {
+        unreachable!("las pruebas del lote remoto no guardan el certificado por defecto")
+    }
+
     fn sha1_allowed(&self) -> bool {
         self.sha1_allowed
     }
@@ -518,6 +526,17 @@ impl Neighbours for Directory<'_> {
 
     fn automatic_selection_honoured(&self) -> bool {
         false
+    }
+
+    fn site_default(&self) -> Option<CertificateRef> {
+        self.memory.site_default_certificate()
+    }
+
+    fn save_site_default(&self, chosen: Option<&CertificateRef>) {
+        let _ = match chosen {
+            Some(reference) => self.memory.remember_the_site_default(reference),
+            None => self.memory.forget_the_site_default(),
+        };
     }
 
     fn sha1_allowed(&self) -> bool {

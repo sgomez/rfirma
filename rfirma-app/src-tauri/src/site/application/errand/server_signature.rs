@@ -8,8 +8,8 @@ use crate::site::ports::{FilterEngine, PolicyEngine};
 
 use super::state::{PendingSignature, ServerSignature};
 use super::{
-    replies::shown_or_told_to_the_site, the_chosen_and_its_secret, told_to_the_site, ConsentError,
-    Consented, ErrandDesk, LiveErrand, SiteRefusal,
+    replies::shown_or_told_to_the_site, the_chosen_and_its_secret, told_to_the_site, Choice,
+    ConsentError, Consented, ErrandDesk, LiveErrand, SiteRefusal,
 };
 
 /// Apunta el certificado elegido y abre su secreto; sin `serverUrl` la sede recibe el rechazo ya.
@@ -17,14 +17,14 @@ pub(super) fn consented<E: FilterEngine, P: PolicyEngine>(
     desk: &ErrandDesk<'_, E, P>,
     pending: PendingSignature,
     server: ServerSignature,
-    certificate: &str,
+    choice: Choice<'_>,
     live: &LiveErrand,
 ) -> Result<Consented, ConsentError> {
     let (chosen, secret) = the_chosen_and_its_secret(
         desk,
         &pending.filter,
         pending.sticky,
-        certificate,
+        choice,
         live,
         SiteRefusal::Signing,
     )?;

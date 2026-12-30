@@ -10,10 +10,11 @@ use crate::documents::application::documents::OpenedDocuments;
 use crate::documents::domain::document::Document;
 use crate::identity::application::certificates::ListedCertificates;
 use crate::identity::application::tests::NoToken;
-use crate::identity::domain::certificate::{ListedCertificate, TokenCertificate};
+use crate::identity::domain::certificate::{CertificateRef, ListedCertificate, TokenCertificate};
 use crate::identity::domain::error::TokenError;
 use crate::identity::domain::secret::StoreSecret;
 use crate::identity::domain::store::Store;
+use crate::identity::ports::CertificateMemory as _;
 use crate::identity::ports::Token as _;
 use crate::signing::adapters::failures::told_of_cycle;
 use crate::signing::adapters::memory::Memory;
@@ -334,6 +335,17 @@ impl Neighbours for TheNeighbours<'_> {
         self.memory.configuration().honour_automatic_selection
     }
 
+    fn site_default(&self) -> Option<CertificateRef> {
+        self.memory.site_default_certificate()
+    }
+
+    fn save_site_default(&self, chosen: Option<&CertificateRef>) {
+        let _ = match chosen {
+            Some(reference) => self.memory.remember_the_site_default(reference),
+            None => self.memory.forget_the_site_default(),
+        };
+    }
+
     fn sha1_allowed(&self) -> bool {
         self.memory.configuration().allow_sha1
     }
@@ -441,6 +453,14 @@ impl Neighbours for ASignerThatSucceeds<'_> {
 
     fn automatic_selection_honoured(&self) -> bool {
         self.neighbours.automatic_selection_honoured()
+    }
+
+    fn site_default(&self) -> Option<CertificateRef> {
+        self.neighbours.site_default()
+    }
+
+    fn save_site_default(&self, chosen: Option<&CertificateRef>) {
+        self.neighbours.save_site_default(chosen);
     }
 
     fn sha1_allowed(&self) -> bool {

@@ -2,6 +2,7 @@
 
 mod area;
 mod broke_down;
+mod choice;
 mod closing;
 pub mod desk;
 mod download;
@@ -39,6 +40,8 @@ pub use crate::site::ports::{
 };
 pub use area::{area_marked, AfterTheArea};
 pub use broke_down::broke_down;
+use choice::chosen_for_the_signature;
+pub use choice::Choice;
 #[cfg(test)]
 use closing::answer_before_closing_within;
 pub use closing::{
@@ -188,18 +191,17 @@ pub enum ConsentError {
 /// Registra el consentimiento con el certificado seleccionado y avanza el trámite.
 pub fn consent<E: FilterEngine, P: PolicyEngine>(
     desk: &ErrandDesk<'_, E, P>,
-    certificate: &str,
+    choice: Choice<'_>,
     live: &LiveErrand,
 ) -> Result<Consented, ConsentError> {
+    let choice = if live.the_window_consents_alone() {
+        choice.with_the_box(None)
+    } else {
+        choice
+    };
+
     if let Some((filter, sticky)) = live.what_the_site_asked() {
-        let outcome = identify_with(
-            desk.engine,
-            desk.neighbours,
-            &filter,
-            sticky,
-            certificate,
-            live,
-        );
+        let outcome = identify_with(desk.engine, desk.neighbours, &filter, sticky, choice, live);
         return match outcome {
             SiteOutcome::Refused(refusal) => Err(ConsentError::Refused(refusal)),
             _ => Ok(Consented::IdentityHandedOver),
@@ -207,11 +209,11 @@ pub fn consent<E: FilterEngine, P: PolicyEngine>(
     }
 
     if let Some(pending) = live.the_batch_pending() {
-        return the_batch_consented(desk, &pending.request, certificate, live);
+        return the_batch_consented(desk, &pending.request, choice, live);
     }
 
     if let Some(pending) = live.the_local_batch_pending() {
-        return the_local_batch_consented(desk, pending, certificate, live);
+        return the_local_batch_consented(desk, pending, choice, live);
     }
 
     let Some(pending) = live.the_signature_consented() else {
@@ -224,12 +226,12 @@ pub fn consent<E: FilterEngine, P: PolicyEngine>(
         return Err(refused_by_the_protocol(live, refusal));
     }
     if let Some(server) = pending.through_the_server.clone() {
-        return server_signature::consented(desk, pending, server, certificate, live);
+        return server_signature::consented(desk, pending, server, choice, live);
     }
 
-    match pdf_password::begun_with_the_pdf_password(desk, &pending, certificate) {
+    match pdf_password::begun_with_the_pdf_password(desk, &pending, choice.certificate) {
         Ok(secret) => {
-            stuck_if_the_site_asked(desk, &pending, certificate, live);
+            chosen_for_the_signature(desk, &pending, choice, live);
             Ok(Consented::SigningWith(secret))
         }
         Err(Unopened::Refused(refusal)) => {
@@ -242,36 +244,12 @@ pub fn consent<E: FilterEngine, P: PolicyEngine>(
     }
 }
 
-/// Fija en la sesión el certificado de una firma con `sticky`, como `selectcert`.
-fn stuck_if_the_site_asked<E: FilterEngine, P: PolicyEngine>(
-    desk: &ErrandDesk<'_, E, P>,
-    pending: &state::PendingSignature,
-    certificate: &str,
-    live: &LiveErrand,
-) {
-    if !pending.sticky {
-        return;
-    }
-    let Ok(found) = desk.neighbours.listed() else {
-        return;
-    };
-    if let Ok(chosen) = crate::site::application::filtering::usable_certificate_for_the_site(
-        desk.engine,
-        &pending.filter,
-        &found,
-        certificate,
-        desk.neighbours,
-    ) {
-        live.stick(chosen.reference());
-    }
-}
-
 /// El certificado que la persona eligió y el secreto de su almacén, abierto una sola vez.
 fn the_chosen_and_its_secret<E: FilterEngine, P: PolicyEngine>(
     desk: &ErrandDesk<'_, E, P>,
     filter: &SiteFilter,
     sticky: bool,
-    certificate: &str,
+    choice: Choice<'_>,
     live: &LiveErrand,
     secret_refused: fn(SigningRefusal) -> SiteRefusal,
 ) -> Result<(TokenCertificate, StoreSecret), ConsentError> {
@@ -286,7 +264,7 @@ fn the_chosen_and_its_secret<E: FilterEngine, P: PolicyEngine>(
         desk.engine,
         filter,
         &found,
-        certificate,
+        choice.certificate,
         desk.neighbours,
     )
     .map_err(|error| refused(live, SiteRefusal::NotUsableForTheSite(error)))?;
@@ -296,6 +274,7 @@ fn the_chosen_and_its_secret<E: FilterEngine, P: PolicyEngine>(
         .secret_of(chosen)
         .map_err(|refusal| refused(live, secret_refused(refusal)))?;
 
+    choice.save_the_box(filter, &found, chosen, desk.neighbours);
     if sticky {
         live.stick(chosen.reference());
     }
@@ -307,14 +286,14 @@ fn the_chosen_and_its_secret<E: FilterEngine, P: PolicyEngine>(
 fn the_batch_consented<E: FilterEngine, P: PolicyEngine>(
     desk: &ErrandDesk<'_, E, P>,
     request: &crate::site::domain::protocol::BatchRequest,
-    certificate: &str,
+    choice: Choice<'_>,
     live: &LiveErrand,
 ) -> Result<Consented, ConsentError> {
     let (chosen, secret) = the_chosen_and_its_secret(
         desk,
         request.filter(),
         request.sticky().is_sticky(),
-        certificate,
+        choice,
         live,
         SiteRefusal::BatchSigningFailed,
     )?;
@@ -330,14 +309,14 @@ fn the_batch_consented<E: FilterEngine, P: PolicyEngine>(
 fn the_local_batch_consented<E: FilterEngine, P: PolicyEngine>(
     desk: &ErrandDesk<'_, E, P>,
     pending: state::PendingLocalBatch,
-    certificate: &str,
+    choice: Choice<'_>,
     live: &LiveErrand,
 ) -> Result<Consented, ConsentError> {
     let (chosen, secret) = the_chosen_and_its_secret(
         desk,
         pending.request.filter(),
         pending.request.sticky().is_sticky(),
-        certificate,
+        choice,
         live,
         SiteRefusal::BatchSigningFailed,
     )?;

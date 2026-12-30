@@ -85,7 +85,7 @@ pub fn usable_certificate_for_the_site<'a, E: FilterEngine>(
 }
 
 /// Los certificados de los almacenes a los que acota la sede; el módulo tiene que ser uno ya descubierto (ADR-0022).
-fn within_the_scope(
+pub(super) fn within_the_scope(
     filter: &SiteFilter,
     certificates: Vec<TokenCertificate>,
     directory: &dyn Neighbours,

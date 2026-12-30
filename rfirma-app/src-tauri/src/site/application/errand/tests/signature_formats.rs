@@ -80,7 +80,7 @@ fn an_algorithm_the_token_does_not_offer_is_refused_without_asking_for_the_secre
 
     let chosen = asking.certificates[0].id.clone();
     let ConsentError::Refused(refusal) =
-        consent(&desk, &chosen, &live).expect_err("el token no ofrece Sha512RsaPkcs")
+        consent(&desk, Choice::of(&chosen), &live).expect_err("el token no ofrece Sha512RsaPkcs")
     else {
         panic!("el trámite se rechaza, no se queda sin nada pendiente");
     };
@@ -132,7 +132,7 @@ fn the_digest_the_site_asks_for_reaches_the_bridge_composed_with_the_key() {
     assert_eq!(asking.algorithm, AskedAlgorithm::Sha384);
 
     let chosen = asking.certificates[0].id.clone();
-    consent(&desk, &chosen, &live).expect("el token ofrece Sha384RsaPkcs");
+    consent(&desk, Choice::of(&chosen), &live).expect("el token ofrece Sha384RsaPkcs");
 
     assert_eq!(
         neighbours.bridge.algorithm_of_the_presign(),
@@ -205,7 +205,8 @@ fn the_whole_errand_asking_for_over(
     );
 
     let chosen = asking.certificates[0].id.clone();
-    let Consented::SigningWith(_) = consent(&desk, &chosen, &live).expect("el certificado vale")
+    let Consented::SigningWith(_) =
+        consent(&desk, Choice::of(&chosen), &live).expect("el certificado vale")
     else {
         panic!("una firma se consiente firmando");
     };
@@ -472,7 +473,7 @@ fn a_none_signature_goes_to_the_wire_as_the_bare_pkcs1_of_the_token() {
     };
     assert_eq!(asking.format, Format::Pkcs1);
     let chosen = asking.certificates[0].id.clone();
-    consent(&desk, &chosen, &live).expect("el certificado vale");
+    consent(&desk, Choice::of(&chosen), &live).expect("el certificado vale");
     session::sign_on_token(&neighbours.signer, &neighbours.session, &the_typed_secret())
         .expect("el token firma los datos");
     finish(&desk, &live).expect("la firma sale");

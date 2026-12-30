@@ -8,6 +8,7 @@ use crate::site::domain::signing::SiteSignature;
 
 use super::outcome::{ErrandStep, NoCertificate, ServiceRefusal, SiteOutcome};
 use super::state::{LiveErrand, Operation};
+use super::Choice;
 use super::ConsentError;
 use crate::site::application::filtering;
 use crate::site::application::session::SiteRefusal;
@@ -19,7 +20,7 @@ pub fn identify_with<E: FilterEngine>(
     certificates: &dyn Neighbours,
     filter: &SiteFilter,
     sticky: bool,
-    handle: &str,
+    choice: Choice<'_>,
     live: &LiveErrand,
 ) -> SiteOutcome {
     let found = match certificates.listed() {
@@ -27,7 +28,7 @@ pub fn identify_with<E: FilterEngine>(
         Err(error) => return over(live, SiteOutcome::Refused(SiteRefusal::Token(error))),
     };
 
-    identity_handed_over(engine, filter, sticky, &found, handle, certificates, live)
+    identity_handed_over(engine, filter, sticky, &found, choice, certificates, live)
 }
 
 /// Caso de uso: la persona entrega un certificado concreto tras comprobar el filtro.
@@ -36,7 +37,7 @@ pub fn identity_handed_over<E: FilterEngine>(
     filter: &SiteFilter,
     sticky: bool,
     found: &[TokenCertificate],
-    handle: &str,
+    choice: Choice<'_>,
     certificates: &dyn Neighbours,
     live: &LiveErrand,
 ) -> SiteOutcome {
@@ -44,7 +45,7 @@ pub fn identity_handed_over<E: FilterEngine>(
         engine,
         filter,
         found,
-        handle,
+        choice.certificate,
         certificates,
     ) {
         Ok(chosen) => chosen,
@@ -56,6 +57,7 @@ pub fn identity_handed_over<E: FilterEngine>(
         }
     };
 
+    choice.save_the_box(filter, found, chosen, certificates);
     if sticky {
         live.stick(chosen.reference());
     }

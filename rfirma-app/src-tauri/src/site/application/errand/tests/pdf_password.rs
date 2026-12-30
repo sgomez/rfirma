@@ -8,7 +8,7 @@ use super::support::*;
 use super::support_requests::*;
 use crate::documents::application::documents::OpenedDocuments;
 use crate::identity::application::tests::{a_usable_certificate, listed_from};
-use crate::identity::domain::certificate::{ListedCertificate, TokenCertificate};
+use crate::identity::domain::certificate::{CertificateRef, ListedCertificate, TokenCertificate};
 use crate::identity::domain::error::TokenError;
 use crate::identity::domain::secret::StoreSecret;
 use crate::signing::application::tests::a_memory;
@@ -57,6 +57,14 @@ impl Neighbours for ALockedPdf<'_> {
 
     fn automatic_selection_honoured(&self) -> bool {
         self.neighbours.automatic_selection_honoured()
+    }
+
+    fn site_default(&self) -> Option<CertificateRef> {
+        self.neighbours.site_default()
+    }
+
+    fn save_site_default(&self, chosen: Option<&CertificateRef>) {
+        self.neighbours.save_site_default(chosen);
     }
 
     fn sha1_allowed(&self) -> bool {
@@ -165,7 +173,7 @@ fn consenting(declared: &str, typed: &[Option<&'static str>]) -> Consenting {
     let ErrandStep::AskingToSign(asked) = remembered(&live, step) else {
         panic!("el PDF cifrado llega a pedir certificado");
     };
-    let consented = consent(&desk, &asked.certificates[0].id, &live);
+    let consented = consent(&desk, Choice::of(&asked.certificates[0].id), &live);
 
     Consenting {
         consented,

@@ -88,14 +88,15 @@ fn the_site_default_of_a_card_or_a_browser_is_the_row_of_the_listing() {
     for store in [Store::module(CARD), a_browser()] {
         let certificate = signing_certificate_in(store);
         let desktop = Desktop::with(vec![certificate.clone()]);
-        let rows = desktop.lists();
         desktop.puts_by_default(&certificate);
+        let rows = desktop.lists();
 
         let SiteDefault::Found(found) = desktop.site_default() else {
             panic!("deberia encontrarse");
         };
 
         assert_eq!(*found, rows[0]);
+        assert!(found.site_default);
     }
 }
 

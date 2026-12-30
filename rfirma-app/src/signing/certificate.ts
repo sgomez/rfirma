@@ -123,6 +123,10 @@ export interface Certificate {
    * error, es que no está (ADR-0010).
    */
   remembered: boolean;
+  /** Si es el certificado por defecto en las sedes (ADR-0010). */
+  siteDefault: boolean;
+  /** Si es el que `sticky` fijó en la sesión de sede en curso (ADR-0010). */
+  stuck: boolean;
   /** Si rFirma lo instaló desde un `.p12`: Preferencias solo enseña y quita estos. */
   installed: boolean;
 }
@@ -227,12 +231,15 @@ export function groupCertificates(certificates: readonly Certificate[]): Certifi
   return { available, unusable };
 }
 
-/** El que la sede trae puesto: el recordado si se puede usar, y si no el primero utilizable de la lista. */
+/** El que la sede trae puesto: el fijado en la sesión, si no el recordado, y si no el primero utilizable de la lista. */
 export function sitePreselection(certificates: readonly Certificate[]): Certificate | null {
-  const remembered = certificates.find(
-    (certificate) => certificate.remembered && isUsable(certificate.status),
+  const { available } = groupCertificates(certificates);
+  return (
+    available.find((certificate) => certificate.stuck) ??
+    available.find((certificate) => certificate.remembered) ??
+    available[0] ??
+    null
   );
-  return remembered ?? groupCertificates(certificates).available[0] ?? null;
 }
 
 /** «06/2027»: mes y año de caducidad, sin traducir su formato. */

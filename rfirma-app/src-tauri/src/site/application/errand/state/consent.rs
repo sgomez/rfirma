@@ -13,7 +13,8 @@ use crate::site::domain::signing::SiteSignature;
 use crate::site::domain::triphase_server::ServerFormat;
 
 use crate::site::application::errand::outcome::{
-    ConfirmationConsent, LoadingConsent, SavingConsent, SavingHints, ServiceRefusal, SiteOutcome,
+    ConfirmationConsent, LoadingConsent, Moment, SavingConsent, SavingHints, ServiceRefusal,
+    SiteOutcome,
 };
 
 use super::{AreaToMark, LiveErrand};
@@ -317,6 +318,25 @@ impl LiveErrand {
                 Err(SiteOutcome::Refused(refusal.refusal()))
             }
         })
+    }
+
+    /// Si la ventana consiente sola el momento en curso, sin que la persona elija nada.
+    pub(in crate::site::application::errand) fn the_window_consents_alone(&self) -> bool {
+        matches!(
+            self.moment(),
+            Some(
+                Moment::AskingToSign {
+                    without_asking: true,
+                    ..
+                } | Moment::AskingToSignTheBatch {
+                    without_asking: true,
+                    ..
+                } | Moment::AskingToSignTheLocalBatch {
+                    without_asking: true,
+                    ..
+                }
+            )
+        )
     }
 
     /// Limpia los datos de consentimiento registrados.

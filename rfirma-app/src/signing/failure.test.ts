@@ -19,6 +19,8 @@ function withStatus(status: Certificate["status"]): Certificate {
     stores: ["card"],
     status,
     remembered: false,
+    siteDefault: false,
+    stuck: false,
     installed: false,
   };
 }

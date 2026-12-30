@@ -141,6 +141,10 @@ crossing! {
         pub status: StatusView,
         /// Si alguna de sus copias fue la usada en la última firma.
         pub remembered: bool,
+        /// Si es el certificado por defecto en las sedes (ADR-0010).
+        pub site_default: bool,
+        /// Si es el que `sticky` fijó en la sesión de sede en curso (ADR-0010).
+        pub stuck: bool,
         /// Si rFirma lo instaló desde un `.p12`: Preferencias solo enseña y quita estos.
         pub installed: bool,
     }
@@ -215,6 +219,8 @@ impl From<ListedCertificate> for CertificateView {
                 .collect(),
             status: certificate.status.into(),
             remembered: certificate.remembered,
+            site_default: certificate.site_default,
+            stuck: certificate.stuck,
             installed: certificate.installed,
         }
     }

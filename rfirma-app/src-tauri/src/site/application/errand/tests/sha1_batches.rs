@@ -118,7 +118,7 @@ fn the_remote_batch(
     if allowed_once {
         live.allow_sha1_once();
     }
-    consent(&desk, &asked.certificates[0].id, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&asked.certificates[0].id), &live).expect("el certificado sirve");
     let finished = finish_the_batch(&desk, &the_typed_secret(), &live);
 
     RemoteBatch {
@@ -239,7 +239,7 @@ fn the_local_batch(url: &AfirmaUrl, allowed: bool, allowed_once: bool) -> LocalB
     let ErrandStep::AskingToSignTheLocalBatch(asked) = remembered(&live, step) else {
         panic!("un lote local pide consentimiento");
     };
-    consent(&desk, &asked.certificates[0].id, &live).expect("el certificado sirve");
+    consent(&desk, Choice::of(&asked.certificates[0].id), &live).expect("el certificado sirve");
     let finished = finish_the_local_batch(&desk, &the_typed_secret(), &live);
     let result = finished.is_ok().then(|| the_batch_result(&mut wire));
 
