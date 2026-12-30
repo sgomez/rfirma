@@ -2,7 +2,7 @@ use super::super::*;
 use crate::desktop::application::invocation::Invocation;
 use crate::site::application::tests::InMemoryCaSlots;
 use crate::site::domain::channel::{
-    ChannelDuty, ChannelError, ChannelLocation, OpenChannel, Shutdown, Situation,
+    ChannelDuty, ChannelError, ChannelLocation, Delivery, OpenChannel, Shutdown, Situation,
 };
 use crate::site::domain::local_ca::has_the_local_ca_subject;
 use crate::site::domain::local_ca::ChannelMark;

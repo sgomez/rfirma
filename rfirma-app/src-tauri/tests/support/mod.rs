@@ -561,14 +561,16 @@ pub async fn the_channel_at(
     duty: ChannelDuty,
     operations: SiteOperations,
 ) -> OpenChannel {
-    serve(
+    let mut channel = serve(
         bound_once_free(location).await,
         &material.certificate,
         duty,
         operations,
     )
     .await
-    .expect("el canal deberia levantarse")
+    .expect("el canal deberia levantarse");
+    channel.start();
+    channel
 }
 
 /// Ata la ubicación esperando a que se libere: el puerto fijo del protocolo 3 es el mismo en cada

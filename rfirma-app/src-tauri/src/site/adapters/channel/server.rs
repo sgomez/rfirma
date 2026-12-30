@@ -17,7 +17,7 @@ use crate::site::adapters::cookies::OperationCookies;
 use crate::site::adapters::tls::LocalServerCertificate;
 use crate::site::domain::channel::ChannelDuty;
 use crate::site::domain::channel::{ChannelError, Situation};
-use crate::site::domain::channel::{ChannelLocation, OpenChannel, Shutdown};
+use crate::site::domain::channel::{ChannelLocation, Delivery, OpenChannel, Shutdown};
 use crate::site::domain::site_origin::SiteOrigin;
 
 use crate::site::ports::Inbox;
@@ -25,7 +25,7 @@ use crate::site::ports::Inbox;
 /// Manejador que atiende la operación recibida por el canal.
 pub type SiteOperations = Inbox;
 
-/// Inicia la escucha del canal sobre un listener ya enlazado.
+/// Prepara el canal sobre un listener ya enlazado sin aceptar conexiones hasta `OpenChannel::start` (ADR-0020).
 pub async fn serve(
     listener: LoopbackListeners,
     certificate: &LocalServerCertificate,
@@ -37,17 +37,21 @@ pub async fn serve(
     let port = listener.port().map_err(not_listening)?;
     let acceptor = Arc::new(acceptor_for(certificate)?);
     let listener = listener.into_async().map_err(not_listening)?;
+    let runtime = tokio::runtime::Handle::current();
 
     let (stop, stopped) = oneshot::channel();
-    tokio::spawn(accept_until_stopped(
-        listener, acceptor, duty, operations, stopped,
-    ));
+    let start = Delivery::of(move || {
+        runtime.spawn(accept_until_stopped(
+            listener, acceptor, duty, operations, stopped,
+        ));
+    });
 
-    Ok(OpenChannel::new(
+    Ok(OpenChannel::awaiting(
         port,
         Shutdown::of(move || {
             let _ = stop.send(());
         }),
+        start,
     ))
 }
 

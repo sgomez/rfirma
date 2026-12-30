@@ -5,9 +5,7 @@ pub mod repair;
 
 use std::path::PathBuf;
 
-use crate::site::domain::channel::{
-    ArrivalMode, ChannelError, Delivery, Situation as ChannelSituation,
-};
+use crate::site::domain::channel::{ArrivalMode, ChannelError, Situation as ChannelSituation};
 use crate::site::domain::local_ca::ChannelMark;
 use crate::site::domain::trust::{blocks_the_site, Moment as TrustMoment};
 use crate::site::ports::{LocalCaSlots, TrustStores};
@@ -206,25 +204,24 @@ pub fn attend_site_launch_with_threshold(
     match &mut attendance {
         Attendance::Serving { channel, errand } => {
             live.keep_the_window(Arc::clone(&window));
-            let delivery = channel.take_delivery();
             let the_browser_comes_through_the_local_channel =
                 errand.arrival() == ArrivalMode::Awaited;
             match local_ca {
                 LocalCaReach::Nowhere if the_browser_comes_through_the_local_channel => {
-                    deliver(delivery);
                     open(
                         live,
                         &*window,
                         SiteWindowContent::ADeadEnd(DeadEnd::NoLocalCa),
                     );
                     window.show();
+                    channel.start();
                 }
                 LocalCaReach::Nowhere | LocalCaReach::NotAnObstacle => {
                     open(live, &*window, SiteWindowContent::TheErrand(&*errand));
                     if errand.arrival() == ArrivalMode::Awaited {
                         live.arm_backing_timeout(Arc::clone(&window), threshold);
                     }
-                    deliver(delivery);
+                    channel.start();
                 }
             }
         }
@@ -264,15 +261,15 @@ pub fn attend_site_launch_with_threshold(
                     if no_errand_in_flight {
                         live.arm_channel_refusal_wait(Arc::clone(&window), threshold);
                     }
+                    channel.start();
                 }
                 ArrivalMode::Immediate => {
-                    let delivery = channel.take_delivery();
                     if no_errand_in_flight && refusal.untrusted_server().is_some() {
-                        if let Some(delivery) = delivery {
+                        if let Some(delivery) = channel.take_delivery() {
                             live.hold_the_answer(delivery);
                         }
                     } else {
-                        deliver(delivery);
+                        channel.start();
                     }
                     if no_errand_in_flight {
                         window.show();
@@ -321,12 +318,6 @@ pub fn warn_before_launching(
 
 fn comes_from_an_old_web_client(url: &str) -> bool {
     AfirmaUrl::parse(url).is_ok_and(|url| warns_of_an_old_web_client(&url))
-}
-
-fn deliver(delivery: Option<Delivery>) {
-    if let Some(delivery) = delivery {
-        delivery.now();
-    }
 }
 
 fn open(live: &LiveErrand, window: &dyn SiteWindow, content: SiteWindowContent<'_>) {

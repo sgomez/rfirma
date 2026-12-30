@@ -137,17 +137,7 @@ impl fmt::Display for ChannelError {
 
 impl std::error::Error for ChannelError {}
 
-/// Llegada de la operación con la que se abrió el canal: esperada por un mensaje futuro, o
-/// inmediata con su entrega ya resuelta.
-pub enum Arrival {
-    /// El canal espera a que llegue un mensaje futuro.
-    Awaited,
-    /// La operación ya llegó resuelta al abrir el canal (servidor intermedio); una llegada
-    /// inmediata sin entrega no se puede construir.
-    Immediate(Delivery),
-}
-
-/// El modo de una `Arrival`, sin la entrega que solo trae la inmediata.
+/// Modo de llegada de la operación con la que se abrió el canal.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ArrivalMode {
     /// El canal espera a que llegue un mensaje futuro.
@@ -156,11 +146,12 @@ pub enum ArrivalMode {
     Immediate,
 }
 
-/// Canal abierto con su puerto de escucha, asa de cierre y su llegada.
+/// Canal abierto con su puerto de escucha, asa de cierre, llegada y arranque diferido.
 pub struct OpenChannel {
     port: u16,
     shutdown: Shutdown,
-    arrival: Arrival,
+    arrival: ArrivalMode,
+    delivery: Option<Delivery>,
 }
 
 impl OpenChannel {
@@ -169,18 +160,28 @@ impl OpenChannel {
         Self {
             port,
             shutdown,
-            arrival: Arrival::Awaited,
+            arrival: ArrivalMode::Awaited,
+            delivery: None,
         }
     }
 
-    /// Un canal que, además, trae ya resuelta la operación a entregar: quien lo abre no espera a
-    /// un mensaje futuro (servidor intermedio), así que la entrega no puede correr hasta que
-    /// quien llama haya registrado el trámite, o se atendería sin él (ADR-0016).
+    /// Un canal con llegada esperada que no acepta conexiones hasta que se dispara `start` (ADR-0020).
+    pub fn awaiting(port: u16, shutdown: Shutdown, start: Delivery) -> Self {
+        Self {
+            port,
+            shutdown,
+            arrival: ArrivalMode::Awaited,
+            delivery: Some(start),
+        }
+    }
+
+    /// Un canal con la operación ya resuelta, cuya entrega no corre hasta registrarse el trámite (ADR-0016, ADR-0020).
     pub fn with_delivery(port: u16, shutdown: Shutdown, delivery: Delivery) -> Self {
         Self {
             port,
             shutdown,
-            arrival: Arrival::Immediate(delivery),
+            arrival: ArrivalMode::Immediate,
+            delivery: Some(delivery),
         }
     }
 
@@ -191,17 +192,18 @@ impl OpenChannel {
 
     /// El modo de la llegada, sin retirar la entrega que pueda traer.
     pub fn arrival_mode(&self) -> ArrivalMode {
-        match &self.arrival {
-            Arrival::Awaited => ArrivalMode::Awaited,
-            Arrival::Immediate(_) => ArrivalMode::Immediate,
-        }
+        self.arrival
     }
 
-    /// Retira la entrega pendiente, si la trae, para que quien la retira decida cuándo dispararla.
+    /// Retira la entrega o el arranque diferido pendientes, para que quien llama decida cuándo dispararlo.
     pub fn take_delivery(&mut self) -> Option<Delivery> {
-        match std::mem::replace(&mut self.arrival, Arrival::Awaited) {
-            Arrival::Awaited => None,
-            Arrival::Immediate(delivery) => Some(delivery),
+        self.delivery.take()
+    }
+
+    /// Dispara el arranque o la entrega diferidos del canal, si siguen pendientes.
+    pub fn start(&mut self) {
+        if let Some(delivery) = self.delivery.take() {
+            delivery.now();
         }
     }
 

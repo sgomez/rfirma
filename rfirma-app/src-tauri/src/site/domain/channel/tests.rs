@@ -72,3 +72,38 @@ fn a_service_channel_serves_operations_until_it_idles() {
         ChannelTenure::UntilTheChannelIdles
     );
 }
+
+#[test]
+fn an_awaiting_channel_keeps_its_awaited_mode_and_starts_once() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    let starts = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&starts);
+    let mut channel = OpenChannel::awaiting(
+        51001,
+        Shutdown::of(|| {}),
+        Delivery::of(move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+        }),
+    );
+
+    assert_eq!(channel.arrival_mode(), ArrivalMode::Awaited);
+    assert_eq!(starts.load(Ordering::SeqCst), 0);
+
+    channel.start();
+    channel.start();
+
+    assert_eq!(starts.load(Ordering::SeqCst), 1);
+    assert_eq!(channel.arrival_mode(), ArrivalMode::Awaited);
+}
+
+#[test]
+fn taking_delivery_from_an_immediate_channel_preserves_its_immediate_mode() {
+    let mut channel = OpenChannel::with_delivery(0, Shutdown::of(|| {}), Delivery::of(|| {}));
+
+    assert_eq!(channel.arrival_mode(), ArrivalMode::Immediate);
+    assert!(channel.take_delivery().is_some());
+    assert!(channel.take_delivery().is_none());
+    assert_eq!(channel.arrival_mode(), ArrivalMode::Immediate);
+}

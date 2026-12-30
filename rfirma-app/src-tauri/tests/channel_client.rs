@@ -6,9 +6,11 @@ use support::*;
 
 use rfirma_lib::site::adapters::channel::{bind_first_free, THE_PORT_OF_THE_THIRD_PROTOCOL};
 use rfirma_lib::site::adapters::codec::V4Codec;
-use rfirma_lib::site::application::errand::LiveErrand;
+use rfirma_lib::site::application::errand::{LiveErrand, Moment};
 use rfirma_lib::site::application::site::{Attendance, CodecTable};
-use rfirma_lib::site::application::startup::{attend_site_launch, LocalCaReach};
+use rfirma_lib::site::application::startup::{
+    attend_site_launch, attend_site_launch_with_threshold, LocalCaReach,
+};
 use rfirma_lib::site::domain::channel::ChannelLocation;
 use rfirma_lib::site::domain::protocol::LaunchRequest;
 
@@ -110,7 +112,7 @@ async fn the_channel_ends_up_on_one_of_the_ports_the_site_drew() {
     let listener = bind_first_free(&ChannelLocation::Drawn(drawn.clone()))
         .expect("alguno de los tres deberia estar libre");
 
-    let channel = serve(
+    let mut channel = serve(
         listener,
         &certificate,
         ChannelDuty::Serve(NegotiatedCredential::Required(
@@ -120,6 +122,7 @@ async fn the_channel_ends_up_on_one_of_the_ports_the_site_drew() {
     )
     .await
     .expect("el canal deberia levantarse");
+    channel.start();
 
     assert!(
         drawn.contains(&channel.port()),
@@ -148,7 +151,7 @@ async fn the_channel_answers_on_both_loopbacks() {
         listener.local_addr().expect("atado").port()
     };
     let listener = bind_first_free(&ChannelLocation::Drawn(vec![port])).expect("estaba libre");
-    let channel = serve(
+    let mut channel = serve(
         listener,
         &certificate,
         ChannelDuty::Serve(NegotiatedCredential::Required(
@@ -158,6 +161,7 @@ async fn the_channel_answers_on_both_loopbacks() {
     )
     .await
     .expect("el canal deberia levantarse");
+    channel.start();
     let ca_pem = ca.certificate_pem().expect("la CA local en PEM");
 
     for address in ["127.0.0.1", "::1"] {
@@ -278,6 +282,128 @@ async fn a_site_launch_ends_with_the_echo_answered_over_the_open_channel() {
     let mut client = ChannelClient::connect(channel.port(), Some(&ca_pem)).await;
 
     assert_eq!(client.echo(CREDENTIAL).await, Some("OK".to_owned()));
+}
+
+struct RecordingWindow(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
+
+impl rfirma_lib::site::application::startup::SiteWindow for RecordingWindow {
+    fn open(&self, _content: rfirma_lib::site::application::startup::SiteWindowContent<'_>) {
+        self.0.lock().expect("candado").push("open".to_owned());
+    }
+    fn show(&self) {
+        self.0.lock().expect("candado").push("show".to_owned());
+    }
+    fn hide(&self) {}
+    fn close(&self) {}
+    fn errand_ended(&self, _delivered: rfirma_lib::site::ports::Acknowledgement) {}
+}
+
+fn a_codec_table() -> CodecTable {
+    CodecTable {
+        v4: std::sync::Arc::new(V4Codec),
+        v3: std::sync::Arc::new(rfirma_lib::site::adapters::codec_v3::V3Codec),
+        v1: std::sync::Arc::new(|version| {
+            std::sync::Arc::new(rfirma_lib::site::adapters::codec_v1::V1Codec::new(version))
+                as rfirma_lib::site::application::errand::NegotiatedCodec
+        }),
+        relay: std::sync::Arc::new(|key, version| {
+            std::sync::Arc::new(rfirma_lib::site::adapters::codec_relay::RelayCodec::new(
+                key, version,
+            )) as rfirma_lib::site::application::errand::NegotiatedCodec
+        }),
+    }
+}
+
+fn recording_operations(
+    live: &std::sync::Arc<LiveErrand>,
+    events: &std::sync::Arc<std::sync::Mutex<Vec<String>>>,
+    moment: Moment,
+) -> SiteOperations {
+    let live_arrived = std::sync::Arc::clone(live);
+    let events_arrived = std::sync::Arc::clone(events);
+    let live_deliver = std::sync::Arc::clone(live);
+    let events_deliver = std::sync::Arc::clone(events);
+    SiteOperations::of(
+        move || {
+            events_arrived
+                .lock()
+                .expect("candado")
+                .push("arrived".to_owned());
+            live_arrived.browser_arrived();
+        },
+        move |_url, _origin, reply| {
+            events_deliver
+                .lock()
+                .expect("candado")
+                .push("deliver".to_owned());
+            live_deliver.note(moment.clone());
+            let _ = reply.answer("ok".to_owned());
+        },
+    )
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_websocket_launch_prepares_the_window_and_timer_before_accepting_connections() {
+    let free = std::net::TcpListener::bind("127.0.0.1:0")
+        .expect("puerto efimero")
+        .local_addr()
+        .expect("atado")
+        .port();
+    let ca = LocalCa::generate(ChannelMark::Native).expect("la CA local deberia generarse");
+    let ca_pem = ca.certificate_pem().expect("la CA local en PEM");
+    let certificate =
+        LocalServerCertificate::issued_by(&ca).expect("el certificado deberia emitirse");
+
+    let events = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let live = std::sync::Arc::new(LiveErrand::default());
+    let delivered_moment = Moment::AskingForConsent {
+        certificates: Vec::new(),
+        not_accepted: 0,
+    };
+    let operations = recording_operations(&live, &events, delivered_moment.clone());
+    let url = format!("afirma://websocket?ports={free}&v=4&idsession={CREDENTIAL}");
+    let client_handle = std::sync::Mutex::new(None);
+    let runtime = tokio::runtime::Handle::current();
+
+    let attendance = attend_site_launch_with_threshold(
+        &url,
+        &a_codec_table(),
+        &|ports, duty| {
+            let listener = bind_first_free(ports)?;
+            let channel = tokio::task::block_in_place(|| {
+                runtime.block_on(serve(listener, &certificate, duty, operations.clone()))
+            })?;
+            let port = channel.port();
+            let ca_pem = ca_pem.clone();
+            *client_handle.lock().expect("candado") = Some(runtime.spawn(async move {
+                let mut client = ChannelClient::connect(port, Some(&ca_pem)).await;
+                client.say(&an_operation("selectcert")).await
+            }));
+            std::thread::sleep(Duration::from_millis(50));
+            Ok(channel)
+        },
+        std::sync::Arc::new(RecordingWindow(std::sync::Arc::clone(&events))),
+        &live,
+        LocalCaReach::NotAnObstacle,
+        Duration::from_millis(80),
+    );
+
+    assert!(matches!(attendance, Attendance::Serving { .. }));
+    let answer = client_handle
+        .into_inner()
+        .expect("candado")
+        .expect("el cliente se lanzo")
+        .await
+        .expect("el cliente termino");
+    assert_eq!(answer, Some("ok".to_owned()));
+
+    tokio::time::sleep(Duration::from_millis(120)).await;
+
+    assert!(live.is_revealed());
+    assert_eq!(live.moment(), Some(delivered_moment));
+    let recorded = events.lock().expect("candado").clone();
+    assert_eq!(recorded.first().map(String::as_str), Some("open"));
+    assert!(recorded.iter().any(|event| event == "show"));
 }
 
 /// Más que el máximo de 240s que el original le daba a un lote (`setConnectionLostTimeout`).
