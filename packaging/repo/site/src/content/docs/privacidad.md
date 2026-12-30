@@ -71,6 +71,8 @@ participas. Los recientes y el último certificado se apagan y se borran en las
 
 - **Versiones nuevas**: rFirma pregunta a GitHub o a rfirma.com si hay una versión nueva,
   sin enviar ningún identificador tuyo. Se apaga en las Preferencias.
+- **Firmas conjuntas**: rFirma consulta en Google Drive cómo van las que recuerda, también
+  si participas sin cuenta de Google.
 - **Sedes electrónicas**: cuando firmas a petición de una sede, rFirma le envía a ella, o al
   servidor que indique, la firma y el certificado. Los trata esa sede según su propia
   política.
