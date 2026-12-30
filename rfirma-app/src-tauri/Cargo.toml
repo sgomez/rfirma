@@ -287,6 +287,13 @@ too_many_lines = "warn"
 [profile.release]
 strip = true
 
+# Basta para las líneas de los backtraces; para el depurador, `CARGO_PROFILE_DEV_DEBUG=full`.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 # Con debug assertions, pcsc entra en pánico ante códigos ajenos a PC/SC, como el 0x458 de Win32
 # que devuelve WinSCard al sacar la tarjeta; sin ellas, informa de `UnknownError`.
 [profile.dev.package.pcsc]
