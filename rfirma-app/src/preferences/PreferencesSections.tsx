@@ -17,6 +17,7 @@ import type { Certificate } from "../signing/certificate";
 import type { DestinationMode } from "./destinationMode";
 import type { SaveFailure, Section } from "./PreferencesView";
 import type { Preferences } from "./preferences";
+import { SiteDefaultField, type SiteDefaultFieldProps } from "./SiteDefaultField";
 import { THEMES } from "./theme";
 
 /** El título de página que abre cada panel: versalitas, con su divisoria debajo. */
@@ -217,6 +218,7 @@ interface SigningSectionProps {
   titleId: string;
   saveFailure: SaveFailure | null;
   preferences: Preferences;
+  siteDefault: SiteDefaultFieldProps;
   onRememberVisibleSignatureChange: (checked: boolean) => void;
   onChooseDestinationClick: () => void;
   onDestinationModeChange: (mode: DestinationMode) => void;
@@ -229,6 +231,7 @@ export function SigningSection({
   titleId,
   saveFailure,
   preferences,
+  siteDefault,
   onRememberVisibleSignatureChange,
   onChooseDestinationClick,
   onDestinationModeChange,
@@ -255,6 +258,7 @@ export function SigningSection({
           onChooseDestinationClick={onChooseDestinationClick}
           onDestinationModeChange={onDestinationModeChange}
         />
+        <SiteDefaultField {...siteDefault} />
         <Switch
           checked={preferences.consentCountdown}
           label={t("preferences.consentCountdown.label")}

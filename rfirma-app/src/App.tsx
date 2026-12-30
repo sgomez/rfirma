@@ -395,10 +395,7 @@ export function App({
               onChooseDestination={chooseDestination}
               onChange={changeSettings}
               onForgetActivity={forgetAll}
-              installedCertificates={certificateListing.installed}
-              onInstallCertificate={certificateListing.install}
-              onRemoveCertificate={certificateListing.remove}
-              onEmptyStore={certificateListing.emptyStore}
+              {...certificateListing.forPreferences}
               googleAccount={googleAccount}
               initialSection={view === "roundPreferences" ? "rounds" : "general"}
               onClose={() => setView(null)}

@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { anInstalledCertificate } from "../preferences/testing/fixtures";
 import type { Certificate, CertificateStore } from "./certificate";
+import { inMemorySiteDefault } from "./certificate";
 import { announcingCertificateStore } from "./testing/readers";
 import { useCertificateListing } from "./useCertificateListing";
 
@@ -10,6 +11,7 @@ const onToken = anInstalledCertificate({ id: "token", stores: ["card"], installe
 
 function aStore(found: Certificate[], overrides: Partial<CertificateStore> = {}): CertificateStore {
   return {
+    ...inMemorySiteDefault(),
     list: vi.fn(async () => [...found]),
     listOtherThanCards: vi.fn(async () => [...found]),
     install: vi.fn(async () => false),

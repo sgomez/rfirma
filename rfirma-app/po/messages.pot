@@ -1408,6 +1408,15 @@ msgstr ""
 msgid "preferences.rememberVisibleSignature.label"
 msgstr ""
 
+msgid "preferences.siteDefault.label"
+msgstr ""
+
+msgid "preferences.siteDefault.none"
+msgstr ""
+
+msgid "preferences.siteDefault.unavailable"
+msgstr ""
+
 msgid "preferences.consentCountdown.label"
 msgstr ""
 

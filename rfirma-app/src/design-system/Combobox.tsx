@@ -160,7 +160,7 @@ export function Combobox<T>({
       const start = offset;
       offset += group.options.length;
       const rendered = group.options.map((option, index) => renderOne(option, start + index));
-      if (!withHeaders) return rendered;
+      if (!withHeaders || group.label === undefined) return rendered;
       return (
         // biome-ignore lint/a11y/useSemanticElements: dentro de un `listbox` el grupo de opciones es `role="group"`; un `<fieldset>` no.
         <div role="group" aria-label={group.label} className="combobox__group" key={group.label}>
