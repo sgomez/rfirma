@@ -50,7 +50,7 @@ necesite.
 
 El caso que obliga a escribirlo es el **banco de conformidad** (TD-55): el `autoscript.js`
 publicado en el tag `v1.9.2` de `clienteafirma`, corriendo bajo Node contra el canal `wss://` de
-rfirma en `tests/conformance_*.rs`. El sujeto es **nuestro** canal; el cliente publicado es
+rfirma en `tests/integration/conformance_*.rs`. El sujeto es **nuestro** canal; el cliente publicado es
 el instrumento, y es un fichero de 219 KB con su huella. **Es grada B, en el carril rápido**, y
 es el único sitio donde se mide que hablamos el mismo dialecto que el cliente que ejecutan las
 sedes de verdad. Lo baja `just autoscript` —el pin, URL y `sha256`, vive en el `justfile`— y el
@@ -89,7 +89,7 @@ solo el coste de *ejecutar* se paga en los tres minutos.
 
 Las `conformance_*` de la grada C pasan por el cliente publicado byte a byte, pero con las esperas
 fijas de su `setTimeout` (3 s antes del primer intento, reintentos de 2 y 3 s) divididas entre diez
-(`RFIRMA_BENCH_CLOCK_DIVISOR`, que fija `tests/support/mod.rs`): sin ello cada prueba duerme unos
+(`RFIRMA_BENCH_CLOCK_DIVISOR`, que fija `tests/integration/support/bench/mod.rs`): sin ello cada prueba duerme unos
 5 s y el carril paga 90 s de reloj. Lo que se pierde es el tiempo real de espera, no el protocolo;
 la consola de `rfirma-conformance` no lo fija y corre con el reloj real. `test-native` lanza 8 hilos
 porque estas pruebas esperan, no calculan.

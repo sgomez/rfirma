@@ -1,9 +1,6 @@
 //! Negociación del protocolo entre el cliente publicado y el canal que abre rFirma, versión a versión.
 
-#[allow(dead_code, unused_imports)]
-mod support;
-
-use support::*;
+use crate::support::bench::*;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_url_the_published_client_builds_is_the_one_rfirma_reads() {

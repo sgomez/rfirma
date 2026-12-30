@@ -1,9 +1,6 @@
 //! Servidor intermedio (`setForceWSMode(true)`): la URL larga preprocesada y el destino que solo revela el XML de parámetros.
 
-#[allow(dead_code, unused_imports)]
-mod support;
-
-use support::*;
+use crate::support::bench::*;
 
 /// El servidor intermedio del banco visto desde rFirma: sirve lo que el cliente publicado subió y
 /// guarda la respuesta, sin mirar la dirección del servlet, que en el banco es siempre el mismo.

@@ -1,9 +1,6 @@
 //! La firma, y la firma con guardado, del cliente publicado en `CAdEStri`, `PAdEStri`, `XAdEStri` y `FacturaEtri` contra el servidor trifásico falso de la sede, y sus dos rechazos.
 
-#[allow(dead_code, unused_imports)]
-mod support;
-
-use support::*;
+use crate::support::bench::*;
 
 async fn the_triphase_round_of(script: &str, cop: &str, format: &str) {
     if !the_bench_can_be_mounted() {

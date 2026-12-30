@@ -1,9 +1,6 @@
 //! Transferencia de ficheros con el portal: `saveDataToFile`, `getFileNameContentBase64`, `getMultiFileNameContentBase64` y `signAndSaveToFile`.
 
-#[allow(dead_code, unused_imports)]
-mod support;
-
-use support::*;
+use crate::support::bench::*;
 
 /// Guarda datos en disco con `saveDataToFile` y verifica la respuesta `SAVE_OK` y el fichero escrito.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
