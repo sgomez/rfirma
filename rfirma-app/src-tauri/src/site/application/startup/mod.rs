@@ -209,6 +209,7 @@ pub fn attend_site_launch_with_threshold(
     match &mut attendance {
         Attendance::Serving { channel, errand } => {
             live.keep_the_window(Arc::clone(&window));
+            live.keep_the_backing_threshold(threshold);
             let the_browser_comes_through_the_local_channel =
                 errand.arrival() == ArrivalMode::Awaited;
             match local_ca {
