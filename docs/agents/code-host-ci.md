@@ -151,7 +151,8 @@ to be fast.
 | cron | `CVE del flatpak` (`flatpak-cves.yml`) | weekly cron and manual dispatch only; red when the NVD has a CVE for the OpenSC or pcsc-lite version pinned in the manifest (Grype, ignores in `packaging/flatpak/grype.yaml`) |
 
 **Carriles por ficheros.** En un PR, `Alcance` pasa la lista de ficheros a
-`scripts/ci-lanes.sh`, y en un push a `main` la del intervalo `before...sha`. Un
+`scripts/ci-lanes.sh`, y en un push a `main` la de lo cambiado desde el
+último push en verde. Un
 carril de Linux se salta —queda `skipped`, que el run cuenta como verde— solo
 si todos los ficheros están en su lista de ajenos. Ante la duda corre: el
 `justfile`, `.github/`, una ruta nueva o un fallo de la API los encienden

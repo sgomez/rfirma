@@ -5,6 +5,8 @@ name: CI
 on:
   pull_request:
     branches-ignore: ['agent/developer/spec-*']
+    # `closed` no prueba nada: cancela, por la concurrencia, lo que la PR tuviera en marcha.
+    types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
   workflow_dispatch:
@@ -15,10 +17,10 @@ on:
 permissions:
   contents: read
 
-# Solo en PR: en main cada commit merece su ejecucion.
+# Lo cancelado en main lo prueba el push siguiente, que compara con el ultimo verde (ADR-0014).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -37,11 +39,12 @@ jobs:
   scope:
     name: Alcance
     # La PR de versión no prueba nada: es main con otro número, y al fusionarla lo prueba el push (ADR-0014).
-    if: github.head_ref != 'release/next-version' || github.event.pull_request.head.repo.fork
+    if: github.event.action != 'closed' && (github.head_ref != 'release/next-version' || github.event.pull_request.head.repo.fork)
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
+      actions: read
     outputs:
       java: ${{ steps.lanes.outputs.java }}
       web: ${{ steps.lanes.outputs.web }}
@@ -69,7 +72,6 @@ jobs:
           FULL: ${{ contains(github.event.pull_request.labels.*.name, 'ci-full') }}
           WINDOWS: ${{ contains(github.event.pull_request.labels.*.name, 'ci-windows') }}
           MACOS: ${{ contains(github.event.pull_request.labels.*.name, 'ci-macos') }}
-          BEFORE: ${{ github.event.before }}
         run: |
           : > files
           scripts/platform-files.sh > platform-files
@@ -95,15 +97,17 @@ jobs:
             push)
               options+=(--no-platforms)
               platform_skip="omitido en un push, lo cubre la nocturna (nightly.yml)"
-              if [[ "$BEFORE" =~ ^0*$ ]]; then
-                reason="push sin commit anterior"
-              elif ! gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$GITHUB_SHA" > compare.json; then
+              green="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" \
+                --jq '.workflow_runs[0].head_sha // empty')" || green=""
+              if [ -z "$green" ]; then
+                reason="ningun push anterior en verde"
+              elif ! gh api "repos/$GITHUB_REPOSITORY/compare/$green...$GITHUB_SHA" > compare.json; then
                 reason="la API no dio la comparacion"
               elif [ "$(jq '.files // [] | length' compare.json)" -ge 300 ]; then
                 reason="300 ficheros o mas, mas de los que lista la API"
               else
                 jq -r '.files // [] | .[] | .filename, (.previous_filename // empty)' compare.json > files
-                reason="ficheros del push"
+                reason="ficheros desde ${green:0:8}, el ultimo push en verde"
               fi
               ;;
             *)
