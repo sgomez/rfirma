@@ -1,6 +1,6 @@
 //! Las firmas conjuntas en marcha en la ventana principal: abrir y quitar las de la lista, poner al día la que hay delante y avisar de lo que pasa en las demás.
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SharedRounds } from "./App.useSharedRounds";
 import { Icon } from "./design-system/icons";
@@ -44,38 +44,67 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
   const [signed, setSigned] = useState<readonly SomeoneSigned[]>([]);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
-  const [changes, setChanges] = useState(0);
   const attempts = useRef(0);
+  const notices = useRef(0);
+  /** El último aviso sin atender de cada una. */
+  const unattended = useRef(new Map<string, number>());
+  const catchingUp = useRef(new Set<string>());
   const latest = useRef(input);
   latest.current = input;
 
+  const read = useCallback(
+    async (id: string) => {
+      const heard = notices.current;
+      const attend = () => {
+        if ((unattended.current.get(id) ?? 0) <= heard) unattended.current.delete(id);
+      };
+      try {
+        const round = await backend.openAgain(id);
+        attend();
+        return round;
+      } catch (thrown) {
+        if (isGone(classify(thrown))) attend();
+        throw thrown;
+      }
+    },
+    [backend],
+  );
+
+  const catchUp = useCallback(
+    async (id: string) => {
+      if (!unattended.current.has(id) || catchingUp.current.has(id)) return;
+      catchingUp.current.add(id);
+      const heard = notices.current;
+      try {
+        latest.current.shared.update(await read(id));
+      } catch (thrown) {
+        if (isGone(classify(thrown))) latest.current.shared.isGone(id);
+      }
+      catchingUp.current.delete(id);
+      const hasNewer = (unattended.current.get(id) ?? 0) > heard;
+      if (hasNewer && latest.current.inFrontId === id) void catchUp(id);
+    },
+    [read],
+  );
+
   useEffect(
     () =>
-      backend.onChanged((_, news) => {
-        const elsewhere = news.filter(({ id }) => id !== latest.current.inFrontId);
+      backend.onChanged((remembered, arrived) => {
+        const elsewhere = arrived.filter(({ id }) => id !== latest.current.inFrontId);
         setSigned((was) => [...was, ...elsewhere]);
-        setChanges((times) => times + 1);
+        notices.current += 1;
+        for (const { id, news } of remembered)
+          if (news) unattended.current.set(id, notices.current);
+        if (latest.current.inFrontId !== null) void catchUp(latest.current.inFrontId);
       }),
-    [backend],
+    [backend, catchUp],
   );
 
   useEffect(() => {
     if (inFrontId === null) return;
     setSigned((was) => was.filter(({ id }) => id !== inFrontId));
-  }, [inFrontId]);
-
-  const hasNews = rounds.some(({ id, news }) => news && id === inFrontId);
-  // Sin conexión la novedad sigue ahí: solo se vuelve a leer con la siguiente.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `changes` es quien la trae.
-  useEffect(() => {
-    if (!hasNews || inFrontId === null) return;
-    backend.openAgain(inFrontId).then(
-      (round) => latest.current.shared.update(round),
-      (thrown: unknown) => {
-        if (isGone(classify(thrown))) latest.current.shared.isGone(inFrontId);
-      },
-    );
-  }, [hasNews, inFrontId, changes, backend]);
+    void catchUp(inFrontId);
+  }, [inFrontId, catchUp]);
 
   const select = async (id: string) => {
     const { documents, shared, onUncover } = latest.current;
@@ -91,7 +120,7 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
     }
     setOpeningId(id);
     try {
-      const round = await backend.openAgain(id);
+      const round = await read(id);
       if (mine === attempts.current) await shared.show(round);
     } catch (thrown) {
       if (mine === attempts.current)

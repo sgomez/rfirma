@@ -479,6 +479,77 @@ describe("when someone signs one the person organizes", () => {
   });
 });
 
+describe("reading the one in front after a notice", () => {
+  const LOOPING = 10;
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  // Un solo `act` juntaría en un render que el punto se quite y vuelva.
+  const settle = async () => {
+    for (let turn = 0; turn < 30; turn += 1) await act(() => wait(2));
+  };
+
+  it("happens once for each notice, even if the list cannot forget what is new", async () => {
+    let listed = [CONTRACT];
+    const list = async () => {
+      await wait(5);
+      return listed;
+    };
+    const { user, change, openAgain } = start([CONTRACT], { list });
+    await user.click(within(await center()).getByRole("button", { name: /^Contrato/ }));
+    await tab("Contrato.pdf");
+    listed = [{ ...CONTRACT, news: true }];
+    openAgain.mockClear();
+    openAgain.mockImplementation(async () =>
+      openAgain.mock.calls.length < LOOPING ? sharedOf(CONTRACT) : new Promise(() => {}),
+    );
+
+    await change(listed, [luisSigns]);
+    await settle();
+    expect(openAgain).toHaveBeenCalledTimes(1);
+
+    await change(listed, [luisSigns]);
+    await settle();
+    expect(openAgain).toHaveBeenCalledTimes(2);
+  });
+
+  it("happens again when another notice arrives halfway, after finishing", async () => {
+    const { user, change, openAgain } = start([CONTRACT]);
+    await user.click(within(await center()).getByRole("button", { name: /^Contrato/ }));
+    await tab("Contrato.pdf");
+    openAgain.mockClear();
+    let finish: (round: SharedRound) => void = () => {};
+    openAgain.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    openAgain.mockResolvedValue(sharedOf(CONTRACT, { luis: "signed" }));
+    const news = [{ ...CONTRACT, news: true }];
+
+    await change(news);
+    await change(news, [luisSigns]);
+    expect(openAgain).toHaveBeenCalledTimes(1);
+    await act(async () => finish(sharedOf(CONTRACT)));
+    await settle();
+
+    expect(openAgain).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText("2 de 3 firmas")).toBeInTheDocument();
+  });
+
+  it("happens on going to the tab of another one with news", async () => {
+    const { user, change, openAgain } = start([CONTRACT, MINUTES]);
+    await user.click(within(await center()).getByRole("button", { name: /^Contrato/ }));
+    await tab("Contrato.pdf");
+    const open = await menu(user);
+    await user.click(open.getByRole("menuitem", { name: /^Acta/ }));
+    await tab("Acta.pdf");
+    openAgain.mockClear();
+    await change([{ ...CONTRACT, news: true }, MINUTES]);
+    await settle();
+    expect(openAgain).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("tab", { name: "Contrato.pdf" }));
+    await settle();
+
+    expect(openAgain).toHaveBeenCalledExactlyOnceWith(CONTRACT.id);
+  });
+});
+
 describe("the joint signings in the native titlebar of Linux", () => {
   const onLinux = async (known: readonly RememberedRound[]) => {
     const titlebar = inMemoryNativeTitlebar();
