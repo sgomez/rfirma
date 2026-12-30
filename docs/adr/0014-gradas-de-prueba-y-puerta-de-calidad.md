@@ -78,7 +78,7 @@ verdad: ofrecer tres puertos y quedarse con el que abra.
 
 ### Las pruebas de la grada C se compilan siempre y se ejecutan solo en el lento
 
-Se marcan con **`#[ignore]`**, en un fichero que lo dice por su nombre (`tests/native_cycle.rs`),
+Se marcan con **`#[ignore]`**, en un fichero que lo dice por su nombre (`tests/integration/native_cycle.rs`),
 y el carril lento ejecuta solo esas con `--run-ignored only` en `test-native` para no repetir los tests unitarios. Descartada una *feature* de cargo, que
 además las sacaría de la compilación.
 
@@ -134,7 +134,7 @@ etiqueta, y se lanza en local cuando alguien lo decide.
 ## La prueba del ciclo completo tiene dueño
 
 Es el **único sub-issue vertical** de #10: el último de la cadena, bloqueado por todos los
-módulos, y su entregable es `tests/native_cycle.rs` más el paso de `pdfsig`. Necesita el puente
+módulos, y su entregable es `tests/integration/native_cycle.rs` más el paso de `pdfsig`. Necesita el puente
 Java, la FFI, PKCS#11, el PDF y `pdfsig` a la vez, así que no pertenece a ningún módulo del
 corte horizontal. Su cuerpo tiene que decir **por qué** es la excepción, o el siguiente agente
 que lea el spec creerá que el corte se rompió por descuido.
