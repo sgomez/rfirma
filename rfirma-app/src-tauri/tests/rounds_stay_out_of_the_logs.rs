@@ -44,7 +44,10 @@ fn traces_in(source: &str) -> Vec<&str> {
         .lines()
         .map(str::trim)
         .filter(|line| !line.starts_with("//"))
-        .filter(|line| WHAT_LEAVES_A_TRACE.iter().any(|trace| line.contains(trace)))
+        .filter(|line| {
+            let line = line.replace("catalog::", "");
+            WHAT_LEAVES_A_TRACE.iter().any(|trace| line.contains(trace))
+        })
         .collect()
 }
 
@@ -88,6 +91,8 @@ fn the_guard_sees_what_it_looks_for() {
         traces_in("    eprintln!(\"{link}\");\n// eprintln! no\n"),
         ["eprintln!(\"{link}\");"]
     );
+    assert_eq!(traces_in("catalog::translated(log::info!(a))").len(), 1);
+    assert!(traces_in("use crate::signing::domain::catalog::translated;").is_empty());
     assert_eq!(
         talkative_types_in("#[derive(Clone, Debug)]\npub struct A {\n    upload_url: String,\n}\n")
             .len(),

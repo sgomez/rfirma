@@ -7,6 +7,7 @@ fn each_situation_reaches_the_window_under_its_own_name() {
         (Situation::NobodyInvited, "roundNobodyInvited"),
         (Situation::TooManySigners, "roundTooManySigners"),
         (Situation::DocumentTooLarge, "roundDocumentTooLarge"),
+        (Situation::NoGoogleClient, "googleClientMissing"),
         (Situation::SessionNeeded, "googleSessionNeeded"),
         (Situation::LinkSharingForbidden, "driveLinkSharingForbidden"),
         (Situation::LinkMissing, "roundLinkMissing"),

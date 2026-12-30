@@ -547,6 +547,14 @@ flatpak install="false": check-native build-ts
     cd "{{ root }}/packaging/flatpak"
     install_flag=""
     if [ "{{ install }}" = "true" ]; then install_flag="--install"; fi
+    # El entorno no entra en la construcción de flatpak-builder: el cliente de Google va en un fichero.
+    google_client="{{ tauri }}/google-client.env"
+    trap 'rm -f "$google_client"' EXIT
+    rm -f "$google_client"
+    if [ -n "${RFIRMA_GOOGLE_CLIENT_ID:-}" ]; then
+        (umask 077 && export -p | grep -E '^declare -x RFIRMA_GOOGLE_CLIENT_(ID|SECRET)=' \
+            | sed 's/^declare -x /export /' > "$google_client")
+    fi
     flatpak-builder --force-clean --user $install_flag --repo=repo \
         build-dir me.sgomez.rfirma.yml
     flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \

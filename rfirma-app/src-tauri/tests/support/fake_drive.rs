@@ -319,15 +319,17 @@ impl Shelf {
     }
 }
 
-struct Answer {
-    status: u16,
-    kind: &'static str,
-    location: Option<String>,
-    body: Vec<u8>,
+/// Una respuesta por escribir.
+pub struct Answer {
+    pub status: u16,
+    pub kind: &'static str,
+    pub location: Option<String>,
+    pub body: Vec<u8>,
 }
 
 impl Answer {
-    fn status(status: u16) -> Self {
+    /// Solo el código.
+    pub fn status(status: u16) -> Self {
         Self {
             status,
             kind: "application/json",
@@ -336,7 +338,8 @@ impl Answer {
         }
     }
 
-    fn json(status: u16, body: &Value) -> Self {
+    /// Con ese cuerpo.
+    pub fn json(status: u16, body: &Value) -> Self {
         Self {
             body: body.to_string().into_bytes(),
             ..Self::status(status)
@@ -351,7 +354,10 @@ impl Answer {
     }
 }
 
-fn read_request(connection: &TcpStream) -> Option<(Received, BTreeMap<String, String>, Vec<u8>)> {
+/// La petición, con sus cabeceras y su cuerpo.
+pub fn read_request(
+    connection: &TcpStream,
+) -> Option<(Received, BTreeMap<String, String>, Vec<u8>)> {
     let mut reader = BufReader::new(connection);
     let mut first = String::new();
     reader.read_line(&mut first).ok()?;
@@ -380,7 +386,8 @@ fn read_request(connection: &TcpStream) -> Option<(Received, BTreeMap<String, St
     Some((received, headers, body))
 }
 
-fn write_answer(mut connection: TcpStream, answer: &Answer, clock: u64) -> std::io::Result<()> {
+/// Contesta con la hora de ese reloj y cierra.
+pub fn write_answer(mut connection: TcpStream, answer: &Answer, clock: u64) -> std::io::Result<()> {
     let location = answer
         .location
         .as_ref()
@@ -436,7 +443,8 @@ fn last_segment(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or_default()
 }
 
-fn parameter<'a>(query: &'a str, name: &str) -> &'a str {
+/// El valor de un parámetro, sin decodificar.
+pub fn parameter<'a>(query: &'a str, name: &str) -> &'a str {
     query
         .split('&')
         .filter_map(|pair| pair.split_once('='))

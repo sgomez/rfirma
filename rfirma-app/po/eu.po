@@ -1960,3 +1960,7 @@ msgstr[2] "Ikusi bidalitako dokumentuak"
 #. El botón del pie que pliega la vista ampliada y vuelve a la compacta.
 msgid "sede.consent.hideDocuments"
 msgstr "Ezkutatu"
+
+#. La página que queda en el navegador tras aceptar o rechazar el inicio de sesión en Google, sin decir cuál de las dos.
+msgid "googleSignIn.backToRfirma"
+msgstr "Orri hau itxi eta rFirmara itzul zaitezke."

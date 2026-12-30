@@ -1,7 +1,12 @@
-//! Puertos de la ronda de firmas: el acceso al Drive de quien organiza, lo que se hace en él con su cuenta lo que se lee sin ninguna y quién juzga las versiones del documento.
+//! Puertos de la ronda de firmas: la sesión de Google de quien organiza, lo que se hace en su Drive con ella, lo que se lee sin ninguna y quién juzga las versiones del documento.
 
+use std::time::Duration;
+
+use crate::identity::domain::keyring::KeyringError;
+use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::rounds::domain::access::AccessToken;
 use crate::rounds::domain::error::RoundError;
+use crate::rounds::domain::google::{GoogleClient, Reply};
 use crate::rounds::domain::invitation::WorkFile;
 use crate::signing::domain::DocumentSignatures;
 
@@ -9,6 +14,66 @@ use crate::signing::domain::DocumentSignatures;
 pub trait DriveAccess {
     /// Un *token* que valga ahora, o `SessionNeeded`.
     fn access_token(&self) -> Result<AccessToken, RoundError>;
+
+    /// Drive ha rechazado el último *token*: el siguiente tiene que ser otro.
+    fn token_was_rejected(&self) {}
+}
+
+/// Lo que Google da al aceptar o al renovar.
+pub struct Grant {
+    /// El *token* de acceso.
+    pub access: AccessToken,
+    /// Cuánto dura.
+    pub lasts: Duration,
+    /// El *refresh token*, si viene uno nuevo.
+    pub refresh: Option<ProtectedSecret>,
+    /// Los permisos concedidos, separados por espacios.
+    pub scope: String,
+}
+
+/// El servidor de autorización de Google.
+pub trait GoogleAuthorization {
+    /// La página en la que la persona acepta.
+    fn page(&self) -> &str;
+
+    /// Cambia el código que ha vuelto del navegador por los *tokens*.
+    fn redeem(
+        &self,
+        client: &GoogleClient,
+        code: &str,
+        verifier: &str,
+        back: &str,
+    ) -> Result<Grant, RoundError>;
+
+    /// Un *token* de acceso nuevo, o `SessionNeeded` si la sesión ha dejado de valer.
+    fn renew(&self, client: &GoogleClient, refresh: &ProtectedSecret) -> Result<Grant, RoundError>;
+
+    /// Retira el permiso concedido.
+    fn revoke(&self, refresh: &ProtectedSecret) -> Result<(), RoundError>;
+}
+
+/// Donde se guarda la sesión de Google entre arranques.
+pub trait SessionKeyring {
+    /// El *refresh token* guardado; `None`, si no hay ninguno.
+    fn read(&self) -> Result<Option<ProtectedSecret>, KeyringError>;
+
+    /// Lo guarda, en lugar del que hubiera.
+    fn save(&self, refresh: &ProtectedSecret) -> Result<(), KeyringError>;
+
+    /// Lo borra; no falla si ya no está.
+    fn forget(&self) -> Result<(), KeyringError>;
+}
+
+/// La dirección de este equipo a la que vuelve el navegador.
+pub trait WayBack: Send + Sync {
+    /// Esa dirección.
+    fn address(&self) -> &str;
+
+    /// Espera a la primera petición que `understood` reconoce; nada, si se cancela.
+    fn wait(&self, understood: &dyn Fn(&str) -> Option<Reply>) -> Option<Reply>;
+
+    /// Deja de esperar.
+    fn cancel(&self);
 }
 
 /// Una carpeta recién creada.
