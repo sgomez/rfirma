@@ -2,7 +2,10 @@
 
 use crate::site::adapters::channel;
 use crate::site::adapters::tls::{LocalCaStore, LocalServerCertificate};
-use crate::site::domain::channel::{ChannelDuty, ChannelError, ChannelLocation, OpenChannel};
+use crate::site::domain::channel::{
+    ChannelDuty, ChannelError, ChannelLocation, OpenChannel, Situation,
+};
+use crate::site::domain::local_ca::LocalCa;
 
 use crate::site::application::errand::{Inbox, Transport};
 
@@ -25,12 +28,7 @@ impl Transport for LoopbackWss {
         location: &ChannelLocation,
         duty: ChannelDuty,
     ) -> Result<OpenChannel, ChannelError> {
-        let unusable = |detail: String| {
-            ChannelError::new(
-                crate::site::domain::channel::Situation::MaterialNotUsable,
-                detail,
-            )
-        };
+        let unusable = |detail: String| ChannelError::new(Situation::MaterialNotUsable, detail);
         let ca = self
             .store
             .read()
@@ -45,5 +43,25 @@ impl Transport for LoopbackWss {
             LocalServerCertificate::issued_by(&ca).map_err(|error| unusable(error.to_string()))?;
 
         channel::open(location, &certificate, duty, self.inbox.clone())
+            .map_err(|error| told_apart_from_our_own(error, location, &ca))
     }
 }
+
+fn told_apart_from_our_own(
+    error: ChannelError,
+    location: &ChannelLocation,
+    ca: &LocalCa,
+) -> ChannelError {
+    match location {
+        ChannelLocation::Fixed(port)
+            if error.situation() == Situation::NoDrawnPortIsFree
+                && channel::occupant::is_another_instance(*port, ca) =>
+        {
+            ChannelError::new(Situation::ServedByAnotherInstance, error.detail())
+        }
+        _ => error,
+    }
+}
+
+#[cfg(test)]
+mod tests;

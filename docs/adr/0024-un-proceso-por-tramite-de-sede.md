@@ -43,6 +43,10 @@ un límite del proceso, no de la sede.
 - **Dos trámites conviven en dos procesos**, cada uno en la terna de `ports=`
   que sorteó su navegador; no hay cerrojo de exclusión. Dentro de un proceso
   sigue habiendo un solo trámite.
+- **Con el protocolo 3 el puerto es fijo (ADR-0005) y solo cabe un trámite.** Si
+  lo ocupa otra rFirma, que se reconoce porque su certificado lo firma la misma
+  CA local, el navegador ya habla con ella: el proceso nuevo termina sin enseñar
+  nada. Si lo ocupa otro programa, enseña el `SAF_45`.
 - **Con el servidor intermedio, el proceso de sede termina
   cuando el trámite ha terminado y no hay ventana visible**; si la hay, al
   cerrarse, a mano o por el cierre automático del desenlace. La aplicación

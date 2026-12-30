@@ -126,6 +126,7 @@ fn every_code_of_ours() -> Vec<SafCode> {
     codes.extend(
         [
             ChannelSituation::NoDrawnPortIsFree,
+            ChannelSituation::ServedByAnotherInstance,
             ChannelSituation::MaterialNotUsable,
             ChannelSituation::NotListening,
             ChannelSituation::Relay,

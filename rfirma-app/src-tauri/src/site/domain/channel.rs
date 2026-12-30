@@ -54,6 +54,8 @@ impl ChannelLocation {
 pub enum Situation {
     /// Ninguno de los puertos sorteados por la sede estaba libre.
     NoDrawnPortIsFree,
+    /// Otra rFirma escucha ya en el puerto fijo y atiende al navegador (ADR-0024).
+    ServedByAnotherInstance,
     /// El material criptográfico no puede utilizarse para la conexión TLS.
     MaterialNotUsable,
     /// Error del sistema al intentar iniciar la escucha en el socket.

@@ -3,6 +3,7 @@
 pub(crate) mod acceptor;
 pub mod bind;
 pub mod conversation;
+pub(crate) mod occupant;
 pub mod reply;
 pub mod server;
 
