@@ -16,6 +16,11 @@ Solo inicia sesión en Google quien **organiza una firma conjunta**, en la que v
 personas firman el mismo PDF. Para lo demás, incluido firmar en una firma conjunta ajena,
 no hace falta cuenta de Google.
 
+Tampoco es obligatorio usar el cliente de Google de rFirma: en las Preferencias puedes
+cargar **el JSON de credenciales de tu propio cliente**, de tipo «aplicación de
+escritorio». rFirma guarda su identificador en la configuración y su secreto en el llavero
+de tu equipo, y entonces hablas con Google a través de tu proyecto, no del nuestro.
+
 ### A qué accede rFirma
 
 - **Los ficheros de Google Drive que crea la propia rFirma** (permiso `drive.file`). No

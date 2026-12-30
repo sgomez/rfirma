@@ -93,6 +93,21 @@ export const gl: Dictionary = {
   "pillars.stamp.body":
     "Arrastra a rúbrica pola páxina e axusta o seu tamaño vendo como vai quedar, sen andar probando coordenadas ás cegas.",
 
+  "joint.kicker": "Proximamente",
+  "joint.title": "Sinatura conxunta: un PDF, varias sinaturas",
+  "joint.body":
+    "Varias persoas poderán asinar o mesmo PDF, cada unha desde o seu rFirma e co seu certificado.",
+  "joint.how.title": "Repartes unha ligazón",
+  "joint.how.body":
+    "Quen organiza asina primeiro e envíalles unha ligazón aos demais. Eles péganna en rFirma e asinan, sen conta de Google.",
+  "joint.drive.title": "Gárdase no teu Google Drive",
+  "joint.drive.body":
+    "Só quen organiza inicia sesión en Google. rFirma garda alí o PDF, cifrado no teu equipo, e só accede aos ficheiros que ela mesma crea.",
+  "joint.optional.title": "Google é opcional",
+  "joint.optional.body":
+    "Para asinar os teus documentos ou nunha sede non fai falta. E se organizas unha sinatura conxunta, podes usar o teu propio cliente de Google cargando o seu JSON de credenciais.",
+  "joint.privacy": "Que fai rFirma cos teus datos",
+
   "comparison.kicker": "Comparativa",
   "comparison.title": "AutoFirma fronte a rFirma",
   "comparison.head.autofirma": "AutoFirma",

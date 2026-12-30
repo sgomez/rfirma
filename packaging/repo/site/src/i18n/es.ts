@@ -92,6 +92,21 @@ export const es = {
   "pillars.stamp.body":
     "Arrastra la rúbrica por la página y ajusta su tamaño viendo cómo va a quedar, sin andar probando coordenadas a ciegas.",
 
+  "joint.kicker": "Próximamente",
+  "joint.title": "Firma conjunta: un PDF, varias firmas",
+  "joint.body":
+    "Varias personas podrán firmar el mismo PDF, cada una desde su rFirma y con su certificado.",
+  "joint.how.title": "Repartes un enlace",
+  "joint.how.body":
+    "Quien organiza firma primero y manda un enlace a los demás. Ellos lo pegan en rFirma y firman, sin cuenta de Google.",
+  "joint.drive.title": "Se guarda en tu Google Drive",
+  "joint.drive.body":
+    "Solo quien organiza inicia sesión en Google. rFirma guarda allí el PDF, cifrado en tu equipo, y solo accede a los ficheros que ella misma crea.",
+  "joint.optional.title": "Google es opcional",
+  "joint.optional.body":
+    "Para firmar tus documentos o en una sede no hace falta. Y si organizas una firma conjunta, puedes usar tu propio cliente de Google cargando su JSON de credenciales.",
+  "joint.privacy": "Qué hace rFirma con tus datos",
+
   "comparison.kicker": "Comparativa",
   "comparison.title": "AutoFirma frente a rFirma",
   "comparison.head.autofirma": "AutoFirma",
