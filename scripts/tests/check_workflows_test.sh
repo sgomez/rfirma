@@ -149,14 +149,17 @@ fails_naming "borrador nombrado solo en un comentario" "$dir" "crear la Release 
 breaks release-without-google-client "no pasa el cliente de Google" .github/workflows/release.yml \
     '/^      google-client-secret: /d'
 
+breaks preview-without-google-client "no pasa el cliente de Google" .github/workflows/preview.yml \
+    '/^      google-client-id: /d'
+
 breaks build-drops-google-client "no pasa el cliente de Google" .github/workflows/build.yml \
     '/^  RFIRMA_GOOGLE_CLIENT_ID: /d'
 
-dir="$(tree google-client-in-preview)"
-append_step "$dir/.github/workflows/preview.yml" '# ${{ vars.RFIRMA_GOOGLE_CLIENT_ID }}'
+dir="$(tree google-client-in-ci)"
+append_step "$dir/.github/workflows/ci.yml" '# ${{ vars.RFIRMA_GOOGLE_CLIENT_ID }}'
 passes "cliente de Google nombrado en un comentario" "$dir"
-append_step "$dir/.github/workflows/preview.yml" '      google-client-id: ${{ vars.RFIRMA_GOOGLE_CLIENT_ID }}'
-fails_naming "cliente de Google fuera de release.yml" "$dir" ".github/workflows/preview.yml:"
+append_step "$dir/.github/workflows/ci.yml" '      google-client-id: ${{ vars.RFIRMA_GOOGLE_CLIENT_ID }}'
+fails_naming "cliente de Google fuera de release.yml y preview.yml" "$dir" ".github/workflows/ci.yml:"
 
 breaks publish-on-tag "cuelga de 'release: types: [published]'" .github/workflows/publish.yml \
     's|types: \[published\]|types: [created]|'

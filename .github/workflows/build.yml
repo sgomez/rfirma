@@ -20,7 +20,7 @@ on:
         default: ''
       google-client-id:
         description: >-
-          El cliente de Google de rFirma (ADR-0056), que solo pasa release.yml.
+          El cliente de Google de rFirma (ADR-0056), que solo pasan release.yml y preview.yml.
           Vacío, los paquetes no lo llevan.
         type: string
         required: false
