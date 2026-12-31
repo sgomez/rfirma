@@ -24,6 +24,9 @@ const EMPTY: &[u8] = b"RFIRMA-EMPTY\n";
 /// La URL de subida de un fichero que todavía no existe, sin su número.
 const ORIGINAL_SESSION: &str = "/new-file?session=";
 
+/// Lo que se espera como mucho a que quien descarga mire la hora.
+const LONGEST_LOOK: Duration = Duration::from_secs(10);
+
 /// En qué se aparta el servicio de una cuenta corriente.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Behaviour {
@@ -81,6 +84,7 @@ struct Shelf {
     minted: usize,
     files_created: usize,
     clock: u64,
+    times_read: usize,
     burnt: Vec<String>,
     late: BTreeMap<String, usize>,
     awaited: BTreeMap<String, (Collision, usize)>,
@@ -104,6 +108,7 @@ pub struct FakeDrive {
     root: String,
     shelf: Arc<Mutex<Shelf>>,
     collided: Arc<Condvar>,
+    looked: Arc<Condvar>,
 }
 
 impl FakeDrive {
@@ -119,6 +124,7 @@ impl FakeDrive {
                 ..Shelf::default()
             })),
             collided: Arc::default(),
+            looked: Arc::default(),
         };
         let serving = drive.clone();
         std::thread::spawn(move || {
@@ -134,6 +140,7 @@ impl FakeDrive {
     pub fn service(&self) -> DriveService {
         let shelf = Arc::clone(&self.shelf);
         let clock = Arc::clone(&self.shelf);
+        let looked = Arc::clone(&self.looked);
         DriveService {
             api: self.root.clone(),
             download: format!("{}/uc", self.root),
@@ -141,7 +148,10 @@ impl FakeDrive {
                 shelf.lock().expect("ningun hilo ha reventado").clock += time.as_secs();
             }),
             now: Arc::new(move || {
-                Duration::from_secs(clock.lock().expect("ningun hilo ha reventado").clock)
+                let mut shelf = clock.lock().expect("ningun hilo ha reventado");
+                shelf.times_read += 1;
+                looked.notify_all();
+                Duration::from_secs(shelf.clock)
             }),
             part_patience: Duration::from_secs(120),
         }
@@ -259,6 +269,15 @@ impl FakeDrive {
         }
     }
 
+    /// Espera a que quien descarga mire la hora tras las cabeceras: lo que cabe en el socket no le gasta tiempo antes.
+    fn waits_for_a_look_after(&self, times_read: usize) {
+        let unseen = |shelf: &mut Shelf| shelf.times_read == times_read;
+        let waited = self
+            .looked
+            .wait_timeout_while(self.shelf(), LONGEST_LOOK, unseen);
+        drop(waited.expect("ningun hilo ha reventado"));
+    }
+
     fn attend(&self, connection: TcpStream) {
         let moves = |from, to| self.moves(from, to);
         let arrives = |from, to| {
@@ -275,6 +294,7 @@ impl FakeDrive {
         if is_missed || self.shelf().is_down {
             return;
         }
+        let is_a_download = received.path.starts_with("/uc?");
         let is_an_original = received.path.starts_with(ORIGINAL_SESSION);
         if is_an_original && std::mem::take(&mut self.shelf().loses_the_next_original) {
             return;
@@ -287,8 +307,16 @@ impl FakeDrive {
             shelf.is_down = true;
             return;
         }
+        let times_read = shelf.times_read;
+        let is_timed = is_a_download && shelf.bytes_per_second.is_some();
         drop(shelf);
-        let _ = write_answer_telling(connection, &answer, clock, &moves);
+        let leaves = |from, to| {
+            if is_timed && from == 0 {
+                self.waits_for_a_look_after(times_read);
+            }
+            moves(from, to);
+        };
+        let _ = write_answer_telling(connection, &answer, clock, &leaves);
     }
 
     fn answer(&self, asked: &Received, headers: &BTreeMap<String, String>, body: &[u8]) -> Answer {
