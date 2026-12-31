@@ -9,6 +9,14 @@ correos: la ronda vive, cifrada, en el Google Drive de quien la organiza. Su con
 El resultado es un único PDF con todas las firmas en cadena, y solo se admite PDF: VALIDe nombra así
 a cada firmante.
 
+## El PDF ocupa 25 MB como mucho
+
+Y cada versión con sus firmas, el doble. El límite es de rFirma, no de Drive: cada invitado descarga
+sin cuenta, y ahí Drive puede interponer una página de aviso ante un fichero grande.
+
+**No es configurable**: lo comprueban el rFirma de quien organiza y el de cada invitado, y quien lo
+subiera en su equipo repartiría enlaces que a los demás no se les abren.
+
 ## Solo el organizador inicia sesión
 
 OAuth para aplicaciones de escritorio: navegador del sistema, PKCE y vuelta por `127.0.0.1`. El

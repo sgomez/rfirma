@@ -81,6 +81,7 @@ mod rounds_remembered;
 mod rounds_saving;
 mod rounds_session;
 mod rounds_signing;
+mod rounds_size_limit;
 mod rounds_stay_out_of_the_logs;
 mod rounds_without_the_organizer;
 mod service_acknowledgement;

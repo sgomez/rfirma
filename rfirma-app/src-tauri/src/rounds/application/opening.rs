@@ -226,6 +226,7 @@ impl Turns for DriveTurns<'_> {
         let version = self
             .key
             .decrypt(&encrypted)
+            .filter(|version| version.len() <= LARGEST_VERSION)
             .filter(|version| version.len() > previous.len() && version.starts_with(previous));
         Ok(match version {
             Some(version) if self.versions.extends(previous, &version)? => {
