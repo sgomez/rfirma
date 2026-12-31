@@ -7,7 +7,7 @@ use crate::identity::domain::keyring::KeyringError;
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::lock;
 use crate::rounds::application::client::Clients;
-use crate::rounds::application::deniable::DeniableSecret;
+use crate::rounds::application::deniable::{DeniableSecret, KeyringRefusal};
 use crate::rounds::domain::access::AccessToken;
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::google::{
@@ -48,13 +48,19 @@ impl Session {
         google: Box<dyn GoogleAuthorization + Send + Sync>,
         keyring: Box<dyn KeptSecret + Send + Sync>,
     ) -> Self {
+        let keyring = DeniableSecret::of(keyring, clients.refusal());
         Self {
             clients,
             google,
-            keyring: DeniableSecret::of(keyring),
+            keyring,
             live: Mutex::default(),
             waiting: Mutex::default(),
         }
+    }
+
+    /// La negativa al llavero que oye esta sesión.
+    pub fn refusal(&self) -> KeyringRefusal {
+        self.clients.refusal()
     }
 
     /// Cómo está, sin preguntar a Google.

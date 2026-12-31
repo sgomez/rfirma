@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use rfirma_lib::desktop::adapters::paths::Paths;
 use rfirma_lib::identity::domain::keyring::{KeyringEntry, KeyringError};
 use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
-use rfirma_lib::identity::ports::NamedSecrets;
+use rfirma_lib::identity::ports::{NamedSecrets, NamedSecretsFactory};
 use rfirma_lib::rounds::Remembered;
 use rfirma_lib::signing::adapters::memory::Memory;
 
@@ -48,6 +48,12 @@ impl FakeKeyring {
         self.asked.load(Ordering::SeqCst)
     }
 
+    /// La fábrica de secretos con nombre sobre él.
+    pub fn factory(&self) -> NamedSecretsFactory {
+        let keyring = self.clone();
+        Arc::new(move || keyring.opened())
+    }
+
     fn opened(&self) -> Result<Box<dyn NamedSecrets + Send + Sync>, KeyringError> {
         self.asked.fetch_add(1, Ordering::SeqCst);
         match *self.failing.lock().expect("nadie ha reventado") {
@@ -79,11 +85,7 @@ impl NamedSecrets for FakeKeyring {
 
 /// Las rondas del equipo cuya carpeta personal es esa.
 pub fn remembered_in(home: &Path, keyring: &FakeKeyring) -> Remembered {
-    let keyring = keyring.clone();
-    rfirma_lib::rounds::remembered_in(
-        Arc::new(Memory::at(&Paths::under(home))),
-        Arc::new(move || keyring.opened()),
-    )
+    rfirma_lib::rounds::remembered_in(Arc::new(Memory::at(&Paths::under(home))), keyring.factory())
 }
 
 /// Las de un equipo sin llavero, que no guarda ninguna.

@@ -39,6 +39,7 @@ rfirma-app/src-tauri/src/rounds/` las junta en un índice.
   `RoundsRoot::read`, o la lista se queda atrás.
 * **La consulta periódica no baja el documento si nada ha cambiado**
   (`Checkpoint`), ni insiste a quien ha negado el llavero.
+* **La negativa al llavero es una sola** (`KeyringRefusal`): lo automático la respeta y lo que pide la persona vuelve a preguntar; quien toque el llavero le cuenta cómo ha ido.
 
 ## Cómo se prueba
 
