@@ -7,7 +7,7 @@ use crate::identity::domain::keyring::KeyringError;
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::lock;
 use crate::rounds::application::client::Clients;
-use crate::rounds::application::deniable::DeniableSecret;
+use crate::rounds::application::deniable::{DeniableSecret, KeyringRefusal};
 use crate::rounds::domain::access::AccessToken;
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::google::{
@@ -48,13 +48,19 @@ impl Session {
         google: Box<dyn GoogleAuthorization + Send + Sync>,
         keyring: Box<dyn KeptSecret + Send + Sync>,
     ) -> Self {
+        let keyring = DeniableSecret::of(keyring, clients.refusal());
         Self {
             clients,
             google,
-            keyring: DeniableSecret::of(keyring),
+            keyring,
             live: Mutex::default(),
             waiting: Mutex::default(),
         }
+    }
+
+    /// La negativa al llavero que oye esta sesión.
+    pub fn refusal(&self) -> KeyringRefusal {
+        self.clients.refusal()
     }
 
     /// Cómo está, sin preguntar a Google.
@@ -131,9 +137,11 @@ impl Session {
     pub fn sign_out(&self) -> Result<SessionState, RoundError> {
         self.cancel_sign_in();
         let mut live = lock(&self.live);
-        // Sin poder leerla no se puede revocar, pero sí borrar.
-        let _ = self.recall(&mut live);
-        let erased = self.keyring.forget();
+        // Con el llavero negado tampoco se puede borrar: pedirlo solo repetiría la pregunta.
+        let erased = match self.recall(&mut live) {
+            Err(_) => Err(KeyringError::AccessDenied),
+            Ok(()) => self.keyring.forget(),
+        };
         let refresh = std::mem::take(&mut *live).refresh;
         drop(live);
         let revoked = refresh.is_some_and(|refresh| self.google.revoke(&refresh).is_ok());

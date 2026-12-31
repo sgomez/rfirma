@@ -13,6 +13,7 @@ use adapters::kept_secret::SecretInKeyring;
 use adapters::way_back::Loopback;
 pub use application::admission::{organizer_as_asked, Organizer, Ownership, Sharing};
 use application::client::Clients;
+use application::deniable::KeyringRefusal;
 pub use application::following::keep_checking;
 use application::following::{CheckMoment, Reading, RoundsCheck};
 use application::opening::open_from;
@@ -321,6 +322,10 @@ impl GoogleSession {
         Self(Session::with(clients, Box::new(google), Box::new(keyring)))
     }
 
+    fn refusal(&self) -> KeyringRefusal {
+        self.0.refusal()
+    }
+
     /// Cómo está la sesión, sin preguntar a Google.
     pub fn state(&self) -> SessionState {
         self.0.state()
@@ -383,7 +388,8 @@ where
 {
     let google = GoogleSession::of_this_build(secrets.clone(), memory.clone());
     let google = Arc::new(google);
-    let rounds = RoundsRoot::on_google(google.clone(), remembered_in(memory, secrets));
+    let remembered = remembered_in(memory, secrets).heeding(google.refusal());
+    let rounds = RoundsRoot::on_google(google.clone(), remembered);
     (google, rounds)
 }
 

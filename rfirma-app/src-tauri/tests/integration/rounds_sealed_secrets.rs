@@ -203,6 +203,19 @@ fn a_keyring_that_does_not_answer_loses_nothing() {
 }
 
 #[test]
+fn signing_out_with_the_keyring_denied_asks_only_once() {
+    let computer = Computer::with_everything_saved();
+    let keyring = &computer.machine.keyring;
+    keyring.fail_with(Some(KeyringError::AccessDenied));
+    let running = computer.started();
+    let before = keyring.times_asked();
+
+    assert!(running.session.sign_out().is_err());
+
+    assert_eq!(keyring.times_asked(), before + 1);
+}
+
+#[test]
 fn with_the_key_lost_rfirma_starts_over() {
     let computer = Computer::with_everything_saved();
     computer.machine.keyring.lose_everything();

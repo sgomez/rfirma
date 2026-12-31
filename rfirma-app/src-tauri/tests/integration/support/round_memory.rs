@@ -60,7 +60,7 @@ impl FakeKeyring {
         self.read.load(Ordering::SeqCst)
     }
 
-    /// Cómo lo alcanza rFirma.
+    /// La fábrica de secretos con nombre sobre él.
     pub fn factory(&self) -> NamedSecretsFactory {
         let keyring = self.clone();
         Arc::new(move || keyring.opened())

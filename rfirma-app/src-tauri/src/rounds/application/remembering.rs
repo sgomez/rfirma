@@ -1,11 +1,11 @@
 //! Las rondas que recuerda este equipo: se apuntan al crearlas y al abrirlas, se listan, se sabe su enlace y se olvidan; sin llavero no se guarda ninguna (ADR-0010).
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use crate::identity::domain::keyring::KeyringError;
 use crate::lock;
+use crate::rounds::application::deniable::KeyringRefusal;
 use crate::rounds::application::following::{CheckInProgress, Checkpoint};
 use crate::rounds::application::opening::OpenRound;
 use crate::rounds::domain::error::{RoundError, Situation};
@@ -22,8 +22,7 @@ pub struct Remembered {
     links: Mutex<BTreeMap<String, RoundLink>>,
     /// Las creadas en esta sesión, que sin llavero no se apuntan en ningún otro sitio.
     created: Mutex<BTreeSet<String>>,
-    /// Si la persona ha negado el llavero: la consulta periódica no se lo vuelve a pedir.
-    denied: AtomicBool,
+    refusal: KeyringRefusal,
     pub(super) checkpoints: Mutex<BTreeMap<String, Checkpoint>>,
     pub(in crate::rounds) checking: CheckInProgress,
 }
@@ -39,10 +38,15 @@ impl Remembered {
             keeper,
             links: Mutex::default(),
             created: Mutex::default(),
-            denied: AtomicBool::new(false),
+            refusal: KeyringRefusal::default(),
             checkpoints: Mutex::default(),
             checking: CheckInProgress::default(),
         }
+    }
+
+    /// Las mismas, compartiendo con la sesión la negativa al llavero.
+    pub fn heeding(self, refusal: KeyringRefusal) -> Self {
+        Self { refusal, ..self }
     }
 
     /// Las rondas como salen en la lista.
@@ -120,7 +124,9 @@ impl Remembered {
     fn keep(&self, link: &RoundLink, round: RememberedRound) {
         let id = round.id.clone();
         let was_there = self.memory.rounds().find(&id).is_some();
-        if self.keeper.keep(&id, link).is_err() {
+        let kept = self.keeper.keep(&id, link);
+        self.refusal.heed_save(&kept);
+        if kept.is_err() {
             if was_there {
                 lock(&self.links).insert(id, link.clone());
             }
@@ -137,7 +143,7 @@ impl Remembered {
                 })
                 .is_ok();
         if !written {
-            let _ = self.keeper.forget(&id);
+            self.refusal.heed_forget(&self.keeper.forget(&id));
             return;
         }
         lock(&self.links).insert(id, link.clone());
@@ -181,10 +187,7 @@ impl Remembered {
             return Ok(known.clone());
         }
         let read = self.keeper.link(id);
-        self.denied.store(
-            matches!(read, Err(KeyringError::AccessDenied)),
-            Ordering::Relaxed,
-        );
+        self.refusal.heed_read(&read);
         let link = read
             .map_err(closed)?
             .ok_or_else(|| RoundError::new(Situation::LinkLost, "el llavero no tiene el enlace"))?;
@@ -194,7 +197,7 @@ impl Remembered {
 
     /// El enlace, sin insistir a quien ya ha negado el llavero.
     pub(super) fn link_without_insisting(&self, id: &str) -> Result<RoundLink, RoundError> {
-        if self.denied.load(Ordering::Relaxed) {
+        if self.refusal.stands() {
             let known = lock(&self.links).get(id).cloned();
             return known.ok_or_else(|| closed(KeyringError::AccessDenied));
         }
@@ -236,7 +239,9 @@ impl Remembered {
 
     /// El enlace va delante: si se quedara en el llavero, nadie sabría que está ahí.
     fn erase(&self, id: &str) -> Result<(), RoundError> {
-        self.keeper.forget(id).map_err(closed)?;
+        let forgotten = self.keeper.forget(id);
+        self.refusal.heed_forget(&forgotten);
+        forgotten.map_err(closed)?;
         lock(&self.links).remove(id);
         lock(&self.checkpoints).remove(id);
         self.memory
