@@ -92,8 +92,8 @@ export function useSigningJourney({
   const chosen = certificate.kind === "chosen" ? certificate.certificate : null;
   const signing = useSigning(signer);
   const idOnDisk = shared === null ? activeId : null;
-  const signaturesOnDisk = usePreviousSignatures(signer, idOnDisk);
-  const previousSignatures = shared?.signatures ?? signaturesOnDisk;
+  const onDisk = usePreviousSignatures(signer, idOnDisk);
+  const previousSignatures = shared?.signatures ?? onDisk.report;
   const { destination, singleDestinationId, chooseSingleDestination } = useDestination(
     destinations,
     idOnDisk,
@@ -156,6 +156,7 @@ export function useSigningJourney({
     },
     signature: { value: signature, change: setSignature },
     previousSignatures,
+    previousSignaturesRead: shared !== null || onDisk.read,
     destination: {
       value: destination,
       chooseSingle: chooseSingleDestination,

@@ -28,6 +28,7 @@ import { StartRoundButton } from "./StartRoundButton";
 import {
   aFailedStage,
   aStartedRound,
+  aStartedUnsignedRound,
   STORY_CERTIFICATE,
   STORY_CREATED,
   STORY_DOCUMENT,
@@ -45,9 +46,11 @@ interface StartProps {
   moment?: "unsigned" | "justSigned" | "reopened" | "closed";
   /** Ya iniciada, lo que hay a la izquierda. */
   started?: StartedRound;
+  /** En un equipo sin ningún certificado. */
+  withoutCertificate?: boolean;
 }
 
-function Start({ moment = "reopened", started }: StartProps) {
+function Start({ moment = "reopened", started, withoutCertificate = false }: StartProps) {
   const [round, setRound] = useState(started ?? null);
   const change = (next: Partial<StartedRound>) => setRound((was) => was && { ...was, ...next });
   const actions: StartingRound = {
@@ -64,7 +67,7 @@ function Start({ moment = "reopened", started }: StartProps) {
     mailMessage: fn(async () => {}),
   };
   const name = moment === "unsigned" ? STORY_DOCUMENT : STORY_SIGNED_DOCUMENT;
-  const startRound = (moment === "justSigned" || moment === "reopened") && (
+  const startRound = moment !== "closed" && (
     <StartRoundButton disabled={false} onClick={actions.start} />
   );
 
@@ -99,11 +102,11 @@ function Start({ moment = "reopened", started }: StartProps) {
           ? NO_PREVIOUS_SIGNATURES
           : { ...aReport([STORY_OWN_SIGNATURE]), closed: moment === "closed" }
       }
-      certificate={aCertificateSection({
-        kind: "chosen",
-        certificate: STORY_CERTIFICATE,
-        certificates: [STORY_CERTIFICATE],
-      })}
+      certificate={aCertificateSection(
+        withoutCertificate
+          ? { kind: "empty" }
+          : { kind: "chosen", certificate: STORY_CERTIFICATE, certificates: [STORY_CERTIFICATE] },
+      )}
       signature={aVisibleSignatureSection(DEFAULT_VISIBLE_SIGNATURE)}
       placementState={placementStateOf({ pageCount: 4 })}
       rubric={aRubricSection()}
@@ -181,9 +184,9 @@ const meta = {
     docs: {
       description: {
         component: [
-          "Iniciar una firma conjunta desde un PDF que la persona ya ha firmado: el botón al pie del panel derecho, los nombres a la izquierda y el enlace creado.",
+          "Iniciar una firma conjunta, se haya firmado el PDF o no: el botón al pie del panel derecho, los nombres a la izquierda y el enlace creado.",
           "Úsala en `MainWindow`, con la columna a la izquierda del visor de siempre y las firmas del documento a la derecha.",
-          "No la ofrezcas antes de firmar ni si el PDF no admite más firmas, y no digas «ronda» en pantalla.",
+          "No la ofrezcas si el PDF no se puede compartir, y no digas «ronda» en pantalla.",
         ].join("\n\n"),
       },
     },
@@ -213,7 +216,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Unsigned: Story = {
-  name: "1 · Firmas tu PDF (empieza aquí)",
+  name: "1 · Abres tu PDF (empieza aquí)",
   args: { moment: "unsigned" },
 };
 
@@ -255,6 +258,34 @@ export const Created: Story = {
 export const Shared: Story = {
   name: "8 · Cerrado el diálogo, el mensaje sigue a la izquierda",
   args: { started: { ...aStartedRound(STORY_GUESTS, STORY_CREATED), announcing: false } },
+};
+
+export const WithoutCertificate: Story = {
+  name: "Sin ningún certificado",
+  args: { moment: "unsigned", withoutCertificate: true },
+};
+
+export const UnsignedNames: Story = {
+  name: "Sin firmar · 1 · Dices quién firma",
+  args: { moment: "unsigned", started: aStartedUnsignedRound() },
+};
+
+export const UnsignedFilled: Story = {
+  name: "Sin firmar · 2 · Con los nombres puestos",
+  args: { moment: "unsigned", started: aStartedUnsignedRound(STORY_GUESTS) },
+};
+
+export const UnsignedCreated: Story = {
+  name: "Sin firmar · 3 · Enlace creado",
+  args: { moment: "unsigned", started: aStartedUnsignedRound(STORY_GUESTS, STORY_CREATED) },
+};
+
+export const UnsignedShared: Story = {
+  name: "Sin firmar · 4 · Cerrado el diálogo",
+  args: {
+    moment: "unsigned",
+    started: { ...aStartedUnsignedRound(STORY_GUESTS, STORY_CREATED), announcing: false },
+  },
 };
 
 export const Reopened: Story = { name: "Otro día: abres el PDF que ya firmaste" };

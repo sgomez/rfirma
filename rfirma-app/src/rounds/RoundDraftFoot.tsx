@@ -1,4 +1,4 @@
-//! El pie de «¿Quién más firma?», según por dónde va la creación del enlace.
+//! El pie de la columna de los nombres, según por dónde va la creación del enlace.
 
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";

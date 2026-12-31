@@ -56,6 +56,11 @@
   margin-bottom: 8px;
 }
 
+.round-people__lead {
+  margin: 0 0 8px;
+  padding: 4px 8px;
+}
+
 .round-person--you {
   border-color: var(--rf-border-subtle);
   background: var(--rf-bg);

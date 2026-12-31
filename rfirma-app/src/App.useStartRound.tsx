@@ -1,6 +1,6 @@
 //! Iniciar una firma conjunta desde la ventana principal: el botón del panel derecho y, una vez iniciada, su columna, su panel y su diálogo.
 
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import type { MainWindowPorts } from "./App.ports";
 import type { RoundSharing } from "./App.useRoundSharing";
 import { type DocumentInHand, isAPdf } from "./documents/document";
@@ -11,9 +11,10 @@ import { RoundCreatedDialog } from "./rounds/RoundCreatedDialog";
 import { StartingRoundColumn } from "./rounds/StartingRoundColumn";
 import { StartRoundButton } from "./rounds/StartRoundButton";
 import type { RoundList } from "./rounds/useRoundList";
-import { type SignedDocumentInFront, useRoundOffer } from "./rounds/useRoundOffer";
+import { type DocumentInFront, useRoundOffer } from "./rounds/useRoundOffer";
 import { useStartingRound } from "./rounds/useStartingRound";
 import { SignedDocumentPanel } from "./signing/SignaturesPanel";
+import type { CertificateListing } from "./signing/useCertificateListing";
 
 interface StartRoundInput {
   roundList: Pick<RoundList, "backend" | "now">;
@@ -23,7 +24,7 @@ interface StartRoundInput {
   /** Con la Firma masiva delante no se enseña ninguna. */
   hidden: boolean;
   journey: SigningJourney;
-  certificates: unknown;
+  certificates: CertificateListing;
   onOpenPreferences: () => void;
   onOpenHelp: () => void;
 }
@@ -47,7 +48,13 @@ export function useStartRound({
   onOpenPreferences,
   onOpenHelp,
 }: StartRoundInput): StartRound {
-  const offer = useRoundOffer(rounds, hidden ? null : signedInFront(active, journey), certificates);
+  const searched = useRef(false);
+  searched.current ||= certificates.kind !== "loading";
+  const offer = useRoundOffer(
+    rounds,
+    hidden ? null : documentInFront(active, journey, searched.current),
+    certificates,
+  );
   const starting = useStartingRound({
     rounds,
     google,
@@ -102,17 +109,19 @@ export function useStartRound({
   };
 }
 
-/** El documento activo, si se acaba de firmar o ya traía firmas y admite más. */
-function signedInFront(
+/** El documento activo, si se acaba de firmar o es un PDF que admite firmas. */
+function documentInFront(
   active: DocumentInHand | null,
-  { acknowledgement, previousSignatures }: SigningJourney,
-): SignedDocumentInFront | null {
+  { acknowledgement, previousSignatures, previousSignaturesRead }: SigningJourney,
+  searched: boolean,
+): DocumentInFront | null {
   if (acknowledgement !== null) {
     const { documentName: name, signedAt, signatures, findings } = acknowledgement;
     return { document: null, name, signedAt, signatures, findings };
   }
-  if (active === null || !isAPdf(active)) return null;
+  if (active === null || !isAPdf(active) || !previousSignaturesRead) return null;
   const { signatures, findings, closed } = previousSignatures;
-  if (signatures.length === 0 || closed === true) return null;
+  // Sin la primera búsqueda no se sabe si alguna de las firmas es de la persona.
+  if (closed === true || (signatures.length > 0 && !searched)) return null;
   return { document: active.id, name: active.name, signedAt: null, signatures, findings };
 }

@@ -2051,8 +2051,8 @@ msgstr "Este PDF no se puede compartir"
 
 msgid "errors.messages.roundNotReadyToShare.body"
 msgstr ""
-"Tiene que llevar tu firma y admitir más. Si firmaste con una tarjeta, "
-"conéctala."
+"Tiene que admitir más firmas y no llevar ninguna no válida. Si ya lo "
+"firmaste con una tarjeta, conéctala."
 
 #. Lo pegado no lleva el enlace de una firma conjunta.
 msgid "errors.messages.roundLinkMissing.title"
@@ -2088,6 +2088,9 @@ msgstr "Iniciar firma conjunta…"
 msgid "rounds.whoElse"
 msgstr "¿Quién más firma?"
 
+msgid "rounds.whoSignsDraft"
+msgstr "¿Quién firma?"
+
 #. Distintivo de una función que puede cambiar.
 msgid "rounds.experimental"
 msgstr "Experimental"
@@ -2121,6 +2124,13 @@ msgstr "Quitar a {{name}}"
 
 msgid "rounds.tooMany"
 msgstr "Máximo, {{max}} personas contigo."
+
+msgid "rounds.tooManyWithoutSigning"
+msgstr "Máximo, {{max}} personas."
+
+msgid "rounds.youDoNotSign"
+msgstr ""
+"Tú no firmas. Si también tienes que firmar, hazlo antes de crear el enlace."
 
 msgid "rounds.notice"
 msgstr ""
@@ -2217,7 +2227,7 @@ msgstr "Pide un enlace nuevo."
 msgid "rounds.whoSigns"
 msgstr "Quién firma"
 
-#. {{signed}} son las que van y {{count}}, las que hacen falta; siempre dos o más.
+#. {{signed}} son las que van y {{count}}, las que hacen falta; las que hacen falta pueden ser una.
 msgid "rounds.signedCount"
 msgid_plural "rounds.signedCount"
 msgstr[0] "{{signed}} de {{count}} firma"
