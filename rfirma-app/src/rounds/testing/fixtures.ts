@@ -35,6 +35,8 @@ export const STORY_OWN_SIGNATURE = aSignatureBy(STORY_CERTIFICATE, {
   signingDate: { kind: "declared", at: STORY_SIGNED_AT.toISOString() },
 });
 
+export const STORY_LARGEST = 25 * 1024 * 1024;
+
 const STORY_OFFER: RoundOffer = {
   document: null,
   name: STORY_SIGNED_DOCUMENT,
@@ -42,6 +44,8 @@ const STORY_OFFER: RoundOffer = {
   signedAt: STORY_SIGNED_AT,
   signatures: [STORY_OWN_SIGNATURE],
   findings: [],
+  bytes: 2_400_000,
+  largest: STORY_LARGEST,
 };
 
 const STORY_UNSIGNED_OFFER: RoundOffer = {
@@ -51,6 +55,8 @@ const STORY_UNSIGNED_OFFER: RoundOffer = {
   signedAt: null,
   signatures: [],
   findings: [],
+  bytes: 2_400_000,
+  largest: STORY_LARGEST,
 };
 
 export const STORY_LINK = "rfirma://ronda/1rFk3Zq8LmN0pQ2sT4uV6wX8yZ0aB2cD4#k7Qm2xV9pL4tR8wZ1nB6cA";
