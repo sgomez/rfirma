@@ -56,7 +56,7 @@ pub fn create_round(
                 "sin una firma de la persona o sin sitio para mas",
             )
         })?;
-        let round = NewRound::of(&shareable.pdf, &shareable.name, &organizer, &guests)?;
+        let round = NewRound::of(&shareable.pdf, &shareable.name, Some(&organizer), &guests)?;
         let created = app_handle
             .state::<RoundsRoot>()
             .create(&round, &|progress| {

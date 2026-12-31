@@ -49,7 +49,7 @@ pub struct Signed {
 pub struct Standing {
     /// La última versión que cuenta.
     pub latest: Vec<u8>,
-    /// Las firmas que cuentan, en su orden y sin la de quien organiza.
+    /// Las firmas que cuentan, en su orden y sin las que ya llevaba el original.
     pub signed: Vec<Signed>,
     /// La reserva de quien está firmando.
     pub signing: Option<Reservation>,

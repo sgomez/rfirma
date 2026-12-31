@@ -50,7 +50,7 @@ fn names(names: &[&str]) -> Vec<String> {
 }
 
 fn create_on(drive: &FakeDrive) -> Result<CreatedRound, RoundError> {
-    let round = NewRound::of(PDF, DOCUMENT, ORGANIZER, &names(&GUESTS))?;
+    let round = NewRound::of(PDF, DOCUMENT, Some(ORGANIZER), &names(&GUESTS))?;
     rounds_on(drive).create(&round, &|_| {})
 }
 
@@ -90,7 +90,7 @@ fn the_link_leads_to_everything_needed_to_sign() {
         invitation.signers,
         names(&[ORGANIZER, GUESTS[0], GUESTS[1]])
     );
-    assert_eq!(invitation.organizer, 0);
+    assert_eq!(invitation.organizer, Some(0));
     assert_eq!(invitation.created_at, GOOGLE_DATE);
     assert_eq!(invitation.reservation_seconds, 600);
     assert_eq!(
@@ -244,7 +244,7 @@ fn a_busy_drive_is_asked_again() {
 fn the_progress_goes_step_by_step_to_the_end() {
     let drive = FakeDrive::that(Behaviour::Ordinary);
     let seen = Mutex::new(Vec::new());
-    let round = NewRound::of(PDF, DOCUMENT, ORGANIZER, &names(&GUESTS)).expect("cabe");
+    let round = NewRound::of(PDF, DOCUMENT, Some(ORGANIZER), &names(&GUESTS)).expect("cabe");
 
     rounds_on(&drive)
         .create(&round, &|progress| seen.lock().unwrap().push(progress))
@@ -261,7 +261,7 @@ fn ten_signers_and_ten_megabytes_fit_and_one_more_does_not() {
     let largest = vec![b'x'; 10 * 1024 * 1024];
     let larger = vec![b'x'; 10 * 1024 * 1024 + 1];
     let refusal = |pdf, guests: &[String]| {
-        NewRound::of(pdf, DOCUMENT, ORGANIZER, guests)
+        NewRound::of(pdf, DOCUMENT, Some(ORGANIZER), guests)
             .err()
             .map(|error| error.situation())
     };
@@ -273,8 +273,8 @@ fn ten_signers_and_ten_megabytes_fit_and_one_more_does_not() {
 
 #[test]
 fn a_round_needs_somebody_else_and_blank_names_are_nobody() {
-    let nobody = NewRound::of(PDF, DOCUMENT, ORGANIZER, &names(&["", "  "]));
-    let somebody = NewRound::of(PDF, DOCUMENT, ORGANIZER, &names(&[" Ana Ruiz ", ""]));
+    let nobody = NewRound::of(PDF, DOCUMENT, Some(ORGANIZER), &names(&["", "  "]));
+    let somebody = NewRound::of(PDF, DOCUMENT, Some(ORGANIZER), &names(&[" Ana Ruiz ", ""]));
 
     assert_eq!(
         nobody.err().map(|error| error.situation()),
@@ -289,7 +289,7 @@ fn a_round_needs_somebody_else_and_blank_names_are_nobody() {
 #[test]
 fn a_name_too_long_is_cut_so_that_the_link_still_opens() {
     let drive = FakeDrive::that(Behaviour::Ordinary);
-    let round = NewRound::of(PDF, DOCUMENT, ORGANIZER, &["ñ".repeat(1001)]).expect("cabe");
+    let round = NewRound::of(PDF, DOCUMENT, Some(ORGANIZER), &["ñ".repeat(1001)]).expect("cabe");
 
     let created = rounds_on(&drive)
         .create(&round, &|_| {})
@@ -309,7 +309,7 @@ fn without_a_session_nothing_is_asked_to_drive() {
         access: Arc::new(NobodySignedIn),
         ..rounds_on(&drive)
     };
-    let round = NewRound::of(PDF, DOCUMENT, ORGANIZER, &names(&GUESTS)).expect("cabe");
+    let round = NewRound::of(PDF, DOCUMENT, Some(ORGANIZER), &names(&GUESTS)).expect("cabe");
 
     let result = rounds.create(&round, &|_| {});
 
@@ -324,7 +324,7 @@ fn a_session_google_no_longer_accepts_is_asked_for_again() {
         access: Arc::new(SignedIn("caducado")),
         ..rounds_on(&drive)
     };
-    let round = NewRound::of(PDF, DOCUMENT, ORGANIZER, &names(&GUESTS)).expect("cabe");
+    let round = NewRound::of(PDF, DOCUMENT, Some(ORGANIZER), &names(&GUESTS)).expect("cabe");
 
     assert_eq!(
         situation_of(rounds.create(&round, &|_| {})),
@@ -353,7 +353,7 @@ fn what_goes_wrong_never_tells_the_link_the_names_or_an_address() {
         opened: OpenRounds::default(),
         remembered: nothing_remembered(),
     };
-    let round = NewRound::of(PDF, DOCUMENT, ORGANIZER, &names(&GUESTS)).expect("cabe");
+    let round = NewRound::of(PDF, DOCUMENT, Some(ORGANIZER), &names(&GUESTS)).expect("cabe");
     let failures = [
         nobody_answers.create(&round, &|_| {}),
         create_on(&FakeDrive::that(Behaviour::BreaksForGoodAfter(3))),
