@@ -111,6 +111,14 @@ pub trait OrganizerDrive: Sync {
     /// Crea un fichero en la carpeta y devuelve su identificador.
     fn create_file(&self, folder: &str, name: &str, content: &[u8]) -> Result<String, RoundError>;
 
+    /// Como `create_file`, para lo que puede ser grande.
+    fn create_large_file(
+        &self,
+        folder: &str,
+        name: &str,
+        content: &[u8],
+    ) -> Result<String, RoundError>;
+
     /// Una URL de un solo uso para escribir el fichero sin cuenta.
     fn upload_url(&self, file: &str) -> Result<String, RoundError>;
 

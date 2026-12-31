@@ -55,7 +55,7 @@ impl Creation<'_> {
     fn filled(&self, reader: &dyn LinkReader) -> Result<CreatedRound, RoundError> {
         let first = self.readable_by_link(reader)?;
         let turns = self.turns(first)?;
-        let original = self.encrypted_file(ORIGINAL_NAME, self.round.pdf())?;
+        let original = self.original()?;
         let invitation = self.invitation(original, turns)?;
         Ok(CreatedRound {
             link: RoundLink {
@@ -134,9 +134,11 @@ impl Creation<'_> {
         Ok(WorkFile { id, upload_url })
     }
 
-    fn encrypted_file(&self, name: &str, content: &[u8]) -> Result<String, RoundError> {
-        let encrypted = self.key.encrypt(content)?;
-        let file = self.drive.create_file(&self.folder.id, name, &encrypted)?;
+    fn original(&self) -> Result<String, RoundError> {
+        let encrypted = self.key.encrypt(self.round.pdf())?;
+        let file = self
+            .drive
+            .create_large_file(&self.folder.id, ORIGINAL_NAME, &encrypted)?;
         self.steps.one_more();
         Ok(file)
     }
@@ -155,7 +157,12 @@ impl Creation<'_> {
         };
         let written = serde_json::to_vec(&invitation)
             .map_err(|error| RoundError::new(Situation::Unexpected, error.to_string()))?;
-        self.encrypted_file(INVITATION_NAME, &written)
+        let encrypted = self.key.encrypt(&written)?;
+        let file = self
+            .drive
+            .create_file(&self.folder.id, INVITATION_NAME, &encrypted)?;
+        self.steps.one_more();
+        Ok(file)
     }
 }
 

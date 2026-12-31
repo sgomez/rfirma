@@ -74,6 +74,7 @@ mod remembered_certificate;
 mod rounds_cancelling;
 mod rounds_checking;
 mod rounds_creation;
+mod rounds_on_a_slow_connection;
 mod rounds_opening;
 mod rounds_own_client;
 mod rounds_remembered;
