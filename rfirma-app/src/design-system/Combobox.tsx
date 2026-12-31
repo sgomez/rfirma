@@ -123,6 +123,7 @@ export function Combobox<T>({
   const renderOne = (option: ComboboxOption<T>, index: number) => {
     const selected = option.id === value;
     return (
+      // biome-ignore lint/a11y/useKeyWithClickEvents: el teclado lo atiende el buscador, que nunca pierde el foco.
       <div
         key={option.id}
         id={`${optionId}-${index}`}
@@ -142,6 +143,8 @@ export function Combobox<T>({
           event.preventDefault();
           choose(index);
         }}
+        // Los lectores de pantalla activan la opción con un `click`, sin `pointerdown`.
+        onClick={() => choose(index)}
         onPointerEnter={() => setActiveId(option.id)}
       >
         {renderOption(option.item)}

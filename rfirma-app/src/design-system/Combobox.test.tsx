@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Combobox, type ComboboxOption } from "./Combobox";
@@ -171,6 +171,16 @@ describe("Combobox", () => {
     await user.click(screen.getByRole("option", { name: "Lugo" }));
 
     expect(onChange).toHaveBeenCalledWith({ name: "Lugo" });
+  });
+
+  it("chooses when an assistive technology clicks the option without a pointer", async () => {
+    const onChange = renderCombobox();
+    await open();
+
+    fireEvent.click(screen.getByRole("option", { name: "Burgos" }));
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith({ name: "Burgos" });
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
   it("filters ignoring diacritics and case, and counts what it shows", async () => {
