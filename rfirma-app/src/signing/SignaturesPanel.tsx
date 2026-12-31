@@ -119,14 +119,30 @@ export function SignedDocumentPanel({
     <div className="panel">
       <div className="panel__scroll">
         {signedAt !== null && <SignedAt instant={signedAt} />}
-        <SignaturesSummary
-          signatures={signatures}
-          findings={findings}
-          format="pades"
-          justSigned={false}
-        />
+        {signatures.length === 0 ? (
+          <NoSignatures />
+        ) : (
+          <SignaturesSummary
+            signatures={signatures}
+            findings={findings}
+            format="pades"
+            justSigned={false}
+          />
+        )}
       </div>
       {footer}
+    </div>
+  );
+}
+
+function NoSignatures() {
+  const { t } = useTranslation();
+  return (
+    <div className="panel__no-certificates">
+      <div className="panel__notice-title">
+        <Icon name="document" size={18} />
+        <span className="rf-title">{t("panel.signed.none.title")}</span>
+      </div>
     </div>
   );
 }
@@ -185,16 +201,7 @@ function ReadingBody({ state, onOpenHelp }: { state: ReadingState; onOpenHelp?: 
       </div>
     );
   }
-  if (state.signatures.length === 0) {
-    return (
-      <div className="panel__no-certificates">
-        <div className="panel__notice-title">
-          <Icon name="document" size={18} />
-          <span className="rf-title">{t("panel.signed.none.title")}</span>
-        </div>
-      </div>
-    );
-  }
+  if (state.signatures.length === 0) return <NoSignatures />;
   return (
     <SignaturesSummary
       signatures={state.signatures}

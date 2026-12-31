@@ -175,13 +175,13 @@ export function useRoundsInHand(
         if (asked === undefined) return;
         const { chosen, round } = asked;
         lastCertificate.current = certificate;
-        const { signer, signed } = await rounds
+        const { signer, signs, signed } = await rounds
           .participant(id, certificate, chosen)
-          .catch(() => ({ signer: guessedIn(round, chosen), signed: false }));
+          .catch(() => ({ signer: guessedIn(round, chosen), signs: true, signed: false }));
         if (lastCertificate.current !== certificate) return;
         change(id, (was) =>
           was.chosen === chosen && was.round === round && was.step === null
-            ? identifiedAs(was, { certificate, chosen, round, signer, signed })
+            ? identifiedAs(was, { certificate, chosen, round, signer, signs, signed })
             : was,
         );
       },
