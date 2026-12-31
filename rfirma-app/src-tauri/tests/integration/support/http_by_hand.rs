@@ -22,6 +22,7 @@ pub struct Answer {
     pub status: u16,
     pub kind: &'static str,
     pub location: Option<String>,
+    pub range: Option<String>,
     pub body: Vec<u8>,
 }
 
@@ -32,6 +33,7 @@ impl Answer {
             status,
             kind: "application/json",
             location: None,
+            range: None,
             body: Vec::new(),
         }
     }
@@ -115,12 +117,17 @@ pub fn write_answer_telling(
         .as_ref()
         .map(|url| format!("Location: {url}\r\n"))
         .unwrap_or_default();
+    let range = answer
+        .range
+        .as_ref()
+        .map(|range| format!("Range: {range}\r\n"))
+        .unwrap_or_default();
     let date = chrono::DateTime::from_timestamp(clock.try_into().expect("cabe"), 0)
         .expect("es una fecha")
         .format("%a, %d %b %Y %H:%M:%S GMT");
     write!(
         connection,
-        "HTTP/1.1 {} -\r\nDate: {}\r\nContent-Type: {}\r\nContent-Length: {}\r\n{location}\
+        "HTTP/1.1 {} -\r\nDate: {}\r\nContent-Type: {}\r\nContent-Length: {}\r\n{location}{range}\
          Connection: close\r\n\r\n",
         answer.status,
         date,

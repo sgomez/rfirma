@@ -15,6 +15,7 @@ pub use application::admission::{organizer_as_asked, Organizer, Ownership, Shari
 use application::client::Clients;
 pub use application::following::keep_checking;
 use application::following::{CheckMoment, Reading, RoundsCheck};
+use application::opening::open_from;
 pub use application::opening::{OpenRound, OpenRounds};
 pub use application::participant::{participant_of, Participant};
 pub use application::remembering::Remembered;
@@ -100,7 +101,7 @@ impl RoundsRoot {
         versions: &(dyn VersionReader + Sync),
     ) -> Result<(String, Arc<OpenRound>), RoundError> {
         let link = self.opened.get(handle)?.link.clone();
-        outside_the_runtime(|| self.read(&LinkDrive::of(self.drive.clone())?, versions, link))
+        outside_the_runtime(|| self.read(None, &LinkDrive::of(self.drive.clone())?, versions, link))
     }
 
     fn open_link(
@@ -108,8 +109,9 @@ impl RoundsRoot {
         link: RoundLink,
         versions: &(dyn VersionReader + Sync),
     ) -> Result<(String, Arc<OpenRound>), RoundError> {
-        let (id, round) =
-            outside_the_runtime(|| self.read(&LinkDrive::of(self.drive.clone())?, versions, link))?;
+        let (id, round) = outside_the_runtime(|| {
+            self.read(None, &LinkDrive::of(self.drive.clone())?, versions, link)
+        })?;
         self.remembered.opened(&round);
         Ok((id, round))
     }
@@ -193,18 +195,18 @@ impl RoundsRoot {
 
     fn read(
         &self,
+        known: Option<&OpenRound>,
         drive: &LinkDrive,
         versions: &dyn VersionReader,
         link: RoundLink,
     ) -> Result<(String, Arc<OpenRound>), RoundError> {
         let origin = self.drive.upload_origin();
         let id = link.fingerprint();
-        let round =
-            application::opening::open(drive, versions, origin, link).inspect_err(|error| {
-                if error.situation() == Situation::LinkGone {
-                    self.remembered.is_gone(&id);
-                }
-            })?;
+        let round = open_from(known, drive, versions, origin, link).inspect_err(|error| {
+            if error.situation() == Situation::LinkGone {
+                self.remembered.is_gone(&id);
+            }
+        })?;
         self.remembered.is_as_read(&round);
         Ok(self.opened.note(round))
     }
@@ -263,7 +265,11 @@ impl RoundsRoot {
         let link = self.opened.get(handle)?.link.clone();
         outside_the_runtime(|| {
             let drive = LinkDrive::of(self.drive.clone())?;
-            let read = || Ok(self.read(&drive, versions, link.clone())?.1);
+            let read = || {
+                let known = self.opened.get(handle).ok();
+                let (_, round) = self.read(known.as_deref(), &drive, versions, link.clone())?;
+                Ok(round)
+            };
             let desk = RoundDesk {
                 writer: &drive,
                 read: &read,

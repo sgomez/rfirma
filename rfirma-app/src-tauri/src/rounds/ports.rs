@@ -150,7 +150,7 @@ pub trait LinkReader {
     /// Cómo está ese fichero de trabajo, con no más de `at_most` bytes; no escribe nada.
     fn work_file(&self, file: &WorkFile, at_most: usize) -> Result<WorkFileState, RoundError>;
 
-    /// La hora de Google en su última respuesta, en segundos desde 1970.
+    /// La hora de Google según su última respuesta y lo que ha pasado desde ella, en segundos desde 1970.
     fn google_time(&self) -> u64;
 }
 

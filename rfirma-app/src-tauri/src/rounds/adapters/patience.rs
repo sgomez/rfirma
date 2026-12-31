@@ -26,12 +26,12 @@ pub struct Timed<R> {
 }
 
 impl<R> Timed<R> {
-    /// Lo de `inner`, que tiene tantos bytes y empezó a moverse en `since`.
-    pub fn of(inner: R, clock: Clock, since: Duration, bytes: u64) -> Self {
+    /// Lo de `inner`, hasta esa hora de ese reloj.
+    pub fn of(inner: R, clock: Clock, until: Duration) -> Self {
         Self {
             inner,
             clock,
-            until: since + longest_for(bytes),
+            until,
         }
     }
 }

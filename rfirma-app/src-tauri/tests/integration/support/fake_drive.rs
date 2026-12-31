@@ -94,6 +94,8 @@ struct Shelf {
     announced: BTreeMap<String, Value>,
     loses_the_next_original: bool,
     bytes_per_second: Option<usize>,
+    partial: BTreeMap<String, Vec<u8>>,
+    stops_reading_at: Option<usize>,
 }
 
 /// El Drive falso, vivo mientras viva la prueba.
@@ -141,6 +143,7 @@ impl FakeDrive {
             now: Arc::new(move || {
                 Duration::from_secs(clock.lock().expect("ningun hilo ha reventado").clock)
             }),
+            part_patience: Duration::from_secs(120),
         }
     }
 
@@ -209,6 +212,11 @@ impl FakeDrive {
         self.shelf().bytes_per_second = Some(bytes_per_second);
     }
 
+    /// Deja de leer una petición cuando le han llegado tantos bytes, sin contestar ni colgar.
+    pub fn stops_reading_at(&self, bytes: usize) {
+        self.shelf().stops_reading_at = Some(bytes);
+    }
+
     /// Lo que sube y lo que baja no tarda nada.
     pub fn goes_at_full_speed(&self) {
         self.shelf().bytes_per_second = None;
@@ -253,7 +261,14 @@ impl FakeDrive {
 
     fn attend(&self, connection: TcpStream) {
         let moves = |from, to| self.moves(from, to);
-        let Some((received, headers, body)) = read_request_telling(&connection, &moves) else {
+        let arrives = |from, to| {
+            moves(from, to);
+            let stops_at = self.shelf().stops_reading_at;
+            while stops_at.is_some_and(|bytes| to >= bytes) {
+                std::thread::park();
+            }
+        };
+        let Some((received, headers, body)) = read_request_telling(&connection, &arrives) else {
             return;
         };
         let is_missed = std::mem::take(&mut self.shelf().misses_the_next);
@@ -281,15 +296,24 @@ impl FakeDrive {
         if path == "/uc" {
             return self.shelf().downloaded(parameter(query, "id"));
         }
-        if let Some(session) = asked.path.strip_prefix(ORIGINAL_SESSION) {
-            return self.shelf().original_uploaded(session, body);
-        }
-        if path == "/session" {
+        let range = headers.get("content-range").map(String::as_str);
+        let is_an_original = asked.path.starts_with(ORIGINAL_SESSION);
+        if is_an_original || path == "/session" {
             let id = parameter(query, "id");
-            if headers.contains_key("content-range") {
+            if range == Some("bytes */*") {
                 return self.shelf().upload_status(id);
             }
-            return self.uploaded(id, body);
+            let whole = match range {
+                Some(range) => match self.shelf().part_uploaded(&asked.path, range, body) {
+                    Ok(whole) => whole,
+                    Err(answer) => return answer,
+                },
+                None => body.to_vec(),
+            };
+            return match asked.path.strip_prefix(ORIGINAL_SESSION) {
+                Some(session) => self.shelf().original_uploaded(session, &whole),
+                None => self.uploaded(id, &whole),
+            };
         }
         if asked.authorization.as_deref() != Some(&format!("Bearer {TOKEN}")) {
             return Answer::status(401);
@@ -374,6 +398,35 @@ impl FakeDrive {
 }
 
 impl Shelf {
+    /// Todo lo subido si con esta parte está completo; si no, la respuesta de Drive a una parte.
+    fn part_uploaded(
+        &mut self,
+        session: &str,
+        range: &str,
+        body: &[u8],
+    ) -> Result<Vec<u8>, Answer> {
+        let (part, total) = range
+            .strip_prefix("bytes ")
+            .and_then(|range| range.split_once('/'))
+            .expect("es una parte");
+        let (first, _) = part.split_once('-').expect("tiene principio");
+        let total: usize = total.parse().expect("es un tamaño");
+        let partial = self.partial.entry(session.to_owned()).or_default();
+        let is_the_last = partial.len() + body.len() == total;
+        let fits = is_the_last || body.len().is_multiple_of(256 * 1024);
+        if first != partial.len().to_string() || !fits {
+            return Err(Answer::status(400));
+        }
+        partial.extend_from_slice(body);
+        if is_the_last {
+            return Ok(self.partial.remove(session).expect("estaba"));
+        }
+        Err(Answer {
+            range: Some(format!("bytes=0-{}", partial.len() - 1)),
+            ..Answer::status(308)
+        })
+    }
+
     /// Crea el fichero que se había anunciado, con ese contenido.
     fn original_uploaded(&mut self, session: &str, content: &[u8]) -> Answer {
         match self.announced.get(session).cloned() {
