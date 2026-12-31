@@ -9,7 +9,8 @@ use super::following::check_for_the_main_window;
 use super::versions::BridgeVersions;
 use super::views::{
     checked_rounds, CheckedRoundView, CreatedRoundView, GoogleSessionView, RememberedRoundView,
-    RoundParticipantView, RoundProgressView, RoundSigningProgressView, RoundSigningView, RoundView,
+    RoundOrganizerView, RoundParticipantView, RoundProgressView, RoundSigningProgressView,
+    RoundSigningView, RoundView,
 };
 use crate::crossing::Failure;
 use crate::documents::adapters::views::OpenedDocumentView;
@@ -20,7 +21,7 @@ use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::google::CLIENT_FILE_LIMIT;
 use crate::rounds::domain::mail::mail_to_nobody;
 use crate::rounds::domain::round::NewRound;
-use crate::rounds::{GoogleSession, Outcome, Ownership, RoundsRoot};
+use crate::rounds::{organizer_as_asked, GoogleSession, Organizer, Outcome, Ownership, RoundsRoot};
 use crate::signing::adapters::orders::SigningOrder;
 use crate::signing::domain::catalog::translated;
 use crate::signing::domain::VisibleContent;
@@ -32,31 +33,34 @@ pub const ROUND_PROGRESS: &str = "round-progress";
 /// Nombre del evento con el que sale cada paso de la firma en una ronda.
 pub const ROUND_SIGNING_PROGRESS: &str = "round-signing-progress";
 
-/// El nombre con el que la persona organizaría una firma conjunta de este documento, o nada si no la puede iniciar; sin asa, el que se acaba de firmar.
+/// Cómo organizaría la persona una firma conjunta de este documento, firmando o sin firmar, o nada si no se puede compartir; sin asa, el que se acaba de firmar.
 #[tauri::command(async)]
 pub fn round_organizer(
     document: Option<String>,
     app_handle: tauri::AppHandle,
-) -> Result<Option<String>, Failure> {
-    crate::crossing::unless_it_panics(|| Ok(shareable(document, &app_handle)?.organizer))
+) -> Result<Option<RoundOrganizerView>, Failure> {
+    crate::crossing::unless_it_panics(|| {
+        Ok(shareable(document, &app_handle)?.organizer.map(Into::into))
+    })
 }
 
-/// Crea la firma conjunta del documento con esos invitados y cuenta cada paso por `round-progress`; sin asa, del que se acaba de firmar.
+/// Crea la firma conjunta del documento con esos invitados, firmando quien organiza o no según se pida, y cuenta cada paso por `round-progress`; sin asa, del que se acaba de firmar.
 #[tauri::command(async)]
 pub fn create_round(
     document: Option<String>,
     guests: Vec<String>,
+    organizer_signs: bool,
     app_handle: tauri::AppHandle,
 ) -> Result<CreatedRoundView, Failure> {
     crate::crossing::unless_it_panics(|| {
         let shareable = shareable(document, &app_handle)?;
-        let organizer = shareable.organizer.ok_or_else(|| {
-            RoundError::new(
-                Situation::NotReadyToShare,
-                "sin una firma de la persona o sin sitio para mas",
-            )
-        })?;
-        let round = NewRound::of(&shareable.pdf, &shareable.name, Some(&organizer), &guests)?;
+        let organizer = organizer_as_asked(shareable.organizer, organizer_signs)?;
+        let round = NewRound::of(
+            &shareable.pdf,
+            &shareable.name,
+            organizer.as_deref(),
+            &guests,
+        )?;
         let created = app_handle
             .state::<RoundsRoot>()
             .create(&round, &|progress| {
@@ -410,7 +414,7 @@ pub fn save_round_document(
 struct Shareable {
     name: String,
     pdf: Vec<u8>,
-    organizer: Option<String>,
+    organizer: Option<Organizer>,
 }
 
 fn shareable(document: Option<String>, app: &tauri::AppHandle) -> Result<Shareable, Failure> {

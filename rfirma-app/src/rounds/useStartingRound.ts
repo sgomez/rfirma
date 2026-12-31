@@ -136,7 +136,7 @@ export function useStartingRound({
       }
 
       stage({ kind: "creating", progress: null });
-      const round = await rounds.create(source.document, namesIn(fields), (progress) =>
+      const round = await rounds.create(source.document, namesIn(fields), true, (progress) =>
         stage({ kind: "creating", progress }),
       );
       await onCreated(id, round).catch(() => {

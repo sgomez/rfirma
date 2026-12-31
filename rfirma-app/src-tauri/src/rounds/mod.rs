@@ -11,7 +11,7 @@ use adapters::drive::{outside_the_runtime, AccountDrive, DriveService, LinkDrive
 use adapters::google::{client_of_this_build, GoogleService};
 use adapters::kept_secret::SecretInKeyring;
 use adapters::way_back::Loopback;
-pub use application::admission::Ownership;
+pub use application::admission::{organizer_as_asked, Organizer, Ownership};
 use application::client::Clients;
 pub use application::following::keep_checking;
 use application::following::{CheckMoment, Reading, RoundsCheck};
@@ -31,7 +31,8 @@ use ports::{DriveAccess, OrganizerDrive as _, OwnClientMemory, RoundsMemory, Ver
 use crate::crossing::Failure;
 use crate::identity::domain::certificate::TokenCertificate;
 use crate::identity::ports::NamedSecretsFactory;
-use crate::signing::ports::PreviousSignaturesEngine;
+use crate::signing::domain::VersionExtension;
+use crate::signing::ports::{PreviousSignaturesEngine, VersionExtensionEngine};
 
 /// La raíz de `rounds`.
 pub struct RoundsRoot {
@@ -388,13 +389,16 @@ pub fn remembered_in(
     Remembered::of(memory, Arc::new(adapters::links::KeyringLinks(secrets)))
 }
 
-/// El nombre con el que la persona organizaría una ronda de este PDF, o nada si no la puede iniciar.
-pub fn organizer_of(
+/// Cómo organizaría la persona una ronda de este PDF, o nada si no se puede compartir.
+pub fn organizer_of<E: PreviousSignaturesEngine + VersionExtensionEngine>(
     pdf: &[u8],
-    engine: &dyn PreviousSignaturesEngine,
+    engine: &E,
     ownership: Ownership<'_>,
-) -> Result<Option<String>, Failure> {
+) -> Result<Option<Organizer>, Failure> {
     if !application::admission::admits_another_signature(pdf) {
+        return Ok(None);
+    }
+    if crate::signing::version_extension(pdf, pdf, engine)? == VersionExtension::NotComparable {
         return Ok(None);
     }
     let signatures = crate::signing::read_signatures(pdf, engine)?;

@@ -39,7 +39,7 @@ export function aSigner(overrides: Partial<SigningBackend> = {}): SigningBackend
 
 export function rounds(overrides: Partial<RoundsBackend> = {}) {
   return inMemoryRounds({
-    organizer: vi.fn(async () => "SOLER GIL MARTA"),
+    organizer: vi.fn(async () => ({ kind: "signing" as const, name: "SOLER GIL MARTA" })),
     create: vi.fn(async () => CREATED),
     openMail: vi.fn(async () => {}),
     ...overrides,

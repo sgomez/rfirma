@@ -39,8 +39,8 @@ ORDENES DE TAURI                          (<contexto>/adapters/tauri*.rs)
   async install_certificate() -> Result<bool, Failure>
   async remove_certificate(id: String) -> Result<(), Failure>
   async empty_installed_store() -> Result<(), Failure>
-  async round_organizer(document: Option<String>) -> Result<Option<String>, Failure>
-  async create_round(document: Option<String>, guests: Vec<String>) -> Result<CreatedRoundView, Failure>
+  async round_organizer(document: Option<String>) -> Result<Option<RoundOrganizerView>, Failure>
+  async create_round(document: Option<String>, guests: Vec<String>, organizer_signs: bool) -> Result<CreatedRoundView, Failure>
   async open_round_mail(subject: String, message: String) -> Result<(), Failure>
   async read_google_session() -> Result<GoogleSessionView, Failure>
   async read_google_account_email() -> Result<String, Failure>
@@ -366,6 +366,10 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
   pub struct ReaderNewsView
       reader: ReaderStatusView
       certificates: Option<Vec<CertificateView>>
+
+  pub enum RoundOrganizerView   (serde: etiqueta "kind")
+      Signing { name: String }
+      WithoutSigning
 
   pub struct CreatedRoundView
       link: String

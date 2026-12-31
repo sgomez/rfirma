@@ -4,6 +4,9 @@ import { classify } from "../errors/classify";
 import type { SigningOrder } from "../signing/flow";
 import type { PreviousSignaturesReport } from "../signing/previousSignatures";
 
+/** Cómo organizaría la persona la de un PDF que se puede compartir: firmando, con ese nombre, o sin firmar. */
+export type RoundOrganizer = { kind: "signing"; name: string } | { kind: "withoutSigning" };
+
 /** Una firma conjunta recién creada. */
 export interface CreatedRound {
   /** El enlace, el mismo para todos. */
@@ -118,11 +121,13 @@ export const MAX_GUESTS = 9;
 
 /** Quien crea y abre las firmas conjuntas. En `document`, `null` es el que se acaba de firmar. */
 export interface RoundsBackend {
-  /** El nombre con el que la persona la organizaría, o `null` si no la puede iniciar. */
-  organizer(document: string | null): Promise<string | null>;
+  /** Cómo la organizaría la persona, o `null` si no se puede compartir. */
+  organizer(document: string | null): Promise<RoundOrganizer | null>;
+  /** La crea de la forma pedida en `organizerSigns`, o falla. */
   create(
     document: string | null,
     guests: readonly string[],
+    organizerSigns: boolean,
     onProgress: (progress: RoundProgress) => void,
   ): Promise<CreatedRound>;
   /** Abre el programa de correo con el mensaje, sin destinatarios. */
