@@ -33,6 +33,11 @@ impl KeyringEntry {
         Self::named("almacen-pin")
     }
 
+    /// La clave que cifra los demás secretos en su fichero; cambiar su nombre los da por perdidos (ADR-0010).
+    pub fn master_key() -> Self {
+        Self::named("secrets-key")
+    }
+
     /// El nombre, sin el prefijo de rFirma que pone cada plataforma.
     pub fn name(&self) -> &str {
         &self.0

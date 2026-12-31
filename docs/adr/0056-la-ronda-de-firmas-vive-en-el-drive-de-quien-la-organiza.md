@@ -20,8 +20,8 @@ subiera en su equipo repartiría enlaces que a los demás no se les abren.
 ## Solo el organizador inicia sesión
 
 OAuth para aplicaciones de escritorio: navegador del sistema, PKCE y vuelta por `127.0.0.1`. El
-único permiso es `drive.file`. El *refresh token* se guarda en el llavero de la plataforma, nunca en
-un fichero; sin llavero, la sesión dura lo que dura rFirma. «Cerrar sesión», en Preferencias, lo
+único permiso es `drive.file`. El *refresh token* se guarda en un fichero cifrado con una clave que
+solo está en el llavero de la plataforma (ADR-0010); sin llavero, la sesión dura lo que dura rFirma. «Cerrar sesión», en Preferencias, lo
 revoca y lo borra.
 
 ## El organizador puede no firmar

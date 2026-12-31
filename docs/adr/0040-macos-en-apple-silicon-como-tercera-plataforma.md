@@ -95,6 +95,12 @@ mantiene la firma ad hoc y el *hardened runtime* apagado, que además deja carga
 de terceros. Con firma ad hoc, cada versión es otra identidad de código para macOS, y el
 «Permitir siempre» del llavero puede volver a pedirse tras cada actualización.
 
+macOS lo pide **por cada entrada del llavero**, así que con una por secreto quien participa en diez
+rondas de firmas se encontraría una docena de ventanas y acabaría autorizando sin leer. Por eso los
+secretos de las rondas van en un fichero cifrado y el llavero guarda solo su clave (ADR-0010): una
+pregunta, haya las rondas que haya. A cambio, un solo permiso da acceso a todos. El PIN del Almacén de
+rFirma sigue en su entrada y se pide aparte, al usar sus certificados.
+
 - **Distribución:** un tap de Homebrew propio del proyecto, con un cask que instala el `.app`
   publicado en la Release; se actualiza en cada versión. Las instrucciones de instalación,
   incluido `xattr -c /Applications/rFirma.app` para abrir la aplicación ante el aviso de

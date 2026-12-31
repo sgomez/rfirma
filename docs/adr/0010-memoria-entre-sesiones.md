@@ -341,8 +341,8 @@ sigue con la etiqueta `rfirma:adr-0010`;
 
 Cada equipo recuerda sus rondas de firmas (ADR-0056), las que organiza y en las
 que participa: el nombre del documento, quién es la persona y el último estado.
-**El enlace, solo en el llavero**: sin llavero no se guarda nada y hay que volver
-a pegarlo, también quien organiza la ronda. El documento no se guarda en disco
+**El enlace, solo entre los secretos cifrados** (abajo): sin llavero no se guarda nada y hay que
+volver a pegarlo, también quien organiza la ronda. El documento no se guarda en disco
 sin que la persona lo pida. Van en su propio fichero, `rounds.json`, junto al
 estado: así ni se borran con él ni la consulta periódica compite por escribirlo.
 
@@ -353,6 +353,24 @@ la organiza otra persona, o con «Dejar de compartir…», si la organizas tú.
 
 El enlace, los nombres y las URL no aparecen en registros ni en un informe de
 problema (ADR-0054).
+
+### Los secretos van en un fichero cifrado, y su clave, en el llavero
+
+Los enlaces de las rondas, la sesión de Google y el secreto del cliente propio van juntos en
+`secrets.sealed`, junto al estado, cifrado con `age`. En el llavero hay **una sola entrada**, la clave
+de 256 bits que lo abre, para que macOS pregunte una vez y no una por secreto (ADR-0040). Es igual en
+las tres plataformas. **El PIN del Almacén de rFirma no va ahí**: sigue en su propia entrada
+(ADR-0034), porque perderlo deja sin abrir los certificados instalados.
+
+- **Los nombres de los secretos van dentro del cifrado.** Fuera solo queda la versión del formato, para
+  reconocer un fichero de una versión futura aunque cambie el cifrado: ese no se toca, y rFirma se porta
+  como sin llavero.
+- **La clave se crea al guardar el primer secreto, nunca al leer**, y se lee del llavero una vez por
+  proceso. Sin fichero no se acude al llavero; al borrar el último secreto, se borra el fichero.
+- **Negar no es perder.** Con el llavero negado o sin contestar no se crea otra clave ni se toca el
+  fichero. Los secretos se dan por perdidos solo si el llavero contesta que no tiene la clave o si el
+  fichero no se abre con ella: leer dice que no hay nada, el siguiente guardado empieza otro fichero y
+  borrar un secreto borra el fichero entero.
 
 ## Enmienda: el certificado por defecto en las sedes
 

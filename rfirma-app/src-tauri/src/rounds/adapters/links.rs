@@ -1,4 +1,4 @@
-//! El enlace de cada ronda en el llavero del escritorio, alcanzado bajo demanda; ningún otro sitio lo guarda (ADR-0010).
+//! El enlace de cada ronda como un secreto con nombre, alcanzado bajo demanda; ningún otro sitio lo guarda (ADR-0010).
 
 use crate::identity::domain::keyring::{KeyringEntry, KeyringError};
 use crate::identity::domain::protected_secret::ProtectedSecret;

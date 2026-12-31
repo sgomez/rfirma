@@ -10,6 +10,7 @@ pub const APPLICATION_DIRECTORY: &str = "rfirma";
 const CONFIG_FILE: &str = "config.json";
 const STATE_FILE: &str = "state.json";
 const ROUNDS_FILE: &str = "rounds.json";
+const SECRETS_FILE: &str = "secrets.sealed";
 /// Nombre del fichero de rúbrica normalizada (ADR-0012).
 const RUBRIC_FILE: &str = "rubric.jpg";
 /// Directorio para almacenes NSS de certificados importados.
@@ -144,6 +145,11 @@ impl Paths {
     /// Ruta de las rondas de firmas recordadas, que no se van con el estado (ADR-0010).
     pub fn rounds_file(&self) -> PathBuf {
         self.state_dir.join(ROUNDS_FILE)
+    }
+
+    /// Ruta del fichero cifrado con los secretos de las rondas de firmas (ADR-0010).
+    pub fn secrets_file(&self) -> PathBuf {
+        self.state_dir.join(SECRETS_FILE)
     }
 
     /// Ruta de la copia local de la rúbrica (ADR-0012).
