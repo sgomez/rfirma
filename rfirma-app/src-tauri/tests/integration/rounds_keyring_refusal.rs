@@ -26,6 +26,9 @@ struct Denied {
     id: String,
 }
 
+/// Algo que hace la persona en ese equipo.
+type PersonAction = fn(&Denied);
+
 impl Denied {
     fn new() -> Self {
         let machine = Machine::new();
@@ -125,7 +128,7 @@ fn what_the_person_does_asks_again_and_once_allowed_the_automatic_reads_return()
 
 #[test]
 fn allowing_the_keyring_brings_the_automatic_reads_back_whatever_was_asked_for() {
-    let allowed: [(&str, fn(&Denied)); 3] = [
+    let allowed: [(&str, PersonAction); 3] = [
         ("quitar otra ronda", |desk| {
             desk.rounds.forget("otra").expect("se quita");
         }),
