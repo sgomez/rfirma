@@ -9,8 +9,8 @@ pub const MOST_SIGNERS: usize = 10;
 /// Lo más que ocupa un nombre, en caracteres.
 pub const LONGEST_NAME: usize = 1000;
 
-/// Lo que puede ocupar el PDF, porque Drive interpone una página al descargar sin cuenta uno grande.
-pub const LARGEST_DOCUMENT: usize = 10 * 1024 * 1024;
+/// Lo que puede ocupar el PDF, y no es configurable (ADR-0056).
+pub const LARGEST_DOCUMENT: usize = 25 * 1024 * 1024;
 
 /// Lo que puede ocupar una versión con sus firmas, en bytes.
 pub const LARGEST_VERSION: usize = 2 * LARGEST_DOCUMENT;

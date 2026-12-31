@@ -6,6 +6,7 @@ pub mod command_line;
 pub mod fake_drive;
 pub mod fake_google;
 pub mod google_session;
+pub mod http_by_hand;
 pub mod native_cycle;
 pub mod own_process;
 pub mod pkcs11_token;

@@ -41,6 +41,8 @@ pub trait Turns {
 pub struct Signed {
     /// La posición de quien firmó entre los firmantes.
     pub signer: usize,
+    /// El turno en el que la subió.
+    pub turn: usize,
     /// Dónde acaba su versión dentro de la última, que conserva todos sus bytes.
     pub ends_at: usize,
 }
@@ -49,6 +51,8 @@ pub struct Signed {
 pub struct Standing {
     /// La última versión que cuenta.
     pub latest: Vec<u8>,
+    /// Dónde acaba el original dentro de la última versión.
+    pub original_ends_at: usize,
     /// Las firmas que cuentan, en su orden y sin las que ya llevaba el original.
     pub signed: Vec<Signed>,
     /// La reserva de quien está firmando.
@@ -68,6 +72,7 @@ pub fn settle(
     lasts: u64,
     round: &dyn Turns,
 ) -> Result<Standing, RoundError> {
+    let original_ends_at = original.len();
     let mut chain = Chain::from(original);
     let mut pending: Option<Pending> = None;
     let mut unwritten = None;
@@ -84,10 +89,10 @@ pub fn settle(
             let Some(before) = pending.as_mut() else {
                 continue;
             };
-            let signer = before.reservation.signer;
+            let (signer, turn) = (before.reservation.signer, before.turn);
             match before.signature(round, &chain.latest)? {
                 Signature::Extends(version) if sha256_of(version) == reservation.base => {
-                    chain.grow(signer, std::mem::take(version));
+                    chain.grow(signer, turn, std::mem::take(version));
                 }
                 _ => continue,
             }
@@ -97,6 +102,7 @@ pub fn settle(
     let (signing, awaits_a_signature) = still_signing(pending, &mut chain, lasts, round)?;
     Ok(Standing {
         latest: chain.latest,
+        original_ends_at,
         signed: chain.signed,
         free: unwritten.filter(|_| signing.is_none()),
         unwritten,
@@ -115,10 +121,10 @@ fn still_signing(
     let Some(mut last) = pending else {
         return Ok((None, false));
     };
-    let signer = last.reservation.signer;
+    let (signer, turn) = (last.reservation.signer, last.turn);
     match last.signature(round, &chain.latest)? {
         Signature::Extends(version) => {
-            chain.grow(signer, std::mem::take(version));
+            chain.grow(signer, turn, std::mem::take(version));
             Ok((None, false))
         }
         Signature::Rejected => Ok((None, false)),
@@ -145,9 +151,10 @@ impl Chain {
         }
     }
 
-    fn grow(&mut self, signer: usize, version: Vec<u8>) {
+    fn grow(&mut self, signer: usize, turn: usize, version: Vec<u8>) {
         self.signed.push(Signed {
             signer,
+            turn,
             ends_at: version.len(),
         });
         self.latest_sha256 = sha256_of(&version);

@@ -7,6 +7,7 @@ import { ProgressBar } from "../design-system/ProgressBar";
 import type { NamedFailure } from "../errors/classify";
 import { ErrorNotice } from "../errors/ErrorNotice";
 import { errorText } from "../errors/errorMessage";
+import { inMegabytes } from "./megabytes";
 import { RoundTrouble } from "./RoundTrouble";
 import type { RoundProgress } from "./round";
 import type { GoogleWay, RoundStage } from "./useStartingRound";
@@ -22,6 +23,8 @@ interface RoundDraftFootProps {
   onCancel: () => void;
   onOpenPreferences: () => void;
   onOpenHelp?: () => void;
+  /** Lo que puede ocupar el PDF, en bytes. */
+  largest: number;
 }
 
 export function RoundDraftFoot({
@@ -32,6 +35,7 @@ export function RoundDraftFoot({
   onCancel,
   onOpenPreferences,
   onOpenHelp,
+  largest,
 }: RoundDraftFootProps) {
   const { t } = useTranslation();
   switch (stage.kind) {
@@ -64,7 +68,7 @@ export function RoundDraftFoot({
     case "failed":
       return (
         <>
-          <Failure failure={stage.failure} onOpenHelp={onOpenHelp} />
+          <Failure failure={stage.failure} largest={largest} onOpenHelp={onOpenHelp} />
           <Actions onCancel={onBack}>
             <WayOut
               failure={stage.failure}
@@ -105,8 +109,16 @@ function Creating({ progress }: { progress: RoundProgress | null }) {
   );
 }
 
-function Failure({ failure, onOpenHelp }: { failure: NamedFailure; onOpenHelp?: () => void }) {
-  const { t } = useTranslation();
+function Failure({
+  failure,
+  largest,
+  onOpenHelp,
+}: {
+  failure: NamedFailure;
+  largest: number;
+  onOpenHelp?: () => void;
+}) {
+  const { t, i18n } = useTranslation();
   const { title, body } = errorText(failure.situation, t);
   switch (failure.situation) {
     case "driveUnreachable":
@@ -120,6 +132,7 @@ function Failure({ failure, onOpenHelp }: { failure: NamedFailure; onOpenHelp?: 
         <ErrorNotice
           situation={failure.situation}
           technicalDetail={failure.detail}
+          figures={{ largest: inMegabytes(largest, i18n.language) }}
           onOpenHelp={onOpenHelp}
         />
       );

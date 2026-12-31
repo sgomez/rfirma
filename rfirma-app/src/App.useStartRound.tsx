@@ -67,7 +67,12 @@ export function useStartRound({
   });
   const { shown, creating } = starting;
   const button = offer && (
-    <StartRoundButton disabled={journey.signals.signing} onClick={starting.start} />
+    <StartRoundButton
+      bytes={offer.bytes}
+      largest={offer.largest}
+      disabled={journey.signals.signing}
+      onClick={starting.start}
+    />
   );
   if (shown === null) return { button, started: null, creating };
 

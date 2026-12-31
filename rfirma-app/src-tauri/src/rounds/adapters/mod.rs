@@ -6,6 +6,7 @@ pub mod following;
 pub mod google;
 pub mod kept_secret;
 pub mod links;
+mod patience;
 pub mod tauri;
 pub mod versions;
 pub mod views;

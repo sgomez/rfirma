@@ -1,13 +1,14 @@
 //! Un Google Drive falso en `127.0.0.1`: guarda lo que se le sube, exige el *token* para lo de la cuenta y enseña sin él solo lo compartido por enlace.
 
 use std::collections::BTreeMap;
-use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use rfirma_lib::rounds::adapters::drive::DriveService;
 use serde_json::{json, Value};
+
+use super::http_by_hand::{read_request_telling, write_answer_telling, Answer, Received};
 
 /// La dirección de la cuenta de quien organiza.
 pub const ACCOUNT: &str = "marta@example.com";
@@ -19,6 +20,9 @@ pub const GOOGLE_DATE: u64 = 1_773_133_200;
 
 /// Lo que lleva un fichero de trabajo sin usar.
 const EMPTY: &[u8] = b"RFIRMA-EMPTY\n";
+
+/// La URL de subida de un fichero que todavía no existe, sin su número.
+const ORIGINAL_SESSION: &str = "/new-file?session=";
 
 /// En qué se aparta el servicio de una cuenta corriente.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -68,14 +72,6 @@ pub struct Stored {
     pub content: Vec<u8>,
 }
 
-/// Una petición recibida.
-#[derive(Clone, Debug)]
-pub struct Received {
-    pub method: String,
-    pub path: String,
-    pub authorization: Option<String>,
-}
-
 #[derive(Default)]
 struct Shelf {
     behaviour: Behaviour,
@@ -95,6 +91,11 @@ struct Shelf {
     misses_the_next: bool,
     cuts_this_answer: bool,
     is_disowned: bool,
+    announced: BTreeMap<String, Value>,
+    loses_the_next_original: bool,
+    bytes_per_second: Option<usize>,
+    partial: BTreeMap<String, Vec<u8>>,
+    stops_reading_at: Option<usize>,
 }
 
 /// El Drive falso, vivo mientras viva la prueba.
@@ -132,12 +133,17 @@ impl FakeDrive {
     /// Cómo se llega a él; esperar adelanta su reloj y no duerme.
     pub fn service(&self) -> DriveService {
         let shelf = Arc::clone(&self.shelf);
+        let clock = Arc::clone(&self.shelf);
         DriveService {
             api: self.root.clone(),
             download: format!("{}/uc", self.root),
             wait: Arc::new(move |time: Duration| {
                 shelf.lock().expect("ningun hilo ha reventado").clock += time.as_secs();
             }),
+            now: Arc::new(move || {
+                Duration::from_secs(clock.lock().expect("ningun hilo ha reventado").clock)
+            }),
+            part_patience: Duration::from_secs(120),
         }
     }
 
@@ -196,6 +202,26 @@ impl FakeDrive {
         self.shelf().misses_the_next = true;
     }
 
+    /// Corta la conexión cuando ya ha llegado el próximo original, sin guardarlo; lo demás sigue contestando.
+    pub fn loses_the_next_original(&self) {
+        self.shelf().loses_the_next_original = true;
+    }
+
+    /// Lo que sube y lo que baja va a esa velocidad desde ahora, en el reloj de Google.
+    pub fn goes_at(&self, bytes_per_second: usize) {
+        self.shelf().bytes_per_second = Some(bytes_per_second);
+    }
+
+    /// Deja de leer una petición cuando le han llegado tantos bytes, sin contestar ni colgar.
+    pub fn stops_reading_at(&self, bytes: usize) {
+        self.shelf().stops_reading_at = Some(bytes);
+    }
+
+    /// Lo que sube y lo que baja no tarda nada.
+    pub fn goes_at_full_speed(&self) {
+        self.shelf().bytes_per_second = None;
+    }
+
     /// La hora de Google.
     pub fn now(&self) -> u64 {
         self.shelf().clock
@@ -225,12 +251,32 @@ impl FakeDrive {
         self.shelf.lock().expect("ningun hilo ha reventado")
     }
 
+    /// Adelanta el reloj lo que se tarda en pasar de tener `from` bytes a tener `to`.
+    fn moves(&self, from: usize, to: usize) {
+        let mut shelf = self.shelf();
+        if let Some(speed) = shelf.bytes_per_second {
+            shelf.clock += (to / speed - from / speed) as u64;
+        }
+    }
+
     fn attend(&self, connection: TcpStream) {
-        let Some((received, headers, body)) = read_request(&connection) else {
+        let moves = |from, to| self.moves(from, to);
+        let arrives = |from, to| {
+            moves(from, to);
+            let stops_at = self.shelf().stops_reading_at;
+            while stops_at.is_some_and(|bytes| to >= bytes) {
+                std::thread::park();
+            }
+        };
+        let Some((received, headers, body)) = read_request_telling(&connection, &arrives) else {
             return;
         };
         let is_missed = std::mem::take(&mut self.shelf().misses_the_next);
         if is_missed || self.shelf().is_down {
+            return;
+        }
+        let is_an_original = received.path.starts_with(ORIGINAL_SESSION);
+        if is_an_original && std::mem::take(&mut self.shelf().loses_the_next_original) {
             return;
         }
         let answer = self.answer(&received, &headers, &body);
@@ -242,7 +288,7 @@ impl FakeDrive {
             return;
         }
         drop(shelf);
-        let _ = write_answer(connection, &answer, clock);
+        let _ = write_answer_telling(connection, &answer, clock, &moves);
     }
 
     fn answer(&self, asked: &Received, headers: &BTreeMap<String, String>, body: &[u8]) -> Answer {
@@ -250,12 +296,24 @@ impl FakeDrive {
         if path == "/uc" {
             return self.shelf().downloaded(parameter(query, "id"));
         }
-        if path == "/session" {
+        let range = headers.get("content-range").map(String::as_str);
+        let is_an_original = asked.path.starts_with(ORIGINAL_SESSION);
+        if is_an_original || path == "/session" {
             let id = parameter(query, "id");
-            if headers.contains_key("content-range") {
+            if range == Some("bytes */*") {
                 return self.shelf().upload_status(id);
             }
-            return self.uploaded(id, body);
+            let whole = match range {
+                Some(range) => match self.shelf().part_uploaded(&asked.path, range, body) {
+                    Ok(whole) => whole,
+                    Err(answer) => return answer,
+                },
+                None => body.to_vec(),
+            };
+            return match asked.path.strip_prefix(ORIGINAL_SESSION) {
+                Some(session) => self.shelf().original_uploaded(session, &whole),
+                None => self.uploaded(id, &whole),
+            };
         }
         if asked.authorization.as_deref() != Some(&format!("Bearer {TOKEN}")) {
             return Answer::status(401);
@@ -274,6 +332,11 @@ impl FakeDrive {
             }
             ("GET" | "DELETE", _) if shelf.is_disowned => Answer::status(404),
             ("POST", "/drive/v3/files") => shelf.created(&metadata_in(body), Vec::new()),
+            ("POST", "/upload/drive/v3/files") if query == "uploadType=resumable" => {
+                let session = shelf.announced.len().to_string();
+                shelf.announced.insert(session.clone(), metadata_in(body));
+                Answer::located(format!("{}{ORIGINAL_SESSION}{session}", self.root))
+            }
             ("POST", "/upload/drive/v3/files") => {
                 let (metadata, content) = split_multipart(&kind, body);
                 shelf.created(&metadata, content)
@@ -335,6 +398,43 @@ impl FakeDrive {
 }
 
 impl Shelf {
+    /// Todo lo subido si con esta parte está completo; si no, la respuesta de Drive a una parte.
+    fn part_uploaded(
+        &mut self,
+        session: &str,
+        range: &str,
+        body: &[u8],
+    ) -> Result<Vec<u8>, Answer> {
+        let (part, total) = range
+            .strip_prefix("bytes ")
+            .and_then(|range| range.split_once('/'))
+            .expect("es una parte");
+        let (first, _) = part.split_once('-').expect("tiene principio");
+        let total: usize = total.parse().expect("es un tamaño");
+        let partial = self.partial.entry(session.to_owned()).or_default();
+        let is_the_last = partial.len() + body.len() == total;
+        let fits = is_the_last || body.len().is_multiple_of(256 * 1024);
+        if first != partial.len().to_string() || !fits {
+            return Err(Answer::status(400));
+        }
+        partial.extend_from_slice(body);
+        if is_the_last {
+            return Ok(self.partial.remove(session).expect("estaba"));
+        }
+        Err(Answer {
+            range: Some(format!("bytes=0-{}", partial.len() - 1)),
+            ..Answer::status(308)
+        })
+    }
+
+    /// Crea el fichero que se había anunciado, con ese contenido.
+    fn original_uploaded(&mut self, session: &str, content: &[u8]) -> Answer {
+        match self.announced.get(session).cloned() {
+            Some(metadata) => self.created(&metadata, content.to_vec()),
+            None => Answer::status(404),
+        }
+    }
+
     /// Guarda en un fichero de trabajo que todavía se puede escribir.
     fn written(&mut self, id: &str, body: &[u8]) -> Answer {
         let cut = self.cuts.remove(id);
@@ -476,95 +576,6 @@ impl Shelf {
             ..Answer::status(200)
         }
     }
-}
-
-/// Una respuesta por escribir.
-pub struct Answer {
-    pub status: u16,
-    pub kind: &'static str,
-    pub location: Option<String>,
-    pub body: Vec<u8>,
-}
-
-impl Answer {
-    /// Solo el código.
-    pub fn status(status: u16) -> Self {
-        Self {
-            status,
-            kind: "application/json",
-            location: None,
-            body: Vec::new(),
-        }
-    }
-
-    /// Con ese cuerpo.
-    pub fn json(status: u16, body: &Value) -> Self {
-        Self {
-            body: body.to_string().into_bytes(),
-            ..Self::status(status)
-        }
-    }
-
-    fn located(url: String) -> Self {
-        Self {
-            location: Some(url),
-            ..Self::status(200)
-        }
-    }
-}
-
-/// La petición, con sus cabeceras y su cuerpo.
-pub fn read_request(
-    connection: &TcpStream,
-) -> Option<(Received, BTreeMap<String, String>, Vec<u8>)> {
-    let mut reader = BufReader::new(connection);
-    let mut first = String::new();
-    reader.read_line(&mut first).ok()?;
-    let mut words = first.split_whitespace();
-    let (method, path) = (words.next()?.to_owned(), words.next()?.to_owned());
-    let mut headers = BTreeMap::new();
-    loop {
-        let mut line = String::new();
-        reader.read_line(&mut line).ok()?;
-        let Some((name, value)) = line.trim_end().split_once(": ") else {
-            break;
-        };
-        headers.insert(name.to_ascii_lowercase(), value.to_owned());
-    }
-    let length = headers
-        .get("content-length")
-        .and_then(|length| length.parse().ok())
-        .unwrap_or(0);
-    let mut body = vec![0; length];
-    reader.read_exact(&mut body).ok()?;
-    let received = Received {
-        method,
-        path,
-        authorization: headers.get("authorization").cloned(),
-    };
-    Some((received, headers, body))
-}
-
-/// Contesta con la hora de ese reloj y cierra.
-pub fn write_answer(mut connection: TcpStream, answer: &Answer, clock: u64) -> std::io::Result<()> {
-    let location = answer
-        .location
-        .as_ref()
-        .map(|url| format!("Location: {url}\r\n"))
-        .unwrap_or_default();
-    let date = chrono::DateTime::from_timestamp(clock.try_into().expect("cabe"), 0)
-        .expect("es una fecha")
-        .format("%a, %d %b %Y %H:%M:%S GMT");
-    write!(
-        connection,
-        "HTTP/1.1 {} -\r\nDate: {}\r\nContent-Type: {}\r\nContent-Length: {}\r\n{location}\
-         Connection: close\r\n\r\n",
-        answer.status,
-        date,
-        answer.kind,
-        answer.body.len()
-    )?;
-    connection.write_all(&answer.body)
 }
 
 fn split_multipart(kind: &str, body: &[u8]) -> (Value, Vec<u8>) {

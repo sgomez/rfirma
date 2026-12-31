@@ -59,6 +59,7 @@ export function StartingRoundColumn({
         onCancel={actions.leave}
         onOpenPreferences={onOpenPreferences}
         onOpenHelp={onOpenHelp}
+        largest={source.largest}
       />
     </RoundDraftColumn>
   );

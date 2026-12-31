@@ -7,9 +7,9 @@ import type {
   CheckedRound,
   CreatedRound,
   RememberedRound,
-  RoundOrganizer,
   RoundParticipant,
   RoundProgress,
+  RoundSharing,
   RoundSigningResult,
   RoundSigningStep,
   RoundsBackend,
@@ -31,7 +31,7 @@ interface RoundNews {
 
 export function tauriRounds(): RoundsBackend {
   return {
-    organizer: (document) => invoke<RoundOrganizer | null>("round_organizer", { document }),
+    organizer: (document) => invoke<RoundSharing | null>("round_organizer", { document }),
     create: async (document, guests, organizerSigns, onProgress) => {
       const stop = await listen<RoundProgress>(ROUND_PROGRESS, (event) =>
         onProgress(event.payload),

@@ -2052,7 +2052,7 @@ msgid "errors.messages.roundDocumentTooLarge.title"
 msgstr "PDFa handiegia da partekatzeko"
 
 msgid "errors.messages.roundDocumentTooLarge.body"
-msgstr "Gehienez 10 MB izan ditzake."
+msgstr "Gehienez {{largest}} MB izan ditzake."
 
 msgid "errors.messages.roundNotReadyToShare.title"
 msgstr "PDF hau ezin da partekatu"
@@ -2092,6 +2092,12 @@ msgstr "Itsatsi berriro mezua."
 #. El último botón del panel derecho, tras firmar o al reabrir un PDF ya firmado.
 msgid "rounds.start"
 msgstr "Hasi baterako sinadura…"
+
+#. Bajo «Iniciar firma conjunta…» desactivado; «size» y «largest» son MB ya escritos.
+msgid "rounds.tooLarge"
+msgstr ""
+"PDF honek {{size}} MB hartzen ditu. Baterako sinadura egiteko, gehienez "
+"{{largest}} MB."
 
 msgid "rounds.whoElse"
 msgstr "Nork gehiagok sinatuko du?"

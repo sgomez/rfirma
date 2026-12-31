@@ -221,6 +221,42 @@ fn a_creation_that_breaks_halfway_gives_no_link_and_is_deleted() {
 }
 
 #[test]
+fn only_the_original_goes_in_a_resumable_upload_that_does_not_show_the_account() {
+    let drive = FakeDrive::that(Behaviour::Ordinary);
+
+    create_on(&drive).expect("la ronda se crea");
+
+    let received = drive.received();
+    let announced = received
+        .iter()
+        .filter(|asked| asked.path == "/upload/drive/v3/files?uploadType=resumable")
+        .count();
+    let uploaded: Vec<_> = received
+        .iter()
+        .filter(|asked| asked.method == "PUT" && asked.path.starts_with("/new-file?session="))
+        .collect();
+    assert_eq!((announced, uploaded.len()), (1, 1));
+    assert_eq!(uploaded[0].authorization, None);
+}
+
+#[test]
+fn an_original_that_does_not_arrive_leaves_nothing_and_can_be_shared_again() {
+    let drive = FakeDrive::that(Behaviour::Ordinary);
+    drive.loses_the_next_original();
+
+    let result = create_on(&drive);
+
+    assert_eq!(situation_of(result), Situation::Unreachable);
+    assert_eq!(drive.stored(), []);
+    let created = create_on(&drive).expect("a la segunda se crea");
+    let (invitation, key) = behind(&created.link.to_string(), &drive);
+    assert_eq!(
+        key.decrypt(&drive.content_of(&invitation.original)),
+        Some(PDF.to_vec())
+    );
+}
+
+#[test]
 fn what_cannot_be_deleted_is_told() {
     let drive = FakeDrive::that(Behaviour::BreaksForGoodAfter(5));
 
@@ -255,11 +291,11 @@ fn the_progress_goes_step_by_step_to_the_end() {
 }
 
 #[test]
-fn ten_signers_and_ten_megabytes_fit_and_one_more_does_not() {
+fn ten_signers_and_twenty_five_megabytes_fit_and_one_more_does_not() {
     let nine = vec!["Ana Ruiz".to_owned(); 9];
     let ten = vec!["Ana Ruiz".to_owned(); 10];
-    let largest = vec![b'x'; 10 * 1024 * 1024];
-    let larger = vec![b'x'; 10 * 1024 * 1024 + 1];
+    let largest = vec![b'x'; 25 * 1024 * 1024];
+    let larger = vec![b'x'; 25 * 1024 * 1024 + 1];
     let refusal = |pdf, guests: &[String]| {
         NewRound::of(pdf, DOCUMENT, Some(ORGANIZER), guests)
             .err()

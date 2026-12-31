@@ -36,10 +36,12 @@ pub(in crate::rounds) fn a_round_signed_by(signed: &[(usize, &TokenCertificate)]
         },
         standing: Standing {
             latest: Vec::new(),
+            original_ends_at: 0,
             signed: signed
                 .iter()
                 .map(|(signer, _)| Signed {
                     signer: *signer,
+                    turn: 0,
                     ends_at: 0,
                 })
                 .collect(),

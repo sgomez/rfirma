@@ -1,32 +1,33 @@
 //! Google Drive por HTTP: `AccountDrive`, con la cuenta de quien organiza, y `LinkDrive`, que lee y escribe sin cuenta y no conoce ningún *token*.
 
-use std::io::Read as _;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
-use std::time::Duration;
+use std::io::{Cursor, Read as _};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
-use reqwest::blocking::{Client, RequestBuilder, Response};
-use reqwest::header::{AUTHORIZATION, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE, DATE, LOCATION};
+use reqwest::blocking::{Body, Client, RequestBuilder, Response};
+use reqwest::header::{
+    AUTHORIZATION, CONTENT_LENGTH, CONTENT_RANGE, CONTENT_TYPE, DATE, LOCATION, RANGE,
+};
 use reqwest::redirect::Policy;
 use reqwest::{Method, StatusCode};
 use serde_json::{json, Value};
 
+use super::patience::{longest_for, Clock, Timed, WITHOUT_MOVING};
+use crate::lock;
 use crate::rounds::domain::access::AccessToken;
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::invitation::WorkFile;
 use crate::rounds::domain::round::EMPTY_FILE;
 use crate::rounds::ports::{CreatedFolder, LinkReader, LinkWriter, OrganizerDrive, WorkFileState};
 
-const TIMEOUT: Duration = Duration::from_secs(120);
-
-/// Una firma son varios megas, y no toda conexión los sube en dos minutos.
-const UPLOAD_TIMEOUT: Duration = Duration::from_secs(600);
-
 /// Cuántas veces se pide lo mismo mientras Drive diga que ahora no puede.
 const ATTEMPTS: u32 = 6;
 
 /// Cuántas veces se vuelve a leer un fichero ya subido que Drive todavía enseña vacío.
 const LATE_READS: u32 = 10;
+
+/// De cuánto en cuánto se sube lo grande: un múltiplo de los 256 KiB que pide Drive.
+const PART: usize = 2 * 1024 * 1024;
 
 const FOLDER_TYPE: &str = "application/vnd.google-apps.folder";
 const BINARY_TYPE: &str = "application/octet-stream";
@@ -40,15 +41,22 @@ pub struct DriveService {
     pub download: String,
     /// Cómo se espera.
     pub wait: Arc<dyn Fn(Duration) + Send + Sync>,
+    /// Cuánto ha pasado desde un instante cualquiera, siempre el mismo.
+    pub now: Clock,
+    /// Lo que se espera a una parte de una subida, aunque no se mueva ni un byte.
+    pub part_patience: Duration,
 }
 
 impl DriveService {
     /// El de Google.
     pub fn of_google() -> Self {
+        let start = Instant::now();
         Self {
             api: "https://www.googleapis.com".to_owned(),
             download: "https://drive.google.com/uc".to_owned(),
             wait: Arc::new(std::thread::sleep),
+            now: Arc::new(move || start.elapsed()),
+            part_patience: WITHOUT_MOVING,
         }
     }
 
@@ -60,10 +68,63 @@ impl DriveService {
     fn client(redirects: Policy) -> Result<Client, RoundError> {
         Client::builder()
             .redirect(redirects)
-            .timeout(TIMEOUT)
+            .timeout(WITHOUT_MOVING)
             .user_agent(concat!("rfirma/", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|error| unreachable("preparar la conexion", error))
+    }
+
+    /// Sube el contenido por partes, cada una con su espera y todas dentro de la del fichero entero.
+    fn upload(
+        &self,
+        client: &Client,
+        url: &str,
+        content: &Arc<[u8]>,
+    ) -> Result<Response, RoundError> {
+        let what = "subir un fichero";
+        let all_until = (self.now)() + longest_for(content.len() as u64);
+        let mut sent = 0;
+        loop {
+            let until = all_until.min((self.now)() + self.part_patience);
+            let response = self
+                .part(client.put(url), content, sent, until)
+                .send()
+                .map_err(|error| unreachable(what, error))?;
+            if response.status() != StatusCode::PERMANENT_REDIRECT {
+                return Ok(response);
+            }
+            let received = received_so_far(&response);
+            if received <= sent || received >= content.len() || (self.now)() > until {
+                let detail = format!("{what}: no avanza");
+                return Err(RoundError::new(Situation::Unreachable, detail));
+            }
+            sent = received;
+        }
+    }
+
+    /// `request` con la parte que empieza en `from`; lo que cabe en una sola va sin decir que es una parte.
+    fn part(
+        &self,
+        request: RequestBuilder,
+        content: &Arc<[u8]>,
+        from: usize,
+        until: Duration,
+    ) -> RequestBuilder {
+        let total = content.len();
+        let size = PART.min(total - from);
+        let mut rest = Cursor::new(Arc::clone(content));
+        rest.set_position(from as u64);
+        let timed = Timed::of(rest.take(size as u64), Arc::clone(&self.now), until);
+        let request = if total > PART {
+            let range = format!("bytes {from}-{}/{total}", from + size - 1);
+            request.header(CONTENT_RANGE, range)
+        } else {
+            request
+        };
+        request
+            .header(CONTENT_TYPE, BINARY_TYPE)
+            .timeout(self.part_patience)
+            .body(Body::sized(timed, size as u64))
     }
 
     /// La respuesta buena a `request`, que se repite mientras Drive diga que ahora no puede.
@@ -71,6 +132,15 @@ impl DriveService {
         &self,
         what: &str,
         request: impl Fn() -> RequestBuilder,
+    ) -> Result<Response, RoundError> {
+        self.answer_to_each(what, || sent(what, request()))
+    }
+
+    /// Como `answer`, cuando cada intento es más de una petición.
+    fn answer_to_each(
+        &self,
+        what: &str,
+        request: impl Fn() -> Result<Response, RoundError>,
     ) -> Result<Response, RoundError> {
         self.answer_unless_missing(what, request)?
             .ok_or_else(|| rejected(what, StatusCode::NOT_FOUND))
@@ -80,11 +150,11 @@ impl DriveService {
     fn answer_unless_missing(
         &self,
         what: &str,
-        request: impl Fn() -> RequestBuilder,
+        request: impl Fn() -> Result<Response, RoundError>,
     ) -> Result<Option<Response>, RoundError> {
         let mut attempt = 0;
         loop {
-            let response = request().send().map_err(|error| unreachable(what, error))?;
+            let response = request()?;
             let status = response.status();
             if status.is_success() {
                 return Ok(Some(response));
@@ -103,6 +173,18 @@ impl DriveService {
             (self.wait)(Duration::from_secs(1 << (attempt - 1)));
         }
     }
+}
+
+fn sent(what: &str, request: RequestBuilder) -> Result<Response, RoundError> {
+    request.send().map_err(|error| unreachable(what, error))
+}
+
+/// Cuántos bytes de una subida a medias dice Drive que tiene.
+fn received_so_far(response: &Response) -> usize {
+    let range = response.headers().get(RANGE);
+    range
+        .and_then(|range| range.to_str().ok()?.strip_prefix("bytes=0-")?.parse().ok())
+        .map_or(0, |last: usize| last.saturating_add(1))
 }
 
 /// Un exceso de peticiones de Drive llega como 429 o como un 403 con ese motivo dentro.
@@ -167,6 +249,26 @@ impl AccountDrive {
             .header(CONTENT_TYPE, "application/json; charset=UTF-8")
             .body(body.to_string())
     }
+
+    /// La URL de subida que da Drive al anunciarle ese contenido.
+    fn resumable(
+        &self,
+        what: &str,
+        method: Method,
+        path: &str,
+        metadata: &Value,
+    ) -> Result<String, RoundError> {
+        let response = self.service.answer(what, || {
+            self.json(method.clone(), path, metadata)
+                .header("X-Upload-Content-Type", BINARY_TYPE)
+        })?;
+        response
+            .headers()
+            .get(LOCATION)
+            .and_then(|url| url.to_str().ok())
+            .map(str::to_owned)
+            .ok_or_else(|| unintelligible(what))
+    }
 }
 
 impl OrganizerDrive for AccountDrive {
@@ -221,19 +323,26 @@ impl OrganizerDrive for AccountDrive {
         id_in(response).ok_or_else(|| unintelligible(what))
     }
 
-    fn upload_url(&self, file: &str) -> Result<String, RoundError> {
-        let what = "pedir una URL de subida";
-        let path = format!("/upload/drive/v3/files/{file}?uploadType=resumable");
-        let response = self.service.answer(what, || {
-            self.json(Method::PATCH, &path, &json!({}))
-                .header("X-Upload-Content-Type", BINARY_TYPE)
+    fn create_large_file(
+        &self,
+        folder: &str,
+        name: &str,
+        content: &[u8],
+    ) -> Result<String, RoundError> {
+        let what = "subir un fichero grande";
+        let path = "/upload/drive/v3/files?uploadType=resumable";
+        let metadata = json!({ "name": name, "parents": [folder], "mimeType": BINARY_TYPE });
+        let content = Arc::from(content);
+        let response = self.service.answer_to_each(what, || {
+            let url = self.resumable(what, Method::POST, path, &metadata)?;
+            self.service.upload(&self.client, &url, &content)
         })?;
-        response
-            .headers()
-            .get(LOCATION)
-            .and_then(|url| url.to_str().ok())
-            .map(str::to_owned)
-            .ok_or_else(|| unintelligible(what))
+        id_in(response).ok_or_else(|| unintelligible(what))
+    }
+
+    fn upload_url(&self, file: &str) -> Result<String, RoundError> {
+        let path = format!("/upload/drive/v3/files/{file}?uploadType=resumable");
+        self.resumable("pedir una URL de subida", Method::PATCH, &path, &json!({}))
     }
 
     fn folder_of(&self, file: &str) -> Result<Option<String>, RoundError> {
@@ -241,7 +350,7 @@ impl OrganizerDrive for AccountDrive {
         let path = format!("/drive/v3/files/{file}?fields=parents");
         let found = self
             .service
-            .answer_unless_missing(what, || self.request(Method::GET, &path))?;
+            .answer_unless_missing(what, || sent(what, self.request(Method::GET, &path)))?;
         found
             .map(|response| parent_in(response).ok_or_else(|| unintelligible(what)))
             .transpose()
@@ -299,7 +408,8 @@ pub struct LinkDrive {
     client: Client,
     /// Para las URL de subida, que nunca redirigen.
     uploads: Client,
-    google_time: AtomicU64,
+    /// La hora de su última respuesta y cuándo llegó.
+    google_time: Mutex<Option<(u64, Duration)>>,
 }
 
 /// Lo que contesta una URL de subida cuando se le pregunta cuánto tiene.
@@ -317,7 +427,7 @@ impl LinkDrive {
             service,
             client: DriveService::client(Policy::default())?,
             uploads: DriveService::client(Policy::none())?,
-            google_time: AtomicU64::new(0),
+            google_time: Mutex::default(),
         })
     }
 
@@ -326,6 +436,7 @@ impl LinkDrive {
         let what = "leer sin cuenta";
         // Sin él, Drive puede contestar lo que había antes de la última escritura.
         let fresh = random()?.to_string();
+        let since = (self.service.now)();
         let response = self.service.answer(what, || {
             self.client.get(&self.service.download).query(&[
                 ("id", file),
@@ -338,9 +449,12 @@ impl LinkDrive {
             let detail = format!("{what}: Drive contesta una pagina");
             return Err(RoundError::new(Situation::Refused, detail));
         }
+        let limit = at_most as u64 + 1;
+        let size = response.content_length().unwrap_or(limit).min(limit);
         let mut content = Vec::new();
-        response
-            .take(at_most as u64 + 1)
+        let until = since + longest_for(size);
+        Timed::of(response, Arc::clone(&self.service.now), until)
+            .take(limit)
             .read_to_end(&mut content)
             .map_err(|error| {
                 RoundError::new(Situation::Unreachable, format!("{what}: {}", error.kind()))
@@ -367,7 +481,7 @@ impl LinkDrive {
 
     fn note_the_time_of(&self, response: &Response) {
         if let Some(at) = google_time_of(response) {
-            self.google_time.store(at, Ordering::Relaxed);
+            *lock(&self.google_time) = Some((at, (self.service.now)()));
         }
     }
 }
@@ -401,19 +515,18 @@ impl LinkReader for LinkDrive {
     }
 
     fn google_time(&self) -> u64 {
-        self.google_time.load(Ordering::Relaxed)
+        lock(&self.google_time).map_or(0, |(at, noted)| {
+            at + (self.service.now)().saturating_sub(noted).as_secs()
+        })
     }
 }
 
 impl LinkWriter for LinkDrive {
     fn write(&self, file: &WorkFile, content: &[u8]) {
+        let content = Arc::from(content);
         let _ = self
-            .uploads
-            .put(&file.upload_url)
-            .header(CONTENT_TYPE, BINARY_TYPE)
-            .timeout(UPLOAD_TIMEOUT)
-            .body(content.to_vec())
-            .send();
+            .service
+            .upload(&self.uploads, &file.upload_url, &content);
     }
 }
 

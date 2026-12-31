@@ -67,6 +67,23 @@ impl OpenRound {
             .collect()
     }
 
+    fn original(&self) -> &[u8] {
+        &self.standing.latest[..self.standing.original_ends_at]
+    }
+
+    /// La versión que se subió en ese turno, si cuenta y va justo sobre `previous`.
+    fn version_of(&self, turn: usize, previous: &[u8]) -> Option<&[u8]> {
+        let mut base = self.original();
+        for signed in &self.standing.signed {
+            let version = &self.standing.latest[..signed.ends_at];
+            if signed.turn == turn {
+                return (base == previous).then_some(version);
+            }
+            base = version;
+        }
+        None
+    }
+
     /// Lo que se recuerda de cómo va.
     pub fn last_known(&self) -> LastKnown {
         LastKnown {
@@ -132,16 +149,28 @@ pub fn open(
     upload_origin: &str,
     link: RoundLink,
 ) -> Result<OpenRound, RoundError> {
+    open_from(None, reader, versions, upload_origin, link)
+}
+
+/// Como `open`, sin volver a descargar el original ni las versiones que ya cuentan en `known`.
+pub fn open_from(
+    known: Option<&OpenRound>,
+    reader: &dyn LinkReader,
+    versions: &dyn VersionReader,
+    upload_origin: &str,
+    link: RoundLink,
+) -> Result<OpenRound, RoundError> {
     let invitation = Invitation::read(
         &opened(reader, &link.key, &link.invitation, LARGEST_INVITATION)?,
         upload_origin,
     )?;
-    let original = opened(reader, &link.key, &invitation.original, LARGEST_DOCUMENT)?;
-    if sha256_of(&original) != invitation.sha256 {
-        return Err(gone("el original no es el de la invitacion"));
-    }
-    let original_ends_at = original.len();
+    let known = known.filter(|known| known.invitation == invitation);
+    let original = match known {
+        Some(known) => known.original().to_vec(),
+        None => downloaded_original(reader, &link.key, &invitation)?,
+    };
     let turns = DriveTurns {
+        known,
         reader,
         versions,
         invitation: &invitation,
@@ -154,8 +183,7 @@ pub fn open(
         &turns,
     )
     .map_err(as_gone)?;
-    let (signatures, signed_at) =
-        whose_signatures(versions, &invitation, &standing, original_ends_at)?;
+    let (signatures, signed_at) = whose_signatures(versions, &invitation, &standing)?;
     Ok(OpenRound {
         link,
         invitation,
@@ -164,6 +192,18 @@ pub fn open(
         signed_at,
         read_at: reader.google_time(),
     })
+}
+
+fn downloaded_original(
+    reader: &dyn LinkReader,
+    key: &RoundKey,
+    invitation: &Invitation,
+) -> Result<Vec<u8>, RoundError> {
+    let original = opened(reader, key, &invitation.original, LARGEST_DOCUMENT)?;
+    if sha256_of(&original) != invitation.sha256 {
+        return Err(gone("el original no es el de la invitacion"));
+    }
+    Ok(original)
 }
 
 /// El contenido descifrado de un fichero sin el que no hay ronda.
@@ -194,6 +234,7 @@ fn gone(what: &str) -> RoundError {
 }
 
 struct DriveTurns<'a> {
+    known: Option<&'a OpenRound>,
     reader: &'a dyn LinkReader,
     versions: &'a dyn VersionReader,
     invitation: &'a Invitation,
@@ -216,6 +257,12 @@ impl Turns for DriveTurns<'_> {
     }
 
     fn signature(&self, turn: usize, previous: &[u8]) -> Result<Signature, RoundError> {
+        let known = self
+            .known
+            .and_then(|known| known.version_of(turn, previous));
+        if let Some(version) = known {
+            return Ok(Signature::Extends(version.to_vec()));
+        }
         let file = &self.invitation.turns[turn].signature;
         let at_most = LARGEST_VERSION + ENCRYPTION_OVERHEAD;
         let encrypted = match self.reader.work_file(file, at_most)? {
@@ -226,6 +273,7 @@ impl Turns for DriveTurns<'_> {
         let version = self
             .key
             .decrypt(&encrypted)
+            .filter(|version| version.len() <= LARGEST_VERSION)
             .filter(|version| version.len() > previous.len() && version.starts_with(previous));
         Ok(match version {
             Some(version) if self.versions.extends(previous, &version)? => {
@@ -245,9 +293,8 @@ fn whose_signatures(
     versions: &dyn VersionReader,
     invitation: &Invitation,
     standing: &Standing,
-    original_ends_at: usize,
 ) -> Result<(DocumentSignatures, Vec<Option<usize>>), RoundError> {
-    let mut before = versions.signatures(&standing.latest[..original_ends_at])?;
+    let mut before = versions.signatures(&standing.latest[..standing.original_ends_at])?;
     let mut added: Vec<_> = invitation
         .organizer
         .map(|organizer| {

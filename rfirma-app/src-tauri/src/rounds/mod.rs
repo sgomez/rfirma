@@ -11,10 +11,11 @@ use adapters::drive::{outside_the_runtime, AccountDrive, DriveService, LinkDrive
 use adapters::google::{client_of_this_build, GoogleService};
 use adapters::kept_secret::SecretInKeyring;
 use adapters::way_back::Loopback;
-pub use application::admission::{organizer_as_asked, Organizer, Ownership};
+pub use application::admission::{organizer_as_asked, Organizer, Ownership, Sharing};
 use application::client::Clients;
 pub use application::following::keep_checking;
 use application::following::{CheckMoment, Reading, RoundsCheck};
+use application::opening::open_from;
 pub use application::opening::{OpenRound, OpenRounds};
 pub use application::participant::{participant_of, Participant};
 pub use application::remembering::Remembered;
@@ -100,7 +101,7 @@ impl RoundsRoot {
         versions: &(dyn VersionReader + Sync),
     ) -> Result<(String, Arc<OpenRound>), RoundError> {
         let link = self.opened.get(handle)?.link.clone();
-        outside_the_runtime(|| self.read(&LinkDrive::of(self.drive.clone())?, versions, link))
+        outside_the_runtime(|| self.read(None, &LinkDrive::of(self.drive.clone())?, versions, link))
     }
 
     fn open_link(
@@ -108,8 +109,9 @@ impl RoundsRoot {
         link: RoundLink,
         versions: &(dyn VersionReader + Sync),
     ) -> Result<(String, Arc<OpenRound>), RoundError> {
-        let (id, round) =
-            outside_the_runtime(|| self.read(&LinkDrive::of(self.drive.clone())?, versions, link))?;
+        let (id, round) = outside_the_runtime(|| {
+            self.read(None, &LinkDrive::of(self.drive.clone())?, versions, link)
+        })?;
         self.remembered.opened(&round);
         Ok((id, round))
     }
@@ -193,18 +195,18 @@ impl RoundsRoot {
 
     fn read(
         &self,
+        known: Option<&OpenRound>,
         drive: &LinkDrive,
         versions: &dyn VersionReader,
         link: RoundLink,
     ) -> Result<(String, Arc<OpenRound>), RoundError> {
         let origin = self.drive.upload_origin();
         let id = link.fingerprint();
-        let round =
-            application::opening::open(drive, versions, origin, link).inspect_err(|error| {
-                if error.situation() == Situation::LinkGone {
-                    self.remembered.is_gone(&id);
-                }
-            })?;
+        let round = open_from(known, drive, versions, origin, link).inspect_err(|error| {
+            if error.situation() == Situation::LinkGone {
+                self.remembered.is_gone(&id);
+            }
+        })?;
         self.remembered.is_as_read(&round);
         Ok(self.opened.note(round))
     }
@@ -263,7 +265,11 @@ impl RoundsRoot {
         let link = self.opened.get(handle)?.link.clone();
         outside_the_runtime(|| {
             let drive = LinkDrive::of(self.drive.clone())?;
-            let read = || Ok(self.read(&drive, versions, link.clone())?.1);
+            let read = || {
+                let known = self.opened.get(handle).ok();
+                let (_, round) = self.read(known.as_deref(), &drive, versions, link.clone())?;
+                Ok(round)
+            };
             let desk = RoundDesk {
                 writer: &drive,
                 read: &read,
@@ -403,6 +409,16 @@ pub fn organizer_of<E: PreviousSignaturesEngine + VersionExtensionEngine>(
     }
     let signatures = crate::signing::read_signatures(pdf, engine)?;
     Ok(application::admission::organizer_of(&signatures, ownership))
+}
+
+/// Lo que se compartiría de este PDF, o nada si no admite una ronda.
+pub fn sharing_of<E: PreviousSignaturesEngine + VersionExtensionEngine>(
+    pdf: &[u8],
+    engine: &E,
+    ownership: Ownership<'_>,
+) -> Result<Option<Sharing>, Failure> {
+    let organizer = organizer_of(pdf, engine, ownership)?;
+    Ok(organizer.map(|organizer| Sharing::of(pdf, organizer)))
 }
 
 #[cfg(test)]

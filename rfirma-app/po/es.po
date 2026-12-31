@@ -2044,7 +2044,7 @@ msgid "errors.messages.roundDocumentTooLarge.title"
 msgstr "El PDF es demasiado grande para compartirlo"
 
 msgid "errors.messages.roundDocumentTooLarge.body"
-msgstr "Puede ocupar 10 MB como mucho."
+msgstr "Puede ocupar {{largest}} MB como mucho."
 
 msgid "errors.messages.roundNotReadyToShare.title"
 msgstr "Este PDF no se puede compartir"
@@ -2084,6 +2084,12 @@ msgstr "Pega otra vez el mensaje."
 #. El último botón del panel derecho, tras firmar o al reabrir un PDF ya firmado.
 msgid "rounds.start"
 msgstr "Iniciar firma conjunta…"
+
+#. Bajo «Iniciar firma conjunta…» desactivado; «size» y «largest» son MB ya escritos.
+msgid "rounds.tooLarge"
+msgstr ""
+"Este PDF ocupa {{size}} MB. Para una firma conjunta, {{largest}} MB como "
+"mucho."
 
 msgid "rounds.whoElse"
 msgstr "¿Quién más firma?"

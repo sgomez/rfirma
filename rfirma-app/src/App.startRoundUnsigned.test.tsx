@@ -3,7 +3,15 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { inMemoryGoogleAccount } from "./rounds/googleAccount";
 import type { CreatedRound, RoundsBackend, SharedRound } from "./rounds/round";
-import { aSigner, CREATED, deferred, rounds, START } from "./rounds/testing/startRound";
+import {
+  aSigner,
+  CREATED,
+  deferred,
+  MB,
+  rounds,
+  START,
+  sharing,
+} from "./rounds/testing/startRound";
 import type { Certificate } from "./signing/certificate";
 import { previousSignatureOf, reportOf } from "./signing/testing/harness";
 import { DEFAULT_VISIBLE_SIGNATURE } from "./signing/visibleSignature";
@@ -15,7 +23,7 @@ const RECT = { x0: 250, y0: 50, x1: 450, y1: 100 };
 
 const withoutSigning = (overrides: Partial<RoundsBackend> = {}) =>
   rounds({
-    organizer: vi.fn(async () => ({ kind: "withoutSigning" as const })),
+    organizer: vi.fn(async () => sharing({ kind: "withoutSigning" })),
     ...overrides,
   });
 
@@ -65,6 +73,21 @@ describe("offering to start a joint signing before signing", () => {
     expect(start).toHaveClass("rf-btn--secondary");
     expect(sign).toHaveClass("rf-btn--primary");
     expect(sign.compareDocumentPosition(start)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("says the PDF does not fit, and still lets the person sign it", async () => {
+    const organizer = vi.fn(async () => sharing({ kind: "withoutSigning" }, 32 * MB));
+    await openUnsigned({
+      certificates: withCertificate,
+      rounds: withoutSigning({ organizer }),
+    });
+
+    const start = await screen.findByRole("button", { name: START });
+    expect(start).toBeDisabled();
+    expect(start).toHaveAccessibleDescription(
+      "Este PDF ocupa 32 MB. Para una firma conjunta, 25 MB como mucho.",
+    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "Firmar" })).toBeEnabled());
   });
 
   it("is disabled while signing", async () => {
@@ -241,9 +264,9 @@ describe("the link created without signing", () => {
       certificates: { list: () => search.promise },
       rounds: rounds({
         organizer: vi.fn(async () =>
-          found
-            ? { kind: "signing" as const, name: "SOLER GIL MARTA" }
-            : { kind: "withoutSigning" as const },
+          sharing(
+            found ? { kind: "signing", name: "SOLER GIL MARTA" } : { kind: "withoutSigning" },
+          ),
         ),
         create: () => gate.promise,
       }),
