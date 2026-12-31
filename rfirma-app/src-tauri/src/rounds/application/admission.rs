@@ -1,8 +1,9 @@
-//! Si un PDF admite iniciar una ronda y si la persona la organizaría firmando o sin firmar; no mira el tamaño, que se comprueba al crearla.
+//! Si un PDF admite iniciar una ronda y si la persona la organizaría firmando o sin firmar; cuenta lo que ocupa, pero el tamaño se comprueba al crearla.
 
 use crate::identity::domain::certificate::TokenCertificate;
 use crate::identity::domain::holder::common_name_of;
 use crate::rounds::domain::error::{RoundError, Situation};
+use crate::rounds::domain::round::LARGEST_DOCUMENT;
 use crate::signing::domain::{
     AdmissibleDocument, DocumentSignature, DocumentSignatures, SignatureStandard, Validity,
 };
@@ -23,6 +24,28 @@ pub enum Organizer {
     Signing(String),
     /// No lo ha firmado.
     WithoutSigning,
+}
+
+/// Lo que se compartiría de un PDF que admite una ronda, quepa o no.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Sharing {
+    /// Cómo la organizaría la persona.
+    pub organizer: Organizer,
+    /// Lo que ocupa el PDF, en bytes.
+    pub bytes: usize,
+    /// Lo que puede ocupar, en bytes.
+    pub largest: usize,
+}
+
+impl Sharing {
+    /// Ese PDF, organizado así.
+    pub fn of(pdf: &[u8], organizer: Organizer) -> Self {
+        Self {
+            organizer,
+            bytes: pdf.len(),
+            largest: LARGEST_DOCUMENT,
+        }
+    }
 }
 
 /// El nombre con el que se crea la ronda, o nada si se pide sin firmar; nunca de otra forma que la pedida.

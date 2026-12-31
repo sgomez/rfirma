@@ -418,31 +418,10 @@ fn crossings_from_a_portal_document() -> Vec<Serialised> {
             &RecentDocumentView::from(row),
         ));
     }
-    crossings.push(Serialised::of(
-        "RoundOrganizerView",
-        &crate::rounds::adapters::views::RoundOrganizerView::from(
-            crate::rounds::Organizer::Signing("SOLER GIL MARTA".to_owned()),
-        ),
-    ));
-    crossings.push(Serialised::of("CreatedRoundView", &a_created_round()));
+    crossings.extend(rounds::crossings_of_a_round());
     crossings.extend(mass_signing::crossings_from_a_folder_of_the_portal());
 
     crossings
-}
-
-/// Una ronda recién creada, con un enlace cualquiera.
-fn a_created_round() -> crate::rounds::adapters::views::CreatedRoundView {
-    use crate::rounds::domain::key::{RoundKey, RoundLink};
-    use crate::rounds::domain::round::CreatedRound;
-
-    CreatedRound {
-        link: RoundLink {
-            invitation: "1fake".to_owned(),
-            key: RoundKey::generated().expect("hay aleatoriedad"),
-        },
-        expires_at: 1_700_000_000,
-    }
-    .into()
 }
 
 /// Lista los ficheros Rust dentro de un directorio y sus subdirectorios.
@@ -533,6 +512,7 @@ fn returning_a_bare_value(source: &str) -> Vec<String> {
 }
 
 mod mass_signing;
+mod rounds;
 
 #[cfg(test)]
 mod tests;

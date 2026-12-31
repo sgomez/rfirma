@@ -7,6 +7,13 @@ import type { PreviousSignaturesReport } from "../signing/previousSignatures";
 /** Cómo organizaría la persona la de un PDF que se puede compartir: firmando, con ese nombre, o sin firmar. */
 export type RoundOrganizer = { kind: "signing"; name: string } | { kind: "withoutSigning" };
 
+/** Lo que se compartiría de un PDF que admite una, quepa o no; los tamaños, en bytes. */
+export interface RoundSharing {
+  organizer: RoundOrganizer;
+  bytes: number;
+  largest: number;
+}
+
 /** Una firma conjunta recién creada. */
 export interface CreatedRound {
   /** El enlace, el mismo para todos. */
@@ -121,8 +128,8 @@ export const MAX_SIGNERS = 10;
 
 /** Quien crea y abre las firmas conjuntas. En `document`, `null` es el que se acaba de firmar. */
 export interface RoundsBackend {
-  /** Cómo la organizaría la persona, o `null` si no se puede compartir. */
-  organizer(document: string | null): Promise<RoundOrganizer | null>;
+  /** Cómo la organizaría la persona y cuánto ocupa, o `null` si no se puede compartir. */
+  organizer(document: string | null): Promise<RoundSharing | null>;
   /** La crea de la forma pedida en `organizerSigns`, o falla. */
   create(
     document: string | null,

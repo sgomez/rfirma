@@ -3,7 +3,7 @@ import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { inMemoryGoogleAccount } from "./rounds/googleAccount";
 import type { CreatedRound, RoundsBackend, SharedRound } from "./rounds/round";
-import { aSigner, CREATED, deferred, rounds, START } from "./rounds/testing/startRound";
+import { aSigner, CREATED, deferred, rounds, START, sharing } from "./rounds/testing/startRound";
 import type { Certificate } from "./signing/certificate";
 import { previousSignatureOf, reportOf } from "./signing/testing/harness";
 import { DEFAULT_VISIBLE_SIGNATURE } from "./signing/visibleSignature";
@@ -15,7 +15,7 @@ const RECT = { x0: 250, y0: 50, x1: 450, y1: 100 };
 
 const withoutSigning = (overrides: Partial<RoundsBackend> = {}) =>
   rounds({
-    organizer: vi.fn(async () => ({ kind: "withoutSigning" as const })),
+    organizer: vi.fn(async () => sharing({ kind: "withoutSigning" })),
     ...overrides,
   });
 
@@ -241,9 +241,9 @@ describe("the link created without signing", () => {
       certificates: { list: () => search.promise },
       rounds: rounds({
         organizer: vi.fn(async () =>
-          found
-            ? { kind: "signing" as const, name: "SOLER GIL MARTA" }
-            : { kind: "withoutSigning" as const },
+          sharing(
+            found ? { kind: "signing", name: "SOLER GIL MARTA" } : { kind: "withoutSigning" },
+          ),
         ),
         create: () => gate.promise,
       }),

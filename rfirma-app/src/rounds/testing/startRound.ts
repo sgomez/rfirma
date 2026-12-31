@@ -7,7 +7,12 @@ import type { SigningBackend } from "../../signing/flow";
 import { previousSignatureOf, reportOf } from "../../signing/testing/harness";
 import { aCertificate, document, openPdf, pdfsOf, renderApp } from "../../testing/harness";
 import { inMemoryGoogleAccount } from "../googleAccount";
-import { type CreatedRound, inMemoryRounds, type RoundsBackend } from "../round";
+import {
+  type CreatedRound,
+  inMemoryRounds,
+  type RoundOrganizer,
+  type RoundsBackend,
+} from "../round";
 
 const RECT = { x0: 250, y0: 50, x1: 450, y1: 100 };
 export const START = "Iniciar firma conjunta…";
@@ -37,13 +42,22 @@ export function aSigner(overrides: Partial<SigningBackend> = {}): SigningBackend
   };
 }
 
+/** Un PDF que cabe, organizado así. */
+export const sharing = (organizer: RoundOrganizer) => ({
+  organizer,
+  bytes: 1200,
+  largest: 10 * 1024 * 1024,
+});
+
 export function rounds(overrides: Partial<RoundsBackend> = {}) {
   return inMemoryRounds({
     organizer: vi.fn(async (document: string | null) =>
       // Los que aún no llevan su firma se organizan sin firmar.
-      document === "id-contrato.pdf" || document === "id-otro.pdf"
-        ? { kind: "withoutSigning" as const }
-        : { kind: "signing" as const, name: "SOLER GIL MARTA" },
+      sharing(
+        document === "id-contrato.pdf" || document === "id-otro.pdf"
+          ? { kind: "withoutSigning" }
+          : { kind: "signing", name: "SOLER GIL MARTA" },
+      ),
     ),
     create: vi.fn(async () => CREATED),
     openMail: vi.fn(async () => {}),

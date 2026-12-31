@@ -11,6 +11,7 @@ import {
   reopenSigned,
   rounds,
   SESSION_NEEDED,
+  sharing,
   signedOutRounds,
   signNow,
 } from "./rounds/testing/startRound";
@@ -136,7 +137,7 @@ describe("signing in to Google to create the link", () => {
   it("waits for Google for one document at a time", async () => {
     const user = await reopenSigned({
       rounds: rounds({
-        organizer: async () => ({ kind: "signing", name: "SOLER GIL MARTA" }),
+        organizer: async () => sharing({ kind: "signing", name: "SOLER GIL MARTA" }),
         create: () => Promise.reject(SESSION_NEEDED),
       }),
       signer: aSigner({ previousSignatures: async () => reportOf([MINE]) }),

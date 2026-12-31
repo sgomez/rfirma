@@ -11,7 +11,7 @@ use adapters::drive::{outside_the_runtime, AccountDrive, DriveService, LinkDrive
 use adapters::google::{client_of_this_build, GoogleService};
 use adapters::kept_secret::SecretInKeyring;
 use adapters::way_back::Loopback;
-pub use application::admission::{organizer_as_asked, Organizer, Ownership};
+pub use application::admission::{organizer_as_asked, Organizer, Ownership, Sharing};
 use application::client::Clients;
 pub use application::following::keep_checking;
 use application::following::{CheckMoment, Reading, RoundsCheck};
@@ -403,6 +403,16 @@ pub fn organizer_of<E: PreviousSignaturesEngine + VersionExtensionEngine>(
     }
     let signatures = crate::signing::read_signatures(pdf, engine)?;
     Ok(application::admission::organizer_of(&signatures, ownership))
+}
+
+/// Lo que se compartiría de este PDF, o nada si no admite una ronda.
+pub fn sharing_of<E: PreviousSignaturesEngine + VersionExtensionEngine>(
+    pdf: &[u8],
+    engine: &E,
+    ownership: Ownership<'_>,
+) -> Result<Option<Sharing>, Failure> {
+    let organizer = organizer_of(pdf, engine, ownership)?;
+    Ok(organizer.map(|organizer| Sharing::of(pdf, organizer)))
 }
 
 #[cfg(test)]
