@@ -2059,8 +2059,8 @@ msgstr "PDF hau ezin da partekatu"
 
 msgid "errors.messages.roundNotReadyToShare.body"
 msgstr ""
-"Zure sinadura izan behar du, eta gehiago onartu. Txartel batekin sinatu "
-"bazenuen, konektatu."
+"Sinadura gehiago onartu behar ditu eta ezin du baliogabeko sinadurarik izan. "
+"Txartel batekin sinatu bazenuen, konektatu."
 
 #. Lo pegado no lleva el enlace de una firma conjunta.
 msgid "errors.messages.roundLinkMissing.title"
@@ -2096,6 +2096,9 @@ msgstr "Hasi baterako sinadura…"
 msgid "rounds.whoElse"
 msgstr "Nork gehiagok sinatuko du?"
 
+msgid "rounds.whoSignsDraft"
+msgstr "Nork sinatzen du?"
+
 #. Distintivo de una función que puede cambiar.
 msgid "rounds.experimental"
 msgstr "Esperimentala"
@@ -2129,6 +2132,14 @@ msgstr "Kendu {{name}}"
 
 msgid "rounds.tooMany"
 msgstr "Gehienez, {{max}} pertsona zurekin."
+
+msgid "rounds.tooManyWithoutSigning"
+msgstr "Gehienez, {{max}} pertsona."
+
+msgid "rounds.youDoNotSign"
+msgstr ""
+"Zuk ez duzu sinatzen. Zuk ere sinatu behar baduzu, egin esteka sortu "
+"aurretik."
 
 msgid "rounds.notice"
 msgstr ""
@@ -2225,7 +2236,7 @@ msgstr "Eskatu esteka berri bat."
 msgid "rounds.whoSigns"
 msgstr "Nork sinatzen du"
 
-#. {{signed}} son las que van y {{count}}, las que hacen falta; siempre dos o más.
+#. {{signed}} son las que van y {{count}}, las que hacen falta; las que hacen falta pueden ser una.
 msgid "rounds.signedCount"
 msgid_plural "rounds.signedCount"
 msgstr[0] "{{count}} sinaduratik {{signed}}"

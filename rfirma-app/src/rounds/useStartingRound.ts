@@ -51,10 +51,16 @@ function isOnItsWay({ kind }: RoundStage): boolean {
   return kind === "creating" || kind === "created";
 }
 
+/** Desde que se pide el enlace, se crea lo que se veía al pedirlo. */
+function isAsFrozen(stage: RoundStage): boolean {
+  return stage.kind === "google" || isOnItsWay(stage);
+}
+
 function shownNow(round: StartedRound | undefined, offer: RoundOffer | null): StartedRound | null {
   if (round === undefined) return null;
   const { source, stage } = round;
-  if (offer !== null && isSameDocument(source, offer)) return { ...round, source: offer };
+  if (offer !== null && isSameDocument(source, offer))
+    return isAsFrozen(stage) ? round : { ...round, source: offer };
   return source.document !== null || isOnItsWay(stage) ? round : null;
 }
 
@@ -136,8 +142,11 @@ export function useStartingRound({
       }
 
       stage({ kind: "creating", progress: null });
-      const round = await rounds.create(source.document, namesIn(fields), true, (progress) =>
-        stage({ kind: "creating", progress }),
+      const round = await rounds.create(
+        source.document,
+        namesIn(fields),
+        source.organizer !== null,
+        (progress) => stage({ kind: "creating", progress }),
       );
       await onCreated(id, round).catch(() => {
         const freshness = { at: clock(), asked: null };

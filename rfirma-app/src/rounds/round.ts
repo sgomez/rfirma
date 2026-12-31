@@ -116,8 +116,8 @@ export function whyNotChecked(thrown: unknown): CheckTrouble {
   return classify(thrown).situation === "driveUnreachable" ? "offline" : "failed";
 }
 
-/** Quien organiza y nueve más. */
-export const MAX_GUESTS = 9;
+/** Los que caben en una, contando a quien organiza si firma. */
+export const MAX_SIGNERS = 10;
 
 /** Quien crea y abre las firmas conjuntas. En `document`, `null` es el que se acaba de firmar. */
 export interface RoundsBackend {

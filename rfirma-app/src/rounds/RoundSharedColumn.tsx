@@ -5,7 +5,8 @@ import { RoundFreshness, type RoundFreshnessProps } from "./RoundFreshness";
 import { RoundShareFoot } from "./RoundShareFoot";
 
 interface RoundSharedColumnProps {
-  organizer: string;
+  /** `null`, si organiza sin firmar. */
+  organizer: string | null;
   signedAt: Date | null;
   guests: readonly string[];
   /** Hasta cuándo se puede firmar, en segundos desde 1970. */
@@ -29,7 +30,9 @@ export function RoundSharedColumn({
   onMail,
 }: RoundSharedColumnProps) {
   const people: PersonInColumn[] = [
-    { name: organizer, you: true, state: "signed", signedAt },
+    ...(organizer === null
+      ? []
+      : [{ name: organizer, you: true, state: "signed" as const, signedAt }]),
     ...guests.map((name) => ({ name, state: "pending" as const, signedAt: null })),
   ];
   return (

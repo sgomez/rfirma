@@ -44,6 +44,15 @@ const STORY_OFFER: RoundOffer = {
   findings: [],
 };
 
+const STORY_UNSIGNED_OFFER: RoundOffer = {
+  document: STORY_DOCUMENT,
+  name: STORY_DOCUMENT,
+  organizer: null,
+  signedAt: null,
+  signatures: [],
+  findings: [],
+};
+
 export const STORY_LINK = "rfirma://ronda/1rFk3Zq8LmN0pQ2sT4uV6wX8yZ0aB2cD4#k7Qm2xV9pL4tR8wZ1nB6cA";
 
 const STORY_ROUND: CreatedRound = {
@@ -73,6 +82,13 @@ function aFailure(situation: NamedFailure["situation"]): NamedFailure {
 
 export function aFailedStage(situation: NamedFailure["situation"]): RoundStage {
   return { kind: "failed", failure: aFailure(situation) };
+}
+
+export function aStartedUnsignedRound(
+  names: readonly string[] = [],
+  stage?: RoundStage,
+): StartedRound {
+  return { ...aStartedRound(names, stage), source: STORY_UNSIGNED_OFFER };
 }
 
 export function aStartedRound(

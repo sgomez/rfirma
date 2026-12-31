@@ -2045,8 +2045,8 @@ msgstr "Este PDF non se pode compartir"
 
 msgid "errors.messages.roundNotReadyToShare.body"
 msgstr ""
-"Ten que levar a túa sinatura e admitir máis. Se asinaches cunha tarxeta, "
-"conéctaa."
+"Ten que admitir máis sinaturas e non levar ningunha non válida. Se xa o "
+"asinaches cunha tarxeta, conéctaa."
 
 #. Lo pegado no lleva el enlace de una firma conjunta.
 msgid "errors.messages.roundLinkMissing.title"
@@ -2082,6 +2082,9 @@ msgstr "Iniciar sinatura conxunta…"
 msgid "rounds.whoElse"
 msgstr "Quen máis asina?"
 
+msgid "rounds.whoSignsDraft"
+msgstr "Quen asina?"
+
 #. Distintivo de una función que puede cambiar.
 msgid "rounds.experimental"
 msgstr "Experimental"
@@ -2115,6 +2118,13 @@ msgstr "Quitar a {{name}}"
 
 msgid "rounds.tooMany"
 msgstr "Máximo, {{max}} persoas contigo."
+
+msgid "rounds.tooManyWithoutSigning"
+msgstr "Máximo, {{max}} persoas."
+
+msgid "rounds.youDoNotSign"
+msgstr ""
+"Ti non asinas. Se tamén tes que asinar, faino antes de crear a ligazón."
 
 msgid "rounds.notice"
 msgstr ""
@@ -2211,7 +2221,7 @@ msgstr "Pide unha ligazón nova."
 msgid "rounds.whoSigns"
 msgstr "Quen asina"
 
-#. {{signed}} son las que van y {{count}}, las que hacen falta; siempre dos o más.
+#. {{signed}} son las que van y {{count}}, las que hacen falta; las que hacen falta pueden ser una.
 msgid "rounds.signedCount"
 msgid_plural "rounds.signedCount"
 msgstr[0] "{{signed}} de {{count}} sinatura"

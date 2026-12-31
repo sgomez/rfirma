@@ -135,7 +135,10 @@ describe("signing in to Google to create the link", () => {
 
   it("waits for Google for one document at a time", async () => {
     const user = await reopenSigned({
-      rounds: rounds({ create: () => Promise.reject(SESSION_NEEDED) }),
+      rounds: rounds({
+        organizer: async () => ({ kind: "signing", name: "SOLER GIL MARTA" }),
+        create: () => Promise.reject(SESSION_NEEDED),
+      }),
       signer: aSigner({ previousSignatures: async () => reportOf([MINE]) }),
       googleAccount: inMemoryGoogleAccount("signedOut", { signIn: () => new Promise(() => {}) }),
     });

@@ -20,7 +20,7 @@ import { reportOf } from "./signing/testing/harness";
 import { openPdf } from "./testing/harness";
 
 describe("offering to start a joint signing", () => {
-  it("is offered right after signing and not before, for the document just signed", async () => {
+  it("is offered right after signing, for the document just signed", async () => {
     const backend = rounds();
     await signNow({ rounds: backend });
 
@@ -44,18 +44,10 @@ describe("offering to start a joint signing", () => {
     expect(screen.queryByRole("button", { name: START })).not.toBeInTheDocument();
   });
 
-  it("is not offered yet to whoever would organize without signing", async () => {
-    const backend = rounds({ organizer: vi.fn(async () => ({ kind: "withoutSigning" as const })) });
-    await reopenSigned({ rounds: backend });
-
-    await waitFor(() => expect(backend.organizer).toHaveBeenCalled());
-    await waitFor(() =>
-      expect(screen.queryByRole("button", { name: START })).not.toBeInTheDocument(),
-    );
-  });
-
   it("goes away with the tab of the document it was offered for", async () => {
-    const user = await reopenSigned();
+    const organizer = async (document: string | null) =>
+      document === "id-otro.pdf" ? null : { kind: "signing" as const, name: "SOLER GIL MARTA" };
+    const user = await reopenSigned({ rounds: rounds({ organizer }) });
     await screen.findByRole("button", { name: START });
 
     await openPdf(user);

@@ -7,6 +7,12 @@ import {
   type PreviousSignaturesReport,
 } from "../signing/previousSignatures";
 
+/** El informe y si ya es el leído del documento que hay delante. */
+interface ReadReport {
+  report: PreviousSignaturesReport;
+  read: boolean;
+}
+
 /**
  * Las firmas que ya trae el documento activo, pedidas al abrir o cargar el
  * documento: no se vuelven a pedir al elegir certificado.
@@ -17,11 +23,13 @@ import {
 export function usePreviousSignatures(
   signer: SigningBackend,
   activeDocumentId: string | null,
-): PreviousSignaturesReport {
-  const [report, setReport] = useState<PreviousSignaturesReport>(NO_PREVIOUS_SIGNATURES);
+): ReadReport {
+  const [answer, setAnswer] = useState<{ id: string; report: PreviousSignaturesReport } | null>(
+    null,
+  );
 
   useEffect(() => {
-    setReport(NO_PREVIOUS_SIGNATURES);
+    setAnswer(null);
     if (activeDocumentId === null) {
       return;
     }
@@ -29,15 +37,17 @@ export function usePreviousSignatures(
     void signer
       .previousSignatures(activeDocumentId)
       .then((found) => {
-        if (current) setReport(found);
+        if (current) setAnswer({ id: activeDocumentId, report: found });
       })
       .catch(() => {
-        if (current) setReport(NO_PREVIOUS_SIGNATURES);
+        if (current) setAnswer({ id: activeDocumentId, report: NO_PREVIOUS_SIGNATURES });
       });
     return () => {
       current = false;
     };
   }, [signer, activeDocumentId]);
 
-  return report;
+  return answer !== null && answer.id === activeDocumentId
+    ? { report: answer.report, read: true }
+    : { report: NO_PREVIOUS_SIGNATURES, read: false };
 }

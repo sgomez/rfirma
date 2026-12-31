@@ -45,7 +45,9 @@ Zona que se desliza, de arriba abajo, cada bloque solo cuando toca:
    y su línea o campo.
 5. **Modelo**, **rúbrica** y, con Personalizada, **la frase**.
 
-Pie fijo: **el destino** con su `Cambiar` y **el botón de firmar**, a secas.
+Pie fijo: **el destino** con su `Cambiar` y **el botón de firmar**, a secas. En
+un PDF que se puede compartir, debajo va «Iniciar firma conjunta…», secundario,
+se haya firmado o no ([firma conjunta](firma-conjunta.md)).
 
 ### Geometría
 
