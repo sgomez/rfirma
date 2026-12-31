@@ -104,7 +104,7 @@ fn what_the_person_does_asks_again_and_once_allowed_the_automatic_reads_return()
     desk.automatic_reads();
 
     let asked = desk.asked_by(|desk| {
-        let refused = desk.google.access_token().err().expect("negado");
+        let refused = desk.google.access_token().expect_err("negado");
         assert_eq!(refused.situation(), Situation::KeyringDenied);
     });
     assert_eq!(asked, 1);
