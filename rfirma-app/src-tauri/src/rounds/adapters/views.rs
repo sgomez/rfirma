@@ -1,4 +1,4 @@
-//! Los tipos de la ronda de firmas que cruzan a la ventana: lo creado, el avance, cómo está la sesión de Google, cómo va una ronda abierta, quién es la persona, las recordadas y los pasos de su firma, sin ningún *token* (ADR-0011).
+//! Los tipos de la ronda de firmas que cruzan a la ventana: cómo se organizaría, lo creado, el avance, cómo está la sesión de Google, cómo va una ronda abierta, quién es la persona, las recordadas y los pasos de su firma, sin ningún *token* (ADR-0011).
 
 use serde::Serialize;
 
@@ -7,8 +7,29 @@ use crate::rounds::application::following::{CheckOutcome, RoundNews, RoundsCheck
 use crate::rounds::domain::google::SessionState;
 use crate::rounds::domain::remembered::{RememberedRound, RoundStatus};
 use crate::rounds::domain::round::{CreatedRound, Progress};
-use crate::rounds::{OpenRound, Outcome, Participant, Step};
+use crate::rounds::{OpenRound, Organizer, Outcome, Participant, Step};
 use crate::signing::adapters::views::PreviousSignaturesReportView;
+
+crossing! {
+    /// Cómo organizaría la persona la ronda de un documento que se puede compartir.
+    #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+    #[serde(tag = "kind", rename_all = "camelCase")]
+    pub enum RoundOrganizerView {
+        /// Firmando, con ese nombre.
+        Signing { name: String },
+        /// Sin firmar.
+        WithoutSigning,
+    }
+}
+
+impl From<Organizer> for RoundOrganizerView {
+    fn from(organizer: Organizer) -> Self {
+        match organizer {
+            Organizer::Signing(name) => Self::Signing { name },
+            Organizer::WithoutSigning => Self::WithoutSigning,
+        }
+    }
+}
 
 crossing! {
     /// Lo que lleva el mensaje de una ronda, recién creada o no.
@@ -139,7 +160,7 @@ impl RoundView {
             signers: signers
                 .map(|(signer, name)| RoundSignerView {
                     name: name.clone(),
-                    organizer: signer == round.invitation.organizer,
+                    organizer: Some(signer) == round.invitation.organizer,
                     state: if round.has_signed(signer) {
                         RoundSignerStateView::Signed
                     } else if signing.is_some_and(|signing| signing.signer == signer) {
@@ -163,8 +184,10 @@ crossing! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
     #[serde(rename_all = "camelCase")]
     pub struct RoundParticipantView {
-        /// Su posición entre los firmantes, o nada si hay que preguntarle.
+        /// Su posición entre los firmantes, o nada si no firma o hay que preguntarle.
         pub signer: Option<usize>,
+        /// Si es de las que firman; quien la organiza sin firmar, no.
+        pub signs: bool,
         /// Si ese certificado ya ha firmado en la ronda.
         pub signed: bool,
     }
@@ -175,9 +198,13 @@ impl From<Participant> for RoundParticipantView {
         let (signer, signed) = match participant {
             Participant::AlreadySigned(signer) => (Some(signer), true),
             Participant::ToSign(signer) => (Some(signer), false),
-            Participant::Unknown => (None, false),
+            Participant::Unknown | Participant::NotASigner => (None, false),
         };
-        Self { signer, signed }
+        Self {
+            signer,
+            signs: participant != Participant::NotASigner,
+            signed,
+        }
     }
 }
 

@@ -1,6 +1,6 @@
 //! Las rondas que recuerda este equipo: se apuntan al crearlas y al abrirlas, se listan, se sabe su enlace y se olvidan; sin llavero no se guarda ninguna (ADR-0010).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -11,7 +11,7 @@ use crate::rounds::application::opening::OpenRound;
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::key::RoundLink;
 use crate::rounds::domain::remembered::{LastKnown, RememberedRound};
-use crate::rounds::domain::round::{CreatedRound, NewRound, ORGANIZER};
+use crate::rounds::domain::round::{CreatedRound, NewRound};
 use crate::rounds::ports::{LinkKeeper, RoundsMemory};
 
 /// Las rondas de este equipo, entre el disco y el llavero, con lo que esta sesión ya sabe de ellas.
@@ -20,6 +20,8 @@ pub struct Remembered {
     keeper: Arc<dyn LinkKeeper + Send + Sync>,
     /// Los enlaces ya leídos, para no volver al llavero en cada consulta.
     links: Mutex<BTreeMap<String, RoundLink>>,
+    /// Las creadas en esta sesión, que sin llavero no se apuntan en ningún otro sitio.
+    created: Mutex<BTreeSet<String>>,
     /// Si la persona ha negado el llavero: la consulta periódica no se lo vuelve a pedir.
     denied: AtomicBool,
     pub(super) checkpoints: Mutex<BTreeMap<String, Checkpoint>>,
@@ -36,6 +38,7 @@ impl Remembered {
             memory,
             keeper,
             links: Mutex::default(),
+            created: Mutex::default(),
             denied: AtomicBool::new(false),
             checkpoints: Mutex::default(),
             checking: CheckInProgress::default(),
@@ -49,17 +52,19 @@ impl Remembered {
 
     /// Apunta la que se acaba de crear, que organiza la persona.
     pub fn created(&self, round: &NewRound<'_>, created: &CreatedRound) {
+        lock(&self.created).insert(created.link.fingerprint());
         self.keep(
             &created.link,
             RememberedRound {
                 id: created.link.fingerprint(),
                 document_name: round.document_name().to_owned(),
                 signers: round.signers().len(),
-                organizer: ORGANIZER,
-                person: Some(ORGANIZER),
+                organizer: round.organizer(),
+                created_here: true,
+                person: round.organizer(),
                 expires_at: created.expires_at,
                 last: LastKnown {
-                    signed: vec![ORGANIZER],
+                    signed: round.organizer().into_iter().collect(),
                     expired: false,
                     shared: true,
                 },
@@ -70,10 +75,12 @@ impl Remembered {
 
     /// Apunta la que se acaba de abrir, si no estaba, y vuelve a guardar su enlace.
     pub fn opened(&self, round: &OpenRound) {
+        let id = round.link.fingerprint();
         self.keep(
             &round.link,
             RememberedRound {
-                id: round.link.fingerprint(),
+                created_here: self.was_created_here(&id),
+                id,
                 document_name: round.invitation.document_name.clone(),
                 signers: round.invitation.signers.len(),
                 organizer: round.invitation.organizer,
@@ -142,6 +149,16 @@ impl Remembered {
             known.last.shared = false;
             known.news = false;
         });
+    }
+
+    /// Si la ronda se creó en este equipo, hasta donde se sabe.
+    pub fn was_created_here(&self, id: &str) -> bool {
+        lock(&self.created).contains(id)
+            || self
+                .memory
+                .rounds()
+                .find(id)
+                .is_some_and(|known| known.created_here)
     }
 
     /// Quién dijo la persona que era en esa ronda.

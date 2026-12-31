@@ -418,6 +418,12 @@ fn crossings_from_a_portal_document() -> Vec<Serialised> {
             &RecentDocumentView::from(row),
         ));
     }
+    crossings.push(Serialised::of(
+        "RoundOrganizerView",
+        &crate::rounds::adapters::views::RoundOrganizerView::from(
+            crate::rounds::Organizer::Signing("SOLER GIL MARTA".to_owned()),
+        ),
+    ));
     crossings.push(Serialised::of("CreatedRoundView", &a_created_round()));
     crossings.extend(mass_signing::crossings_from_a_folder_of_the_portal());
 

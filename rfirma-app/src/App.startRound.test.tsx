@@ -20,7 +20,7 @@ import { reportOf } from "./signing/testing/harness";
 import { openPdf } from "./testing/harness";
 
 describe("offering to start a joint signing", () => {
-  it("is offered right after signing and not before, for the document just signed", async () => {
+  it("is offered right after signing, for the document just signed", async () => {
     const backend = rounds();
     await signNow({ rounds: backend });
 
@@ -45,7 +45,9 @@ describe("offering to start a joint signing", () => {
   });
 
   it("goes away with the tab of the document it was offered for", async () => {
-    const user = await reopenSigned();
+    const organizer = async (document: string | null) =>
+      document === "id-otro.pdf" ? null : { kind: "signing" as const, name: "SOLER GIL MARTA" };
+    const user = await reopenSigned({ rounds: rounds({ organizer }) });
     await screen.findByRole("button", { name: START });
 
     await openPdf(user);
@@ -163,6 +165,7 @@ describe("creating the link", () => {
     expect(backend.create).toHaveBeenCalledExactlyOnceWith(
       "id-contrato-firmado.pdf",
       ["Ana Ruiz", "Ana Ruiz"],
+      true,
       expect.any(Function),
     );
   });
@@ -176,6 +179,7 @@ describe("creating the link", () => {
     expect(backend.create).toHaveBeenCalledWith(
       null,
       ["Ana Ruiz", "Luis Peña"],
+      true,
       expect.any(Function),
     );
   });
@@ -184,7 +188,7 @@ describe("creating the link", () => {
     const gate = deferred<CreatedRound>();
     const user = await reopenSigned({
       rounds: rounds({
-        create: async (_document, _guests, onProgress) => {
+        create: async (_document, _guests, _organizerSigns, onProgress) => {
           onProgress({ done: 3, total: 12 });
           return gate.promise;
         },
@@ -225,6 +229,7 @@ describe("when the link cannot be created", () => {
     expect(create).toHaveBeenLastCalledWith(
       "id-contrato-firmado.pdf",
       ["Ana Ruiz", "Luis Peña"],
+      true,
       expect.any(Function),
     );
   });

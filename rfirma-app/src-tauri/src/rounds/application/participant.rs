@@ -13,6 +13,8 @@ pub enum Participant {
     ToSign(usize),
     /// Hay que preguntar.
     Unknown,
+    /// La organiza sin firmar: no es ninguna de las que firman.
+    NotASigner,
 }
 
 /// Quién es: la que firmó con ese certificado, la elegida, la recordada o la única que falta.

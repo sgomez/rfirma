@@ -4,7 +4,7 @@ import { namesIn } from "./names";
 import { RoundDraftColumn } from "./RoundDraftColumn";
 import { RoundDraftFoot } from "./RoundDraftFoot";
 import { RoundSharedColumn } from "./RoundSharedColumn";
-import { MAX_GUESTS } from "./round";
+import { MAX_SIGNERS } from "./round";
 import type { StartedRound, StartingRound } from "./useStartingRound";
 
 interface StartingRoundColumnProps {
@@ -24,6 +24,7 @@ export function StartingRoundColumn({
 }: StartingRoundColumnProps) {
   const { organizer, signedAt } = source;
   const guests = namesIn(fields);
+  const mostGuests = organizer === null ? MAX_SIGNERS : MAX_SIGNERS - 1;
   if (stage.kind === "created")
     return (
       <RoundSharedColumn
@@ -52,7 +53,7 @@ export function StartingRoundColumn({
     >
       <RoundDraftFoot
         stage={stage}
-        ready={guests.length > 0 && guests.length <= MAX_GUESTS && !actions.creating}
+        ready={guests.length > 0 && guests.length <= mostGuests && !actions.creating}
         onCreate={actions.create}
         onBack={actions.backToNames}
         onCancel={actions.leave}

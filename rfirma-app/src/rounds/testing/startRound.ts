@@ -39,7 +39,12 @@ export function aSigner(overrides: Partial<SigningBackend> = {}): SigningBackend
 
 export function rounds(overrides: Partial<RoundsBackend> = {}) {
   return inMemoryRounds({
-    organizer: vi.fn(async () => "SOLER GIL MARTA"),
+    organizer: vi.fn(async (document: string | null) =>
+      // Los que aún no llevan su firma se organizan sin firmar.
+      document === "id-contrato.pdf" || document === "id-otro.pdf"
+        ? { kind: "withoutSigning" as const }
+        : { kind: "signing" as const, name: "SOLER GIL MARTA" },
+    ),
     create: vi.fn(async () => CREATED),
     openMail: vi.fn(async () => {}),
     ...overrides,
@@ -95,7 +100,6 @@ export async function signNow(options: Options = {}) {
   await openPdf(user);
   const sign = await screen.findByRole("button", { name: "Firmar" });
   await waitFor(() => expect(sign).toBeEnabled());
-  expect(screen.queryByRole("button", { name: START })).not.toBeInTheDocument();
   await user.click(sign);
   await screen.findByRole("button", { name: "Abrir el PDF" });
   return user;

@@ -2029,6 +2029,9 @@ msgstr ""
 msgid "rounds.whoElse"
 msgstr ""
 
+msgid "rounds.whoSignsDraft"
+msgstr ""
+
 #. Distintivo de una función que puede cambiar.
 msgid "rounds.experimental"
 msgstr ""
@@ -2061,6 +2064,12 @@ msgid "rounds.removePerson"
 msgstr ""
 
 msgid "rounds.tooMany"
+msgstr ""
+
+msgid "rounds.tooManyWithoutSigning"
+msgstr ""
+
+msgid "rounds.youDoNotSign"
 msgstr ""
 
 msgid "rounds.notice"
@@ -2156,7 +2165,7 @@ msgstr ""
 msgid "rounds.whoSigns"
 msgstr ""
 
-#. {{signed}} son las que van y {{count}}, las que hacen falta; siempre dos o más.
+#. {{signed}} son las que van y {{count}}, las que hacen falta; las que hacen falta pueden ser una.
 msgid "rounds.signedCount"
 msgid_plural "rounds.signedCount"
 msgstr[0] ""

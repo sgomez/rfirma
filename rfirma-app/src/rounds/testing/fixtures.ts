@@ -44,6 +44,15 @@ const STORY_OFFER: RoundOffer = {
   findings: [],
 };
 
+const STORY_UNSIGNED_OFFER: RoundOffer = {
+  document: STORY_DOCUMENT,
+  name: STORY_DOCUMENT,
+  organizer: null,
+  signedAt: null,
+  signatures: [],
+  findings: [],
+};
+
 export const STORY_LINK = "rfirma://ronda/1rFk3Zq8LmN0pQ2sT4uV6wX8yZ0aB2cD4#k7Qm2xV9pL4tR8wZ1nB6cA";
 
 const STORY_ROUND: CreatedRound = {
@@ -73,6 +82,13 @@ function aFailure(situation: NamedFailure["situation"]): NamedFailure {
 
 export function aFailedStage(situation: NamedFailure["situation"]): RoundStage {
   return { kind: "failed", failure: aFailure(situation) };
+}
+
+export function aStartedUnsignedRound(
+  names: readonly string[] = [],
+  stage?: RoundStage,
+): StartedRound {
+  return { ...aStartedRound(names, stage), source: STORY_UNSIGNED_OFFER };
 }
 
 export function aStartedRound(
@@ -147,6 +163,7 @@ export function aRoundInHand(
       chosen: null,
       round,
       signer,
+      signs: true,
       signed: signer !== null && round.signers[signer]?.state === "signed",
     },
     ...overrides,
@@ -205,6 +222,36 @@ export const STORY_COMPLETE: SharedRound = {
 export const STORY_JUST_SHARED: SharedRound = {
   ...withSigner(3, { state: "pending", signature: null }),
   signatures: aReport([STORY_OWN_SIGNATURE]),
+};
+
+const STORY_GUESTS_ONLY: readonly RoundSigner[] = STORY_GUESTS.map((name) => ({
+  name,
+  organizer: false,
+  state: "pending",
+  signature: null,
+}));
+
+/** La que quien organiza no firma, sin ninguna firma todavía. */
+export const STORY_UNSIGNED: SharedRound = {
+  ...STORY_SHARED,
+  documentName: STORY_DOCUMENT,
+  signers: STORY_GUESTS_ONLY,
+  signatures: aReport([]),
+};
+
+/** La misma, con una de las tres firmas. */
+export const STORY_UNSIGNED_HALF: SharedRound = {
+  ...STORY_UNSIGNED,
+  signers: STORY_GUESTS_ONLY.map((each, at) =>
+    at === 2 ? { ...each, state: "signed", signature: 0 } : each,
+  ),
+  signatures: aReport(STORY_SHARED.signatures.signatures.slice(1)),
+};
+
+/** La misma, con todas. */
+export const STORY_UNSIGNED_COMPLETE: SharedRound = {
+  ...STORY_UNSIGNED_HALF,
+  signers: STORY_GUESTS_ONLY.map((each) => ({ ...each, state: "signed" })),
 };
 
 /** Con diez personas. */

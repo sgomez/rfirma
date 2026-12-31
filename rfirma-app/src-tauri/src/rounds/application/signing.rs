@@ -241,6 +241,10 @@ fn the_turn(
                 let detail = "no se sabe quien firma";
                 return Err(RoundError::new(Situation::WhoIsSigning, detail));
             }
+            Participant::NotASigner => {
+                let detail = "quien organiza sin firmar no firma";
+                return Err(RoundError::new(Situation::Unexpected, detail));
+            }
         };
         if cancelled.load(Ordering::SeqCst) {
             return Ok(Waited::Over(Outcome::Cancelled));

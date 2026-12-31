@@ -4,6 +4,9 @@ import { classify } from "../errors/classify";
 import type { SigningOrder } from "../signing/flow";
 import type { PreviousSignaturesReport } from "../signing/previousSignatures";
 
+/** Cómo organizaría la persona la de un PDF que se puede compartir: firmando, con ese nombre, o sin firmar. */
+export type RoundOrganizer = { kind: "signing"; name: string } | { kind: "withoutSigning" };
+
 /** Una firma conjunta recién creada. */
 export interface CreatedRound {
   /** El enlace, el mismo para todos. */
@@ -47,6 +50,8 @@ export interface SharedRound {
 export interface RoundParticipant {
   /** Su posición entre los firmantes, o `null` si hay que preguntarle. */
   signer: number | null;
+  /** `false` en quien la organiza sin firmar. */
+  signs: boolean;
   /** Si ese certificado ya ha firmado en ella. */
   signed: boolean;
 }
@@ -111,16 +116,18 @@ export function whyNotChecked(thrown: unknown): CheckTrouble {
   return classify(thrown).situation === "driveUnreachable" ? "offline" : "failed";
 }
 
-/** Quien organiza y nueve más. */
-export const MAX_GUESTS = 9;
+/** Los que caben en una, contando a quien organiza si firma. */
+export const MAX_SIGNERS = 10;
 
 /** Quien crea y abre las firmas conjuntas. En `document`, `null` es el que se acaba de firmar. */
 export interface RoundsBackend {
-  /** El nombre con el que la persona la organizaría, o `null` si no la puede iniciar. */
-  organizer(document: string | null): Promise<string | null>;
+  /** Cómo la organizaría la persona, o `null` si no se puede compartir. */
+  organizer(document: string | null): Promise<RoundOrganizer | null>;
+  /** La crea de la forma pedida en `organizerSigns`, o falla. */
   create(
     document: string | null,
     guests: readonly string[],
+    organizerSigns: boolean,
     onProgress: (progress: RoundProgress) => void,
   ): Promise<CreatedRound>;
   /** Abre el programa de correo con el mensaje, sin destinatarios. */
@@ -183,7 +190,7 @@ export function inMemoryRounds(overrides: Partial<RoundsBackend> = {}): RoundsBa
     save: async () => null,
     forget: async () => {},
     lookAgain: () => Promise.reject(new Error("no hay quien lea firmas conjuntas")),
-    participant: async () => ({ signer: null, signed: false }),
+    participant: async () => ({ signer: null, signs: true, signed: false }),
     sign: () => Promise.reject(new Error("no hay quien firme en firmas conjuntas")),
     cancelSigning: async () => {},
     checkSignature: () => Promise.reject(new Error("no hay ninguna firma por comprobar")),

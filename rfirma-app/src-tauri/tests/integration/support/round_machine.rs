@@ -52,7 +52,7 @@ pub fn organized_on(machine: &Machine) -> RoundOnDrive {
     let drive = FakeDrive::that(Behaviour::Ordinary);
     let guests = GUESTS.map(str::to_owned);
     let pdf = the_original();
-    let round = NewRound::of(&pdf, DOCUMENT, ORGANIZER, &guests).expect("cabe");
+    let round = NewRound::of(&pdf, DOCUMENT, Some(ORGANIZER), &guests).expect("cabe");
     let created = machine
         .started(&drive)
         .create(&round, &|_| {})

@@ -1,4 +1,4 @@
-//! La columna «¿Quién más firma?»: la persona, ya firmada, un campo por cada una de las demás y el pie de crear el enlace.
+//! La columna de los nombres de una firma conjunta que se inicia: quien organiza, si ya ha firmado, un campo por cada una de las demás y el pie de crear el enlace.
 
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,12 +8,13 @@ import { Icon } from "../design-system/icons";
 import { type NameField, namesIn, pastedNames, renamed, spread, without } from "./names";
 import { RoundPerson } from "./RoundPerson";
 import { RoundTrouble } from "./RoundTrouble";
-import { MAX_GUESTS } from "./round";
+import { MAX_SIGNERS } from "./round";
 import "../signing/MassSigningCenter.css";
 import "./RoundColumn.css";
 
 interface RoundDraftColumnProps {
-  organizer: string;
+  /** `null`, si organiza sin firmar. */
+  organizer: string | null;
   signedAt: Date | null;
   fields: readonly NameField[];
   /** Mientras se crea el enlace los nombres no se tocan. */
@@ -32,10 +33,12 @@ export function RoundDraftColumn({
 }: RoundDraftColumnProps) {
   const { t } = useTranslation();
   const [startsEmpty] = useState(() => namesIn(fields).length === 0);
+  const title = t(organizer === null ? "rounds.whoSignsDraft" : "rounds.whoElse");
+  const tooMany = namesIn(fields).length > (organizer === null ? MAX_SIGNERS : MAX_SIGNERS - 1);
   return (
-    <section className="mass-signing__list" aria-label={t("rounds.whoElse")}>
+    <section className="mass-signing__list" aria-label={title}>
       <div className="round-column__head">
-        <span className="rf-title">{t("rounds.whoElse")}</span>
+        <span className="rf-title">{title}</span>
         <Badge>{t("rounds.experimental")}</Badge>
       </div>
       <fieldset
@@ -43,7 +46,11 @@ export function RoundDraftColumn({
         aria-label={t("rounds.signers")}
         disabled={locked}
       >
-        <RoundPerson name={organizer} you state="signed" signedAt={signedAt} />
+        {organizer === null ? (
+          <p className="rf-body rf-text-muted round-people__lead">{t("rounds.youDoNotSign")}</p>
+        ) : (
+          <RoundPerson name={organizer} you state="signed" signedAt={signedAt} />
+        )}
         {fields.map((field, index) => (
           <div className="round-name" key={field.key}>
             <input
@@ -80,8 +87,12 @@ export function RoundDraftColumn({
             )}
           </div>
         ))}
-        {namesIn(fields).length > MAX_GUESTS && (
-          <RoundTrouble>{t("rounds.tooMany", { max: MAX_GUESTS + 1 })}</RoundTrouble>
+        {tooMany && (
+          <RoundTrouble>
+            {organizer === null
+              ? t("rounds.tooManyWithoutSigning", { max: MAX_SIGNERS })
+              : t("rounds.tooMany", { max: MAX_SIGNERS })}
+          </RoundTrouble>
         )}
       </fieldset>
       <div className="round-column__foot">{children}</div>

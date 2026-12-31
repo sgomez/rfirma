@@ -1,11 +1,11 @@
-//! Si se puede iniciar una firma conjunta con el documento que hay delante, y con qué nombre: el recién firmado o el que ya se firmó otro día.
+//! Si se ofrece iniciar una firma conjunta con el documento que hay delante y cómo se organizaría: firmando, con el nombre de la persona, o sin firmar.
 
 import { useEffect, useState } from "react";
 import type { DocumentFinding, PreviousSignature } from "../signing/previousSignatures";
-import type { RoundsBackend } from "./round";
+import type { RoundOrganizer, RoundsBackend } from "./round";
 
-/** El documento firmado con el que se podría iniciar. */
-export interface SignedDocumentInFront {
+/** El documento con el que se podría iniciar. */
+export interface DocumentInFront {
   /** Su asa; `null`, el que se acaba de firmar. */
   document: string | null;
   name: string;
@@ -16,8 +16,9 @@ export interface SignedDocumentInFront {
 }
 
 /** Un documento con el que se puede iniciar. */
-export interface RoundOffer extends SignedDocumentInFront {
-  organizer: string;
+export interface RoundOffer extends DocumentInFront {
+  /** El nombre de quien organiza firmando; `null`, si organiza sin firmar. */
+  organizer: string | null;
 }
 
 /** La firma más reciente de quien organiza, con la fecha que declara. */
@@ -29,10 +30,13 @@ function ownDateIn(signatures: readonly PreviousSignature[], organizer: string):
 /** Lo que se ofrece, o `null`; `certificates` cambia cuando cambian los de la persona. */
 export function useRoundOffer(
   rounds: RoundsBackend,
-  inFront: SignedDocumentInFront | null,
+  inFront: DocumentInFront | null,
   certificates: unknown,
 ): RoundOffer | null {
-  const [answer, setAnswer] = useState<{ subject: string; organizer: string | null } | null>(null);
+  const [answer, setAnswer] = useState<{
+    subject: string;
+    organizer: RoundOrganizer | null;
+  } | null>(null);
   const subject =
     inFront === null ? null : (inFront.document ?? `signed-at-${inFront.signedAt?.getTime()}`);
   const document = inFront?.document ?? null;
@@ -54,7 +58,8 @@ export function useRoundOffer(
 
   if (inFront === null || answer === null || answer.organizer === null) return null;
   if (answer.subject !== subject) return null;
-  const { organizer } = answer;
+  if (answer.organizer.kind === "withoutSigning") return { ...inFront, organizer: null };
+  const { name: organizer } = answer.organizer;
   return {
     ...inFront,
     organizer,

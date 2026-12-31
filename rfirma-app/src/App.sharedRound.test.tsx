@@ -246,10 +246,10 @@ describe("the tab of a shared document", () => {
   it("shows the signatures of the document, and never reads it as one of the disk", async () => {
     const previousSignatures = vi.fn(async () => reportOf([]));
     const previewFor = vi.fn();
-    const organizer = vi.fn(async () => "SOLER GIL MARTA");
+    const organizer = vi.fn(async () => ({ kind: "signing" as const, name: "SOLER GIL MARTA" }));
     const { unavailableSigningBackend } = await import("./signing/flow");
     const user = start(
-      { organizer, participant: async () => ({ signer: 3, signed: true }) },
+      { organizer, participant: async () => ({ signer: 3, signs: true, signed: true }) },
       {
         signer: { ...unavailableSigningBackend(), previousSignatures },
         destinations: { previewFor, chooseSingle: async () => null },

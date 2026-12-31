@@ -8,7 +8,7 @@ use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::invitation::{Invitation, Turn, WorkFile, FORMAT_VERSION};
 use crate::rounds::domain::key::{RoundKey, RoundLink};
 use crate::rounds::domain::round::{
-    CreatedRound, NewRound, Progress, EMPTY_FILE, LIFETIME_SECONDS, ORGANIZER, RESERVATION_SECONDS,
+    CreatedRound, NewRound, Progress, EMPTY_FILE, LIFETIME_SECONDS, RESERVATION_SECONDS,
 };
 use crate::rounds::domain::version::sha256_of;
 use crate::rounds::ports::{CreatedFolder, LinkReader, OrganizerDrive};
@@ -148,7 +148,7 @@ impl Creation<'_> {
             sha256: sha256_of(self.round.pdf()),
             original,
             signers: self.round.signers().to_vec(),
-            organizer: ORGANIZER,
+            organizer: self.round.organizer(),
             created_at: self.folder.at,
             reservation_seconds: RESERVATION_SECONDS,
             turns,

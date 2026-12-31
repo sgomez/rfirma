@@ -16,7 +16,7 @@ import { RoundSaveFoot } from "./RoundSaveFoot";
 import { RoundShareFoot } from "./RoundShareFoot";
 import { RoundStopDialog } from "./RoundStopDialog";
 import type { SharedRound } from "./round";
-import { asOrganizer, isComplete, signedCount } from "./roundInHand";
+import { asOrganizer, isComplete, isNobodyElseSigned } from "./roundInHand";
 import { SharedRoundColumn } from "./SharedRoundColumn";
 import { SharedRoundPanel } from "./SharedRoundPanel";
 import {
@@ -26,6 +26,9 @@ import {
   STORY_CROWDED,
   STORY_JUST_SHARED,
   STORY_SHARED,
+  STORY_UNSIGNED,
+  STORY_UNSIGNED_COMPLETE,
+  STORY_UNSIGNED_HALF,
 } from "./testing/fixtures";
 
 const PDF = storyPdf(4);
@@ -102,7 +105,7 @@ function Share({
                   action: <RoundOwnerMenu onStopSharing={() => setAsking(true)} />,
                   foot: open && (
                     <RoundShareFoot
-                      leads={signedCount(round) <= 1}
+                      leads={isNobodyElseSigned(round)}
                       copied={copied}
                       mailNotOpened={false}
                       onCopy={() => setCopied(true)}
@@ -228,6 +231,26 @@ export const Stopping: Story = { name: "Dejar de compartir", args: { stopping: t
 export const Expired: Story = {
   name: "Ha caducado",
   args: { round: { ...STORY_SHARED, expired: true } },
+};
+export const Unsigned: Story = {
+  name: "Sin firmar tú · 1 · Nadie ha firmado",
+  args: { round: STORY_UNSIGNED },
+};
+export const UnsignedWaiting: Story = {
+  name: "Sin firmar tú · 2 · Van firmando",
+  args: { round: STORY_UNSIGNED_HALF },
+};
+export const UnsignedComplete: Story = {
+  name: "Sin firmar tú · 3 · Han firmado todos",
+  args: { round: STORY_UNSIGNED_COMPLETE },
+};
+export const UnsignedSaved: Story = {
+  name: "Sin firmar tú · 4 · Guardado",
+  args: { round: STORY_UNSIGNED_COMPLETE, saved: true },
+};
+export const UnsignedExpired: Story = {
+  name: "Sin firmar tú · Ha caducado",
+  args: { round: { ...STORY_UNSIGNED, expired: true } },
 };
 export const Crowded: Story = { name: "Con diez personas", args: { round: STORY_CROWDED } };
 export const TwoTabs: Story = {

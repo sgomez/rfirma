@@ -3,7 +3,7 @@
 use super::error::{RoundError, Situation};
 use super::key::RoundLink;
 
-/// Cuántas personas firman como mucho en una ronda, contando a quien organiza.
+/// Cuántas personas firman como mucho en una ronda, contando a quien organiza si firma.
 pub const MOST_SIGNERS: usize = 10;
 
 /// Lo más que ocupa un nombre, en caracteres.
@@ -40,24 +40,27 @@ pub const EMPTY_FILE: &[u8] = b"RFIRMA-EMPTY\n";
 pub struct NewRound<'a> {
     pdf: &'a [u8],
     document_name: &'a str,
+    organizer: Option<usize>,
     signers: Vec<String>,
 }
 
 impl<'a> NewRound<'a> {
-    /// La ronda de ese PDF con quien lo firmó delante; los nombres en blanco no cuentan y los larguísimos se recortan.
+    /// La ronda de ese PDF con quien organiza delante, si lo ha firmado; los nombres en blanco no cuentan y los larguísimos se recortan.
     pub fn of(
         pdf: &'a [u8],
         document_name: &'a str,
-        organizer: &str,
+        organizer: Option<&str>,
         guests: &[String],
     ) -> Result<Self, RoundError> {
-        let signers: Vec<String> = std::iter::once(organizer)
+        let signers: Vec<String> = organizer
+            .into_iter()
             .chain(guests.iter().map(|guest| guest.trim()))
             .filter(|name| !name.is_empty())
             .map(|name| name.chars().take(LONGEST_NAME).collect())
             .collect();
         let refused = |situation, detail: String| Err(RoundError::new(situation, detail));
-        if signers.len() < 2 {
+        let organizer = organizer.map(|_| ORGANIZER);
+        if to_sign(signers.len(), organizer) == 0 {
             return refused(Situation::NobodyInvited, "no hay ningun invitado".into());
         }
         if signers.len() > MOST_SIGNERS {
@@ -72,11 +75,12 @@ impl<'a> NewRound<'a> {
         Ok(Self {
             pdf,
             document_name,
+            organizer,
             signers,
         })
     }
 
-    /// El PDF que ya firmó quien organiza.
+    /// El PDF que se comparte, tal cual.
     pub fn pdf(&self) -> &[u8] {
         self.pdf
     }
@@ -86,24 +90,34 @@ impl<'a> NewRound<'a> {
         self.document_name
     }
 
-    /// Todas las personas que firman, con quien organiza en `ORGANIZER`.
+    /// La posición de quien organiza entre los firmantes, si firma.
+    pub fn organizer(&self) -> Option<usize> {
+        self.organizer
+    }
+
+    /// Todas las personas que firman.
     pub fn signers(&self) -> &[String] {
         &self.signers
     }
 
     /// Cuántas parejas de reserva y firma necesita.
     pub fn turns(&self) -> usize {
-        turns_for(self.signers.len())
+        turns_for(self.signers.len(), self.organizer)
     }
 }
 
-/// Las parejas de reserva y firma de una ronda de tantos firmantes; quien organiza ya ha firmado.
-pub fn turns_for(signers: usize) -> usize {
-    signers.saturating_sub(1) * TURNS_PER_GUEST
+/// A cuántas personas les falta firmar al crear una ronda de tantos firmantes; si quien organiza firma, ya lo ha hecho.
+pub fn to_sign(signers: usize, organizer: Option<usize>) -> usize {
+    signers.saturating_sub(usize::from(organizer.is_some()))
 }
 
-/// La posición de quien organiza entre los firmantes.
-pub const ORGANIZER: usize = 0;
+/// Las parejas de reserva y firma de una ronda de tantos firmantes.
+pub fn turns_for(signers: usize, organizer: Option<usize>) -> usize {
+    to_sign(signers, organizer) * TURNS_PER_GUEST
+}
+
+/// La posición de quien organiza entre los firmantes, si firma.
+const ORGANIZER: usize = 0;
 
 /// Cuánto va hecho de la creación.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

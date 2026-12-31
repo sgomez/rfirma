@@ -346,7 +346,7 @@ describe("a signature that does not get there", () => {
         found = true;
         return { outcome: "signed", round: RUIZ_SIGNED };
       },
-      { participant: async () => ({ signer: ANA_RUIZ, signed: found }) },
+      { participant: async () => ({ signer: ANA_RUIZ, signs: true, signed: found }) },
     );
 
     expect(await screen.findByText("Firmado a las 10:32")).toBeInTheDocument();

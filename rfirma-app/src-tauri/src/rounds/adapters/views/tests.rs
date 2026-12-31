@@ -46,12 +46,27 @@ fn the_window_receives_how_each_person_is_doing_and_nothing_that_opens_the_round
 }
 
 #[test]
+fn the_window_tells_whoever_does_not_sign_from_whoever_has_to_be_asked() {
+    for (participant, told) in [
+        (Participant::AlreadySigned(1), (Some(1), true, true)),
+        (Participant::ToSign(2), (Some(2), true, false)),
+        (Participant::Unknown, (None, true, false)),
+        (Participant::NotASigner, (None, false, false)),
+    ] {
+        let view = RoundParticipantView::from(participant);
+
+        assert_eq!((view.signer, view.signs, view.signed), told);
+    }
+}
+
+#[test]
 fn the_window_receives_the_list_as_it_is_now_and_who_has_signed() {
     let round = RememberedRound {
         id: "asa".to_owned(),
         document_name: "Contrato.pdf".to_owned(),
         signers: 3,
-        organizer: 0,
+        organizer: Some(0),
+        created_here: true,
         person: Some(0),
         expires_at: 0,
         last: LastKnown {

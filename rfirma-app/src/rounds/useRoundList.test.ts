@@ -26,7 +26,7 @@ describe("the list of joint signings", () => {
     expect(result.current.rounds).toEqual([]);
 
     await act(async () => {
-      await result.current.backend.create(null, ["Ana Ruiz"], () => {});
+      await result.current.backend.create(null, ["Ana Ruiz"], true, () => {});
     });
 
     expect(result.current.rounds).toEqual([MINE]);
@@ -106,7 +106,10 @@ describe("the list of joint signings", () => {
       .fn<RoundsBackend["list"]>()
       .mockResolvedValueOnce([{ ...MINE, status: "awaitsYou", yours: false }])
       .mockResolvedValue([MINE]);
-    const source = inMemoryRounds({ list, participant: async () => ({ signer: 0, signed: true }) });
+    const source = inMemoryRounds({
+      list,
+      participant: async () => ({ signer: 0, signs: true, signed: true }),
+    });
     const { result } = renderHook(() => useRoundList(source, clock));
     await waitFor(() => expect(result.current.rounds[0]?.status).toBe("awaitsYou"));
 

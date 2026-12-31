@@ -4,9 +4,12 @@ use crate::support::command_line::*;
 use crate::support::schema;
 use crate::support::secret_pipe::rfirma_with_the_secret_on_descriptor_3;
 
+use std::ffi::CString;
+use std::fs::OpenOptions;
 use std::io::{BufRead, BufReader, Read};
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::process::ExitStatusExt;
-use std::process::{Child, Stdio};
+use std::process::{Child, ChildStderr, Stdio};
 
 use fake_pkcs11::FakeCard;
 use rfirma_lib::desktop::application::command_line::INTERRUPTED;
@@ -100,8 +103,13 @@ fn attended_by(pid: i32) {
     }
 }
 
-/// Espera a que salga la primera línea con contador y manda tantos Ctrl-C como se digan.
-fn interrupted_after_the_first_document(mut child: Child, signals: usize) -> Cut {
+struct Telling {
+    stderr: BufReader<ChildStderr>,
+    told: String,
+}
+
+/// Espera a que salga la primera línea con contador.
+fn told_until_the_first_document(child: &mut Child) -> Telling {
     let mut stderr = BufReader::new(child.stderr.take().expect("stderr entubado"));
     let mut told = String::new();
     loop {
@@ -110,17 +118,22 @@ fn interrupted_after_the_first_document(mut child: Child, signals: usize) -> Cut
         told.push_str(&line);
         assert!(read > 0, "salió sin firmar ningún documento: {told}");
         if line.starts_with("[1/") {
-            break;
+            return Telling { stderr, told };
         }
     }
+}
+
+fn interrupt(child: &Child) {
     let pid = i32::try_from(child.id()).expect("un pid cabe en un i32");
-    for _ in 0..signals {
-        // SAFETY: kill solo manda una señal al hijo que se acaba de lanzar.
-        assert_eq!(unsafe { libc::kill(pid, libc::SIGINT) }, 0);
-        attended_by(pid);
-    }
-    stderr
-        .read_to_string(&mut told)
+    // SAFETY: kill solo manda una señal al hijo que se acaba de lanzar.
+    assert_eq!(unsafe { libc::kill(pid, libc::SIGINT) }, 0);
+    attended_by(pid);
+}
+
+fn ended(mut child: Child, mut telling: Telling) -> Cut {
+    telling
+        .stderr
+        .read_to_string(&mut telling.told)
         .expect("stderr deberia leerse");
     let mut stdout = Vec::new();
     child
@@ -133,8 +146,15 @@ fn interrupted_after_the_first_document(mut child: Child, signals: usize) -> Cut
     Cut {
         status,
         stdout,
-        stderr: told,
+        stderr: telling.told,
     }
+}
+
+fn a_fifo_instead_of(path: &Path) {
+    std::fs::remove_file(path).expect("el PDF deberia borrarse");
+    let name = CString::new(path.as_os_str().as_bytes()).expect("una ruta sin nulos");
+    // SAFETY: mkfifo solo lee la ruta, que vive hasta que vuelve.
+    assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
 }
 
 #[test]
@@ -142,7 +162,10 @@ fn interrupted_after_the_first_document(mut child: Child, signals: usize) -> Cut
 fn a_ctrl_c_stops_masssign_between_documents_with_130_and_the_pending_cancelled() {
     let folder = a_folder_with_pdfs(DOCUMENTS);
 
-    let cut = interrupted_after_the_first_document(masssign_running_over(&folder), 1);
+    let mut child = masssign_running_over(&folder);
+    let telling = told_until_the_first_document(&mut child);
+    interrupt(&child);
+    let cut = ended(child, telling);
 
     assert_eq!(cut.status.code(), Some(INTERRUPTED), "{}", cut.stderr);
     let result = schema::conforming_json("masssign", &cut.stdout);
@@ -171,7 +194,25 @@ fn a_ctrl_c_stops_masssign_between_documents_with_130_and_the_pending_cancelled(
 fn a_second_ctrl_c_kills_masssign_on_the_spot() {
     let folder = a_folder_with_pdfs(DOCUMENTS);
 
-    let cut = interrupted_after_the_first_document(masssign_running_over(&folder), 2);
+    let second = folder.folder.join("01.pdf");
+    a_fifo_instead_of(&second);
+
+    let mut child = masssign_running_over(&folder);
+    let fed = second.clone();
+    let preparation = std::thread::spawn(move || std::fs::write(fed, a_one_page_pdf()));
+    let telling = told_until_the_first_document(&mut child);
+    preparation
+        .join()
+        .expect("el hilo deberia acabar")
+        .expect("el PDF deberia entrar en el FIFO");
+    // Abrir el FIFO espera a que el hijo lea el segundo documento, y tenerlo abierto lo deja ahí.
+    let _held = OpenOptions::new()
+        .write(true)
+        .open(&second)
+        .expect("el FIFO deberia abrirse");
+    interrupt(&child);
+    interrupt(&child);
+    let cut = ended(child, telling);
 
     assert_eq!(cut.status.signal(), Some(libc::SIGINT), "{}", cut.stderr);
     assert!(cut.stdout.is_empty());

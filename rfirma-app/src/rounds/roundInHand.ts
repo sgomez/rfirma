@@ -11,6 +11,7 @@ export interface Identified {
   chosen: number | null;
   round: SharedRound;
   signer: number | null;
+  signs: boolean;
   signed: boolean;
 }
 
@@ -70,9 +71,20 @@ export function signedAsOrganizer({ identified, round }: RoundInHand): boolean {
   return round.signers[identified.signer]?.organizer === true;
 }
 
-/** Quien organiza ya ha firmado, sea cual sea el certificado que tenga delante. */
+/** Si la persona la organiza sin firmar. */
+export function doesNotSign({ identified }: RoundInHand): boolean {
+  return identified?.signs === false;
+}
+
+/** Cuando nadie más que quien organiza, si firma, lo ha hecho. */
+export function isNobodyElseSigned(round: SharedRound): boolean {
+  return signedCount(round) <= round.signers.filter(({ organizer }) => organizer).length;
+}
+
+/** Quien organiza, si firma, ya lo ha hecho, sea cual sea el certificado que tenga delante. */
 export function asOrganizer(inHand: RoundInHand): RoundInHand {
-  const signer = inHand.round.signers.findIndex(({ organizer }) => organizer);
+  const position = inHand.round.signers.findIndex(({ organizer }) => organizer);
+  const signs = position !== -1;
   const { identified, chosen, round } = inHand;
   return {
     ...inHand,
@@ -81,8 +93,9 @@ export function asOrganizer(inHand: RoundInHand): RoundInHand {
       certificate: identified?.certificate ?? null,
       chosen,
       round,
-      signer,
-      signed: true,
+      signer: signs ? position : null,
+      signs,
+      signed: signs,
     },
   };
 }
@@ -99,7 +112,7 @@ export function isOnlyOneLeft(round: SharedRound): boolean {
 
 /** Si se sabe como quién firma, o solo puede ser una persona. */
 export function isWhoSettled(inHand: RoundInHand): boolean {
-  return isOnlyOneLeft(inHand.round) || meIn(inHand) !== null;
+  return doesNotSign(inHand) || isOnlyOneLeft(inHand.round) || meIn(inHand) !== null;
 }
 
 /** Las posiciones de quienes faltan por firmar y no están firmando. */
@@ -125,7 +138,8 @@ export function isInDoubt({ life, notice }: RoundInHand): boolean {
 /** Si a la persona le falta firmar y todavía puede. */
 function canStillSign(inHand: RoundInHand): boolean {
   const { life, round } = inHand;
-  return life === "open" && !isComplete(round) && !hasSigned(inHand) && !isInDoubt(inHand);
+  const isDone = isComplete(round) || hasSigned(inHand) || doesNotSign(inHand);
+  return life === "open" && !isDone && !isInDoubt(inHand);
 }
 
 /** Si delante está el panel de firma: antes de firmar y mientras se firma. */

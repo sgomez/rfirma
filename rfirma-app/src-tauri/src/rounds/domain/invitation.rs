@@ -6,7 +6,7 @@ use std::ops::RangeInclusive;
 use serde::{Deserialize, Serialize};
 
 use super::error::{RoundError, Situation};
-use super::round::{turns_for, LIFETIME_SECONDS, LONGEST_NAME, MOST_SIGNERS};
+use super::round::{to_sign, turns_for, LIFETIME_SECONDS, LONGEST_NAME, MOST_SIGNERS};
 use super::version::is_a_sha256;
 
 /// La versión del formato que escribe este rFirma.
@@ -34,8 +34,9 @@ pub struct Invitation {
     pub original: String,
     /// Los nombres de quienes firman.
     pub signers: Vec<String>,
-    /// La posición en `signers` de quien organiza.
-    pub organizer: usize,
+    /// La posición en `signers` de quien organiza, si firma.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub organizer: Option<usize>,
     /// Cuándo se creó, en segundos desde 1970 según Google.
     pub created_at: u64,
     /// Cuánto dura una reserva, en segundos.
@@ -77,13 +78,16 @@ impl Invitation {
     }
 
     fn is_well_formed(&self) -> bool {
-        (2..=MOST_SIGNERS).contains(&self.signers.len())
-            && self.organizer < self.signers.len()
+        self.signers.len() <= MOST_SIGNERS
+            && to_sign(self.signers.len(), self.organizer) > 0
+            && self
+                .organizer
+                .is_none_or(|organizer| organizer < self.signers.len())
             && self.signers.iter().all(|name| is_a_name(name))
             && is_a_name(&self.document_name)
             && is_a_sha256(&self.sha256)
             && RESERVATION_RANGE.contains(&self.reservation_seconds)
-            && self.turns.len() == turns_for(self.signers.len())
+            && self.turns.len() == turns_for(self.signers.len(), self.organizer)
             && self.names_each_file_once()
     }
 

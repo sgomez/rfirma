@@ -162,7 +162,7 @@ fn a_round_that_fails_does_not_stop_the_others_from_being_checked() {
     let sound = only_one(&rounds).id;
     let guests = GUESTS.map(str::to_owned);
     let pdf = signed_over(b"%PDF-1.7 el roto\n", "2026-03-10T08", ORGANIZER);
-    let another = NewRound::of(&pdf, "Roto.pdf", ORGANIZER, &guests).expect("cabe");
+    let another = NewRound::of(&pdf, "Roto.pdf", Some(ORGANIZER), &guests).expect("cabe");
     let another = rounds.create(&another, &|_| {}).expect("la ronda se crea");
     signs(&round, 0, LUIS, &the_original());
 
@@ -221,7 +221,7 @@ fn a_round_of_a_newer_format_keeps_its_state_and_link_and_the_others_are_checked
     let rounds = machine.started(&newer.drive);
     let guests = GUESTS.map(str::to_owned);
     let pdf = signed_over(b"%PDF-1.7 el otro\n", "2026-03-10T08", ORGANIZER);
-    let another = NewRound::of(&pdf, "Otro.pdf", ORGANIZER, &guests).expect("cabe");
+    let another = NewRound::of(&pdf, "Otro.pdf", Some(ORGANIZER), &guests).expect("cabe");
     let another = rounds.create(&another, &|_| {}).expect("la ronda se crea");
 
     let checked = rounds.check(&ByHand, &|_| {});

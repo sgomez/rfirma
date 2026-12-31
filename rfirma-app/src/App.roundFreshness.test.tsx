@@ -449,7 +449,7 @@ describe("when there is nothing to update", () => {
       listed: [],
       overrides: {
         sign: signing.sign,
-        participant: async () => ({ signer: LUIS - 1, signed: false }),
+        participant: async () => ({ signer: LUIS - 1, signs: true, signed: false }),
       },
     });
     await openShared(user);
@@ -470,7 +470,7 @@ describe("when there is nothing to update", () => {
       listed: [],
       overrides: {
         sign: signing.sign,
-        participant: async () => ({ signer: LUIS - 1, signed: false }),
+        participant: async () => ({ signer: LUIS - 1, signs: true, signed: false }),
       },
     });
     await openShared(user);

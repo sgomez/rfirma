@@ -122,7 +122,12 @@ pub fn create_with(
     drive: &FakeDrive,
 ) -> Result<CreatedRound, RoundError> {
     let guests = ["Ana Ruiz".to_owned()];
-    let round = NewRound::of(b"%PDF-1.7", "Contrato.pdf", "GIL LOPEZ MARTA", &guests)?;
+    let round = NewRound::of(
+        b"%PDF-1.7",
+        "Contrato.pdf",
+        Some("GIL LOPEZ MARTA"),
+        &guests,
+    )?;
     rounds_of(session, drive).create(&round, &|_| {})
 }
 

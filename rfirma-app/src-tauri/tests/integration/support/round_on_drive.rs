@@ -52,6 +52,11 @@ impl RoundOnDrive {
 
     /// La de ese PDF, que ya firmó `organizer`, con esos invitados.
     pub fn with_guests(pdf: &[u8], organizer: &str, guests: &[&str]) -> Self {
+        Self::created(pdf, Some(organizer), guests)
+    }
+
+    /// La de ese PDF, con esos invitados; sin `organizer`, quien organiza no firma.
+    pub fn created(pdf: &[u8], organizer: Option<&str>, guests: &[&str]) -> Self {
         let drive = FakeDrive::that(Behaviour::Ordinary);
         let guests: Vec<_> = guests.iter().copied().map(str::to_owned).collect();
         let round = NewRound::of(pdf, DOCUMENT, organizer, &guests).expect("cabe");

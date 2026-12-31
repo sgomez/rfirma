@@ -1,7 +1,8 @@
-//! Si un PDF admite iniciar una ronda y con qué nombre la organizaría la persona; no mira el tamaño, que se comprueba al crearla.
+//! Si un PDF admite iniciar una ronda y si la persona la organizaría firmando o sin firmar; no mira el tamaño, que se comprueba al crearla.
 
 use crate::identity::domain::certificate::TokenCertificate;
 use crate::identity::domain::holder::common_name_of;
+use crate::rounds::domain::error::{RoundError, Situation};
 use crate::signing::domain::{
     AdmissibleDocument, DocumentSignature, DocumentSignatures, SignatureStandard, Validity,
 };
@@ -15,13 +16,40 @@ pub struct Ownership<'a> {
     pub just_signed: bool,
 }
 
+/// Cómo organizaría la persona la ronda de un PDF que se puede compartir.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Organizer {
+    /// Ya lo ha firmado, con ese nombre.
+    Signing(String),
+    /// No lo ha firmado.
+    WithoutSigning,
+}
+
+/// El nombre con el que se crea la ronda, o nada si se pide sin firmar; nunca de otra forma que la pedida.
+pub fn organizer_as_asked(
+    organizer: Option<Organizer>,
+    signing: bool,
+) -> Result<Option<String>, RoundError> {
+    match organizer {
+        Some(Organizer::Signing(name)) if signing => Ok(Some(name)),
+        Some(_) if !signing => Ok(None),
+        _ => Err(RoundError::new(
+            Situation::NotReadyToShare,
+            "no se puede compartir de la forma pedida",
+        )),
+    }
+}
+
 /// Si la firma local admitiría otra firma en estos bytes, sin mirar las que ya hay.
 pub fn admits_another_signature(pdf: &[u8]) -> bool {
     AdmissibleDocument::check(pdf).is_ok()
 }
 
-/// El nombre con el que la persona organizaría la ronda de este documento, o nada si no la puede iniciar.
-pub fn organizer_of(signatures: &DocumentSignatures, ownership: Ownership<'_>) -> Option<String> {
+/// Cómo organizaría la persona la ronda de este documento, o nada si no se puede compartir.
+pub fn organizer_of(
+    signatures: &DocumentSignatures,
+    ownership: Ownership<'_>,
+) -> Option<Organizer> {
     let every_signature_holds = signatures
         .signatures()
         .iter()
@@ -40,7 +68,9 @@ pub fn organizer_of(signatures: &DocumentSignatures, ownership: Ownership<'_>) -
             .iter()
             .rfind(|signature| is_of_any(signature, ownership.certificates))
     };
-    own.map(|signature| signature.name.clone())
+    Some(own.map_or(Organizer::WithoutSigning, |signature| {
+        Organizer::Signing(signature.name.clone())
+    }))
 }
 
 fn is_of_any(signature: &DocumentSignature, certificates: &[TokenCertificate]) -> bool {

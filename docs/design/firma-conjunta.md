@@ -1,7 +1,7 @@
 # Firma conjunta
 
-Varias personas firman el mismo PDF, cada una desde su rFirma: quien lo empieza
-firma, crea un enlace y lo manda; las demás lo pegan y firman. Cada documento
+Varias personas firman el mismo PDF, cada una desde su rFirma: quien lo organiza,
+haya firmado o no, crea un enlace y lo manda; las demás lo pegan y firman. Cada documento
 compartido es una pestaña de la ventana principal.
 
 En pantalla se dice «firma conjunta», «enlace» y «compartir». «Ronda» es el
@@ -13,7 +13,7 @@ Los textos, las medidas y cada estado están en las historias: las de «Iniciar�
 
 ## Casos de uso que la usan
 
-- Pedir a otras personas que firmen un PDF que acabas de firmar.
+- Pedir a otras personas que firmen un PDF, lo hayas firmado o no.
 - Firmar un PDF que te mandan con un enlace.
 - Seguir un documento compartido y guardar el PDF con todas las firmas.
 
@@ -34,6 +34,10 @@ Los textos, las medidas y cada estado están en las historias: las de «Iniciar�
 
 Solo quien comparte tiene, a la izquierda, «Copiar mensaje con el enlace» y
 «Enviar por correo» al pie, y «Dejar de compartir…» en el menú ···.
+
+Quien organiza sin firmar no sale entre las personas y no tiene ni «¿Quién
+eres?» ni panel de firma: a la derecha van las firmas del documento o «Sin
+firmas».
 
 ### Dónde se encuentran
 
@@ -63,15 +67,22 @@ confirmación, porque la cierra.
 
 Historias: «1 · Iniciar una firma conjunta».
 
-1. **Firmas tu PDF** como cualquier otro.
-2. **«Iniciar firma conjunta…»** es el último botón del panel derecho, tras
-   firmar y también al reabrir otro día un PDF que ya firmaste. No está antes de
-   firmar ni si el PDF no admite más firmas.
+1. **Abres el PDF.** Si también tienes que firmarlo, fírmalo antes, como
+   cualquier otro.
+2. **«Iniciar firma conjunta…»** es el último botón del panel derecho: debajo de
+   «Firmar», tras firmar y al reabrir otro día. No necesita certificado y solo se
+   desactiva mientras se firma; en un PDF que ya trae firmas sale cuando termina
+   la primera búsqueda de certificados. No está si el PDF no se puede compartir
+   ni en la [Firma masiva](firma-masiva.md).
 3. **«¿Quién más firma?»** ocupa la columna izquierda, con la marca
-   «Experimental»: tú, ya firmado, y un campo por persona. Siempre queda uno
-   vacío al final; pegar varios nombres los reparte. Los repetidos valen. Al pie,
-   que se guarda cifrado en tu Google Drive y que quien tenga el enlace podrá
-   leerlo y firmarlo.
+   «Experimental»: tú, ya firmado, y un campo por persona. Sin haber firmado se
+   titula «¿Quién firma?», y en vez de tu fila dice «Tú no firmas. Si también
+   tienes que firmar, hazlo antes de crear el enlace.» Siempre queda un campo
+   vacío al final; pegar varios nombres los reparte. Los repetidos valen. Caben
+   diez personas, contándote si firmas. Basta con una. A la derecha van las
+   firmas del documento o «Sin firmas», y el documento no enseña ningún recuadro
+   de firma. Al pie, que se guarda cifrado en tu Google Drive y que quien tenga el
+   enlace podrá leerlo y firmarlo.
 4. **«Crear enlace»** abre Google en el navegador, solo la primera vez, y crea el
    enlace con una barra de progreso.
 5. **«Enlace creado»**, en un diálogo: hasta cuándo pueden firmar, «Copiar
@@ -125,6 +136,11 @@ Historias: «3 · Lo compartes tú».
 - **«Dejar de compartir…»** pide confirmación y dice qué se pierde: las firmas de
   los demás o, si ya han firmado todos, el PDF de quien no lo haya guardado.
 - **Caducado**: desaparecen el mensaje y el correo; queda «Dejar de compartir…».
+- **Organizando sin firmar** («Sin firmar tú», en las mismas historias): empieza
+  en «0 de N firmas» y lo tiene igual al reabrirla, al pegar su propio mensaje o
+  si solo falta una persona. Copiar el mensaje es el botón principal mientras
+  nadie ha firmado, al caducar no dice «Pide un enlace nuevo» y su fila dice
+  «Falta una firma» o «Faltan N firmas».
 
 ### Volver a encontrarlas
 
@@ -154,9 +170,9 @@ la [Firma masiva](firma-masiva.md). Texto con `.rf-title`, `.rf-body`,
 
 ## Decisiones
 
-- **Se firma antes de compartir.** «Pedir firmas» desde un PDF sin firmar
-  mezclaba firmar y mandar en el mismo panel. Queda fuera quien manda un
-  documento sin firmarlo.
+- **Se puede compartir sin haber firmado**, porque quien reúne las firmas no
+  siempre firma. «Firmar» sigue siendo el único botón principal. Quien organiza y
+  también firma, firma antes.
 - **La izquierda es para el estado y la derecha para firmar**, como en la Firma
   masiva. Se descartaron el asistente por pasos y una sección propia con los
   documentos y las personas a la vez, porque no se sabía qué lista mandaba.

@@ -112,16 +112,47 @@ fn visible() -> SigningChoice {
     }
 }
 
+fn signing_certificate_on(card: &FakeCard) -> TokenCertificate {
+    pkcs11::list_certificates_across(&[Store::module(card.module())])
+        .expect("la tarjeta falsa deberia listarse")
+        .into_iter()
+        .find(|certificate| certificate.reference().label() == "CertFirmaDigital")
+        .expect("lleva el certificado de firma")
+}
+
+#[test]
+#[ignore = "grada C: necesita librfirma_crypto.so (just test-native)"]
+fn the_first_signature_of_a_document_nobody_had_signed_counts_and_is_saved() {
+    let original = a_long_pdf();
+    let round = Arc::new(RoundOnDrive::created(&original, None, &GUESTS[..1]));
+    let card = FakeCard::new().expect("la tarjeta falsa deberia montarse");
+    let (_home, guest) = an_rfirma(&round, Some(FakeCard::PIN));
+
+    let outcome = signs(
+        &guest,
+        &round,
+        &signing_certificate_on(&card),
+        0,
+        &visible(),
+    );
+
+    assert_eq!(outcome, Ok(Outcome::Signed));
+    let pdf = saved_by_another_computer(&round);
+    assert!(pdf.starts_with(&original));
+    assert!(pdf.len() > original.len());
+    let done = opened(&round);
+    assert!(done.standing.latest == pdf);
+    assert_eq!(done.signed_at, [Some(0)]);
+    assert_eq!(done.signatures.count(), 1);
+    assert_ne!(done.signatures.signatures()[0].validity, Validity::Invalid);
+}
+
 #[test]
 #[ignore = "grada C: necesita el token y librfirma_crypto.so (just test-native)"]
 fn a_visible_signature_and_one_of_a_card_count_one_over_the_other() {
     let (round, original) = a_round();
     let card = FakeCard::new().expect("la tarjeta falsa deberia montarse");
-    let on_the_card = pkcs11::list_certificates_across(&[Store::module(card.module())])
-        .expect("la tarjeta falsa deberia listarse")
-        .into_iter()
-        .find(|certificate| certificate.reference().label() == "CertFirmaDigital")
-        .expect("lleva el certificado de firma");
+    let on_the_card = signing_certificate_on(&card);
 
     let (_home, with_the_token) = an_rfirma(&round, Some(PIN));
     let first = signs(

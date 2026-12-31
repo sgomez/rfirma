@@ -23,12 +23,15 @@ describe("the rounds ports over Tauri", () => {
       return { link: "rfirma://ronda/a#b", expiresAt: 10 };
     });
 
-    const created = await tauriRounds().create(null, ["Ana Ruiz"], (step) => heard.push(step));
+    const created = await tauriRounds().create(null, ["Ana Ruiz"], true, (step) =>
+      heard.push(step),
+    );
 
     expect(listen).toHaveBeenCalledWith("round-progress", expect.any(Function));
     expect(invoke).toHaveBeenCalledExactlyOnceWith("create_round", {
       document: null,
       guests: ["Ana Ruiz"],
+      organizerSigns: true,
     });
     expect(heard).toEqual([{ done: 1, total: 4 }]);
     expect(created).toEqual({ link: "rfirma://ronda/a#b", expiresAt: 10 });
@@ -40,7 +43,7 @@ describe("the rounds ports over Tauri", () => {
     listen.mockResolvedValue(stop);
     invoke.mockRejectedValue({ situation: "driveUnreachable", detail: "timeout" });
 
-    await expect(tauriRounds().create("doc", ["Ana Ruiz"], () => {})).rejects.toMatchObject({
+    await expect(tauriRounds().create("doc", ["Ana Ruiz"], false, () => {})).rejects.toMatchObject({
       situation: "driveUnreachable",
     });
     expect(stop).toHaveBeenCalledOnce();

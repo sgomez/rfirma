@@ -346,7 +346,7 @@ export function App({
   const documentViewer = (
     <DocumentViewer
       pdf={pdf}
-      stamped={stamp.pdf}
+      stamped={startedRound !== null && !startedRound.keepsBox ? null : stamp.pdf}
       stampFrozen={stamp.frozen}
       onGesture={stamp.onGesture}
       placement={
