@@ -162,6 +162,7 @@ fi
 echo "OK  ningun workflow construye el arbol sin firmar"
 
 RELEASE=.github/workflows/release.yml
+PREVIEW=.github/workflows/preview.yml
 if [ -f "$RELEASE" ]; then
     if ! grep -q '^    environment: release$' "$RELEASE"; then
         echo "$RELEASE tiene que firmar dentro de 'environment: release' (ADR-0015)" >&2
@@ -202,6 +203,8 @@ echo "OK  la clave de la App solo aparece en $VERSION_PR, dentro de su entorno"
 
 for linea in "$RELEASE|      google-client-id: \${{ vars.RFIRMA_GOOGLE_CLIENT_ID }}" \
     "$RELEASE|      google-client-secret: \${{ vars.RFIRMA_GOOGLE_CLIENT_SECRET }}" \
+    "$PREVIEW|      google-client-id: \${{ vars.RFIRMA_GOOGLE_CLIENT_ID }}" \
+    "$PREVIEW|      google-client-secret: \${{ vars.RFIRMA_GOOGLE_CLIENT_SECRET }}" \
     "$BUILD|  RFIRMA_GOOGLE_CLIENT_ID: \${{ inputs.google-client-id }}" \
     "$BUILD|  RFIRMA_GOOGLE_CLIENT_SECRET: \${{ inputs.google-client-secret }}"; do
     if ! grep -qxF -- "${linea#*|}" "${linea%%|*}"; then
@@ -210,13 +213,13 @@ for linea in "$RELEASE|      google-client-id: \${{ vars.RFIRMA_GOOGLE_CLIENT_ID
     fi
 done
 google_fuera="$(grep -rn 'vars\.RFIRMA_GOOGLE_CLIENT' .github/workflows .github/actions \
-    | grep -v "^$RELEASE:" | sin_comentarios || true)"
+    | grep -v -e "^$RELEASE:" -e "^$PREVIEW:" | sin_comentarios || true)"
 if [ -n "$google_fuera" ]; then
     printf '%s\n' "$google_fuera" >&2
-    echo "el cliente de Google solo va en las versiones publicadas, desde $RELEASE (ADR-0056)." >&2
+    echo "el cliente de Google solo lo pasan $RELEASE y $PREVIEW (ADR-0056)." >&2
     exit 1
 fi
-echo "OK  el cliente de Google llega a los paquetes, y solo desde $RELEASE"
+echo "OK  el cliente de Google llega a los paquetes, y solo desde $RELEASE y $PREVIEW"
 
 PUBLISH=.github/workflows/publish.yml
 if [ -f "$PUBLISH" ]; then
@@ -337,7 +340,6 @@ fi
 echo "OK  dependabot.yml espera antes de proponer una accion nueva"
 
 # ------------------------------------------------------------------ Preview --
-PREVIEW=.github/workflows/preview.yml
 if [ -f "$PREVIEW" ]; then
     secretos="$(grep -nHE 'secrets[.[]|^[[:space:]]*secrets:' "$PREVIEW" \
         | sin_comentarios || true)"

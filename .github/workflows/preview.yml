@@ -19,6 +19,8 @@ jobs:
       contents: read
     with:
       ref: ${{ github.event.pull_request.head.sha }}
+      google-client-id: ${{ vars.RFIRMA_GOOGLE_CLIENT_ID }}
+      google-client-secret: ${{ vars.RFIRMA_GOOGLE_CLIENT_SECRET }}
 
   platforms:
     name: Plataformas del manifiesto
