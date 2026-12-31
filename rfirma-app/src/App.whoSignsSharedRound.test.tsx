@@ -291,7 +291,7 @@ describe("who the person is", () => {
   it("opens as signed with a certificate that has already signed", async () => {
     const { user } = start({
       open: async () => RUIZ_SIGNED,
-      participant: async () => ({ signer: ANA_RUIZ, signed: true }),
+      participant: async () => ({ signer: ANA_RUIZ, signs: true, signed: true }),
     });
     await openShared(user);
 
@@ -310,8 +310,8 @@ describe("who the person is", () => {
         open: async () => signed,
         participant: async (_id, certificate) =>
           certificate === null
-            ? { signer: null, signed: false }
-            : { signer: ANA_RUIZ, signed: true },
+            ? { signer: null, signs: true, signed: false }
+            : { signer: ANA_RUIZ, signs: true, signed: true },
       },
       { certificates: { list } },
     );

@@ -35,6 +35,10 @@ Los textos, las medidas y cada estado están en las historias: las de «Iniciar�
 Solo quien comparte tiene, a la izquierda, «Copiar mensaje con el enlace» y
 «Enviar por correo» al pie, y «Dejar de compartir…» en el menú ···.
 
+Quien organiza sin firmar no sale entre las personas y no tiene ni «¿Quién
+eres?» ni panel de firma: a la derecha van las firmas del documento o «Sin
+firmas».
+
 ### Dónde se encuentran
 
 - **El botón «Abrir PDF…» pasa a llamarse «Abrir».** El clic sigue abriendo un
@@ -125,6 +129,11 @@ Historias: «3 · Lo compartes tú».
 - **«Dejar de compartir…»** pide confirmación y dice qué se pierde: las firmas de
   los demás o, si ya han firmado todos, el PDF de quien no lo haya guardado.
 - **Caducado**: desaparecen el mensaje y el correo; queda «Dejar de compartir…».
+- **Organizando sin firmar** («Sin firmar tú», en las mismas historias): empieza
+  en «0 de N firmas» y lo tiene igual al reabrirla, al pegar su propio mensaje o
+  si solo falta una persona. Copiar el mensaje es el botón principal mientras
+  nadie ha firmado, al caducar no dice «Pide un enlace nuevo» y su fila dice
+  «Falta una firma» o «Faltan N firmas».
 
 ### Volver a encontrarlas
 

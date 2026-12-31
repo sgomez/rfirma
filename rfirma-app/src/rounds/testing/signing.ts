@@ -54,7 +54,7 @@ export const RUIZ_SIGNED: SharedRound = {
     }),
   ]),
 };
-export const AS_RUIZ: RoundParticipant = { signer: ANA_RUIZ, signed: false };
+export const AS_RUIZ: RoundParticipant = { signer: ANA_RUIZ, signs: true, signed: false };
 
 export const mine: Certificate = { ...aCertificate, remembered: true };
 export const other: Certificate = { ...aCertificate, id: "otro", holderName: "FERRER GIL ANA" };
@@ -69,7 +69,7 @@ export function start(overrides: Partial<RoundsBackend> = {}, options: Options =
   const participant = vi.fn<RoundsBackend["participant"]>(
     overrides.participant ??
       (async (_id, _certificate, chosen) =>
-        chosen === null ? AS_RUIZ : { signer: chosen, signed: false }),
+        chosen === null ? AS_RUIZ : { signer: chosen, signs: true, signed: false }),
   );
   renderApp({
     rounds: inMemoryRounds({ open: async () => ROUND, ...overrides, participant }),
@@ -90,7 +90,11 @@ export const likeTheBackend =
       state === "signed" ? [] : [position],
     );
     const only = left.length === 1 ? (left[0] ?? null) : null;
-    return { signer: chosen !== null && left.includes(chosen) ? chosen : only, signed: false };
+    return {
+      signer: chosen !== null && left.includes(chosen) ? chosen : only,
+      signs: true,
+      signed: false,
+    };
   };
 
 /** Quien contesta que es Ana Ruiz y, una vez firmado, que ya ha firmado. */
@@ -98,7 +102,7 @@ export const signingOnce = () =>
   vi
     .fn<RoundsBackend["participant"]>()
     .mockResolvedValueOnce(AS_RUIZ)
-    .mockResolvedValue({ signer: ANA_RUIZ, signed: true });
+    .mockResolvedValue({ signer: ANA_RUIZ, signs: true, signed: true });
 
 /** Una firma que la prueba lleva paso a paso. */
 export function aSigning() {

@@ -249,7 +249,7 @@ describe("the tab of a shared document", () => {
     const organizer = vi.fn(async () => ({ kind: "signing" as const, name: "SOLER GIL MARTA" }));
     const { unavailableSigningBackend } = await import("./signing/flow");
     const user = start(
-      { organizer, participant: async () => ({ signer: 3, signed: true }) },
+      { organizer, participant: async () => ({ signer: 3, signs: true, signed: true }) },
       {
         signer: { ...unavailableSigningBackend(), previousSignatures },
         destinations: { previewFor, chooseSingle: async () => null },

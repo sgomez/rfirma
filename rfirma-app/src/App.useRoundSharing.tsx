@@ -9,7 +9,7 @@ import { RoundSaveFoot } from "./rounds/RoundSaveFoot";
 import { RoundShareFoot } from "./rounds/RoundShareFoot";
 import { RoundStopDialog } from "./rounds/RoundStopDialog";
 import type { CreatedRound, RoundsBackend } from "./rounds/round";
-import { isComplete, signedCount } from "./rounds/roundInHand";
+import { isComplete, isNobodyElseSigned } from "./rounds/roundInHand";
 import { useRoundMessage } from "./rounds/useRoundMessage";
 import { useSavedRounds } from "./rounds/useSavedRounds";
 import { useStopSharing } from "./rounds/useStopSharing";
@@ -104,7 +104,7 @@ export function useRoundSharing({
           foot:
             canStillBeSigned && message.message !== null ? (
               <RoundShareFoot
-                leads={signedCount(round) <= 1}
+                leads={isNobodyElseSigned(round)}
                 copied={message.copied}
                 mailNotOpened={message.mailNotOpened}
                 onCopy={() => void message.copy()}

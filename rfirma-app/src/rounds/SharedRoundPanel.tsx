@@ -7,6 +7,7 @@ import { Button } from "../design-system/Button";
 import { SignedDocumentPanel } from "../signing/SignaturesPanel";
 import { isToday } from "./dates";
 import {
+  doesNotSign,
   hasSigned,
   isComplete,
   isInDoubt,
@@ -49,7 +50,7 @@ export function SharedRoundPanel({
         </footer>
       </div>
     );
-  if (!hasSigned(inHand) && !isComplete(round))
+  if (!hasSigned(inHand) && !doesNotSign(inHand) && !isComplete(round))
     return (
       <div className="panel">
         <div className="panel__scroll">
