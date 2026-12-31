@@ -291,11 +291,11 @@ fn the_progress_goes_step_by_step_to_the_end() {
 }
 
 #[test]
-fn ten_signers_and_ten_megabytes_fit_and_one_more_does_not() {
+fn ten_signers_and_twenty_five_megabytes_fit_and_one_more_does_not() {
     let nine = vec!["Ana Ruiz".to_owned(); 9];
     let ten = vec!["Ana Ruiz".to_owned(); 10];
-    let largest = vec![b'x'; 10 * 1024 * 1024];
-    let larger = vec![b'x'; 10 * 1024 * 1024 + 1];
+    let largest = vec![b'x'; 25 * 1024 * 1024];
+    let larger = vec![b'x'; 25 * 1024 * 1024 + 1];
     let refusal = |pdf, guests: &[String]| {
         NewRound::of(pdf, DOCUMENT, Some(ORGANIZER), guests)
             .err()
