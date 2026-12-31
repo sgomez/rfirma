@@ -80,6 +80,7 @@ mod rounds_opening;
 mod rounds_own_client;
 mod rounds_remembered;
 mod rounds_saving;
+mod rounds_sealed_secrets;
 mod rounds_session;
 mod rounds_signing;
 mod rounds_size_limit;

@@ -13,6 +13,7 @@ pub mod handover;
 pub mod installation;
 pub mod installer;
 pub mod minidrivers;
+pub mod owner_file;
 pub mod paths;
 pub mod process;
 pub mod registry;

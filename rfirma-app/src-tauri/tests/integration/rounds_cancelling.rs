@@ -62,9 +62,10 @@ fn situation_of<T>(result: Result<T, RoundError>) -> Situation {
     }
 }
 
-fn assert_forgotten(machine: &Machine, rounds: &RoundsRoot) {
+fn assert_forgotten(machine: &Machine, rounds: &RoundsRoot, id: &str) {
     assert!(rounds.remembered.list().is_empty());
-    assert!(machine.keyring.kept().is_empty());
+    let reopened = remembered_in(machine.home.path(), &machine.keyring);
+    assert_eq!(situation_of(reopened.link_of(id)), Situation::LinkLost);
 }
 
 #[test]
@@ -80,7 +81,7 @@ fn after_cancelling_nothing_is_read_and_the_round_leaves_the_list_and_the_keyrin
         situation_of(rounds.open(&round.link, &ByHand)),
         Situation::LinkGone
     );
-    assert_forgotten(&machine, &rounds);
+    assert_forgotten(&machine, &rounds, &id);
 }
 
 #[test]
@@ -93,7 +94,7 @@ fn a_round_that_has_expired_is_cancelled_too() {
     rounds.stop_sharing(&id).expect("se cancela");
 
     assert!(round.drive.stored().is_empty());
-    assert_forgotten(&machine, &rounds);
+    assert_forgotten(&machine, &rounds, &id);
 }
 
 #[test]
@@ -106,7 +107,7 @@ fn another_machine_of_the_organizer_cancels_it_and_closes_it() {
     rounds.stop_sharing(&id).expect("se cancela");
 
     assert!(round.drive.stored().is_empty());
-    assert_forgotten(&second, &rounds);
+    assert_forgotten(&second, &rounds, &id);
     assert!(rounds.opened.get(&id).is_err());
 }
 
@@ -136,7 +137,8 @@ fn an_account_that_is_not_the_organizers_cannot_cancel_it() {
 
     assert_eq!(situation_of(refused), Situation::Refused);
     assert_eq!(rounds.remembered.list().len(), 1);
-    assert_eq!(machine.keyring.kept().len(), 1);
+    let reopened = remembered_in(machine.home.path(), &machine.keyring);
+    assert!(reopened.link_of(&id).is_ok());
 }
 
 #[test]
@@ -149,7 +151,8 @@ fn a_folder_that_cannot_be_deleted_is_told_and_the_round_stays_in_the_list() {
 
     assert_eq!(situation_of(failed), Situation::Unreachable);
     assert_eq!(rounds.remembered.list().len(), 1);
-    assert_eq!(machine.keyring.kept().len(), 1);
+    let reopened = remembered_in(machine.home.path(), &machine.keyring);
+    assert!(reopened.link_of(&id).is_ok());
 }
 
 #[test]
@@ -161,7 +164,7 @@ fn a_folder_that_no_longer_exists_counts_as_cancelled() {
 
     rounds.stop_sharing(&id).expect("ya estaba cancelada");
 
-    assert_forgotten(&machine, &rounds);
+    assert_forgotten(&machine, &rounds, &id);
 }
 
 #[test]

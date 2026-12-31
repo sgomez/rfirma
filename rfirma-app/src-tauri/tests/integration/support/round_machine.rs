@@ -1,5 +1,7 @@
 //! Un equipo que recuerda sus rondas y lo que hacen en ellas las pruebas de recordarlas y de consultarlas.
 
+use std::path::{Path, PathBuf};
+
 use rfirma_lib::rounds::adapters::drive::DriveService;
 use rfirma_lib::rounds::application::following::RoundNews;
 use rfirma_lib::rounds::domain::remembered::RememberedRound;
@@ -37,6 +39,25 @@ impl Machine {
             ..rounds_on(drive)
         }
     }
+
+    /// Lo que se lee en su carpeta personal, fichero a fichero.
+    pub fn everything_on_disk(&self) -> Vec<(PathBuf, String)> {
+        files_under(self.home.path())
+    }
+}
+
+fn files_under(folder: &Path) -> Vec<(PathBuf, String)> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir(folder).expect("la carpeta existe") {
+        let path = entry.expect("se lee").path();
+        if path.is_dir() {
+            found.extend(files_under(&path));
+        } else {
+            let bytes = std::fs::read(&path).expect("se lee");
+            found.push((path, String::from_utf8_lossy(&bytes).into_owned()));
+        }
+    }
+    found
 }
 
 pub fn the_original() -> Vec<u8> {

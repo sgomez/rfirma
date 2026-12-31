@@ -137,9 +137,11 @@ impl Session {
     pub fn sign_out(&self) -> Result<SessionState, RoundError> {
         self.cancel_sign_in();
         let mut live = lock(&self.live);
-        // Sin poder leerla no se puede revocar, pero sí borrar.
-        let _ = self.recall(&mut live);
-        let erased = self.keyring.forget();
+        // Con el llavero negado tampoco se puede borrar: pedirlo solo repetiría la pregunta.
+        let erased = match self.recall(&mut live) {
+            Err(_) => Err(KeyringError::AccessDenied),
+            Ok(()) => self.keyring.forget(),
+        };
         let refresh = std::mem::take(&mut *live).refresh;
         drop(live);
         let revoked = refresh.is_some_and(|refresh| self.google.revoke(&refresh).is_ok());

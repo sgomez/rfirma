@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use rfirma_lib::desktop::adapters::paths::Paths;
+use rfirma_lib::identity::adapters::sealed_secrets::sealed_in;
 use rfirma_lib::identity::domain::keyring::{KeyringEntry, KeyringError};
 use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
 use rfirma_lib::identity::ports::{NamedSecrets, NamedSecretsFactory};
@@ -18,6 +19,7 @@ pub struct FakeKeyring {
     kept: Arc<Mutex<BTreeMap<String, String>>>,
     failing: Arc<Mutex<Option<KeyringError>>>,
     asked: Arc<AtomicUsize>,
+    read: Arc<AtomicUsize>,
 }
 
 impl FakeKeyring {
@@ -43,9 +45,19 @@ impl FakeKeyring {
         self.kept.lock().expect("nadie ha reventado").clear();
     }
 
+    /// Vuelve a tener lo que tenía.
+    pub fn put_back(&self, kept: BTreeMap<String, String>) {
+        *self.kept.lock().expect("nadie ha reventado") = kept;
+    }
+
     /// Cuántas veces se ha acudido a él.
     pub fn times_asked(&self) -> usize {
         self.asked.load(Ordering::SeqCst)
+    }
+
+    /// Cuántos secretos se le han leído: en un Mac, cada uno abre una ventana.
+    pub fn times_read(&self) -> usize {
+        self.read.load(Ordering::SeqCst)
     }
 
     /// La fábrica de secretos con nombre sobre él.
@@ -65,6 +77,7 @@ impl FakeKeyring {
 
 impl NamedSecrets for FakeKeyring {
     fn read(&self, entry: &KeyringEntry) -> Result<Option<ProtectedSecret>, KeyringError> {
+        self.read.fetch_add(1, Ordering::SeqCst);
         let kept = self.kept();
         Ok(kept.get(entry.name()).map(ProtectedSecret::new))
     }
@@ -85,7 +98,15 @@ impl NamedSecrets for FakeKeyring {
 
 /// Las rondas del equipo cuya carpeta personal es esa.
 pub fn remembered_in(home: &Path, keyring: &FakeKeyring) -> Remembered {
-    rfirma_lib::rounds::remembered_in(Arc::new(Memory::at(&Paths::under(home))), keyring.factory())
+    rfirma_lib::rounds::remembered_in(
+        Arc::new(Memory::at(&Paths::under(home))),
+        secrets_in(home, keyring),
+    )
+}
+
+/// Los secretos del equipo cuya carpeta personal es esa, como los guarda rFirma.
+pub fn secrets_in(home: &Path, keyring: &FakeKeyring) -> NamedSecretsFactory {
+    sealed_in(Paths::under(home).secrets_file(), keyring.factory())
 }
 
 /// Las de un equipo sin llavero, que no guarda ninguna.

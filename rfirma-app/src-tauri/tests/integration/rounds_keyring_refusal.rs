@@ -6,11 +6,13 @@ use rfirma_lib::desktop::adapters::paths::Paths;
 use rfirma_lib::identity::domain::keyring::{KeyringEntry, KeyringError};
 use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
 use rfirma_lib::rounds::domain::error::Situation;
+use rfirma_lib::rounds::domain::google::SessionState;
 use rfirma_lib::rounds::ports::{DriveAccess, OwnClientMemory};
 use rfirma_lib::rounds::{of_this_desktop, GoogleSession, RoundsRoot};
 use rfirma_lib::signing::adapters::memory::Memory;
 
 use crate::support::round_machine::{a_round, check, only_one, open, Machine};
+use crate::support::round_on_drive::round_memory::secrets_in;
 use crate::support::round_on_drive::RoundOnDrive;
 use crate::support::versions_by_hand::ByHand;
 
@@ -32,14 +34,15 @@ impl Denied {
         memory
             .remember_own_client_id(Some("propio.apps.googleusercontent.com"))
             .expect("se apunta");
-        let secrets = (machine.keyring.factory())().expect("hay llavero");
+        let sealed = || secrets_in(machine.home.path(), &machine.keyring);
+        let secrets = sealed()().expect("hay llavero");
         secrets
             .save(
                 &KeyringEntry::named("google-client-secret"),
                 &ProtectedSecret::from_str("secreto"),
             )
             .expect("se guarda");
-        let (google, mut rounds) = of_this_desktop(memory, machine.keyring.factory());
+        let (google, mut rounds) = of_this_desktop(memory, sealed());
         rounds.drive = round.drive.service();
         let id = only_one(&rounds).id;
         machine.keyring.fail_with(Some(KeyringError::AccessDenied));
@@ -102,6 +105,7 @@ fn denying_the_session_keeps_the_periodic_check_quiet() {
 fn what_the_person_does_asks_again_and_once_allowed_the_automatic_reads_return() {
     let desk = Denied::new();
     desk.automatic_reads();
+    assert_eq!(desk.google.state(), SessionState::NoClient);
 
     let asked = desk.asked_by(|desk| {
         let refused = desk.google.access_token().expect_err("negado");
@@ -111,12 +115,7 @@ fn what_the_person_does_asks_again_and_once_allowed_the_automatic_reads_return()
     desk.allow();
     assert!(desk.rounds.open_again(&desk.id, &ByHand).is_ok());
 
-    assert_ne!(
-        desk.asked_by(|desk| {
-            desk.google.state();
-        }),
-        0
-    );
+    assert_eq!(desk.google.state(), SessionState::SignedOut);
 }
 
 #[test]
@@ -134,16 +133,12 @@ fn reading_a_secret_that_is_not_there_does_not_say_the_person_has_allowed_it() {
 fn a_link_the_keyring_lets_save_brings_the_automatic_reads_back() {
     let desk = Denied::new();
     desk.automatic_reads();
+    assert_eq!(desk.google.state(), SessionState::NoClient);
     desk.allow();
 
     open(&desk.rounds, &desk.round);
 
-    assert_ne!(
-        desk.asked_by(|desk| {
-            desk.google.state();
-        }),
-        0
-    );
+    assert_eq!(desk.google.state(), SessionState::SignedOut);
 }
 
 #[test]

@@ -4,7 +4,6 @@ use crate::support::fake_drive;
 use crate::support::round_machine;
 use crate::support::round_on_drive;
 use crate::support::versions_by_hand;
-use std::path::{Path, PathBuf};
 
 use fake_drive::GOOGLE_DATE;
 use rfirma_lib::desktop::adapters::paths::Paths;
@@ -25,24 +24,6 @@ use versions_by_hand::{signed_over, ByHand};
 
 const SEVEN_DAYS: u64 = 604_800;
 const EIGHT_DAYS: u64 = 8 * 24 * 60 * 60;
-
-fn everything_on_disk(machine: &Machine) -> Vec<(PathBuf, String)> {
-    files_under(machine.home.path())
-}
-
-fn files_under(folder: &Path) -> Vec<(PathBuf, String)> {
-    let mut found = Vec::new();
-    for entry in std::fs::read_dir(folder).expect("la carpeta existe") {
-        let path = entry.expect("se lee").path();
-        if path.is_dir() {
-            found.extend(files_under(&path));
-        } else {
-            let bytes = std::fs::read(&path).expect("se lee");
-            found.push((path, String::from_utf8_lossy(&bytes).into_owned()));
-        }
-    }
-    found
-}
 
 fn how_it_goes(rounds: &RoundsRoot) -> (RoundStatus, usize) {
     let round = only_one(rounds);
@@ -89,27 +70,21 @@ fn pasting_the_link_again_does_not_repeat_the_round() {
 
     assert_eq!(first, second);
     assert_eq!(only_one(&rounds).id, first);
-    assert_eq!(machine.keyring.kept().len(), 1);
 }
 
 #[test]
-fn the_link_is_only_in_the_keyring() {
+fn the_link_cannot_be_read_on_disk() {
     let machine = Machine::new();
     let mine = organized_on(&machine);
     let theirs = a_round();
     open(&machine.started(&theirs.drive), &theirs);
 
-    let kept = machine.keyring.kept();
-
-    let on_disk = everything_on_disk(&machine);
+    let on_disk = machine.everything_on_disk();
     assert!(!on_disk.is_empty());
     for round in [&mine, &theirs] {
-        assert!(kept.values().any(|secret| *secret == round.link));
         let (start, key) = round.link.split_once('#').expect("lleva clave");
         let invitation = start.rsplit('/').next().expect("lleva identificador");
-        let names = kept.keys().cloned().collect::<String>();
         for private in ["rfirma://", "http", invitation, key, GUESTS[0], GUESTS[1]] {
-            assert!(!names.contains(private));
             for (path, content) in &on_disk {
                 assert!(
                     !content.contains(private),
@@ -133,7 +108,7 @@ fn without_a_keyring_the_round_opens_and_nothing_is_saved() {
     open(&rounds, &mine);
 
     assert!(rounds.remembered.list().is_empty());
-    assert!(everything_on_disk(&machine).is_empty());
+    assert!(machine.everything_on_disk().is_empty());
 }
 
 #[test]
@@ -326,7 +301,6 @@ fn a_round_of_somebody_else_is_taken_off_the_list_with_its_link_and_the_message_
     rounds.forget(&id).expect("se quita");
 
     assert!(rounds.remembered.list().is_empty());
-    assert!(machine.keyring.kept().is_empty());
     assert!(rounds.opened.get(&id).is_err());
     assert_eq!(
         rounds.open_again(&id, &ByHand).err().map(|e| e.situation()),
@@ -346,7 +320,11 @@ fn a_round_of_this_person_is_not_taken_off_the_list() {
     assert!(rounds.forget(&id).is_err());
 
     assert_eq!(only_one(&rounds).id, id);
-    assert_eq!(machine.keyring.kept().len(), 1);
+    assert!(machine
+        .started(&round.drive)
+        .remembered
+        .link_of(&id)
+        .is_ok());
 }
 
 #[test]
@@ -355,6 +333,7 @@ fn if_the_keyring_does_not_answer_the_round_is_not_forgotten() {
     let round = a_round();
     let rounds = machine.started(&round.drive);
     let id = open(&rounds, &round);
+    let rounds = machine.started(&round.drive);
     machine.keyring.fail_with(Some(KeyringError::NoKeyring));
 
     let failure = rounds.forget(&id).expect_err("no se quita");

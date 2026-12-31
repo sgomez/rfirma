@@ -107,6 +107,7 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         mass: Default::default(),
         dropped_for_mass_signing: Default::default(),
     };
+    let secrets = identity::adapters::named_secrets(paths.secrets_file());
     let desktop = DesktopRoot {
         pending_invocation: match invocation {
             Some(invocation) => desktop::application::invocation::PendingInvocation::of(invocation),
@@ -115,8 +116,7 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
         memory: memory.clone(),
         paths,
     };
-    let (google, rounds) =
-        rounds::of_this_desktop(memory.clone(), identity::adapters::named_secrets());
+    let (google, rounds) = rounds::of_this_desktop(memory.clone(), secrets);
     let signing = SigningRoot {
         memory,
         isolate: signing::adapters::isolate::Isolate::start(),
