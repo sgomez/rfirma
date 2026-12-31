@@ -38,9 +38,9 @@ impl OpenRound {
         self.read_at >= self.invitation.expires_at()
     }
 
-    /// Si la firma de esa persona cuenta; la de quien organiza, desde el principio.
+    /// Si la firma de esa persona cuenta; la de quien organiza firmando, desde el principio.
     pub fn has_signed(&self, signer: usize) -> bool {
-        signer == self.invitation.organizer
+        Some(signer) == self.invitation.organizer
             || self
                 .standing
                 .signed
@@ -248,15 +248,17 @@ fn whose_signatures(
     original_ends_at: usize,
 ) -> Result<(DocumentSignatures, Vec<Option<usize>>), RoundError> {
     let mut before = versions.signatures(&standing.latest[..original_ends_at])?;
-    let organizer = &invitation.signers[invitation.organizer];
-    let mut added = vec![(
-        invitation.organizer,
-        before
-            .signatures()
-            .iter()
-            .rfind(|signature| signature.name == *organizer)
-            .cloned(),
-    )];
+    let mut added: Vec<_> = invitation
+        .organizer
+        .map(|organizer| {
+            let own = before
+                .signatures()
+                .iter()
+                .rfind(|signature| signature.name == invitation.signers[organizer]);
+            (organizer, own.cloned())
+        })
+        .into_iter()
+        .collect();
     for signed in &standing.signed {
         let after = versions.signatures(&standing.latest[..signed.ends_at])?;
         added.push((signed.signer, the_new_one(&before, &after).cloned()));

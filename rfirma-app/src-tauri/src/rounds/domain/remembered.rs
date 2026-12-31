@@ -13,8 +13,11 @@ pub struct RememberedRound {
     pub document_name: String,
     /// Cuántas personas firman.
     pub signers: usize,
-    /// La posición de quien organiza entre los firmantes.
-    pub organizer: usize,
+    /// La posición de quien organiza entre los firmantes, si firma.
+    pub organizer: Option<usize>,
+    /// Si se creó en este equipo; en las apuntadas antes de saberse, no lo dice.
+    #[serde(default)]
+    pub created_here: bool,
     /// La posición de la persona, si se sabe.
     pub person: Option<usize>,
     /// Hasta cuándo sirve, en segundos desde 1970.
@@ -54,7 +57,12 @@ pub enum RoundStatus {
 impl RememberedRound {
     /// Si la organiza la persona.
     pub fn is_organized_here(&self) -> bool {
-        self.person == Some(self.organizer)
+        self.created_here || (self.person.is_some() && self.person == self.organizer)
+    }
+
+    /// Si la organiza la persona y no la firma.
+    pub fn is_organized_without_signing(&self) -> bool {
+        self.created_here && self.organizer.is_none()
     }
 
     /// Cuántas firmas faltan.
@@ -73,7 +81,7 @@ impl RememberedRound {
             RoundStatus::SignedByAll
         } else if self.last.expired {
             RoundStatus::Expired
-        } else if has_signed {
+        } else if has_signed || self.is_organized_without_signing() {
             RoundStatus::AwaitsOthers
         } else {
             RoundStatus::AwaitsThePerson

@@ -173,7 +173,8 @@ _Avoid_: petición de firma (es lo que pide una sede), lote, firma masiva,
 circuito, portafirmas
 
 **Organizador**:
-Quien crea la ronda y en cuyo Drive vive. Ha firmado el PDF antes de crearla.
+Quien crea la ronda y en cuyo Drive vive. Puede firmar, y entonces lo hace antes de crearla, o solo
+organizarla: en ese caso no es uno de los firmantes.
 _Avoid_: creador, propietario, administrador
 
 **Invitado**:

@@ -142,6 +142,9 @@ impl RoundsRoot {
         chosen: Option<usize>,
     ) -> Participant {
         let id = round.link.fingerprint();
+        if round.invitation.organizer.is_none() && self.remembered.was_created_here(&id) {
+            return Participant::NotASigner;
+        }
         let remembered = self.remembered.person_in(&id);
         let participant = participant_of(round, certificate, chosen, remembered);
         match participant {

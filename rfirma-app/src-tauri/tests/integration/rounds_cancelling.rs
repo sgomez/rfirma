@@ -41,7 +41,7 @@ fn a_round_on(behaviour: Behaviour, machine: &Machine) -> (RoundOnDrive, String)
     let drive = FakeDrive::that(behaviour);
     let guests = GUESTS.map(str::to_owned);
     let pdf = signed_over(b"%PDF-1.7 el contrato\n", "2026-03-10T08", ORGANIZER);
-    let round = NewRound::of(&pdf, DOCUMENT, ORGANIZER, &guests).expect("cabe");
+    let round = NewRound::of(&pdf, DOCUMENT, Some(ORGANIZER), &guests).expect("cabe");
     let created = machine
         .started(&drive)
         .create(&round, &|_| {})

@@ -15,15 +15,18 @@ fn a_work_file(position: usize) -> Value {
     })
 }
 
-fn an_invitation() -> Value {
-    let turns: Vec<Value> = (0..8)
+fn turns(how_many: usize) -> Vec<Value> {
+    (0..how_many)
         .map(|turn| {
             json!({
                 "reservation": a_work_file(turn * 2 + 1),
                 "signature": a_work_file(turn * 2 + 2),
             })
         })
-        .collect();
+        .collect()
+}
+
+fn an_invitation() -> Value {
     json!({
         "version": 1,
         "documentName": "Contrato.pdf",
@@ -33,7 +36,7 @@ fn an_invitation() -> Value {
         "organizer": 0,
         "createdAt": 1_773_133_200,
         "reservationSeconds": 600,
-        "turns": turns,
+        "turns": turns(8),
     })
 }
 
@@ -55,6 +58,40 @@ fn an_invitation_as_rfirma_writes_it_is_admitted() {
     assert_eq!(read.signers, ["GIL LOPEZ MARTA", "Ana Ruiz", "Luis Peña"]);
     assert_eq!(read.turns.len(), 8);
     assert_eq!(read.expires_at(), 1_773_738_000);
+}
+
+/// La que quien organiza no firma, con tantos firmantes y tantas parejas.
+fn without_the_organizer(signers: usize, how_many_turns: usize) -> Value {
+    let mut invitation = an_invitation();
+    let fields = invitation.as_object_mut().expect("es un objeto");
+    fields.remove("organizer");
+    fields.insert("signers".to_owned(), json!(vec!["Ana Ruiz"; signers]));
+    fields.insert("turns".to_owned(), json!(turns(how_many_turns)));
+    invitation
+}
+
+#[test]
+fn an_invitation_without_the_organizer_has_four_turns_per_signer_and_from_one_to_ten() {
+    for (signers, turns, admitted) in [
+        (0, 0, false),
+        (1, 4, true),
+        (1, 0, false),
+        (3, 12, true),
+        (3, 8, false),
+        (10, 40, true),
+        (11, 44, false),
+    ] {
+        let invitation = without_the_organizer(signers, turns);
+        assert_eq!(is_admitted(&invitation), admitted, "{signers} y {turns}");
+    }
+}
+
+#[test]
+fn an_organizer_who_signs_is_not_enough() {
+    let mut alone = without_the_organizer(1, 0);
+    alone["organizer"] = json!(0);
+
+    assert!(!is_admitted(&alone));
 }
 
 #[test]

@@ -29,7 +29,7 @@ pub(in crate::rounds) fn a_round_signed_by(signed: &[(usize, &TokenCertificate)]
             signers: [ORGANIZER, "Ana Ruiz", "Ana Ruiz", "Luis Peña"]
                 .map(str::to_owned)
                 .to_vec(),
-            organizer: 0,
+            organizer: Some(0),
             created_at: 1_000,
             reservation_seconds: 600,
             turns: Vec::new(),

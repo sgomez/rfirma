@@ -139,7 +139,7 @@ impl RoundView {
             signers: signers
                 .map(|(signer, name)| RoundSignerView {
                     name: name.clone(),
-                    organizer: signer == round.invitation.organizer,
+                    organizer: Some(signer) == round.invitation.organizer,
                     state: if round.has_signed(signer) {
                         RoundSignerStateView::Signed
                     } else if signing.is_some_and(|signing| signing.signer == signer) {
@@ -163,8 +163,10 @@ crossing! {
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
     #[serde(rename_all = "camelCase")]
     pub struct RoundParticipantView {
-        /// Su posición entre los firmantes, o nada si hay que preguntarle.
+        /// Su posición entre los firmantes, o nada si no firma o hay que preguntarle.
         pub signer: Option<usize>,
+        /// Si es de las que firman; quien la organiza sin firmar, no.
+        pub signs: bool,
         /// Si ese certificado ya ha firmado en la ronda.
         pub signed: bool,
     }
@@ -175,9 +177,13 @@ impl From<Participant> for RoundParticipantView {
         let (signer, signed) = match participant {
             Participant::AlreadySigned(signer) => (Some(signer), true),
             Participant::ToSign(signer) => (Some(signer), false),
-            Participant::Unknown => (None, false),
+            Participant::Unknown | Participant::NotASigner => (None, false),
         };
-        Self { signer, signed }
+        Self {
+            signer,
+            signs: participant != Participant::NotASigner,
+            signed,
+        }
     }
 }
 

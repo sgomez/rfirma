@@ -16,6 +16,15 @@ OAuth para aplicaciones de escritorio: navegador del sistema, PKCE y vuelta por 
 un fichero; sin llavero, la sesión dura lo que dura rFirma. «Cerrar sesión», en Preferencias, lo
 revoca y lo borra.
 
+## El organizador puede no firmar
+
+Si firma, lo hace antes de crear la ronda y su firma ya va en el original. Si solo organiza, no es un
+firmante: la invitación no lo nombra, no cuenta entre las firmas que faltan y basta con un invitado.
+Los firmantes son diez como mucho en los dos casos.
+
+Que la ronda es suya lo recuerda el equipo que la creó, y ahí rFirma no le pregunta quién es ni le
+deja firmar. La invitación no lo dice, porque la lee cualquiera con el enlace.
+
 ## El enlace es la llave
 
 El enlace es `rfirma://ronda/<id>#<clave>`: el identificador de la invitación en Drive y 128 bits
@@ -96,3 +105,6 @@ persona, gastar las reservas y así bloquear la ronda; el remedio es cancelarla 
 puede firmar con el certificado ajeno, cambiar el original sin que se note ni ver el resto del
 Drive. Google ve tamaños, horas y conexiones, pero no la clave, salvo que el mensaje se mande por
 Gmail.
+
+Quien organiza sin firmar solo es quien organiza en el equipo que creó la ronda. En otro, o al
+reiniciar rFirma si no hay llavero, entra como cualquier invitado.

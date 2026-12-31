@@ -403,6 +403,7 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
 
   pub struct RoundParticipantView
       signer: Option<usize>
+      signs: bool
       signed: bool
 
   pub enum RoundSigningStepView
