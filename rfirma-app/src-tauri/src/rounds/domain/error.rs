@@ -29,6 +29,8 @@ pub enum Situation {
     LinkCut,
     /// El enlace no abre nada que valga: equivocado, cancelado o alterado, que desde fuera es lo mismo.
     LinkGone,
+    /// La invitación es de un formato que este rFirma todavía no conoce.
+    NewerAppNeeded,
     /// El llavero ya no tiene el enlace de una ronda recordada: hay que volver a pegarlo.
     LinkLost,
     /// El llavero no responde.

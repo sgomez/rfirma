@@ -25,6 +25,14 @@ Drive**; de ella se deriva la identidad de `age`. No hay página intermedia en r
 Todo el contenido va cifrado con `age` y esa clave: la invitación, el original, las reservas y las
 firmas. Los ficheros sin usar solo llevan una marca de vacío. **En Drive nunca hay un PDF legible.**
 
+## El formato de la invitación
+
+La versión solo sube cuando un rFirma anterior no podría firmar bien con esa invitación; un campo
+que se puede ignorar no la sube. Un rFirma que encuentra una versión mayor que la suya pide
+actualizar y no da la ronda por perdida. Para que pueda dar ese aviso, ningún formato futuro cambia
+el enlace, el cifrado, el tamaño máximo de la invitación ni que sea un objeto JSON con la versión en
+`version`.
+
 ## Se entra pegando
 
 En «Abrir» → «Enlace…» o, sin nada abierto, en «Abrir enlace…». El diálogo admite el enlace o el

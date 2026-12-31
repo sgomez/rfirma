@@ -2009,6 +2009,12 @@ msgstr ""
 msgid "errors.messages.roundLinkGone.title"
 msgstr ""
 
+msgid "errors.messages.roundNeedsNewerApp.title"
+msgstr ""
+
+msgid "errors.messages.roundNeedsNewerApp.body"
+msgstr ""
+
 #. El llavero ya no guarda el enlace de un documento de la lista.
 msgid "errors.messages.roundLinkLost.title"
 msgstr ""

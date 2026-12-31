@@ -51,6 +51,12 @@ impl Invitation {
         if content.len() > LARGEST_INVITATION {
             return refused("la invitacion es demasiado grande");
         }
+        if declared_version(content).is_some_and(|version| version > u64::from(FORMAT_VERSION)) {
+            return Err(RoundError::new(
+                Situation::NewerAppNeeded,
+                "la invitacion es de un formato mas nuevo",
+            ));
+        }
         // El mensaje de serde repite lo que lee, que puede ser un nombre o una URL.
         let Ok(invitation) = serde_json::from_slice::<Self>(content) else {
             return refused("la invitacion no se entiende");
@@ -98,6 +104,12 @@ impl Invitation {
     pub fn expires_at(&self) -> u64 {
         self.created_at.saturating_add(LIFETIME_SECONDS)
     }
+}
+
+/// Se lee antes que lo demás, que en otro formato puede no entenderse (ADR-0056).
+fn declared_version(content: &[u8]) -> Option<u64> {
+    let invitation: serde_json::Value = serde_json::from_slice(content).ok()?;
+    invitation.get("version")?.as_u64()
 }
 
 /// Una pareja de ficheros de un solo uso.

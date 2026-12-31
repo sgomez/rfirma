@@ -18,6 +18,7 @@ pub fn situation_name(situation: Situation) -> &'static str {
         Situation::LinkMissing => "roundLinkMissing",
         Situation::LinkCut => "roundLinkCut",
         Situation::LinkGone => "roundLinkGone",
+        Situation::NewerAppNeeded => "roundNeedsNewerApp",
         Situation::LinkLost => "roundLinkLost",
         Situation::KeyringClosed => "roundKeyringClosed",
         Situation::KeyringDenied => "keyringAccessDenied",
