@@ -125,7 +125,7 @@ impl Remembered {
         let id = round.id.clone();
         let was_there = self.memory.rounds().find(&id).is_some();
         let kept = self.keeper.keep(&id, link);
-        self.refusal.heed_save(&kept);
+        self.refusal.heed(&kept);
         if kept.is_err() {
             if was_there {
                 lock(&self.links).insert(id, link.clone());
@@ -143,7 +143,7 @@ impl Remembered {
                 })
                 .is_ok();
         if !written {
-            self.refusal.heed_forget(&self.keeper.forget(&id));
+            self.refusal.heed(&self.keeper.forget(&id));
             return;
         }
         lock(&self.links).insert(id, link.clone());
@@ -187,7 +187,7 @@ impl Remembered {
             return Ok(known.clone());
         }
         let read = self.keeper.link(id);
-        self.refusal.heed_read(&read);
+        self.refusal.heed(&read);
         let link = read
             .map_err(closed)?
             .ok_or_else(|| RoundError::new(Situation::LinkLost, "el llavero no tiene el enlace"))?;
@@ -240,7 +240,7 @@ impl Remembered {
     /// El enlace va delante: si se quedara en el llavero, nadie sabría que está ahí.
     fn erase(&self, id: &str) -> Result<(), RoundError> {
         let forgotten = self.keeper.forget(id);
-        self.refusal.heed_forget(&forgotten);
+        self.refusal.heed(&forgotten);
         forgotten.map_err(closed)?;
         lock(&self.links).remove(id);
         lock(&self.checkpoints).remove(id);

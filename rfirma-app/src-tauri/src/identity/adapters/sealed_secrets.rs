@@ -135,7 +135,7 @@ impl NamedSecrets for Arc<SealedSecrets> {
 
     fn save(&self, entry: &KeyringEntry, secret: &ProtectedSecret) -> Result<(), KeyringError> {
         let mut turn = self.turn();
-        // Un fichero futuro o un llavero negado se saben antes de tocar el disco.
+        // Un fichero futuro o un llavero negado se saben antes de hacer esperar a otro proceso.
         self.ciphertext()?;
         self.key(&mut turn)?;
         let _alone = self.file.turn_to_write().map_err(unreachable)?;
@@ -157,6 +157,7 @@ impl NamedSecrets for Arc<SealedSecrets> {
         if self.file.read().map_err(unreachable)?.is_none() {
             return Ok(());
         }
+        self.secrets(&mut turn)?;
         let _alone = self.file.turn_to_write().map_err(unreachable)?;
         let mut secrets = self.secrets(&mut turn)?.unwrap_or_default();
         let was_there = secrets.remove(entry.name()).is_some();

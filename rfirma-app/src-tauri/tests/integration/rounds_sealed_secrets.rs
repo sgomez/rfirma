@@ -8,14 +8,14 @@ use rfirma_lib::identity::domain::keyring::{KeyringEntry, KeyringError};
 use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
 use rfirma_lib::identity::ports::Keyring;
 use rfirma_lib::rounds::domain::error::{RoundError, Situation};
-use rfirma_lib::rounds::domain::google::SessionState;
+use rfirma_lib::rounds::domain::google::{GoogleClient, SessionState};
 use rfirma_lib::rounds::domain::key::RoundLink;
 use rfirma_lib::rounds::ports::DriveAccess as _;
 use rfirma_lib::rounds::{GoogleSession, RoundsRoot};
 use rfirma_lib::signing::adapters::memory::Memory;
 
 use crate::support::fake_google::{
-    FakeGoogle, Person, OWN_CLIENT_ID, OWN_CLIENT_SECRET, REFRESH_PREFIX,
+    client, FakeGoogle, Person, OWN_CLIENT_ID, OWN_CLIENT_SECRET, REFRESH_PREFIX,
 };
 use crate::support::google_session::sign_in;
 use crate::support::round_machine::{a_round, open, Machine};
@@ -74,12 +74,30 @@ impl Computer {
         std::fs::read(self.file()).expect("se han guardado secretos")
     }
 
+    /// Una sesión guardada con el cliente de rFirma, y otra iniciada al reabrir con el llavero negado.
+    fn signed_in_again_with_the_keyring_denied() -> (Self, Running) {
+        let computer = Self::brand_new();
+        let saved = computer.started_with(client()).session;
+        assert_eq!(sign_in(&saved), Ok(SessionState::SignedIn));
+        let denied = Some(KeyringError::AccessDenied);
+        computer.machine.keyring.fail_with(denied);
+        let running = computer.started_with(client());
+        assert_eq!(running.session.state(), SessionState::SignedOut);
+        let again = sign_in(&running.session);
+        assert_eq!(again, Ok(SessionState::SignedInUntilExit));
+        (computer, running)
+    }
+
     fn started(&self) -> Running {
+        self.started_with(None)
+    }
+
+    fn started_with(&self, built_in: Option<GoogleClient>) -> Running {
         let secrets = secrets_in(self.machine.home.path(), &self.machine.keyring);
         let memory = Arc::new(Memory::at(&self.paths()));
         Running {
             session: GoogleSession::with(
-                None,
+                built_in,
                 self.google.service(),
                 secrets.clone(),
                 memory.clone(),
@@ -213,6 +231,46 @@ fn signing_out_with_the_keyring_denied_asks_only_once() {
     assert!(running.session.sign_out().is_err());
 
     assert_eq!(keyring.times_asked(), before + 1);
+}
+
+#[test]
+fn a_session_the_denied_keyring_still_keeps_is_not_called_closed() {
+    let (computer, running) = Computer::signed_in_again_with_the_keyring_denied();
+
+    assert!(running.session.sign_out().is_err());
+
+    computer.machine.keyring.fail_with(None);
+    let reopened = computer.started_with(client()).session;
+    assert_eq!(reopened.state(), SessionState::SignedIn);
+    assert_eq!(running.session.sign_out(), Ok(SessionState::SignedOut));
+    let reopened = computer.started_with(client()).session;
+    assert_eq!(reopened.state(), SessionState::SignedOut);
+}
+
+#[test]
+fn changing_the_own_client_with_the_keyring_denied_asks_only_once() {
+    let put: fn(&GoogleSession) -> _ = |session| session.use_own_client(&own_client_file());
+    let reopened_and_denied = || {
+        let computer = Computer::with_everything_saved();
+        let denied = Some(KeyringError::AccessDenied);
+        computer.machine.keyring.fail_with(denied);
+        let running = computer.started();
+        (computer, running)
+    };
+    for ((computer, running), change) in [
+        (reopened_and_denied(), put),
+        (reopened_and_denied(), GoogleSession::forget_own_client),
+        (Computer::signed_in_again_with_the_keyring_denied(), put),
+    ] {
+        let own = running.session.own_client_id();
+        let before = computer.machine.keyring.times_asked();
+
+        let refused = change(&running.session).expect_err("negado");
+
+        assert_eq!(refused.situation(), Situation::KeyringDenied);
+        assert_eq!(computer.machine.keyring.times_asked(), before + 1);
+        assert_eq!(running.session.own_client_id(), own);
+    }
 }
 
 #[test]

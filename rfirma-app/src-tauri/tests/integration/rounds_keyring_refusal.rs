@@ -5,6 +5,7 @@ use std::sync::Arc;
 use rfirma_lib::desktop::adapters::paths::Paths;
 use rfirma_lib::identity::domain::keyring::{KeyringEntry, KeyringError};
 use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
+use rfirma_lib::rounds::application::following::CheckOutcome;
 use rfirma_lib::rounds::domain::error::Situation;
 use rfirma_lib::rounds::domain::google::SessionState;
 use rfirma_lib::rounds::ports::{DriveAccess, OwnClientMemory};
@@ -66,6 +67,10 @@ impl Denied {
         self.machine.keyring.fail_with(None);
     }
 
+    fn outcome_of_the_check(&self) -> CheckOutcome {
+        self.rounds.check(&ByHand, &|_| {}).rounds[0].outcome
+    }
+
     fn automatic_reads(&self) {
         self.google.state();
         check(&self.rounds);
@@ -119,14 +124,30 @@ fn what_the_person_does_asks_again_and_once_allowed_the_automatic_reads_return()
 }
 
 #[test]
-fn reading_a_secret_that_is_not_there_does_not_say_the_person_has_allowed_it() {
-    let desk = Denied::new();
-    desk.automatic_reads();
-    desk.allow();
+fn allowing_the_keyring_brings_the_automatic_reads_back_whatever_was_asked_for() {
+    let allowed: [(&str, fn(&Denied)); 3] = [
+        ("quitar otra ronda", |desk| {
+            desk.rounds.forget("otra").expect("se quita");
+        }),
+        ("un enlace que no está", |desk| {
+            let lost = desk.rounds.remembered.link_of("otra");
+            assert_eq!(lost.expect_err("no está").situation(), Situation::LinkLost);
+        }),
+        ("cerrar la sesión", |desk| {
+            desk.google.sign_out().expect("se cierra");
+        }),
+    ];
+    for (what, action) in allowed {
+        let desk = Denied::new();
+        assert_eq!(desk.outcome_of_the_check(), CheckOutcome::Failed, "{what}");
+        assert_eq!(desk.google.state(), SessionState::NoClient, "{what}");
+        desk.allow();
 
-    assert!(desk.rounds.remembered.link_of("otra").is_err());
+        assert_eq!(desk.asked_by(action), 1, "{what}");
 
-    assert_eq!(desk.asked_by(Denied::automatic_reads), 0);
+        assert_eq!(desk.outcome_of_the_check(), CheckOutcome::Checked, "{what}");
+        assert_eq!(desk.google.state(), SessionState::SignedOut, "{what}");
+    }
 }
 
 #[test]

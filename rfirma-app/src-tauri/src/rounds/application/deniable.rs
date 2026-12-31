@@ -19,33 +19,12 @@ impl KeyringRefusal {
         self.0.load(Ordering::Relaxed)
     }
 
-    /// Solo un secreto entregado la levanta: no tenerlo se contesta sin preguntar a nadie.
-    pub fn heed_read<T>(&self, read: &Result<Option<T>, KeyringError>) {
-        match read {
-            Ok(Some(_)) => self.0.store(false, Ordering::Relaxed),
-            Ok(None) => {}
-            Err(error) => self.heed_error(*error),
-        }
-    }
-
-    /// Guardar la levanta, o la pone.
-    pub fn heed_save(&self, saved: &Result<(), KeyringError>) {
-        match saved {
-            Ok(()) => self.0.store(false, Ordering::Relaxed),
-            Err(error) => self.heed_error(*error),
-        }
-    }
-
-    /// Borrar solo puede ponerla.
-    pub fn heed_forget(&self, forgotten: &Result<(), KeyringError>) {
-        if let Err(error) = forgotten {
-            self.heed_error(*error);
-        }
-    }
-
-    fn heed_error(&self, error: KeyringError) {
-        if error == KeyringError::AccessDenied {
-            self.0.store(true, Ordering::Relaxed);
+    /// Lo que el llavero conteste la levanta, aunque sea que no tiene el secreto; que la persona lo niegue la pone.
+    pub fn heed<T>(&self, answer: &Result<T, KeyringError>) {
+        match answer {
+            Ok(_) => self.0.store(false, Ordering::Relaxed),
+            Err(KeyringError::AccessDenied) => self.0.store(true, Ordering::Relaxed),
+            Err(_) => {}
         }
     }
 }
@@ -65,7 +44,7 @@ impl DeniableSecret {
     /// El guardado; un llavero que no contesta es como no tenerlo, y uno negado, un fallo.
     pub fn read(&self) -> Result<Option<ProtectedSecret>, RoundError> {
         let read = self.kept.read();
-        self.refusal.heed_read(&read);
+        self.refusal.heed(&read);
         match read {
             Err(error @ KeyringError::AccessDenied) => Err(closed(error)),
             read => Ok(read.ok().flatten()),
@@ -83,14 +62,14 @@ impl DeniableSecret {
     /// Lo guarda, en lugar del que hubiera.
     pub fn save(&self, secret: &ProtectedSecret) -> Result<(), KeyringError> {
         let saved = self.kept.save(secret);
-        self.refusal.heed_save(&saved);
+        self.refusal.heed(&saved);
         saved
     }
 
     /// Lo borra; no falla si ya no está.
     pub fn forget(&self) -> Result<(), KeyringError> {
         let forgotten = self.kept.forget();
-        self.refusal.heed_forget(&forgotten);
+        self.refusal.heed(&forgotten);
         forgotten
     }
 }
