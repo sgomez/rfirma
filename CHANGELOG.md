@@ -9,6 +9,24 @@ fusionadas en `main` desde la etiqueta anterior: los `feat`, `fix` y `perf` que
 no son de ámbito interno. No se edita a mano: la rehace la PR de versión, y una
 línea se corrige en el título de su PR.
 
+## [0.19.0] - 2026-12-31
+
+### Added
+- Firma conjunta (experimental): varias personas firman el mismo PDF, cada una desde su equipo, con un enlace (#2455).
+- El llavero de macOS guarda los secretos de rFirma (#2468).
+- La ventana de sede vuelve delante si la sede llama otra vez mientras espera (#2485). Gracias a @onimaca.
+- La ventana de sede diagnostica por qué no ha llegado la petición: permiso de red local o CA (#2511).
+
+### Fixed
+- La ventana de sede ya no se queda en «inalcanzable» si el navegador conecta muy rápido (#2410).
+- El SAF_45 ya no tapa la ventana de firma (#2461). Gracias a @onimaca.
+- rFirma funciona en procesadores antiguos, sin AVX2 (#2478). Gracias a @anjeludo.
+- El diálogo de sede sin carpeta declarada ignora la carpeta de destino de Preferencias (#2480).
+- La ventana de sede solo marca el certificado que hayas puesto por defecto (#2491). Gracias a @onimaca.
+- El resultado dice «0 sin firma visible» cuando no hay ninguno (#2493).
+- Firma masiva: «Abrir la carpeta» no abre la de los firmados con «Junto a cada original» (#2494).
+- Si la página de la sede no ha terminado de cargar, rFirma pide recargarla (#2506).
+
 ## [0.18.0] - 2026-12-23
 
 ### Added
