@@ -288,8 +288,8 @@ fn load_cancelled() -> Failure {
 }
 
 /// Traduce el desenlace de un guardado a lo que espera la ventana: `true` si hay que enseñar el
-/// desenlace de guardado, `false` si el guardado era el cierre de un `signandsave` que ya se
-/// enseñó como firmado.
+/// desenlace de guardado, `false` si el guardado era el cierre de un `signandsave`, que se enseña
+/// como firmado.
 fn told_of_saving(outcome: &crate::site::application::errand::SiteOutcome) -> bool {
     matches!(
         outcome,
