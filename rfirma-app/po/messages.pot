@@ -2026,6 +2026,10 @@ msgstr ""
 msgid "rounds.start"
 msgstr ""
 
+#. Bajo «Iniciar firma conjunta…» desactivado; «size» y «largest» son MB ya escritos.
+msgid "rounds.tooLarge"
+msgstr ""
+
 msgid "rounds.whoElse"
 msgstr ""
 

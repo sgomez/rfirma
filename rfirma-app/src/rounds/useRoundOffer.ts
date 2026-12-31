@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { DocumentFinding, PreviousSignature } from "../signing/previousSignatures";
-import type { RoundOrganizer, RoundsBackend } from "./round";
+import type { RoundSharing, RoundsBackend } from "./round";
 
 /** El documento con el que se podría iniciar. */
 export interface DocumentInFront {
@@ -19,6 +19,9 @@ export interface DocumentInFront {
 export interface RoundOffer extends DocumentInFront {
   /** El nombre de quien organiza firmando; `null`, si organiza sin firmar. */
   organizer: string | null;
+  /** Lo que ocupa el PDF y lo que puede ocupar, en bytes. */
+  bytes: number;
+  largest: number;
 }
 
 /** La firma más reciente de quien organiza, con la fecha que declara. */
@@ -35,7 +38,7 @@ export function useRoundOffer(
 ): RoundOffer | null {
   const [answer, setAnswer] = useState<{
     subject: string;
-    organizer: RoundOrganizer | null;
+    sharing: RoundSharing | null;
   } | null>(null);
   const subject =
     inFront === null ? null : (inFront.document ?? `signed-at-${inFront.signedAt?.getTime()}`);
@@ -47,24 +50,23 @@ export function useRoundOffer(
     let current = true;
     rounds
       .organizer(document)
-      .then(
-        (sharing) => sharing?.organizer ?? null,
-        () => null,
-      )
-      .then((organizer) => {
-        if (current) setAnswer({ subject, organizer });
+      .catch(() => null)
+      .then((sharing) => {
+        if (current) setAnswer({ subject, sharing });
       });
     return () => {
       current = false;
     };
   }, [rounds, subject, document, certificates]);
 
-  if (inFront === null || answer === null || answer.organizer === null) return null;
+  if (inFront === null || answer === null || answer.sharing === null) return null;
   if (answer.subject !== subject) return null;
-  if (answer.organizer.kind === "withoutSigning") return { ...inFront, organizer: null };
-  const { name: organizer } = answer.organizer;
+  const { bytes, largest } = answer.sharing;
+  const offered = { ...inFront, bytes, largest };
+  if (answer.sharing.organizer.kind === "withoutSigning") return { ...offered, organizer: null };
+  const { name: organizer } = answer.sharing.organizer;
   return {
-    ...inFront,
+    ...offered,
     organizer,
     signedAt: inFront.signedAt ?? ownDateIn(inFront.signatures, organizer),
   };

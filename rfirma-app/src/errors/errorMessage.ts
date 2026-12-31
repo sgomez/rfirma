@@ -133,8 +133,13 @@ interface ErrorText {
   body?: string;
 }
 
+/** Las cifras que llevan algunos mensajes, ya escritas en el idioma de la ventana. */
+export interface ErrorFigures {
+  largest: string;
+}
+
 /** El mensaje traducido de una situación. */
-export function errorText(situation: string, t: TFunction): ErrorText {
+export function errorText(situation: string, t: TFunction, figures?: ErrorFigures): ErrorText {
   switch (isKnownSituation(situation) ? MESSAGE_OF[situation] : "retry") {
     case "retry":
       return { title: t("errors.messages.retry.title"), body: t("errors.messages.retry.body") };
@@ -262,7 +267,7 @@ export function errorText(situation: string, t: TFunction): ErrorText {
     case "roundDocumentTooLarge":
       return {
         title: t("errors.messages.roundDocumentTooLarge.title"),
-        body: t("errors.messages.roundDocumentTooLarge.body"),
+        body: t("errors.messages.roundDocumentTooLarge.body", { largest: figures?.largest ?? "" }),
       };
     case "roundNotReadyToShare":
       return {
