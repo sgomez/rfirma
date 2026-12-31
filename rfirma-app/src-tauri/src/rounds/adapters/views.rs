@@ -1,4 +1,4 @@
-//! Los tipos de la ronda de firmas que cruzan a la ventana: lo creado, el avance, cómo está la sesión de Google, cómo va una ronda abierta, quién es la persona, las recordadas y los pasos de su firma, sin ningún *token* (ADR-0011).
+//! Los tipos de la ronda de firmas que cruzan a la ventana: cómo se organizaría, lo creado, el avance, cómo está la sesión de Google, cómo va una ronda abierta, quién es la persona, las recordadas y los pasos de su firma, sin ningún *token* (ADR-0011).
 
 use serde::Serialize;
 
@@ -7,8 +7,29 @@ use crate::rounds::application::following::{CheckOutcome, RoundNews, RoundsCheck
 use crate::rounds::domain::google::SessionState;
 use crate::rounds::domain::remembered::{RememberedRound, RoundStatus};
 use crate::rounds::domain::round::{CreatedRound, Progress};
-use crate::rounds::{OpenRound, Outcome, Participant, Step};
+use crate::rounds::{OpenRound, Organizer, Outcome, Participant, Step};
 use crate::signing::adapters::views::PreviousSignaturesReportView;
+
+crossing! {
+    /// Cómo organizaría la persona la ronda de un documento que se puede compartir.
+    #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+    #[serde(tag = "kind", rename_all = "camelCase")]
+    pub enum RoundOrganizerView {
+        /// Firmando, con ese nombre.
+        Signing { name: String },
+        /// Sin firmar.
+        WithoutSigning,
+    }
+}
+
+impl From<Organizer> for RoundOrganizerView {
+    fn from(organizer: Organizer) -> Self {
+        match organizer {
+            Organizer::Signing(name) => Self::Signing { name },
+            Organizer::WithoutSigning => Self::WithoutSigning,
+        }
+    }
+}
 
 crossing! {
     /// Lo que lleva el mensaje de una ronda, recién creada o no.

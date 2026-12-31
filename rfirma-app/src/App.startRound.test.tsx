@@ -44,6 +44,16 @@ describe("offering to start a joint signing", () => {
     expect(screen.queryByRole("button", { name: START })).not.toBeInTheDocument();
   });
 
+  it("is not offered yet to whoever would organize without signing", async () => {
+    const backend = rounds({ organizer: vi.fn(async () => ({ kind: "withoutSigning" as const })) });
+    await reopenSigned({ rounds: backend });
+
+    await waitFor(() => expect(backend.organizer).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: START })).not.toBeInTheDocument(),
+    );
+  });
+
   it("goes away with the tab of the document it was offered for", async () => {
     const user = await reopenSigned();
     await screen.findByRole("button", { name: START });
@@ -163,6 +173,7 @@ describe("creating the link", () => {
     expect(backend.create).toHaveBeenCalledExactlyOnceWith(
       "id-contrato-firmado.pdf",
       ["Ana Ruiz", "Ana Ruiz"],
+      true,
       expect.any(Function),
     );
   });
@@ -176,6 +187,7 @@ describe("creating the link", () => {
     expect(backend.create).toHaveBeenCalledWith(
       null,
       ["Ana Ruiz", "Luis Peña"],
+      true,
       expect.any(Function),
     );
   });
@@ -184,7 +196,7 @@ describe("creating the link", () => {
     const gate = deferred<CreatedRound>();
     const user = await reopenSigned({
       rounds: rounds({
-        create: async (_document, _guests, onProgress) => {
+        create: async (_document, _guests, _organizerSigns, onProgress) => {
           onProgress({ done: 3, total: 12 });
           return gate.promise;
         },
@@ -225,6 +237,7 @@ describe("when the link cannot be created", () => {
     expect(create).toHaveBeenLastCalledWith(
       "id-contrato-firmado.pdf",
       ["Ana Ruiz", "Luis Peña"],
+      true,
       expect.any(Function),
     );
   });

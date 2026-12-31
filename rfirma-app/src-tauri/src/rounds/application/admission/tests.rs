@@ -54,12 +54,12 @@ fn whoever_signed_with_a_certificate_of_theirs_organizes_under_its_holder_name()
 
     assert_eq!(
         organizer_of(&signatures, seen_with(std::slice::from_ref(&mine))),
-        Some(holder_of(mine.subject().as_deref()).0)
+        Some(Organizer::Signing(holder_of(mine.subject().as_deref()).0))
     );
 }
 
 #[test]
-fn a_document_signed_only_by_others_is_not_offered() {
+fn a_document_the_person_has_not_signed_is_organized_without_signing() {
     let mine = a_usable_certificate("mio");
 
     for signatures in [vec![], vec![a_foreign_signature()]] {
@@ -68,7 +68,7 @@ fn a_document_signed_only_by_others_is_not_offered() {
                 &signed_by(signatures),
                 seen_with(std::slice::from_ref(&mine))
             ),
-            None
+            Some(Organizer::WithoutSigning)
         );
     }
 }
@@ -83,7 +83,7 @@ fn the_same_serial_number_from_another_authority_is_somebody_else() {
 
     assert_eq!(
         organizer_of(&signed_by(vec![theirs]), seen_with(&[mine])),
-        None
+        Some(Organizer::WithoutSigning)
     );
 }
 
@@ -103,16 +103,19 @@ fn what_was_just_signed_counts_even_with_the_card_already_out_of_the_reader() {
 
     assert_eq!(
         organizer_of(&signatures, just_signed),
-        Some("MI NOMBRE".to_owned())
+        Some(Organizer::Signing("MI NOMBRE".to_owned()))
     );
 }
 
 #[test]
 fn a_document_that_admits_no_more_signatures_is_not_offered() {
     let mine = a_usable_certificate("mio");
-    let signatures = signed_by(vec![a_signature_of(&mine)]).closed_to_signing(true);
 
-    assert_eq!(organizer_of(&signatures, seen_with(&[mine])), None);
+    for signature in [a_signature_of(&mine), a_foreign_signature()] {
+        let signatures = signed_by(vec![signature]).closed_to_signing(true);
+        let mine = std::slice::from_ref(&mine);
+        assert_eq!(organizer_of(&signatures, seen_with(mine)), None);
+    }
 }
 
 #[test]
@@ -131,6 +134,35 @@ fn an_expired_signature_is_no_obstacle_and_an_invalid_one_is() {
 
     assert!(after(Validity::Expired).is_some());
     assert_eq!(after(Validity::Invalid), None);
+}
+
+#[test]
+fn an_invalid_signature_of_somebody_else_is_an_obstacle_without_signing_too() {
+    let signatures = signed_by(vec![DocumentSignature {
+        validity: Validity::Invalid,
+        ..a_foreign_signature()
+    }]);
+
+    assert_eq!(organizer_of(&signatures, seen_with(&[])), None);
+}
+
+#[test]
+fn it_is_created_the_way_the_person_has_seen_and_no_other() {
+    let signing = || Some(Organizer::Signing("MI NOMBRE".to_owned()));
+    let asked = |organizer, signing| {
+        organizer_as_asked(organizer, signing).map_err(|error| error.situation())
+    };
+
+    assert_eq!(asked(signing(), true), Ok(Some("MI NOMBRE".to_owned())));
+    assert_eq!(asked(signing(), false), Ok(None));
+    assert_eq!(asked(Some(Organizer::WithoutSigning), false), Ok(None));
+    for (organizer, signing) in [
+        (Some(Organizer::WithoutSigning), true),
+        (None, true),
+        (None, false),
+    ] {
+        assert_eq!(asked(organizer, signing), Err(Situation::NotReadyToShare));
+    }
 }
 
 #[test]

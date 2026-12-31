@@ -10,6 +10,7 @@ use crate::identity::application::tests::an_rsa_certificate;
 use crate::identity::domain::keyring::KeyringError;
 use crate::lock;
 use crate::memory_error::MemoryError;
+use crate::signing::domain::bridge::BridgeError;
 use crate::signing::domain::DocumentSignatures;
 
 #[derive(Default)]
@@ -117,6 +118,39 @@ fn the_organizer_is_recognized_by_the_certificate_and_stays_the_organizer() {
     assert_eq!(signed, Participant::AlreadySigned(0));
     assert_eq!(choosing, Participant::ToSign(3));
     assert!(is_yours(&rounds));
+}
+
+/// Un puente que no ve ninguna firma y contesta eso al comparar el PDF consigo mismo.
+struct ComparesAs(VersionExtension);
+
+impl PreviousSignaturesEngine for ComparesAs {
+    fn previous_signatures(&self, _: &str) -> Result<DocumentSignatures, BridgeError> {
+        Ok(DocumentSignatures::default())
+    }
+}
+
+impl VersionExtensionEngine for ComparesAs {
+    fn version_extension(&self, one: &str, other: &str) -> Result<VersionExtension, BridgeError> {
+        assert_eq!(one, other);
+        Ok(self.0)
+    }
+}
+
+#[test]
+fn a_document_whose_signatures_would_not_count_is_not_shared() {
+    let organizer_when = |compared| {
+        let nobody = Ownership {
+            certificates: &[],
+            just_signed: false,
+        };
+        organizer_of(b"%PDF-1.7\n", &ComparesAs(compared), nobody).expect("contesta")
+    };
+
+    assert_eq!(
+        organizer_when(VersionExtension::NotOneMoreSignature),
+        Some(Organizer::WithoutSigning)
+    );
+    assert_eq!(organizer_when(VersionExtension::NotComparable), None);
 }
 
 struct NothingToJudge;

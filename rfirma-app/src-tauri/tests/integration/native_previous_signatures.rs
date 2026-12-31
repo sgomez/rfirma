@@ -6,6 +6,7 @@ use rfirma_lib::signing::domain::bridge::{Format, SignatureOperation};
 use rfirma_lib::signing::domain::document_signatures::{Tone, Validity};
 
 use crate::support::native_cycle::{a_cycle_of, a_one_page_pdf, bridge, signing_certificate};
+use crate::support::revisions::{a_long_pdf, last_table_of};
 
 /// La versión del encabezado entra en el `/ByteRange`: el resumen de la firma deja de cuadrar.
 fn with_the_signed_bytes_altered(pdf: &[u8]) -> Vec<u8> {
@@ -74,8 +75,8 @@ fn a_pades_signature_broken_after_signing_is_ko_and_warns_with_attention() {
 
 #[test]
 #[ignore = "grada C: necesita el token y librfirma_crypto.so (just test-native)"]
-fn whoever_has_signed_can_start_a_round_with_their_certificate_and_nobody_else_can() {
-    use rfirma_lib::rounds::{organizer_of, Ownership};
+fn whoever_has_signed_organizes_a_round_signing_and_everybody_else_without_signing() {
+    use rfirma_lib::rounds::{organizer_of, Organizer, Ownership};
 
     let bridge = bridge();
     let signed = a_cycle_of(
@@ -94,9 +95,38 @@ fn whoever_has_signed_can_start_a_round_with_their_certificate_and_nobody_else_c
         organizer_of(pdf, &bridge, ownership).expect("el puente lee las firmas")
     };
 
-    let organizer = organizer_with(&signed, &certificates).expect("la firma es suya");
+    let Some(Organizer::Signing(name)) = organizer_with(&signed, &certificates) else {
+        panic!("la firma es suya");
+    };
 
-    assert!(organizer.contains("99999999R"), "{organizer}");
-    assert_eq!(organizer_with(&signed, &[]), None);
-    assert_eq!(organizer_with(&a_one_page_pdf(), &certificates), None);
+    assert!(name.contains("99999999R"), "{name}");
+    let without_signing = Some(Organizer::WithoutSigning);
+    assert_eq!(organizer_with(&signed, &[]), without_signing);
+    assert_eq!(
+        organizer_with(&a_one_page_pdf(), &certificates),
+        without_signing
+    );
+}
+
+#[test]
+#[ignore = "grada C: necesita librfirma_crypto.so (just test-native)"]
+fn a_document_with_a_broken_reference_table_is_not_shared() {
+    use rfirma_lib::rounds::{organizer_of, Organizer, Ownership};
+
+    let bridge = bridge();
+    let organizer = |pdf: &[u8]| {
+        let nobody = Ownership {
+            certificates: &[],
+            just_signed: false,
+        };
+        organizer_of(pdf, &bridge, nobody).expect("el puente contesta")
+    };
+    let whole = a_long_pdf();
+    let table = last_table_of(&whole).to_string();
+    let mut broken = whole.clone();
+    let pointer = broken.len() - "\n%%EOF\n".len() - table.len();
+    broken[pointer] = b'9';
+
+    assert_eq!(organizer(&whole), Some(Organizer::WithoutSigning));
+    assert_eq!(organizer(&broken), None);
 }

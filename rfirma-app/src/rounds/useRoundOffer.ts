@@ -1,8 +1,8 @@
-//! Si se puede iniciar una firma conjunta con el documento que hay delante, y con qué nombre: el recién firmado o el que ya se firmó otro día.
+//! Si se ofrece iniciar una firma conjunta con el documento que hay delante, que la persona ha firmado, y con qué nombre: el recién firmado o el que ya se firmó otro día.
 
 import { useEffect, useState } from "react";
 import type { DocumentFinding, PreviousSignature } from "../signing/previousSignatures";
-import type { RoundsBackend } from "./round";
+import type { RoundOrganizer, RoundsBackend } from "./round";
 
 /** El documento firmado con el que se podría iniciar. */
 export interface SignedDocumentInFront {
@@ -32,7 +32,10 @@ export function useRoundOffer(
   inFront: SignedDocumentInFront | null,
   certificates: unknown,
 ): RoundOffer | null {
-  const [answer, setAnswer] = useState<{ subject: string; organizer: string | null } | null>(null);
+  const [answer, setAnswer] = useState<{
+    subject: string;
+    organizer: RoundOrganizer | null;
+  } | null>(null);
   const subject =
     inFront === null ? null : (inFront.document ?? `signed-at-${inFront.signedAt?.getTime()}`);
   const document = inFront?.document ?? null;
@@ -52,9 +55,9 @@ export function useRoundOffer(
     };
   }, [rounds, subject, document, certificates]);
 
-  if (inFront === null || answer === null || answer.organizer === null) return null;
+  if (inFront === null || answer === null || answer.organizer?.kind !== "signing") return null;
   if (answer.subject !== subject) return null;
-  const { organizer } = answer;
+  const { name: organizer } = answer.organizer;
   return {
     ...inFront,
     organizer,
