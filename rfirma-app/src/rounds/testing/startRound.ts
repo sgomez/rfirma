@@ -42,12 +42,20 @@ export function aSigner(overrides: Partial<SigningBackend> = {}): SigningBackend
   };
 }
 
-/** Un PDF que cabe, organizado así. */
-export const sharing = (organizer: RoundOrganizer) => ({
+export const MB = 1024 * 1024;
+
+/** Un PDF organizado así, que cabe salvo que se diga lo que ocupa. */
+export const sharing = (organizer: RoundOrganizer, bytes = 1200) => ({
   organizer,
-  bytes: 1200,
-  largest: 10 * 1024 * 1024,
+  bytes,
+  largest: 25 * MB,
 });
+
+/** Un backend para el que cualquier PDF ocupa eso y la persona ya lo ha firmado. */
+export const roundsWeighing = (bytes: number) =>
+  rounds({
+    organizer: vi.fn(async () => sharing({ kind: "signing", name: "SOLER GIL MARTA" }, bytes)),
+  });
 
 export function rounds(overrides: Partial<RoundsBackend> = {}) {
   return inMemoryRounds({

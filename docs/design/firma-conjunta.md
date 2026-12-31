@@ -70,10 +70,12 @@ Historias: «1 · Iniciar una firma conjunta».
 1. **Abres el PDF.** Si también tienes que firmarlo, fírmalo antes, como
    cualquier otro.
 2. **«Iniciar firma conjunta…»** es el último botón del panel derecho: debajo de
-   «Firmar», tras firmar y al reabrir otro día. No necesita certificado y solo se
-   desactiva mientras se firma; en un PDF que ya trae firmas sale cuando termina
-   la primera búsqueda de certificados. No está si el PDF no se puede compartir
-   ni en la [Firma masiva](firma-masiva.md).
+   «Firmar», tras firmar y al reabrir otro día. No necesita certificado; en un
+   PDF que ya trae firmas sale cuando termina la primera búsqueda de
+   certificados. No está si el PDF no se puede compartir ni en la
+   [Firma masiva](firma-masiva.md). Se desactiva mientras se firma y si el PDF no
+   cabe en una firma conjunta: entonces debajo se lee lo que ocupa, redondeado
+   hacia arriba a la décima de MB, y el máximo, como descripción del botón.
 3. **«¿Quién más firma?»** ocupa la columna izquierda, con la marca
    «Experimental»: tú, ya firmado, y un campo por persona. Sin haber firmado se
    titula «¿Quién firma?», y en vez de tu fila dice «Tú no firmas. Si también

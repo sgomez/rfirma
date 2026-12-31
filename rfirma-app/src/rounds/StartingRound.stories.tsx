@@ -33,6 +33,7 @@ import {
   STORY_CREATED,
   STORY_DOCUMENT,
   STORY_GUESTS,
+  STORY_LARGEST,
   STORY_OWN_SIGNATURE,
   STORY_SIGNED_AT,
   STORY_SIGNED_DOCUMENT,
@@ -46,11 +47,18 @@ interface StartProps {
   moment?: "unsigned" | "justSigned" | "reopened" | "closed";
   /** Ya iniciada, lo que hay a la izquierda. */
   started?: StartedRound;
+  /** Lo que ocupa el PDF, en bytes. */
+  bytes?: number;
   /** En un equipo sin ningún certificado. */
   withoutCertificate?: boolean;
 }
 
-function Start({ moment = "reopened", started, withoutCertificate = false }: StartProps) {
+function Start({
+  moment = "reopened",
+  started,
+  bytes = 2_400_000,
+  withoutCertificate = false,
+}: StartProps) {
   const [round, setRound] = useState(started ?? null);
   const change = (next: Partial<StartedRound>) => setRound((was) => was && { ...was, ...next });
   const actions: StartingRound = {
@@ -68,7 +76,12 @@ function Start({ moment = "reopened", started, withoutCertificate = false }: Sta
   };
   const name = moment === "unsigned" ? STORY_DOCUMENT : STORY_SIGNED_DOCUMENT;
   const startRound = moment !== "closed" && (
-    <StartRoundButton disabled={false} onClick={actions.start} />
+    <StartRoundButton
+      bytes={bytes}
+      largest={STORY_LARGEST}
+      disabled={false}
+      onClick={actions.start}
+    />
   );
 
   const panel = round ? (
@@ -96,7 +109,7 @@ function Start({ moment = "reopened", started, withoutCertificate = false }: Sta
     />
   ) : (
     <SigningPanel
-      document={{ id: name, name, sizeBytes: 2_400_000 }}
+      document={{ id: name, name, sizeBytes: bytes }}
       previousSignatures={
         moment === "unsigned"
           ? NO_PREVIOUS_SIGNATURES
@@ -293,6 +306,11 @@ export const Reopened: Story = { name: "Otro día: abres el PDF que ya firmaste"
 export const Closed: Story = {
   name: "El PDF no admite más firmas",
   args: { moment: "closed" },
+};
+
+export const DoesNotFit: Story = {
+  name: "El PDF no cabe: el botón, desactivado",
+  args: { bytes: 32 * 1024 * 1024 },
 };
 
 export const Offline: Story = {

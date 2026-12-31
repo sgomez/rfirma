@@ -2046,7 +2046,7 @@ msgid "errors.messages.roundDocumentTooLarge.title"
 msgstr "El PDF és massa gran per compartir-lo"
 
 msgid "errors.messages.roundDocumentTooLarge.body"
-msgstr "Pot ocupar 10 MB com a màxim."
+msgstr "Pot ocupar {{largest}} MB com a màxim."
 
 msgid "errors.messages.roundNotReadyToShare.title"
 msgstr "Aquest PDF no es pot compartir"
@@ -2086,6 +2086,12 @@ msgstr "Enganxa una altra vegada el missatge."
 #. El último botón del panel derecho, tras firmar o al reabrir un PDF ya firmado.
 msgid "rounds.start"
 msgstr "Inicia una signatura conjunta…"
+
+#. Bajo «Iniciar firma conjunta…» desactivado; «size» y «largest» son MB ya escritos.
+msgid "rounds.tooLarge"
+msgstr ""
+"Aquest PDF ocupa {{size}} MB. Per a una signatura conjunta, {{largest}} MB "
+"com a màxim."
 
 msgid "rounds.whoElse"
 msgstr "Qui més signa?"

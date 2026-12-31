@@ -8,7 +8,7 @@ import { Icon } from "../design-system/icons";
 import { Row } from "../design-system/Row";
 import { useDefaultButton } from "../design-system/useDefaultButton";
 import type { ExternalDestinationOpener } from "../desktop/externalDestination";
-import { type ErrorSituation, errorText, MESSAGE_OF } from "./errorMessage";
+import { type ErrorFigures, type ErrorSituation, errorText, MESSAGE_OF } from "./errorMessage";
 import "./ErrorNotice.css";
 
 /** Las situaciones sin detalle técnico ni acciones: el crudo sería jerga que no ayuda a nadie. */
@@ -36,6 +36,7 @@ interface ErrorNoticeProps {
   documentUnchanged?: boolean;
   /** Un título propio en lugar del de la situación, sin su cuerpo, con el detalle a la vista y «Copiar detalle». */
   title?: string;
+  figures?: ErrorFigures;
 }
 
 /** Un fallo clasificado (ADR-0009): su mensaje traducido y, plegado, el detalle técnico crudo. */
@@ -49,6 +50,7 @@ export function ErrorNotice({
   focusOnMount,
   documentUnchanged,
   title,
+  figures,
 }: ErrorNoticeProps) {
   const { t } = useTranslation();
   const notice = useRef<HTMLDivElement>(null);
@@ -104,7 +106,7 @@ export function ErrorNotice({
     </Button>
   );
 
-  const text = errorText(situation, t);
+  const text = errorText(situation, t, figures);
   const showsDetail = !WITHOUT_DETAIL.includes(situation);
 
   return (

@@ -8,10 +8,12 @@ import {
   createLink,
   deferred,
   LINK,
+  MB,
   MINE,
   nameFields,
   reopenSigned,
   rounds,
+  roundsWeighing,
   START,
   sharing,
   signedOutRounds,
@@ -56,6 +58,44 @@ describe("offering to start a joint signing", () => {
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: START })).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe("a PDF that does not fit in a joint signing", () => {
+  const WHY = "Este PDF ocupa 32 MB. Para una firma conjunta, 25 MB como mucho.";
+
+  async function expectBlocked(why: string) {
+    const button = await screen.findByRole("button", { name: START });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription(why);
+    expect(screen.getByText(why)).toBeVisible();
+  }
+
+  it("says so under the disabled button right after signing", async () => {
+    await signNow({ rounds: roundsWeighing(32 * MB) });
+
+    await expectBlocked(WHY);
+  });
+
+  it("says the same when the signed PDF is opened again", async () => {
+    await reopenSigned({ rounds: roundsWeighing(32 * MB) });
+
+    await expectBlocked(WHY);
+  });
+
+  it("never shows two equal figures for a PDF one byte over", async () => {
+    await reopenSigned({ rounds: roundsWeighing(25 * MB + 1) });
+
+    await expectBlocked("Este PDF ocupa 25,1 MB. Para una firma conjunta, 25 MB como mucho.");
+  });
+
+  it("says nothing about the size of a PDF that just fits", async () => {
+    await reopenSigned({ rounds: roundsWeighing(25 * MB) });
+
+    const button = await screen.findByRole("button", { name: START });
+    expect(button).toBeEnabled();
+    expect(button).not.toHaveAccessibleDescription();
+    expect(screen.queryByText(/MB/)).not.toBeInTheDocument();
   });
 });
 
@@ -287,9 +327,9 @@ describe("when the link cannot be created", () => {
     const user = await reopenSigned({ rounds: rounds({ create }) });
     const column = await createLink(user);
 
-    expect(await within(column).findByRole("alert")).toHaveTextContent(
-      "El PDF es demasiado grande para compartirlo",
-    );
+    const alert = await within(column).findByRole("alert");
+    expect(alert).toHaveTextContent("El PDF es demasiado grande para compartirlo");
+    expect(alert).toHaveTextContent("Puede ocupar 25 MB como mucho.");
     expect(within(column).queryByRole("button", { name: "Reintentar" })).not.toBeInTheDocument();
   });
 });
