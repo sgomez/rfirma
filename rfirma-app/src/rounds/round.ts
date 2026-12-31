@@ -47,6 +47,8 @@ export interface SharedRound {
 export interface RoundParticipant {
   /** Su posición entre los firmantes, o `null` si hay que preguntarle. */
   signer: number | null;
+  /** `false` en quien la organiza sin firmar. */
+  signs: boolean;
   /** Si ese certificado ya ha firmado en ella. */
   signed: boolean;
 }
@@ -183,7 +185,7 @@ export function inMemoryRounds(overrides: Partial<RoundsBackend> = {}): RoundsBa
     save: async () => null,
     forget: async () => {},
     lookAgain: () => Promise.reject(new Error("no hay quien lea firmas conjuntas")),
-    participant: async () => ({ signer: null, signed: false }),
+    participant: async () => ({ signer: null, signs: true, signed: false }),
     sign: () => Promise.reject(new Error("no hay quien firme en firmas conjuntas")),
     cancelSigning: async () => {},
     checkSignature: () => Promise.reject(new Error("no hay ninguna firma por comprobar")),

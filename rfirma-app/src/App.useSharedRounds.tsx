@@ -11,6 +11,7 @@ import { RoundWho } from "./rounds/RoundWho";
 import type { RememberedRound, RoundsBackend, SharedRound } from "./rounds/round";
 import {
   asOrganizer,
+  doesNotSign,
   isWhoSettled,
   meIn,
   type RoundInHand,
@@ -77,7 +78,8 @@ export function useSharedRounds(
     stored !== null &&
     (createdHere.current.has(stored.round.id) ||
       known.some((one) => one.id === stored.round.id && one.yours) ||
-      signedAsOrganizer(stored));
+      signedAsOrganizer(stored) ||
+      doesNotSign(stored));
 
   return {
     show,
