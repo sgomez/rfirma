@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::lock;
-use crate::rounds::application::deniable::DeniableSecret;
+use crate::rounds::application::deniable::{DeniableSecret, KeyringRefusal};
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::google::GoogleClient;
 use crate::rounds::ports::{KeptSecret, OwnClientMemory};
@@ -14,6 +14,7 @@ pub struct Clients {
     built_in: Option<GoogleClient>,
     memory: Arc<dyn OwnClientMemory + Send + Sync>,
     secret: DeniableSecret,
+    refusal: KeyringRefusal,
     own: Mutex<Option<GoogleClient>>,
 }
 
@@ -24,12 +25,19 @@ impl Clients {
         memory: Arc<dyn OwnClientMemory + Send + Sync>,
         secret: Box<dyn KeptSecret + Send + Sync>,
     ) -> Self {
+        let refusal = KeyringRefusal::default();
         Self {
             built_in,
             memory,
-            secret: DeniableSecret::of(secret),
+            secret: DeniableSecret::of(secret, refusal.clone()),
+            refusal,
             own: Mutex::default(),
         }
+    }
+
+    /// La negativa que oye su secreto, para compartirla con los demás.
+    pub fn refusal(&self) -> KeyringRefusal {
+        self.refusal.clone()
     }
 
     /// El que manda ahora; ninguno, si el propio está puesto y el llavero no tiene su secreto.
