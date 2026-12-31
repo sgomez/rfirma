@@ -124,7 +124,7 @@ fn signing_certificate_on(card: &FakeCard) -> TokenCertificate {
 #[ignore = "grada C: necesita librfirma_crypto.so (just test-native)"]
 fn the_first_signature_of_a_document_nobody_had_signed_counts_and_is_saved() {
     let original = a_long_pdf();
-    let round = Arc::new(RoundOnDrive::without_the_organizer(&original, &GUESTS[..1]));
+    let round = Arc::new(RoundOnDrive::created(&original, None, &GUESTS[..1]));
     let card = FakeCard::new().expect("la tarjeta falsa deberia montarse");
     let (_home, guest) = an_rfirma(&round, Some(FakeCard::PIN));
 
