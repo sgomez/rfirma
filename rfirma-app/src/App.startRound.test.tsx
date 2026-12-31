@@ -13,6 +13,7 @@ import {
   reopenSigned,
   rounds,
   START,
+  sharing,
   signedOutRounds,
   signNow,
 } from "./rounds/testing/startRound";
@@ -46,7 +47,7 @@ describe("offering to start a joint signing", () => {
 
   it("goes away with the tab of the document it was offered for", async () => {
     const organizer = async (document: string | null) =>
-      document === "id-otro.pdf" ? null : { kind: "signing" as const, name: "SOLER GIL MARTA" };
+      document === "id-otro.pdf" ? null : sharing({ kind: "signing", name: "SOLER GIL MARTA" });
     const user = await reopenSigned({ rounds: rounds({ organizer }) });
     await screen.findByRole("button", { name: START });
 

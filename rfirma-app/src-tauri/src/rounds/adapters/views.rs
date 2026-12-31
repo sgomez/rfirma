@@ -7,7 +7,7 @@ use crate::rounds::application::following::{CheckOutcome, RoundNews, RoundsCheck
 use crate::rounds::domain::google::SessionState;
 use crate::rounds::domain::remembered::{RememberedRound, RoundStatus};
 use crate::rounds::domain::round::{CreatedRound, Progress};
-use crate::rounds::{OpenRound, Organizer, Outcome, Participant, Step};
+use crate::rounds::{OpenRound, Organizer, Outcome, Participant, Sharing, Step};
 use crate::signing::adapters::views::PreviousSignaturesReportView;
 
 crossing! {
@@ -19,6 +19,30 @@ crossing! {
         Signing { name: String },
         /// Sin firmar.
         WithoutSigning,
+    }
+}
+
+crossing! {
+    /// Lo que se compartiría de un documento que admite una firma conjunta, quepa o no.
+    #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct RoundSharingView {
+        /// Cómo la organizaría la persona.
+        pub organizer: RoundOrganizerView,
+        /// Lo que ocupa el PDF, en bytes.
+        pub bytes: usize,
+        /// Lo que puede ocupar, en bytes.
+        pub largest: usize,
+    }
+}
+
+impl From<Sharing> for RoundSharingView {
+    fn from(sharing: Sharing) -> Self {
+        Self {
+            organizer: sharing.organizer.into(),
+            bytes: sharing.bytes,
+            largest: sharing.largest,
+        }
     }
 }
 

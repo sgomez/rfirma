@@ -47,7 +47,10 @@ export function useRoundOffer(
     let current = true;
     rounds
       .organizer(document)
-      .catch(() => null)
+      .then(
+        (sharing) => sharing?.organizer ?? null,
+        () => null,
+      )
       .then((organizer) => {
         if (current) setAnswer({ subject, organizer });
       });

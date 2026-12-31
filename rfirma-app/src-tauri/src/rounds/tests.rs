@@ -4,6 +4,7 @@ use std::sync::Mutex;
 use super::application::participant::tests::a_round_signed_by;
 use super::domain::access::AccessToken;
 use super::domain::remembered::RememberedRounds;
+use super::domain::round::LARGEST_DOCUMENT;
 use super::ports::LinkKeeper;
 use super::*;
 use crate::identity::application::tests::an_rsa_certificate;
@@ -151,6 +152,44 @@ fn a_document_whose_signatures_would_not_count_is_not_shared() {
         Some(Organizer::WithoutSigning)
     );
     assert_eq!(organizer_when(VersionExtension::NotComparable), None);
+}
+
+#[test]
+fn what_would_be_shared_comes_with_its_size_and_the_largest_one() {
+    let fitting = b"%PDF-1.7\n".to_vec();
+    let mut too_large = fitting.clone();
+    too_large.resize(LARGEST_DOCUMENT + 1, b' ');
+
+    for (pdf, just_signed) in [(&fitting, true), (&fitting, false), (&too_large, false)] {
+        let ownership = Ownership {
+            certificates: &[],
+            just_signed,
+        };
+        let engine = ComparesAs(VersionExtension::NotOneMoreSignature);
+        let sharing = sharing_of(pdf, &engine, ownership)
+            .expect("contesta")
+            .expect("se puede compartir");
+
+        assert_eq!(sharing.bytes, pdf.len());
+        assert_eq!(sharing.largest, LARGEST_DOCUMENT);
+    }
+}
+
+#[test]
+fn a_large_pdf_that_takes_no_more_signatures_is_just_not_shared() {
+    let pdf = vec![b' '; LARGEST_DOCUMENT + 1];
+    let nobody = Ownership {
+        certificates: &[],
+        just_signed: false,
+    };
+
+    let sharing = sharing_of(
+        &pdf,
+        &ComparesAs(VersionExtension::NotOneMoreSignature),
+        nobody,
+    );
+
+    assert_eq!(sharing.expect("contesta"), None);
 }
 
 struct NothingToJudge;

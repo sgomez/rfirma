@@ -20,6 +20,7 @@ import {
   paste,
 } from "./rounds/testing/harness";
 import { aRememberedRound } from "./rounds/testing/remembered";
+import { sharing } from "./rounds/testing/startRound";
 import { inMemoryNativeTitlebar } from "./shell/nativeTitlebar";
 import { inMemoryMassSigning } from "./signing/massSigning";
 import { aMassSigningRow } from "./signing/testing/fixtures";
@@ -246,7 +247,7 @@ describe("the tab of a shared document", () => {
   it("shows the signatures of the document, and never reads it as one of the disk", async () => {
     const previousSignatures = vi.fn(async () => reportOf([]));
     const previewFor = vi.fn();
-    const organizer = vi.fn(async () => ({ kind: "signing" as const, name: "SOLER GIL MARTA" }));
+    const organizer = vi.fn(async () => sharing({ kind: "signing", name: "SOLER GIL MARTA" }));
     const { unavailableSigningBackend } = await import("./signing/flow");
     const user = start(
       { organizer, participant: async () => ({ signer: 3, signs: true, signed: true }) },
