@@ -160,6 +160,7 @@ fn the_memories_never_share_a_file() {
             paths.config_file(),
             paths.state_file(),
             paths.rounds_file(),
+            paths.secrets_file(),
             paths.rubric_path(),
         ];
         for (index, file) in files.iter().enumerate() {
@@ -338,6 +339,31 @@ fn restricting_leaves_the_directory_and_the_file_only_for_their_owner() {
     };
     assert_eq!(mode(&inside), 0o700);
     assert_eq!(mode(&file), 0o600);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_replaced_file_is_only_for_its_owner_whatever_was_there() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let directory = tempfile::tempdir().expect("deberia haber directorio temporal");
+    let path = directory.path().join("rfirma").join("secrets.sealed");
+    let file = crate::desktop::adapters::owner_file::OwnerFile::at(&path);
+    file.replace(b"lo de antes").expect("deberia escribirse");
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644))
+        .expect("deberia poder abrirse a todos");
+
+    file.replace(b"lo nuevo").expect("deberia escribirse");
+
+    let mode = std::fs::metadata(&path)
+        .expect("deberia leerse")
+        .permissions()
+        .mode();
+    assert_eq!(mode & 0o777, 0o600);
+    assert_eq!(
+        file.read().ok().flatten().as_deref(),
+        Some(&b"lo nuevo"[..])
+    );
 }
 
 #[cfg(unix)]

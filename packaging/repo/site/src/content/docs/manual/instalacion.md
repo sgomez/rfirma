@@ -119,7 +119,9 @@ xattr -c /Applications/rfirma.app
 ```
 
 Después, rFirma se actualiza sola. Tras cada actualización, el llavero puede volver a
-pedirte permiso para usar tus certificados.
+pedirte permiso: una vez para tus firmas conjuntas y la sesión de Google, por muchas que
+tengas, y aparte para usar tus certificados. Elige «Permitir siempre» para que no te lo
+pregunte de nuevo hasta la siguiente actualización.
 
 Antes de `brew uninstall`, retira desde rFirma el certificado de la CA local y el
 manejador de `afirma://`: Homebrew solo borra la aplicación.

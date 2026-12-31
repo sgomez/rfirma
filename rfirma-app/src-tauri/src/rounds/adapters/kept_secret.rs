@@ -1,4 +1,4 @@
-//! Los secretos de Google en el llavero del escritorio, cada uno como un secreto con nombre más (ADR-0034, ADR-0056).
+//! Los secretos de Google, cada uno como un secreto con nombre más (ADR-0010, ADR-0056).
 
 use crate::identity::domain::keyring::{KeyringEntry, KeyringError};
 use crate::identity::domain::protected_secret::ProtectedSecret;

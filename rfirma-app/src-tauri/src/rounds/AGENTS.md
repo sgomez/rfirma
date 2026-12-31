@@ -22,7 +22,7 @@ rfirma-app/src-tauri/src/rounds/` las junta en un índice.
   `rounds`: a la ventana solo cruza `GoogleSessionView`. `GoogleSession`, en
   `mod.rs`, es a la vez el `DriveAccess` de las rondas y el estado de las órdenes.
 * **El cliente propio manda sobre el de la compilación** (`application/client.rs`):
-  su identificador va a la configuración y su secreto, al llavero.
+  su identificador va a la configuración y su secreto, con los demás secretos.
 * **El cliente de Google se inyecta al compilar** con `RFIRMA_GOOGLE_CLIENT_ID` y
   `RFIRMA_GOOGLE_CLIENT_SECRET`; sin ellas, `SessionState::NoClient`.
 * **El enlace y la invitación los escribe un desconocido.** Se validan enteros en
@@ -33,12 +33,15 @@ rfirma-app/src-tauri/src/rounds/` las junta en un índice.
 * **Una escritura no dice cómo ha ido** (`LinkWriter::write`): Drive contesta error a
   quien ha guardado y éxito a quien no. Solo cuenta lo que se lee después, y
   «Firmado» solo sale de `Sent::fate_in`.
-* **Lo que se recuerda va a `rounds.json`, y el enlace, solo al llavero.** Un campo
+* **Los secretos van a un fichero cifrado y al llavero solo su clave** (ADR-0010):
+  `identity/adapters/sealed_secrets.rs`, detrás de `NamedSecretsFactory`.
+* **Lo que se recuerda va a `rounds.json`, y el enlace, solo con los secretos.** Un campo
   nuevo de `RememberedRound` no puede llevar un nombre de otra persona, un
   identificador de Drive ni una URL. Lo que se lea para la persona pasa por
   `RoundsRoot::read`, o la lista se queda atrás.
 * **La consulta periódica no baja el documento si nada ha cambiado**
   (`Checkpoint`), ni insiste a quien ha negado el llavero.
+* **La negativa al llavero es una sola** (`KeyringRefusal`): lo automático la respeta y lo que pide la persona vuelve a preguntar; quien toque el llavero le cuenta cómo ha ido.
 
 ## Cómo se prueba
 

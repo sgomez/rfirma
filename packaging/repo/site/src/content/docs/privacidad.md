@@ -18,8 +18,8 @@ no hace falta cuenta de Google.
 
 Tampoco es obligatorio usar el cliente de Google de rFirma: en las Preferencias puedes
 cargar **el JSON de credenciales de tu propio cliente**, de tipo «aplicación de
-escritorio». rFirma guarda su identificador en la configuración y su secreto en el llavero
-de tu equipo, y entonces hablas con Google a través de tu proyecto, no del nuestro.
+escritorio». rFirma guarda su identificador en la configuración y su secreto en un fichero
+cifrado de tu equipo, y entonces hablas con Google a través de tu proyecto, no del nuestro.
 
 ### A qué accede rFirma
 
@@ -37,8 +37,10 @@ que se van añadiendo. No usa los datos de Google para nada más.
 
 - Todo ese contenido se cifra en tu equipo antes de subirlo. La clave va en el enlace que
   repartes y rFirma no la sube a Drive.
-- La sesión de Google se guarda en el llavero de tu sistema. Si no hay llavero, dura
-  hasta que cierras rFirma.
+- La sesión de Google, el secreto de tu propio cliente y los enlaces de tus firmas
+  conjuntas se guardan en un fichero cifrado de tu equipo. La clave que lo abre está solo
+  en el llavero de tu sistema. Si no hay llavero, no se guardan: la sesión dura hasta que
+  cierras rFirma.
 - La comunicación con Google va cifrada y es directa desde tu equipo.
 
 ### Con quién se comparten

@@ -18,6 +18,7 @@ pub mod macos_store;
 pub mod pcsc;
 pub mod pkcs11;
 pub mod readers;
+pub mod sealed_secrets;
 pub mod tauri;
 pub mod views;
 #[cfg(windows)]
@@ -42,9 +43,10 @@ pub fn keyring_with_the_pin() -> crate::identity::ports::KeyringFactory {
     std::sync::Arc::new(|| Ok(Box::new(DesktopKeyring::new()?)))
 }
 
-/// El llavero del escritorio por los secretos con nombre que guarda.
-pub fn named_secrets() -> crate::identity::ports::NamedSecretsFactory {
-    std::sync::Arc::new(|| Ok(Box::new(DesktopKeyring::new()?)))
+/// Los secretos con nombre, en ese fichero cifrado con una clave del llavero del escritorio.
+pub fn named_secrets(file: std::path::PathBuf) -> crate::identity::ports::NamedSecretsFactory {
+    let keyring = std::sync::Arc::new(|| Ok(Box::new(DesktopKeyring::new()?) as _));
+    sealed_secrets::sealed_in(file, keyring)
 }
 
 /// Una consulta puntual a los lectores; `None`, si PC/SC no responde.

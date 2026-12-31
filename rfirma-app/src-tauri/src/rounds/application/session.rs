@@ -7,7 +7,8 @@ use crate::identity::domain::keyring::KeyringError;
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::lock;
 use crate::rounds::application::client::Clients;
-use crate::rounds::application::deniable::DeniableSecret;
+use crate::rounds::application::deniable::{DeniableSecret, KeyringRefusal};
+use crate::rounds::application::remembering::closed;
 use crate::rounds::domain::access::AccessToken;
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::google::{
@@ -34,6 +35,12 @@ struct Live {
     kept: bool,
 }
 
+/// Una sesión que no se ha podido borrar del llavero ni consta que se haya revocado.
+struct NotErased {
+    why: KeyringError,
+    was_kept: bool,
+}
+
 impl Live {
     fn recalled(&mut self, refresh: Option<ProtectedSecret>) {
         self.kept = refresh.is_some();
@@ -48,13 +55,19 @@ impl Session {
         google: Box<dyn GoogleAuthorization + Send + Sync>,
         keyring: Box<dyn KeptSecret + Send + Sync>,
     ) -> Self {
+        let keyring = DeniableSecret::of(keyring, clients.refusal());
         Self {
             clients,
             google,
-            keyring: DeniableSecret::of(keyring),
+            keyring,
             live: Mutex::default(),
             waiting: Mutex::default(),
         }
+    }
+
+    /// La negativa al llavero que oye esta sesión.
+    pub fn refusal(&self) -> KeyringRefusal {
+        self.clients.refusal()
     }
 
     /// Cómo está, sin preguntar a Google.
@@ -129,18 +142,32 @@ impl Session {
 
     /// La borra de este equipo y la revoca; sin conexión, solo la borra.
     pub fn sign_out(&self) -> Result<SessionState, RoundError> {
+        match self.erase() {
+            Ok(()) => Ok(self.state()),
+            Err(left) => Err(still_kept(left.why)),
+        }
+    }
+
+    fn erase(&self) -> Result<(), NotErased> {
         self.cancel_sign_in();
         let mut live = lock(&self.live);
-        // Sin poder leerla no se puede revocar, pero sí borrar.
-        let _ = self.recall(&mut live);
-        let erased = self.keyring.forget();
-        let refresh = std::mem::take(&mut *live).refresh;
+        // Con el llavero negado tampoco se puede borrar: pedirlo solo repetiría la pregunta.
+        let erased = match self.recall(&mut live) {
+            Err(_) => Err(KeyringError::AccessDenied),
+            Ok(()) => self.keyring.forget(),
+        };
+        let Live {
+            refresh,
+            kept: was_kept,
+            ..
+        } = std::mem::take(&mut *live);
         drop(live);
         let revoked = refresh.is_some_and(|refresh| self.google.revoke(&refresh).is_ok());
         match erased {
-            Ok(()) | Err(KeyringError::NoKeyring) => Ok(self.state()),
-            Err(_) if revoked => Ok(self.state()),
-            Err(error) => Err(RoundError::new(Situation::Unexpected, error.to_string())),
+            Ok(()) | Err(KeyringError::NoKeyring) => Ok(()),
+            // Revocar una que no se guardó no dice nada de la que siga en el llavero.
+            Err(_) if revoked && was_kept => Ok(()),
+            Err(why) => Err(NotErased { why, was_kept }),
         }
     }
 
@@ -201,8 +228,9 @@ impl Session {
 
     /// Un llavero que no contesta no impide cambiar de cliente; uno negado o una sesión que sigue en él, sí.
     fn close_for_another_client(&self) -> Result<(), RoundError> {
-        match self.sign_out() {
-            Err(error) if self.keyring.read()?.is_some() => Err(error),
+        match self.erase() {
+            Err(left) if left.was_kept => Err(still_kept(left.why)),
+            Err(left) if left.why == KeyringError::AccessDenied => Err(closed(left.why)),
             _ => Ok(()),
         }
     }
@@ -241,6 +269,10 @@ impl Session {
             .take_if(|current| Arc::ptr_eq(current, back))
             .is_some()
     }
+}
+
+fn still_kept(why: KeyringError) -> RoundError {
+    RoundError::new(Situation::Unexpected, why.to_string())
 }
 
 fn until_it_expires(grant: &Grant) -> (AccessToken, SystemTime) {
