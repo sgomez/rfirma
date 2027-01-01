@@ -156,6 +156,20 @@ fn a_folder_that_cannot_be_deleted_is_told_and_the_round_stays_in_the_list() {
 }
 
 #[test]
+fn a_folder_that_drive_refuses_to_delete_is_told_as_refused_and_the_round_stays_in_the_list() {
+    let machine = Machine::new();
+    let (round, id) = a_round_on(Behaviour::ForbidsDeleting, &machine);
+    let rounds = machine.started(&round.drive);
+
+    let refused = rounds.stop_sharing(&id);
+
+    assert_eq!(situation_of(refused), Situation::Refused);
+    assert_eq!(rounds.remembered.list().len(), 1);
+    let reopened = remembered_in(machine.home.path(), &machine.keyring);
+    assert!(reopened.link_of(&id).is_ok());
+}
+
+#[test]
 fn a_folder_that_no_longer_exists_counts_as_cancelled() {
     let machine = Machine::new();
     let (round, id) = a_round(&machine);

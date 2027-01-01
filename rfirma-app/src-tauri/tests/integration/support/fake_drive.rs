@@ -41,6 +41,8 @@ pub enum Behaviour {
     BreaksAfter(usize),
     /// Lo mismo, y tampoco deja borrar.
     BreaksForGoodAfter(usize),
+    /// No deja borrar, y no por exceso de peticiones.
+    ForbidsDeleting,
     /// Rechaza por exceso de peticiones la primera vez que se le pide cada cosa.
     IsBusyTheFirstTime,
 }
@@ -543,6 +545,9 @@ impl Shelf {
     fn deleted(&mut self, id: &str) -> Answer {
         if matches!(self.behaviour, Behaviour::BreaksForGoodAfter(_)) {
             return Answer::status(503);
+        }
+        if self.behaviour == Behaviour::ForbidsDeleting {
+            return Answer::status(403);
         }
         if !self.stored.contains_key(id) {
             return Answer::status(404);
