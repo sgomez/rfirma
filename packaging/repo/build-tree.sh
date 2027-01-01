@@ -242,12 +242,6 @@ firma_separada() {
     gpg "${gpg_args[@]}" --armor --detach-sign --output "$2" "$1"
 }
 
-# Pacman no admite la firma en armadura.
-firma_separada_binaria() {
-    [ "$firmar" -eq 1 ] || return 0
-    gpg "${gpg_args[@]}" --no-armor --detach-sign --output "$1.sig" "$1"
-}
-
 # Firma en claro: `InRelease` es el `Release` con la firma dentro, y es el que
 # apt prefiere —`Release` + `Release.gpg` se sirven ademas para los clientes
 # viejos, que cuestan dos lineas—.
@@ -455,7 +449,6 @@ paquetes_de_arch=()
 for version in "${versiones[@]}"; do
     while IFS= read -r nombre; do
         cp "$serie/$version/$nombre" "$arbol/arch/"
-        firma_separada_binaria "$arbol/arch/$nombre"
         paquetes_de_arch+=("$nombre")
     done < <(paquetes_del_formato "$serie/$version" arch)
 done
@@ -464,13 +457,7 @@ if [ "${#paquetes_de_arch[@]}" -eq 0 ]; then
     echo "  arch: ninguna version trae paquete de Arch, no hay indice"
 else
     echo "  arch: generando el indice"
-    # El indice de pacman guarda una sola version por paquete: la ultima que se anade.
-    (cd "$arbol/arch" && repo-add --quiet rfirma.db.tar.gz "${paquetes_de_arch[@]}")
-    for indice in db files; do
-        # `repo-add` deja `rfirma.db` como enlace; se sirve el fichero.
-        mv -f "$arbol/arch/rfirma.$indice.tar.gz" "$arbol/arch/rfirma.$indice"
-        firma_separada_binaria "$arbol/arch/rfirma.$indice"
-    done
+    "$(dirname "${BASH_SOURCE[0]}")/build-arch-repo.sh" "$arbol/arch" "$huella" "${paquetes_de_arch[@]}"
 fi
 
 # --------------------------------------------------------------- 5. windows --

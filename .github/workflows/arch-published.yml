@@ -1,0 +1,27 @@
+# Instala cada semana el rFirma publicado en el Arch del dia, para enterarse de un cambio de Arch que lo rompa (ADR-0014).
+name: Arch publicado
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 5 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  arch:
+    name: Arch publicado
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Instala lo publicado en un Arch actualizado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FINGERPRINT: ${{ vars.GPG_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          packaging/arch/verify-published.sh "$FINGERPRINT" | tee "$RUNNER_TEMP/arch.log"
+          tail -n 1 "$RUNNER_TEMP/arch.log" >> "$GITHUB_STEP_SUMMARY"

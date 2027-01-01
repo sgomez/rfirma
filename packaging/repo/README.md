@@ -16,8 +16,9 @@ enlace simbólico.
 | `Dockerfile` | `caddy:alpine` no-root más la landing y Caddyfile |
 | `download-series.sh` | Baja **toda** la serie menor vigente desde las Releases y verifica cada versión con `../verify-packages.sh --signed` |
 | `build-tree.sh` | Reconstruye los repositorios enteros, desde cero, en un directorio nuevo |
+| `build-arch-repo.sh` | Firma los paquetes de Arch y su índice; lo llaman `build-tree.sh` y la prueba de `../arch/verify-package.sh` |
 | `publish-tree.sh` | Sube el árbol al anfitrión e intercambia el enlace `actual` |
-| `*.test.sh` | Las pruebas de los dos anteriores; `just check-repo` las corre |
+| `*.test.sh` | Las pruebas de `build-tree.sh` y `publish-tree.sh`; `just check-repo` las corre |
 
 ## Cómo entra en servicio una versión
 
