@@ -107,6 +107,29 @@ url = "https://archive.apache.org/dist/maven/maven-3/3.9.12/binaries/apache-mave
 checksum = "sha512:0a1be79f02466533fc1a80abbef8796e4f737c46c6574ede5658b110899942a94db634477dfd3745501c80aef9aac0d4f841d38574373f7e2d24cce89d694f70"
 url = "https://archive.apache.org/dist/maven/maven-3/3.9.12/binaries/apache-maven-3.9.12-bin.tar.gz"
 
+[[tools.nfpm]]
+version = "2.49.2"
+backend = "aqua:goreleaser/nfpm"
+specifiers = ["2.49.2"]
+
+[tools.nfpm."platforms.linux-x64"]
+checksum = "sha256:494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15"
+url = "https://github.com/goreleaser/nfpm/releases/download/v2.49.2/nfpm_2.49.2_Linux_x86_64.tar.gz"
+url_api = "https://api.github.com/repos/goreleaser/nfpm/releases/assets/868454970"
+provenance = "cosign"
+
+[tools.nfpm."platforms.macos-arm64"]
+checksum = "sha256:fefbb37d38ab236eb467d01ae231354e87bdeca49556fab0a3799d75de1900c5"
+url = "https://github.com/goreleaser/nfpm/releases/download/v2.49.2/nfpm_2.49.2_Darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/goreleaser/nfpm/releases/assets/868455028"
+provenance = "cosign"
+
+[tools.nfpm."platforms.windows-x64"]
+checksum = "sha256:bff0281ea31e9606b203809750309073b7a721bac09e6d866b9b917125c73aa0"
+url = "https://github.com/goreleaser/nfpm/releases/download/v2.49.2/nfpm_2.49.2_Windows_x86_64.zip"
+url_api = "https://api.github.com/repos/goreleaser/nfpm/releases/assets/868455025"
+provenance = "cosign"
+
 [[tools.node]]
 version = "24.22.2"
 backend = "core:node"

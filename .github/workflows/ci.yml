@@ -152,7 +152,7 @@ jobs:
         with:
           node: true
           apt: repo
-          tools: ruff
+          tools: ruff nfpm
           save-cache: ${{ github.ref == 'refs/heads/main' }}
 
       # `check-repo` viaja aqui porque son sellos de milisegundos.

@@ -1,23 +1,29 @@
-# La librería criptográfica se distribuye como un fichero del paquete, y hay tres paquetes
+# La librería criptográfica se distribuye como un fichero del paquete, y hay cuatro paquetes
 
 La librería nativa se instala en el directorio de librerías del paquete y el backend de
 Rust la carga por una ruta **relativa al ejecutable** (`../lib/rfirma`), sobreescribible
 con la variable de entorno `RFIRMA_LIB_DIR` para desarrollar contra `target/` sin instalar
 nada.
 
-Los canales son **tres** —flatpak, `.deb` y `.rpm`—, y esa ruta relativa vale en los tres
+Los canales son **cuatro** —flatpak, `.deb`, `.rpm` y paquete de Arch—, y esa ruta relativa vale en los cuatro
 sin una línea de código condicional:
 
 | canal | ejecutable | librería |
 | --- | --- | --- |
 | flatpak | `/app/bin/rfirma` | `/app/lib/rfirma/` |
-| `.deb`, `.rpm` | `/usr/bin/rfirma` | `/usr/lib/rfirma/` |
+| `.deb`, `.rpm`, Arch | `/usr/bin/rfirma` | `/usr/lib/rfirma/` |
 
 El `.deb` y el `.rpm` los produce el *bundler* de Tauri, que instala el binario en
 `/usr/bin` en los dos formatos, así que `../lib/rfirma` **es** `/usr/lib/rfirma`. No hay
 tercera ruta que añadir a `ffi.rs`, ni lista de rutas por canal: es el mismo mecanismo que
 ya hacía funcionar `/app/bin` → `/app/lib/rfirma`. Medido sobre los fuentes de
 `tauri-bundler` 2.9.4 en el [#228](https://github.com/sgomez/rfirma/issues/228).
+
+El paquete de Arch (`.pkg.tar.zst`) no lo compila nadie: `packaging/arch/build-package.sh` toma el
+contenido del `.deb` de la misma construcción y le pone con nfpm los metadatos de pacman, así que
+hereda sus bytes y sus rutas. Depende de `openssl-3`, no de `openssl`, que en Arch ya es la 4, y
+del soname allí donde Arch lo declara, para que pacman impida una actualización que deje a rFirma
+sin una biblioteca. Una candidata no lo produce, como el `.deb` y el `.rpm`.
 
 Es **un solo fichero**, `librfirma_crypto.so` (27,7 MB), y cubre los cuatro casos: sin
 rúbrica, rúbrica de texto y rúbrica de imagen. No hay auxiliares que acompañarlo, ni
@@ -35,9 +41,9 @@ cinco auxiliares. Medido en
 [Excluir `afirma-ui-utils`](../research/exclusion-afirma-ui-utils.md) e
 [issue #36](https://github.com/sgomez/rfirma/issues/36).
 
-## Los tres canales llevan los mismos bytes
+## Los cuatro canales llevan los mismos bytes
 
-Una sola construcción de la `.so` por entrega, publicada como artefacto, y los tres
+Una sola construcción de la `.so` por entrega, publicada como artefacto, y los cuatro
 paquetes la consumen. GraalVM no es reproducible bit a bit: si el flatpak y el `.deb` de la
 misma versión llevaran `.so` distintas, «reprodúcelo en el otro canal» dejaría de ser una
 pregunta contestable, y esta frontera es justo donde este proyecto lleva tres hallazgos de
@@ -108,8 +114,8 @@ construida en un anfitrión `aarch64`, y arreglar la ruta multiarch clavada a
   `catch (Throwable)` del `@CEntryPoint` devuelve como error y se puede enseñar al
   usuario. **El recorte del empaquetado es lo que convierte un aborto en un error**, y
   por eso instalar los auxiliares «por si acaso» está prohibido.
-- **La invariante anterior es del paquete, no del sandbox, y se comprueba en los tres.**
-  `packaging/verifica-contenido.sh` acepta un `.deb`, un `.rpm` o el `files/` de una
+- **La invariante anterior es del paquete, no del sandbox, y se comprueba en los cuatro.**
+  `packaging/verifica-contenido.sh` acepta un `.deb`, un `.rpm`, un paquete de Arch o el `files/` de una
   construcción de flatpak y afirma **exactamente un `.so` bajo el directorio de la
   librería, y `libawt.so` en ninguna parte**. Es una puerta del CI antes de subir cada
   artefacto, no un informe. Tenerla escrita una vez por formato es tenerla escrita mal.
@@ -139,7 +145,7 @@ construida en un anfitrión `aarch64`, y arreglar la ruta multiarch clavada a
   Tauri, que exige la glibc del runner donde se compila: los jobs que compilan para Linux
   están fijados en `ubuntu-24.04`, así que los canales nativos cubren **glibc 2.39** en
   adelante y las distribuciones anteriores —Ubuntu 22.04, Debian 12, RHEL 9— van por
-  flatpak ([#1878](https://github.com/sgomez/rfirma/issues/1878)). La librería se queda por
+  flatpak ([#1878](https://github.com/sgomez/rfirma/issues/1878)). De Arch se admite el actualizado. La librería se queda por
   debajo: `just check-glibc` le exige `GLIBC_2.34` sobre lo que se va a publicar. Una puerta
   que no puedes reproducir en tu equipo es una puerta que un día se salta con
   `continue-on-error`.

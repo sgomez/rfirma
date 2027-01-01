@@ -366,7 +366,7 @@ firma al documento solo por su SHA1 (ADR-0023);
 clave privada dentro de Java y eso lo prohíbe el ADR-0001; **solo admite el lote local en JSON**, no
 el XML heredado que el original todavía acepta; y **en el flatpak no soporta
 tarjetas criptográficas ni el DNIe**, porque no lleva su fontanería PC/SC y
-PKCS#11 (ADR-0004); el `.deb` y el `.rpm` las usan con el OpenSC del sistema.
+PKCS#11 (ADR-0004); el `.deb`, el `.rpm` y el paquete de Arch las usan con el OpenSC del sistema.
 Alcanza también a la **línea de órdenes** del
 original, con una desviación más propia de ella: **no acepta la contraseña como
 argumento** (ADR-0041). El `--json` de esa línea de órdenes es una **extensión**
@@ -516,7 +516,7 @@ _Avoid_: certificado por defecto, certificado fijo, sticky
 ### Distribución
 
 **Canal de distribución** (Rust `desktop::domain::channel::Channel`):
-La forma en la que la aplicación llegó a la máquina: flatpak, `.deb`, `.rpm`, `windows` o una compilación de
+La forma en la que la aplicación llegó a la máquina: flatpak, `.deb`, `.rpm`, paquete de Arch, `windows` o una compilación de
 desarrollo. Decide si corre dentro del **sandbox** y qué puede ver del sistema, así que es lo
 primero que hay que saber para interpretar todo lo demás.
 _Avoid_: canal a secas —es la conexión con la sede—, paquete, formato de instalación
@@ -526,7 +526,7 @@ Confinamiento del sistema operativo en el que corre la aplicación cuando se
 instala como flatpak: no ve el sistema de ficheros del anfitrión y toda entrada
 y salida de documentos pasa por los portales, así que no conoce la ruta original
 de un documento que entre por ahí (ADR-0004, ADR-0011). Los canales nativos
-—`.deb`, `.rpm`— corren fuera de él.
+—`.deb`, `.rpm`, paquete de Arch— corren fuera de él.
 _Avoid_: arenero, caja de arena, jaula, contenedor
 
 **Señal** (`Signal`):
@@ -592,7 +592,7 @@ _Avoid_: Rfirma, RFirma, RFIRMA, rFirma como identificador
 
 **Versión** (Rust `Version`):
 El número de la entrega, que vive en `rfirma-app/src-tauri/Cargo.toml`
-—única fuente: Tauri v2 la sella dentro de los tres paquetes y la interfaz la
+—única fuente: Tauri v2 la sella dentro de los paquetes y la interfaz la
 lee en tiempo de ejecución— y se replica en candado comprobado a `Cargo.lock`,
 al metainfo y a la sección más reciente del CHANGELOG. Subirla arrastra además el sello de
 `packaging/flatpak/sources.lock`, que guarda el `sha256` de `Cargo.lock`. La del `pom.xml` del puente **no** es esta: es un artefacto interno y
