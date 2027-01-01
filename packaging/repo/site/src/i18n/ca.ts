@@ -119,9 +119,14 @@ export const ca: Dictionary = {
   "comparison.stamp.label": "Signatura visible",
   "comparison.stamp.autofirma": "Amb coordenades",
   "comparison.stamp.rfirma": "L'arrossegues sobre la pàgina",
+  "comparison.mass.label": "Signatura en lot",
+  "comparison.mass.autofirma": "Diversos fitxers o carpetes, des de la seva finestra",
+  "comparison.mass.rfirma":
+    "Diversos PDF amb una sola configuració i un sol PIN, des de la finestra o el terminal",
   "comparison.joint.label": "Signatura conjunta",
   "comparison.joint.autofirma": "No en té",
-  "comparison.joint.rfirma": "En desenvolupament: diverses persones signen el mateix PDF",
+  "comparison.joint.rfirma":
+    "Experimental: diverses persones signen el mateix PDF, cadascuna des del seu equip, amb un enllaç",
   "comparison.lang.label": "Idiomes",
   "comparison.lang.autofirma": "Castellà",
   "comparison.lang.rfirma": "Castellà, català, basc, gallec i anglès",
@@ -187,7 +192,7 @@ export const ca: Dictionary = {
   "transparency.key.body":
     "Baixa la clau pública, <a href=\"https://rfirma.com/rfirma.asc\">rfirma.asc</a>, i comprova'n l'empremta amb <code>gpg --show-keys rfirma.asc</code>:",
   "transparency.google":
-    "rFirma només serveix per signar documents: no fa servir intel·ligència artificial ni genera imatges. Només fa servir les API de Google si organitzes una signatura conjunta, en què diverses persones signen el mateix PDF, per desar-ne els fitxers al teu Drive.",
+    "rFirma només serveix per signar documents: no fa servir intel·ligència artificial ni genera imatges. Només fa servir les API de Google si organitzes una signatura conjunta, en què diverses persones signen el mateix PDF, per desar-ne els fitxers al teu Drive. La signatura conjunta encara és experimental.",
 
   "footer.tagline":
     "Signatura electrònica nativa per al teu escriptori, amb el motor criptogràfic oficial i sense instal·lar Java.",

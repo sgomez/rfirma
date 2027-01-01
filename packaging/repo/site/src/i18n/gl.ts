@@ -119,9 +119,14 @@ export const gl: Dictionary = {
   "comparison.stamp.label": "Sinatura visible",
   "comparison.stamp.autofirma": "Con coordenadas",
   "comparison.stamp.rfirma": "Arrastrándoa sobre a páxina",
+  "comparison.mass.label": "Sinatura en lote",
+  "comparison.mass.autofirma": "Varios ficheiros ou cartafoles, desde a súa xanela",
+  "comparison.mass.rfirma":
+    "Varios PDF cunha soa configuración e un só PIN, desde a xanela ou o terminal",
   "comparison.joint.label": "Sinatura conxunta",
   "comparison.joint.autofirma": "Non a ten",
-  "comparison.joint.rfirma": "En desenvolvemento: varias persoas asinan o mesmo PDF",
+  "comparison.joint.rfirma":
+    "Experimental: varias persoas asinan o mesmo PDF, cada unha desde o seu equipo, cunha ligazón",
   "comparison.lang.label": "Linguas",
   "comparison.lang.autofirma": "Castelán",
   "comparison.lang.rfirma": "Castelán, catalán, éuscaro, galego e inglés",
@@ -187,7 +192,7 @@ export const gl: Dictionary = {
   "transparency.key.body":
     'Descarga a clave pública, <a href="https://rfirma.com/rfirma.asc">rfirma.asc</a>, e comproba a súa pegada con <code>gpg --show-keys rfirma.asc</code>:',
   "transparency.google":
-    "rFirma só serve para asinar documentos: non usa intelixencia artificial nin xera imaxes. Só usa as API de Google se organizas unha sinatura conxunta, na que varias persoas asinan o mesmo PDF, para gardar os seus ficheiros no teu Drive.",
+    "rFirma só serve para asinar documentos: non usa intelixencia artificial nin xera imaxes. Só usa as API de Google se organizas unha sinatura conxunta, na que varias persoas asinan o mesmo PDF, para gardar os seus ficheiros no teu Drive. A sinatura conxunta aínda é experimental.",
 
   "footer.tagline":
     "Sinatura electrónica nativa para o teu escritorio, co motor criptográfico oficial e sen instalar Java.",

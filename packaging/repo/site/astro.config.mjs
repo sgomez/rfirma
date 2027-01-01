@@ -38,6 +38,8 @@ export default defineConfig({
         { label: "Presentación", slug: "manual" },
         { label: "Instalación", slug: "manual/instalacion" },
         { label: "Firmar un PDF", slug: "manual/firmar-un-pdf" },
+        { label: "Firma en lote", slug: "manual/firma-en-lote" },
+        { label: "Firma conjunta", slug: "manual/firma-conjunta" },
         { label: "Ver las firmas", slug: "manual/ver-las-firmas" },
         { label: "Firmar en una sede electrónica", slug: "manual/firmar-en-una-sede" },
         { label: "Línea de órdenes", slug: "manual/linea-de-ordenes" },

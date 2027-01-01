@@ -1,11 +1,11 @@
 ---
 title: Preferencias
-description: "Qué cambia cada opción de las Preferencias de rFirma: privacidad, firma, certificados, tema e idioma."
+description: "Qué cambia cada opción de las Preferencias de rFirma: privacidad, firma, certificados, firma conjunta, tema e idioma."
 ---
 
 Las **Preferencias** se abren desde el menú de la cabecera y ocupan la ventana bajo
-ella. Tienen cuatro secciones: **General**, **Firma**, **Certificados** y
-**Apariencia**. Se cierran con **Cerrar** o con `Escape`.
+ella. Tienen cinco secciones: **General**, **Firma**, **Certificados**, **Firma
+conjunta** y **Apariencia**. Se cierran con **Cerrar** o con `Escape`.
 
 **Los cambios se aplican al hacerlos**: no hay botón de guardar. Si un ajuste no se
 puede guardar, el aviso sale en la sección donde lo cambiaste y el control vuelve al
@@ -51,6 +51,19 @@ Cada fila muestra el titular, el NIF, el almacén y la caducidad. Un certificado
 caducado se queda en la lista, con el motivo por el que no puede firmar. Los
 certificados de otros almacenes (el sistema, los navegadores, los tokens) no aparecen
 aquí: rFirma los encuentra sin que los gestiones.
+
+## Firma conjunta
+
+Esta sección solo te hace falta para organizar una [firma
+conjunta](/manual/firma-conjunta/), que es experimental:
+
+- **Cuenta de Google**: **Iniciar sesión…** abre el navegador para que entres en tu
+  cuenta. **Cerrar sesión** borra la sesión de tu equipo y retira el permiso que diste en
+  Google. Si rFirma no puede guardar la sesión en el llavero del sistema, te avisa de que
+  se cerrará al salir.
+- **Usar mi propio cliente de Google**: para conectar con Google a través de un
+  proyecto tuyo de Google Cloud. Con **Elegir fichero…** cargas el JSON de un cliente de «aplicación de
+  escritorio». Si lo cambias o lo quitas, se cierra la sesión.
 
 ## Apariencia
 
