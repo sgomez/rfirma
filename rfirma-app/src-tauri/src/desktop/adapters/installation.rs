@@ -1,4 +1,4 @@
-//! Pregunta al sistema cómo se instaló este ejecutable: paquete de dpkg o de rpm, flatpak, instalador de Windows, macOS o compilación de desarrollo.
+//! Pregunta al sistema cómo se instaló este ejecutable: paquete de dpkg, de rpm o de pacman, flatpak, instalador de Windows, macOS o compilación de desarrollo.
 
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -54,12 +54,19 @@ fn native_installation() -> Installation {
     let Ok(executable) = std::env::current_exe() else {
         return development_build();
     };
-    if owned_by(Command::new("dpkg").arg("-S"), &executable) {
-        Installation::Deb
-    } else if owned_by(Command::new("rpm").arg("-qf"), &executable) {
-        Installation::Rpm
+    package_installation(|program, flag| owned_by(Command::new(program).arg(flag), &executable))
+        .unwrap_or_else(development_build)
+}
+
+fn package_installation(owns: impl Fn(&str, &str) -> bool) -> Option<Installation> {
+    if owns("dpkg", "-S") {
+        Some(Installation::Deb)
+    } else if owns("rpm", "-qf") {
+        Some(Installation::Rpm)
+    } else if owns("pacman", "-Qo") {
+        Some(Installation::Pacman)
     } else {
-        development_build()
+        None
     }
 }
 
@@ -118,3 +125,6 @@ fn installer_scope() -> InstallerScope {
         InstallerScope::PerUser
     }
 }
+
+#[cfg(test)]
+mod tests;
