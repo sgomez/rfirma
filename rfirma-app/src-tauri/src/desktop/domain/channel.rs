@@ -3,7 +3,7 @@
 /// Canal de distribución en el que corre el proceso (ADR-0015).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Channel {
-    /// Instalación nativa sin aislamiento (.deb o .rpm).
+    /// Instalación nativa sin aislamiento (.deb, .rpm o pacman).
     Native,
     /// Instalación en contenedor flatpak.
     Flatpak,
