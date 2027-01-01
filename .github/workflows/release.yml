@@ -159,7 +159,16 @@ jobs:
           subject-path: ${{ steps.subjects.outputs.paths }}
 
       - name: Notas del borrador
-        run: scripts/packages-manifest.sh notes paquetes > "${{ runner.temp }}/notas.md"
+        run: |
+          set -euo pipefail
+          previous="$(git describe --tags --abbrev=0 --match 'v*' "${GITHUB_REF_NAME}^")"
+          {
+            scripts/packages-manifest.sh notes paquetes
+            printf '\n## Novedades\n\n'
+            scripts/app_version.py changelog "$VERSION"
+            printf '\n**Todos los cambios**: %s\n' \
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$previous...$GITHUB_REF_NAME"
+          } > "${{ runner.temp }}/notas.md"
 
       # `--draft` siempre, sin condicion: publicar es un gesto humano (ADR-0015).
       - name: Release en borrador
@@ -175,7 +184,6 @@ jobs:
             --draft \
             --title "rFirma ${VERSION}" \
             --notes-file "${{ runner.temp }}/notas.md" \
-            --generate-notes \
             "${prerelease[@]}" \
             paquetes/* \
             puerta-manual/manual-gate.pdf
