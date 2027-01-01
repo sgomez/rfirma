@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use super::schema::conforming_json;
 use super::*;
 use crate::desktop::ports::BatchSigningFailure;
-use crate::signing::domain::{DocumentSignature, Validity};
+use crate::signing::domain::{DocumentFinding, DocumentSignature, Validity};
 
 const A: &str = "/carpeta/a.pdf";
 const B: &str = "/carpeta/b.pdf";
@@ -127,6 +127,8 @@ fn pdfs(paths: &[&str]) -> FilesInMemory {
 struct Reading {
     page_count: u32,
     signed: Vec<&'static str>,
+    expired: Vec<&'static str>,
+    altered: Vec<&'static str>,
     cannot_read: Vec<&'static str>,
 }
 
@@ -135,6 +137,8 @@ impl Reading {
         Self {
             page_count,
             signed: Vec::new(),
+            expired: Vec::new(),
+            altered: Vec::new(),
             cannot_read: Vec::new(),
         }
     }
@@ -146,12 +150,25 @@ impl SignatureReading for Reading {
         if self.cannot_read.iter().any(|marker| text.contains(marker)) {
             return Err("no se puede abrir".to_owned());
         }
-        let signatures = if self.signed.iter().any(|marker| text.contains(marker)) {
+        let has = |markers: &[&str]| markers.iter().any(|marker| text.contains(marker));
+        let signatures = if has(&self.expired) {
+            vec![DocumentSignature {
+                validity: Validity::Expired,
+                ..a_prior_signature()
+            }]
+        } else if has(&self.signed) || has(&self.altered) {
             vec![a_prior_signature()]
         } else {
             Vec::new()
         };
-        Ok(DocumentSignatures::new(signatures, false).with_page_count(self.page_count))
+        let findings = if has(&self.altered) {
+            vec![DocumentFinding::ContentAddedOnTop]
+        } else {
+            Vec::new()
+        };
+        Ok(DocumentSignatures::new(signatures, false)
+            .with_findings(findings)
+            .with_page_count(self.page_count))
     }
 }
 
@@ -477,7 +494,6 @@ fn masssign_gives_its_syntax_with_help() {
 }
 
 const ENCRYPTED: &[u8] = b"%PDF-1.4 /Encrypt << /Filter /Standard >>";
-const SIGNED_BEFORE: &[u8] = b"%PDF-1.4 con firmas";
 const A_BOX: &str = "signaturePositionOnPageLowerLeftX=10\\nsignaturePositionOnPageLowerLeftY=10\\n\
                      signaturePositionOnPageUpperRightX=100\\nsignaturePositionOnPageUpperRightY=60";
 
@@ -526,64 +542,6 @@ fn with_nothing_admissible_nothing_is_signed_and_it_fails_without_json() {
     assert_eq!(outcome.exit_code, FAILED, "{}", said(&outcome));
     assert!(outcome.stdout.is_empty());
     assert!(signer.signed.borrow().is_empty());
-}
-
-#[test]
-fn previous_signatures_do_not_stop_anything_and_are_warned_once_for_the_whole_batch() {
-    let files = pdfs(&[B]);
-    with_the_content(&files, A, SIGNED_BEFORE);
-    with_the_content(&files, "/carpeta/c.pdf", SIGNED_BEFORE);
-    let reader = Reading {
-        signed: vec!["con firmas"],
-        ..Reading::of_pages(3)
-    };
-
-    let terminal = ReportingTerminal::default();
-
-    let outcome = masssigned_reading(
-        &[
-            "masssign",
-            "-i",
-            A,
-            "-i",
-            B,
-            "-i",
-            "/carpeta/c.pdf",
-            "-alias",
-            "yo",
-        ],
-        &files,
-        &BatchSigner::default(),
-        &terminal,
-        &reader,
-    );
-
-    assert_eq!(outcome.exit_code, SUCCEEDED, "{}", said(&outcome));
-    let warnings = terminal
-        .reported
-        .borrow()
-        .iter()
-        .filter(|line| line.contains("firmas previas"))
-        .count();
-    assert_eq!(warnings, 1);
-}
-
-#[test]
-fn no_previous_signature_no_warning() {
-    let terminal = ReportingTerminal::default();
-
-    masssigned_with(
-        &["masssign", "-i", A, "-alias", "yo"],
-        &pdfs(&[A]),
-        &BatchSigner::default(),
-        &terminal,
-    );
-
-    assert!(!terminal
-        .reported
-        .borrow()
-        .join("\n")
-        .contains("firmas previas"));
 }
 
 fn signed_with_the_pages(
@@ -650,3 +608,4 @@ fn pages_that_are_not_the_page_syntax_fail_before_anything_is_signed() {
 
 mod cut;
 mod folders;
+mod previous_signatures;

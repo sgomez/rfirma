@@ -20,6 +20,12 @@ const encrypted = {
   attemptsLeft: null,
 } as const;
 
+const withProblems = {
+  situation: "previousSignaturesWithProblems",
+  detail: "firmas previas con problemas",
+  attemptsLeft: null,
+} as const;
+
 function rowGroup(name: string) {
   return screen.getByRole("row", { name });
 }
@@ -190,6 +196,34 @@ describe("App, las casillas de la Firma en lote", () => {
     const box = await screen.findByRole("checkbox", { name: "Incluir Cifrado.pdf" });
     expect(box).toBeDisabled();
     expect(box).not.toBeChecked();
+  });
+
+  it("leaves out a document whose previous signatures have problems, with its reason as the name of its icon", async () => {
+    const user = userEvent.setup();
+    const folder = "Contratos/enero";
+    const good = aMassSigningRow("Contrato-001.pdf", { folder });
+    const altered = aMassSigningRow("Alterado.pdf", {
+      folder,
+      refusal: withProblems,
+      included: false,
+    });
+    const massSigning = inMemoryMassSigning({ folder: [good, altered] });
+    renderApp({ massSigning, pdfs: pdfsOf(PAGES_4) });
+    await enterMassSigning(user, "Carpeta…");
+
+    const box = await screen.findByRole("checkbox", { name: "Incluir Alterado.pdf" });
+    expect(
+      within(rowGroup("Alterado.pdf")).getByRole("img", { name: "Tiene firmas con problemas" }),
+    ).toBeInTheDocument();
+    expect(box).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Firmar 1 documento" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: "Incluir enero" }));
+    await user.click(screen.getByRole("checkbox", { name: "Incluir enero" }));
+
+    expect(massSigning.marks.map(({ ids }) => ids)).toEqual([[good.id], [good.id]]);
+    expect(box).not.toBeChecked();
+    expect(await screen.findByRole("button", { name: "Firmar 1 documento" })).toBeInTheDocument();
   });
 
   it("signs only what is marked and shows no checkboxes while it signs", async () => {

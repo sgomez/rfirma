@@ -40,9 +40,15 @@ pub fn inspected(bytes: &[u8], engine: &dyn PreviousSignaturesEngine) -> Inspect
         });
     }
     match signatures_of(bytes, engine) {
-        Ok(signatures) => Inspection::Admitted {
-            previous_signatures: signatures.count() > 0,
-            page_count: signatures.page_count(),
+        Ok(signatures) => match signatures.without_problems() {
+            Ok(()) => Inspection::Admitted {
+                previous_signatures: signatures.count() > 0,
+                page_count: signatures.page_count(),
+            },
+            Err(refusal) => Inspection::Rejected(DocumentFailure {
+                situation: refusal.situation().to_owned(),
+                detail: refusal.to_string(),
+            }),
         },
         Err(error) => Inspection::Rejected(DocumentFailure {
             situation: UNREADABLE.to_owned(),

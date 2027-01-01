@@ -320,6 +320,8 @@ function outReason(situation: string, t: TFunction) {
       return t("massSigning.row.out.documentEncrypted");
     case "documentCertified":
       return t("massSigning.row.out.documentCertified");
+    case "previousSignaturesWithProblems":
+      return t("massSigning.row.out.previousSignaturesWithProblems");
     case "documentUnreadable":
       return t("massSigning.row.out.unreadable");
     default:

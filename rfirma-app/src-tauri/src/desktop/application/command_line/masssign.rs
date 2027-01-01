@@ -281,6 +281,15 @@ fn prepared_from(
             )
         }
     };
+    if let Err(refusal) = signatures.without_problems() {
+        return (
+            Prepared::Rejected(DocumentFailure {
+                situation: refusal.situation().to_owned(),
+                detail: refusal.to_string(),
+            }),
+            false,
+        );
+    }
     let had_signatures = signatures.count() > 0;
     let resolved = config::with_the_pages_resolved(parameters.clone(), || {
         signatures

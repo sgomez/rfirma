@@ -1,4 +1,6 @@
-//! Las firmas de un documento, en árbol, y el aviso previo a firmar que componen; no las valida.
+//! Las firmas de un documento, en árbol, el aviso previo a firmar que componen y el rechazo de las que tienen problemas; no las valida.
+
+use std::fmt;
 
 /// La validez de una firma, la misma en todas partes (ADR-0043).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -99,6 +101,28 @@ pub struct DocumentSignature {
     pub countersignatures: Vec<DocumentSignature>,
 }
 
+/// Las firmas previas tienen problemas, y firmar encima lo decide una persona, documento a documento.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PreviousSignaturesWithProblems;
+
+impl PreviousSignaturesWithProblems {
+    /// La situación con la que cruza (ADR-0009).
+    pub fn situation(self) -> &'static str {
+        "previousSignaturesWithProblems"
+    }
+}
+
+impl fmt::Display for PreviousSignaturesWithProblems {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(
+            "el PDF tiene firmas previas con problemas —caducadas, no válidas o anteriores a un \
+             cambio— y solo se puede firmar por separado",
+        )
+    }
+}
+
+impl std::error::Error for PreviousSignaturesWithProblems {}
+
 /// El formato de firma del documento, reconocido por su forma.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SignatureStandard {
@@ -195,6 +219,19 @@ impl DocumentSignatures {
     /// Si el documento cambió después de la última firma.
     pub fn changed_after_last_signature(&self) -> bool {
         self.changed_after_last_signature
+    }
+
+    /// Rechaza el documento si alguna firma no es válida o si hay algún hallazgo (ADR-0043).
+    pub fn without_problems(&self) -> Result<(), PreviousSignaturesWithProblems> {
+        let all_valid = self
+            .signatures
+            .iter()
+            .all(|signature| signature.validity == Validity::Valid);
+        if all_valid && self.findings.is_empty() {
+            Ok(())
+        } else {
+            Err(PreviousSignaturesWithProblems)
+        }
     }
 
     /// Avisos: firmas caducadas o no válidas + 1 si el documento cambió.

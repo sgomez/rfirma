@@ -105,6 +105,14 @@ export function aStoryMassSigningList(againstTheLast = false): MassSigningList {
       pages: null,
       refusal: { situation: "documentEncrypted", detail: "cifrado", attemptsLeft: null },
     }),
+    aMassSigningRow("Presupuesto-modificado.pdf", {
+      folder: "Contratos 2026/abril",
+      refusal: {
+        situation: "previousSignaturesWithProblems",
+        detail: "firmas previas con problemas",
+        attemptsLeft: null,
+      },
+    }),
   ];
   return {
     phase: "reviewing",
