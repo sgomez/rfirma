@@ -582,7 +582,7 @@ class Title(AppVersionTree):
 
     def test_rejects_a_title_the_changelog_does_not_understand(self) -> None:
         for title in (
-            "Spec: la firma masiva",
+            "Spec: la firma en lote",
             "La ventana de sede",
             "feature: algo",
             "feat:",

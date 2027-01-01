@@ -118,9 +118,14 @@ export const es = {
   "comparison.stamp.label": "Firma visible",
   "comparison.stamp.autofirma": "Por coordenadas",
   "comparison.stamp.rfirma": "Arrastrándola sobre la página",
+  "comparison.mass.label": "Firma en lote",
+  "comparison.mass.autofirma": "Varios ficheros o carpetas, desde su ventana",
+  "comparison.mass.rfirma":
+    "Varios PDF con una sola configuración y un solo PIN, desde la ventana o la terminal",
   "comparison.joint.label": "Firma conjunta",
   "comparison.joint.autofirma": "No la tiene",
-  "comparison.joint.rfirma": "En desarrollo: varias personas firman el mismo PDF",
+  "comparison.joint.rfirma":
+    "Experimental: con un enlace, varias personas firman el mismo PDF, cada una desde su equipo",
   "comparison.lang.label": "Idiomas",
   "comparison.lang.autofirma": "Castellano",
   "comparison.lang.rfirma": "Castellano, catalán, euskera, gallego e inglés",
@@ -186,7 +191,7 @@ export const es = {
   "transparency.key.body":
     'Descarga la clave pública, <a href="https://rfirma.com/rfirma.asc">rfirma.asc</a>, y comprueba su huella con <code>gpg --show-keys rfirma.asc</code>:',
   "transparency.google":
-    "rFirma solo sirve para firmar documentos: no usa inteligencia artificial ni genera imágenes. Solo usa las API de Google si organizas una firma conjunta, en la que varias personas firman el mismo PDF, para guardar sus ficheros en tu Drive.",
+    "rFirma solo sirve para firmar documentos: no usa inteligencia artificial ni genera imágenes. Solo usa las API de Google si organizas una firma conjunta, en la que varias personas firman el mismo PDF, para guardar sus ficheros en tu Drive. La firma conjunta todavía es experimental.",
 
   "footer.tagline":
     "Firma electrónica nativa para tu escritorio, con el motor criptográfico oficial y sin instalar Java.",

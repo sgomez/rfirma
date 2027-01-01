@@ -503,7 +503,7 @@ describe("el puerto del destino sobre Tauri", () => {
   });
 });
 
-describe("la Firma masiva sobre Tauri", () => {
+describe("la Firma en lote sobre Tauri", () => {
   beforeEach(() => {
     invoke.mockReset();
     listen.mockReset();

@@ -1,4 +1,4 @@
-//! La pregunta «¿Detenerla y cerrar?» al cerrar la pestaña o la ventana con la Firma masiva en marcha.
+//! La pregunta «¿Detenerla y cerrar?» al cerrar la pestaña o la ventana con la Firma en lote en marcha.
 
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,7 +12,7 @@ interface MassSigningCloseDialogProps {
   onKeepSigning: () => void;
 }
 
-/** El diálogo de cerrar firmando (docs/design/firma-masiva.md § Firmando). */
+/** El diálogo de cerrar firmando (docs/design/firma-en-lote.md § Firmando). */
 export function MassSigningCloseDialog({
   onStopAndClose,
   onKeepSigning,

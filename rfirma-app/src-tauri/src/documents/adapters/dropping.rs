@@ -1,4 +1,4 @@
-//! Lo soltado en la ventana: un documento abre su pestaña, y varios ficheros o alguna carpeta abren la Firma masiva.
+//! Lo soltado en la ventana: un documento abre su pestaña, y varios ficheros o alguna carpeta abren la Firma en lote.
 
 use std::path::PathBuf;
 
@@ -9,7 +9,7 @@ use crate::documents::application::mass_signing::Dragged;
 use crate::documents::DocumentsRoot;
 use crate::DOCUMENT_DROPPED;
 
-/// Nombre del evento con el que lo soltado abre la Firma masiva; la ventana lo recoge con `add_dropped_to_mass_signing`.
+/// Nombre del evento con el que lo soltado abre la Firma en lote; la ventana lo recoge con `add_dropped_to_mass_signing`.
 pub const MASS_SIGNING_DROPPED: &str = "mass-signing-dropped";
 
 /// Nombre del evento con el que la ventana sabe qué abriría lo que se arrastra encima: `one` o `several`.

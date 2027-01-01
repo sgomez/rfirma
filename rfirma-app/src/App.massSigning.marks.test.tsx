@@ -7,7 +7,7 @@ import { aCertificate, pdfsOf, renderApp } from "./testing/harness";
 
 type User = ReturnType<typeof userEvent.setup>;
 
-// Grada A: las casillas de la Firma masiva, sobre la aplicación entera con sus puertos doblados.
+// Grada A: las casillas de la Firma en lote, sobre la aplicación entera con sus puertos doblados.
 
 async function enterMassSigning(user: User, gesture: "Carpeta…") {
   await user.click(await screen.findByRole("button", { name: "Más formas de abrir" }));
@@ -24,7 +24,7 @@ function rowGroup(name: string) {
   return screen.getByRole("row", { name });
 }
 
-describe("App, las casillas de la Firma masiva", () => {
+describe("App, las casillas de la Firma en lote", () => {
   const january1 = aMassSigningRow("Contrato-001.pdf", { folder: "Contratos 2026/enero" });
   const january2 = aMassSigningRow("Contrato-002.pdf", { folder: "Contratos 2026/enero" });
   const february = aMassSigningRow("Contrato-004.pdf", { folder: "Contratos 2026/febrero" });
@@ -39,7 +39,7 @@ describe("App, las casillas de la Firma masiva", () => {
       certificates: { list: async () => [{ ...aCertificate, remembered: true }] },
     });
     await enterMassSigning(user, "Carpeta…");
-    await screen.findByRole("treegrid", { name: "Documentos de la Firma masiva" });
+    await screen.findByRole("treegrid", { name: "Documentos de la firma en lote" });
     return { user, massSigning };
   }
 

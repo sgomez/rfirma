@@ -1,4 +1,4 @@
-//! Las órdenes de la Firma masiva del escritorio: elegir ficheros o una carpeta, recoger lo soltado, revisar, marcar, elegir la carpeta de salida, firmar con avance, detener, reintentar, volver a empezar y abrir el destino.
+//! Las órdenes de la Firma en lote del escritorio: elegir ficheros o una carpeta, recoger lo soltado, revisar, marcar, elegir la carpeta de salida, firmar con avance, detener, reintentar, volver a empezar y abrir el destino.
 
 use std::path::Path;
 use std::sync::atomic::Ordering;
@@ -24,10 +24,10 @@ use crate::signing::domain::PageSet;
 use crate::signing::ports::in_one_login;
 use crate::signing::SigningRoot;
 
-/// Nombre del evento con el que sale cada documento de la Firma masiva en cuanto se firma o no.
+/// Nombre del evento con el que sale cada documento de la Firma en lote en cuanto se firma o no.
 pub const MASS_SIGNING_PROGRESS: &str = "mass-signing-progress";
 
-/// Añade a la Firma masiva los PDF elegidos con el diálogo de ficheros; nada si se cerró.
+/// Añade a la Firma en lote los PDF elegidos con el diálogo de ficheros; nada si se cerró.
 #[tauri::command(async)]
 pub fn choose_mass_signing_files(
     documents: State<'_, DocumentsRoot>,
@@ -40,7 +40,7 @@ pub fn choose_mass_signing_files(
     })
 }
 
-/// Añade a la Firma masiva los PDF de la carpeta elegida, con sus subcarpetas; nada si se cerró.
+/// Añade a la Firma en lote los PDF de la carpeta elegida, con sus subcarpetas; nada si se cerró.
 #[tauri::command(async)]
 pub fn choose_mass_signing_folder(
     documents: State<'_, DocumentsRoot>,
@@ -53,7 +53,7 @@ pub fn choose_mass_signing_folder(
     })
 }
 
-/// Añade a la Firma masiva lo último soltado en la ventana, ficheros y carpetas mezclados.
+/// Añade a la Firma en lote lo último soltado en la ventana, ficheros y carpetas mezclados.
 #[tauri::command(async)]
 pub fn add_dropped_to_mass_signing(
     documents: State<'_, DocumentsRoot>,
@@ -107,7 +107,7 @@ pub fn retry_mass_signing(
     })
 }
 
-/// Elige con el selector de carpeta del sistema la carpeta de salida de esta Firma masiva, sin tocar la preferencia; nada si se cerró (ADR-0011).
+/// Elige con el selector de carpeta del sistema la carpeta de salida de esta Firma en lote, sin tocar la preferencia; nada si se cerró (ADR-0011).
 #[tauri::command(async)]
 pub fn choose_mass_signing_destination(
     pages: Option<PageSet>,
@@ -224,7 +224,7 @@ impl MassRun<'_> {
     }
 }
 
-/// Pide detener la Firma masiva: el documento en curso termina y los pendientes quedan sin firmar.
+/// Pide detener la Firma en lote: el documento en curso termina y los pendientes quedan sin firmar.
 #[tauri::command(async)]
 pub fn stop_mass_signing(signing: State<'_, SigningRoot>) -> Result<(), Failure> {
     crate::crossing::unless_it_panics(|| {
@@ -248,7 +248,7 @@ pub fn restart_mass_signing(
     })
 }
 
-/// Abre la carpeta donde están los firmados de la Firma masiva (ADR-0011).
+/// Abre la carpeta donde están los firmados de la Firma en lote (ADR-0011).
 #[tauri::command(async)]
 pub fn open_mass_signing_destination(
     app_handle: tauri::AppHandle,

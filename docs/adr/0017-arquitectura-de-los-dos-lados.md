@@ -41,7 +41,7 @@ ni por capa. Cada contexto es una carpeta con su propio mapa:
 | `documents/` | Por dónde entra el documento y dónde cae: destino, soltados, abiertos, recientes, rúbrica y el documento en curso. |
 | `identity/` | Quién firma: PKCS#11, los certificados que hay, los listados con su asa y el `.p12`. |
 | `desktop/` | El escritorio de la persona: canal de distribución, manejadores de `afirma://`, invocación desde fuera, versión publicada y rutas de la máquina. |
-| `rounds/` | La ronda de firmas (ADR-0056): sus reglas puras en `domain/`, el almacén remoto y la sesión de Google como puertos, y Drive como adaptador. Firma y lee firmas por la fachada de `signing/`; no reutiliza nada de `site/` ni de la Firma masiva. |
+| `rounds/` | La ronda de firmas (ADR-0056): sus reglas puras en `domain/`, el almacén remoto y la sesión de Google como puertos, y Drive como adaptador. Firma y lee firmas por la fachada de `signing/`; no reutiliza nada de `site/` ni de la Firma en lote. |
 
 Fuera de los contextos solo cuelgan de la raíz `lib.rs` (la composición), `main.rs`,
 `crossing.rs` (el rasgo y el registro de lo que cruza a la ventana, con `Failure`, que todos

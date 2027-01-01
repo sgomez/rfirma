@@ -58,7 +58,7 @@ export function aSigningSection(overrides: Partial<SigningSection> = {}): Signin
   return { running: false, sign: fn(), back: fn(), ...overrides };
 }
 
-/** Un documento de la lista de la Firma masiva, listo para firmar salvo lo que se pase. */
+/** Un documento de la lista de la Firma en lote, listo para firmar salvo lo que se pase. */
 export function aMassSigningRow(
   name: string,
   overrides: Partial<MassSigningRow> = {},

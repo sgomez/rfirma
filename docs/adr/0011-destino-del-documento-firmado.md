@@ -210,10 +210,10 @@ decide el sistema de diseño en el sitio donde se puede escribir con el ejemplo 
   solo decide si se ofrecen los radios; dónde cae cada firmado lo sigue decidiendo el
   documento.
 
-## Enmienda: la Firma masiva
+## Enmienda: la Firma en lote
 
-- **Bajo el flatpak no se ofrece «junto al original»** en la [Firma
-  masiva](../design/firma-masiva.md): todo va a la carpeta de destino, aunque
+- **Bajo el flatpak no se ofrece «junto al original»** en la [Firma en
+  lote](../design/firma-en-lote.md): todo va a la carpeta de destino, aunque
   dentro de una carpeta del portal sí habría carpeta del original. La regla
   sigue siendo por dato: un fichero que entró dentro de una carpeta del portal
   cuenta como del portal a cualquier profundidad, y en un `.deb` pasa lo mismo.

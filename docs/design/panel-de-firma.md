@@ -185,7 +185,7 @@ El recuadro es uno solo: cambiar de modo no lo mueve.
 **El campo de «Varias»** usa el formato de impresión (`1,6` o `1,60-70,184`) y
 admite páginas contadas desde el final (`-1`, la última; `-3--1`, las tres
 últimas; `2--1`; `1-3,-3--1`), sin el recorte de AutoFirma. Bajo el campo no
-hay ayuda fija: el eco, el mismo que en la [Firma masiva](firma-masiva.md),
+hay ayuda fija: el eco, el mismo que en la [Firma en lote](firma-en-lote.md),
 dice lo tecleado en palabras («La última página», «Las páginas 1 y la
 última») o, si no se dice igual en todos los idiomas, en números del documento
 delante («En este documento, la página 26»); con un error, no hay eco.

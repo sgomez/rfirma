@@ -38,7 +38,7 @@ pub struct SigningRoot {
     pub files: Arc<dyn ports::DocumentBytes + Send + Sync>,
     /// El prompter que solicita el secreto interactivo (PIN), puerto de `identity`.
     pub prompter: Arc<dyn SecretPrompter + Send + Sync>,
-    /// Si se ha pedido detener la Firma masiva en curso.
+    /// Si se ha pedido detener la Firma en lote en marcha.
     pub stop_the_mass_signing: AtomicBool,
 }
 

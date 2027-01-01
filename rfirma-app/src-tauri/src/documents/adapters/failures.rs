@@ -108,10 +108,10 @@ impl From<MassListError> for Failure {
         match error {
             MassListError::Busy => Self::new(
                 "massSigningBusy",
-                "la Firma masiva ya ha empezado: no admite más documentos",
+                "la Firma en lote ya ha empezado: no admite más documentos",
             ),
             MassListError::Empty => {
-                Self::new("massSigningEmpty", "la Firma masiva no tiene documentos")
+                Self::new("massSigningEmpty", "la Firma en lote no tiene documentos")
             }
             MassListError::Dialog(detail) => Self::new("documentUnreadable", detail),
         }

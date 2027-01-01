@@ -40,6 +40,13 @@ escritos también con un solo guion, como en AutoFirma (`-i`, `-alias`,
 
 ## Qué cambia
 
+### En el escritorio
+
+- **Puedes detener una [firma en lote](/manual/firma-en-lote/)** y reintentar después solo
+  los documentos que falten.
+- **La [firma conjunta](/manual/firma-conjunta/)** es propia de rFirma: varias personas
+  firman el mismo PDF, cada una desde su equipo. Es experimental.
+
 ### En las sedes
 
 - **Ves quién pide la firma y qué se firma.** Antes de firmar, la ventana de sede
@@ -51,9 +58,9 @@ escritos también con un solo guion, como en AutoFirma (`-i`, `-alias`,
   rechazado, con un detalle que se puede copiar para la sede.
 - **Los certificados caducados no se ofrecen.**
 - **rFirma no guarda copia** de lo que firmas para una sede.
+- **Si la sede pide SHA-1**, un método poco seguro, la ventana te avisa y tú decides si
+  firmas. Puedes permitirlo siempre en [Preferencias](/manual/preferencias/#firma).
 - **Algunas peticiones se rechazan**, con una explicación en la ventana:
-  - firmas con SHA-1;
-  - XAdES explícita;
   - XMLDSig;
   - cofirma y contrafirma de una factura electrónica;
   - contrafirma en un formato que no sea CAdES, CMS o XAdES;
@@ -63,7 +70,8 @@ escritos también con un solo guion, como en AutoFirma (`-i`, `-alias`,
 ### En la línea de órdenes
 
 - **`countersign` y `batchsign` no existen**: la contrafirma y los lotes se
-  atienden desde las sedes, no desde la terminal.
+  atienden desde las sedes, no desde la terminal. Para firmar varios PDF, usa
+  `masssign`.
 - **La contraseña no se escribe en la orden**: `--password` se rechaza siempre.
   El PIN se escribe en la terminal sin eco, se lee de un descriptor con
   `--password-fd` o se pide en la ventana de `--certgui`.

@@ -1,4 +1,4 @@
-//! Un documento traído delante, abierto, soltado o elegido, quita de delante la Firma masiva, salvo mientras firma.
+//! Un documento traído delante, abierto, soltado o elegido, quita de delante la Firma en lote, salvo mientras firma.
 
 import { useEffect, useRef } from "react";
 import type { Documents } from "./documents/useDocuments";

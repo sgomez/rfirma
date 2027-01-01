@@ -119,7 +119,7 @@ export function sealing(placement: Placement, page: number, pageCount: number): 
   return { ...placement, pages: sealed ?? pages };
 }
 
-/** Las entradas contadas desde el final y las que no caben en este documento, que puede tenerlas otro de la Firma masiva. */
+/** Las entradas contadas desde el final y las que no caben en este documento, que puede tenerlas otro de la Firma en lote. */
 function keptAsWritten(span: PageSpan, pageCount: number): boolean {
   return countsFromEnd(span) || pagesIn(span, pageCount) === null;
 }

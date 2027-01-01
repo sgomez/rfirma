@@ -41,7 +41,7 @@ export const ca: Dictionary = {
   "hero.trust.keys": "La clau privada no surt del teu equip",
   "hero.trust.formats": "CAdES, PAdES, XAdES i FacturaE",
   "hero.trust.langs": "En cinc idiomes",
-  "hero.trust.mass": "Signatura en lot",
+  "hero.trust.mass": "Signatura per lots",
   "hero.window.title": "rFirma — Solicitud-subvencion.pdf",
   "hero.screenshot.alt":
     "Finestra principal de rFirma: visor del document, col·locació de la signatura visible i tauler lateral de signatura",
@@ -119,9 +119,14 @@ export const ca: Dictionary = {
   "comparison.stamp.label": "Signatura visible",
   "comparison.stamp.autofirma": "Amb coordenades",
   "comparison.stamp.rfirma": "L'arrossegues sobre la pàgina",
+  "comparison.mass.label": "Signatura per lots",
+  "comparison.mass.autofirma": "Diversos fitxers o carpetes, des de la seva finestra",
+  "comparison.mass.rfirma":
+    "Diversos PDF amb una sola configuració i un sol PIN, des de la finestra o el terminal",
   "comparison.joint.label": "Signatura conjunta",
   "comparison.joint.autofirma": "No en té",
-  "comparison.joint.rfirma": "En desenvolupament: diverses persones signen el mateix PDF",
+  "comparison.joint.rfirma":
+    "Experimental: amb un enllaç, diverses persones signen el mateix PDF, cadascuna des del seu equip",
   "comparison.lang.label": "Idiomes",
   "comparison.lang.autofirma": "Castellà",
   "comparison.lang.rfirma": "Castellà, català, basc, gallec i anglès",
@@ -131,7 +136,8 @@ export const ca: Dictionary = {
   "comparison.cli.label": "Línia d'ordres",
   "comparison.cli.autofirma":
     "<code>sign</code>, <code>cosign</code>, <code>listaliases</code> i <code>verify</code>",
-  "comparison.cli.rfirma": "Les mateixes i, a més, <code>masssign</code> per signar en lot",
+  "comparison.cli.rfirma":
+    "Les mateixes i, a més, <code>masssign</code> per a la signatura per lots",
   "comparison.updates.label": "Actualitzacions",
   "comparison.updates.autofirma": "Descàrrega manual",
   "comparison.updates.rfirma": "Automàtiques",
@@ -187,7 +193,7 @@ export const ca: Dictionary = {
   "transparency.key.body":
     "Baixa la clau pública, <a href=\"https://rfirma.com/rfirma.asc\">rfirma.asc</a>, i comprova'n l'empremta amb <code>gpg --show-keys rfirma.asc</code>:",
   "transparency.google":
-    "rFirma només serveix per signar documents: no fa servir intel·ligència artificial ni genera imatges. Només fa servir les API de Google si organitzes una signatura conjunta, en què diverses persones signen el mateix PDF, per desar-ne els fitxers al teu Drive.",
+    "rFirma només serveix per signar documents: no fa servir intel·ligència artificial ni genera imatges. Només fa servir les API de Google si organitzes una signatura conjunta, en què diverses persones signen el mateix PDF, per desar-ne els fitxers al teu Drive. La signatura conjunta encara és experimental.",
 
   "footer.tagline":
     "Signatura electrònica nativa per al teu escriptori, amb el motor criptogràfic oficial i sense instal·lar Java.",

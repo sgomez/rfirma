@@ -73,7 +73,7 @@ Historias: «1 · Iniciar una firma conjunta».
    «Firmar», tras firmar y al reabrir otro día. No necesita certificado; en un
    PDF que ya trae firmas sale cuando termina la primera búsqueda de
    certificados. No está si el PDF no se puede compartir ni en la
-   [Firma masiva](firma-masiva.md). Se desactiva mientras se firma y si el PDF no
+   [Firma en lote](firma-en-lote.md). Se desactiva mientras se firma y si el PDF no
    cabe en una firma conjunta: entonces debajo se lee lo que ocupa, redondeado
    hacia arriba a la décima de MB, y el máximo, como descripción del botón.
 3. **«¿Quién más firma?»** ocupa la columna izquierda, con la marca
@@ -166,7 +166,7 @@ Historias: «5 · Encuentras las que tienes en marcha».
 `MainWindow`, `DocumentTabs`, `Welcome`, `DropZone`, `DocumentViewer`,
 `SigningPanel`, `Combobox`, `SignaturesPanel`, `SignatureCards`, `Dialog`, `Admonition`,
 `Menu`, `ProgressBar`, `Badge`, `Button` e `Icon`. La columna izquierda es la de
-la [Firma masiva](firma-masiva.md). Texto con `.rf-title`, `.rf-body`,
+la [Firma en lote](firma-en-lote.md). Texto con `.rf-title`, `.rf-body`,
 `.rf-label` y `.rf-caption`; atenuado con `--rf-text-muted`; el punto, con
 `--rf-primary`.
 
@@ -175,8 +175,8 @@ la [Firma masiva](firma-masiva.md). Texto con `.rf-title`, `.rf-body`,
 - **Se puede compartir sin haber firmado**, porque quien reúne las firmas no
   siempre firma. «Firmar» sigue siendo el único botón principal. Quien organiza y
   también firma, firma antes.
-- **La izquierda es para el estado y la derecha para firmar**, como en la Firma
-  masiva. Se descartaron el asistente por pasos y una sección propia con los
+- **La izquierda es para el estado y la derecha para firmar**, como en la Firma en
+  lote. Se descartaron el asistente por pasos y una sección propia con los
   documentos y las personas a la vez, porque no se sabía qué lista mandaba.
 - **Quién eres lo dices tú, no tu certificado**: quien organiza escribe un correo,
   un mote o un nombre a medias. El certificado solo reconoce a quien ya ha

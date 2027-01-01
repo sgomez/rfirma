@@ -48,10 +48,10 @@ pub const FAILED: i32 = 1;
 /// El código de salida de una línea de órdenes que no se atiende tal como llega.
 pub const REFUSED: i32 = 2;
 
-/// El código de salida de una Firma masiva que empezó y dejó algún documento sin firmar.
+/// El código de salida de una Firma en lote que empezó y dejó algún documento sin firmar.
 pub const PARTIALLY_SIGNED: i32 = 3;
 
-/// El código de salida de una Firma masiva que un Ctrl-C detuvo entre documentos.
+/// El código de salida de una Firma en lote que un Ctrl-C detuvo entre documentos.
 pub const INTERRUPTED: i32 = 130;
 
 /// Lo que la línea de órdenes alcanza del mundo.

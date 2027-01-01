@@ -119,9 +119,14 @@ export const en: Dictionary = {
   "comparison.stamp.label": "Visible signature",
   "comparison.stamp.autofirma": "By coordinates",
   "comparison.stamp.rfirma": "Drag it onto the page",
+  "comparison.mass.label": "Batch signing",
+  "comparison.mass.autofirma": "Several files or folders, from its window",
+  "comparison.mass.rfirma":
+    "Several PDFs with the same settings, entering your PIN just once, from the window or the terminal",
   "comparison.joint.label": "Joint signing",
   "comparison.joint.autofirma": "Not available",
-  "comparison.joint.rfirma": "In development: several people sign the same PDF",
+  "comparison.joint.rfirma":
+    "Experimental: with a link, several people can sign the same PDF, each on their own computer",
   "comparison.lang.label": "Languages",
   "comparison.lang.autofirma": "Spanish",
   "comparison.lang.rfirma": "Spanish, Catalan, Basque, Galician and English",
@@ -187,7 +192,7 @@ export const en: Dictionary = {
   "transparency.key.body":
     'Download the public key, <a href="https://rfirma.com/rfirma.asc">rfirma.asc</a>, and check its fingerprint with <code>gpg --show-keys rfirma.asc</code>:',
   "transparency.google":
-    "rFirma only signs documents: it does not use artificial intelligence or generate images. It only uses Google APIs if you organise a joint signing, where several people sign the same PDF, to store its files in your Drive.",
+    "rFirma only signs documents: it does not use artificial intelligence or generate images. It only uses Google APIs if you organise a joint signing, where several people sign the same PDF, to store its files in your Drive. Joint signing is still experimental.",
 
   "footer.tagline":
     "Native electronic signatures for your desktop, with the official cryptographic engine and no Java to install.",

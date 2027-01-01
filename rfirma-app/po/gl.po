@@ -214,7 +214,7 @@ msgid "errors.messages.noFreeName.body"
 msgstr "Move ou renomea os anteriores e volve asinar."
 
 msgid "errors.messages.cancelled.title"
-msgstr "A sinatura masiva detívose antes de chegar a este documento"
+msgstr "A sinatura en lote detívose antes de chegar a este documento"
 
 msgid "errors.messages.cancelled.body"
 msgstr "Volve escollelo para asinalo."
@@ -336,7 +336,7 @@ msgstr "Abrir"
 msgid "tabs.pdf"
 msgstr "PDF…"
 
-#. Entrada del menú «Abrir» que elige una carpeta para la Firma masiva.
+#. Entrada del menú «Abrir» que elige una carpeta para la Firma en lote.
 msgid "tabs.folder"
 msgstr "Cartafol…"
 
@@ -352,7 +352,7 @@ msgstr "Abrir ligazón…"
 msgid "tabs.openPdf"
 msgstr "Abrir PDF…"
 
-#. Botón de la zona de soltar y entrada de «Añadir…» que elige una carpeta para la Firma masiva.
+#. Botón de la zona de soltar y entrada de «Añadir…» que elige una carpeta para la Firma en lote.
 msgid "tabs.openFolder"
 msgstr "Abrir cartafol…"
 
@@ -360,19 +360,19 @@ msgstr "Abrir cartafol…"
 msgid "tabs.openPdfShortcut"
 msgstr "Ctrl+O"
 
-#. Nombre accesible de la flecha del botón partido de abrir, que despliega la Firma masiva y los recientes.
+#. Nombre accesible de la flecha del botón partido de abrir, que despliega la Firma en lote y los recientes.
 msgid "tabs.openMenu"
 msgstr "Máis formas de abrir"
 
-#. Encabezado de la Firma masiva en el menú de abrir: varios PDF de una vez.
+#. Encabezado de la Firma en lote en el menú de abrir: varios PDF de una vez.
 msgid "massSigning.heading"
 msgstr "Asinar varios documentos"
 
-#. Entrada que elige varios ficheros para la Firma masiva.
+#. Entrada que elige varios ficheros para la Firma en lote.
 msgid "massSigning.files"
 msgstr "Ficheiros…"
 
-#. Nombre de la pestaña de la Firma masiva; {{count}} es cuántos documentos tiene la lista.
+#. Nombre de la pestaña de la Firma en lote; {{count}} es cuántos documentos tiene la lista.
 msgid "massSigning.tab"
 msgid_plural "massSigning.tab"
 msgstr[0] "{{count}} documento"
@@ -383,7 +383,7 @@ msgstr[2] "{{count}} documentos"
 msgid "massSigning.add"
 msgstr "Engadir…"
 
-#. Nombre accesible de la lista de documentos de la Firma masiva, no un título visible.
+#. Nombre accesible de la lista de documentos de la Firma en lote, no un título visible.
 msgid "massSigning.list"
 msgstr "Documentos"
 
@@ -406,16 +406,16 @@ msgstr "Incluír {{name}}"
 msgid "massSigning.groupSome"
 msgstr "{{on}} de {{total}}"
 
-#. Botón de firmar de la Firma masiva; {{count}} es cuántos documentos van marcados.
+#. Botón de firmar de la Firma en lote; {{count}} es cuántos documentos van marcados.
 msgid "massSigning.signCount"
 msgid_plural "massSigning.signCount"
 msgstr[0] "Asinar {{count}} documento"
 msgstr[1] "Asinar {{count}} documentos"
 msgstr[2] "Asinar {{count}} documentos"
 
-#. Nombre accesible de la tabla de documentos de la Firma masiva, no un título visible.
+#. Nombre accesible de la tabla de documentos de la Firma en lote, no un título visible.
 msgid "massSigning.table"
-msgstr "Documentos da sinatura masiva"
+msgstr "Documentos da sinatura en lote"
 
 #. Estado de un documento que ya trae firmas; se firma igual.
 msgid "massSigning.row.previous"
@@ -444,7 +444,7 @@ msgstr "Non se pode ler"
 msgid "massSigning.row.out.other"
 msgstr "Non se pode asinar"
 
-#. «Guardar en» de la Firma masiva cuando cada firma cae junto a su original.
+#. «Guardar en» de la Firma en lote cuando cada firma cae junto a su original.
 msgid "massSigning.besideEach"
 msgstr "Xunto a cada orixinal"
 
@@ -460,11 +460,11 @@ msgstr "<cartafol>/<nome>-firmado.pdf"
 msgid "massSigning.progress"
 msgstr "Asinando {{current}} de {{total}}"
 
-#. Nombre accesible de la barra de progreso de la Firma masiva, no un título visible.
+#. Nombre accesible de la barra de progreso de la Firma en lote, no un título visible.
 msgid "massSigning.progressLabel"
-msgstr "Sinatura masiva"
+msgstr "Sinatura en lote"
 
-#. Botón bajo la barra que detiene la Firma masiva: el documento en curso termina y los demás quedan sin firmar.
+#. Botón bajo la barra que detiene la Firma en lote: el documento en curso termina y los demás quedan sin firmar.
 msgid "massSigning.stop"
 msgstr "Deter"
 
@@ -488,7 +488,7 @@ msgstr "Asinado sen sinatura visible"
 msgid "massSigning.row.failed"
 msgstr "Sen asinar"
 
-#. Estado de un documento que quedó sin firmar porque la persona detuvo la Firma masiva.
+#. Estado de un documento que quedó sin firmar porque la persona detuvo la Firma en lote.
 msgid "massSigning.row.stopped"
 msgstr "Sen asinar · detida"
 
@@ -519,19 +519,19 @@ msgstr[0] "Reintentar o que falta"
 msgstr[1] "Reintentar os que faltan"
 msgstr[2] "Reintentar os que faltan"
 
-#. Aviso de que no se puede añadir a la Firma masiva mientras firma o enseña su resultado.
+#. Aviso de que no se puede añadir a la Firma en lote mientras firma o enseña su resultado.
 msgid "massSigning.busy"
-msgstr "Remata a sinatura masiva en curso antes de engadir documentos."
+msgstr "Remata a sinatura en lote actual antes de engadir documentos."
 
-#. Pregunta al cerrar la pestaña o la ventana con la Firma masiva en marcha.
+#. Pregunta al cerrar la pestaña o la ventana con la Firma en lote en marcha.
 msgid "massSigning.close.question"
-msgstr "Hai unha sinatura masiva en curso. Queres detela e pechar?"
+msgstr "A sinatura en lote non rematou. Queres detela e pechar?"
 
 #. Respuesta que deja seguir firmando.
 msgid "massSigning.close.keep"
 msgstr "Seguir asinando"
 
-#. Respuesta que detiene la Firma masiva y cierra cuando termina el documento en curso.
+#. Respuesta que detiene la Firma en lote y cierra cuando termina el documento en curso.
 msgid "massSigning.close.confirm"
 msgstr "Deter e pechar"
 

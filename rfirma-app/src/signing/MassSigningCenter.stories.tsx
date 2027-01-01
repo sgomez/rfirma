@@ -1,4 +1,4 @@
-//! Las historias de la Firma masiva en la ventana entera: revisar en la vista única, ficheros sueltos, firmando, el resultado, la lista detenida y cerrar firmando.
+//! Las historias de la Firma en lote en la ventana entera: revisar en la vista única, ficheros sueltos, firmando, el resultado, la lista detenida y cerrar firmando.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
@@ -184,20 +184,20 @@ function Batch({
 }
 
 const meta = {
-  title: "Pantallas/Firma/Firma masiva",
+  title: "Pantallas/Firma/Firma en lote",
   component: Batch,
   parameters: {
     docs: {
       description: {
         component: [
-          "La pestaña de la Firma masiva en una sola vista: el árbol de subcarpetas, con el estado de cada fila en un icono, y a su derecha el documento de la fila elegida, donde se coloca el recuadro para todos. Firmando y en el resultado, la lista ocupa todo el centro.",
-          "Úsala en la región del visor de `MainWindow` cuando la pestaña de la Firma masiva está delante; el panel es el de firma de siempre.",
+          "La pestaña de la Firma en lote en una sola vista: el árbol de subcarpetas, con el estado de cada fila en un icono, y a su derecha el documento de la fila elegida, donde se coloca el recuadro para todos. Firmando y en el resultado, la lista ocupa todo el centro.",
+          "Úsala en la región del visor de `MainWindow` cuando la pestaña de la Firma en lote está delante; el panel es el de firma de siempre.",
           "No pongas cajas de aviso en la lista: el estado va en la fila.",
         ].join("\n\n"),
       },
     },
     layout: "centered",
-    // La pestaña de la Firma masiva va en `DocumentTabs`, con el mismo hermano dentro del `tablist`.
+    // La pestaña de la Firma en lote va en `DocumentTabs`, con el mismo hermano dentro del `tablist`.
     a11y: { config: { rules: [{ id: "aria-required-children", enabled: false }] } },
   },
   decorators: [

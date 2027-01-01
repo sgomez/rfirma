@@ -1,4 +1,4 @@
-//! La Firma masiva del escritorio vista desde la firma: lo que se comprueba de cada PDF antes del PIN y su ciclo con un solo secreto, el mismo recuadro y sus páginas resueltas en cada documento.
+//! La Firma en lote del escritorio vista desde la firma: lo que se comprueba de cada PDF antes del PIN y su ciclo con un solo secreto, el mismo recuadro y sus páginas resueltas en cada documento.
 
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};

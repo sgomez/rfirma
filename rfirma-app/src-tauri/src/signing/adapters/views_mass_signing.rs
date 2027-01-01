@@ -1,4 +1,4 @@
-//! Los tipos de la Firma masiva que cruzan a la ventana —la lista revisada, el avance y el resultado—, con nombres y carpetas para enseñar y ninguna ruta (ADR-0011).
+//! Los tipos de la Firma en lote que cruzan a la ventana —la lista revisada, el avance y el resultado—, con nombres y carpetas para enseñar y ninguna ruta (ADR-0011).
 
 use std::path::Path;
 
@@ -14,7 +14,7 @@ use crate::signing::application::mass_signing::{pages_unresolved, PAGE_NOT_FOUND
 use crate::signing::domain::PageSet;
 
 crossing! {
-    /// En qué punto está la Firma masiva.
+    /// En qué punto está la Firma en lote.
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
     #[serde(rename_all = "camelCase")]
     pub enum MassSigningPhaseView {
@@ -62,7 +62,7 @@ crossing! {
 }
 
 crossing! {
-    /// Dónde cae la Firma masiva: la carpeta de destino y cuántos documentos van junto a su original.
+    /// Dónde cae la Firma en lote: la carpeta de destino y cuántos documentos van junto a su original.
     #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
     #[serde(rename_all = "camelCase")]
     pub struct MassSigningDestinationView {
@@ -95,7 +95,7 @@ impl MassSigningDestinationView {
 }
 
 crossing! {
-    /// La lista de la Firma masiva tal como se revisa antes del PIN.
+    /// La lista de la Firma en lote tal como se revisa antes del PIN.
     #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
     #[serde(rename_all = "camelCase")]
     pub struct MassSigningListView {
@@ -230,7 +230,7 @@ fn shown_landing_folder(landing: &Path, destination: &Path) -> Option<String> {
 }
 
 crossing! {
-    /// El avance de la Firma masiva: el documento que acaba de salir y su posición.
+    /// El avance de la Firma en lote: el documento que acaba de salir y su posición.
     #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
     #[serde(rename_all = "camelCase")]
     pub struct MassSigningProgressView {
@@ -244,7 +244,7 @@ crossing! {
 }
 
 crossing! {
-    /// El resultado de la Firma masiva: cada documento y las cuentas del panel.
+    /// El resultado de la Firma en lote: cada documento y las cuentas del panel.
     #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
     #[serde(rename_all = "camelCase")]
     pub struct MassSigningReportView {

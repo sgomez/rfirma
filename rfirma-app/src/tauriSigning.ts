@@ -1,4 +1,4 @@
-//! Los puertos de Tauri de la firma: certificados, las tres etapas, la rúbrica, la última firma visible, el sello, el destino, la apertura del firmado y la Firma masiva.
+//! Los puertos de Tauri de la firma: certificados, las tres etapas, la rúbrica, la última firma visible, el sello, el destino, la apertura del firmado y la Firma en lote.
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -262,7 +262,7 @@ export function tauriSignedDocumentOpener(): SignedDocumentOpener {
 const MASS_SIGNING_DROPPED = "mass-signing-dropped";
 const MASS_SIGNING_PROGRESS = "mass-signing-progress";
 
-/** La lista de la Firma masiva en el backend, y el evento con que lo soltado es para ella. */
+/** La lista de la Firma en lote en el backend, y el evento con que lo soltado es para ella. */
 export function tauriMassSigning(): MassSigningBackend {
   return {
     chooseFiles: () => invoke<MassSigningList | null>("choose_mass_signing_files"),

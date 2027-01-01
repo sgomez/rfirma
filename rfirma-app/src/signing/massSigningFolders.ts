@@ -1,4 +1,4 @@
-//! La lista de la Firma masiva como árbol de las subcarpetas de lo que entró, con cada carpeta de entrada como nivel si entró más de una: en cada carpeta, primero sus subcarpetas y luego sus documentos, con los rechazados al final. Sin React.
+//! La lista de la Firma en lote como árbol de las subcarpetas de lo que entró, con cada carpeta de entrada como nivel si entró más de una: en cada carpeta, primero sus subcarpetas y luego sus documentos, con los rechazados al final. Sin React.
 
 import type { MassSigningRow } from "./massSigning";
 

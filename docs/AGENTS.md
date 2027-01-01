@@ -116,7 +116,7 @@ conformidad.
 `visor-de-documento` · `panel-de-firma` · `preferencias` · `dialogo-pin` ·
 `dialogo-progreso-firma` · `dialogo-paginas-sin-firma-visible` ·
 `dialogo-firmar-de-todos-modos` ·
-`firma-masiva` (la pestaña de la Firma masiva: revisar, firmando y resultado) ·
+`firma-en-lote` (la pestaña de la Firma en lote: revisar, firmando y resultado) ·
 `firma-conjunta` (varias personas firman un PDF con un enlace: iniciarla, firmar, seguirla y encontrarla) ·
 `dialogo-ver-firmas` (las firmas que ya trae el documento, con su validez, antes de firmar) ·
 `acerca-de` ·

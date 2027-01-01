@@ -201,7 +201,7 @@ pub trait DocumentSigner {
     /// El documento firmado, o por qué no ha salido.
     fn sign(&self, request: &CommandLineSigning<'_>) -> Result<Vec<u8>, String>;
 
-    /// Un documento de una Firma masiva, con el secreto de `secret`: se pide la primera vez que el token lo exige, una sola vez y sin reintento.
+    /// Un documento de una Firma en lote, con el secreto de `secret`: se pide la primera vez que el token lo exige, una sola vez y sin reintento.
     fn sign_in_a_batch(
         &self,
         request: &CommandLineSigning<'_>,
@@ -215,7 +215,7 @@ pub trait DocumentSigner {
     fn remembered(&self) -> Option<CertificateRef>;
 }
 
-/// Por qué no salió un documento de una Firma masiva.
+/// Por qué no salió un documento de una Firma en lote.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BatchSigningFailure {
     /// El certificado no abre sesión —el PIN no vale o no se ha podido pedir—, y con él no se ha firmado nada.

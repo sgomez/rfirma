@@ -1,4 +1,4 @@
-//! La lista de la Firma masiva como árbol de carpetas sobre `Tree` de react-aria: casillas de tres estados mientras se revisa, el estado de cada fila y la fila elegida.
+//! La lista de la Firma en lote como árbol de carpetas sobre `Tree` de react-aria: casillas de tres estados mientras se revisa, el estado de cada fila y la fila elegida.
 
 import type { TFunction } from "i18next";
 import { type KeyboardEvent, useState } from "react";

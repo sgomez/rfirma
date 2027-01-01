@@ -11,9 +11,10 @@ PDF.
 
 ## 1. Abrir el documento
 
-- Pulsa **Abrir PDF…** (o `Ctrl+O`) y elige el fichero. El selector se abre en la
-  última carpeta que usaste.
-- O arrastra el PDF sobre la ventana.
+- Pulsa **Abrir** (o `Ctrl+O`) y elige el fichero. Si no hay nada abierto, también
+  tienes el botón **Abrir PDF…**. El selector se abre en la última carpeta que usaste.
+- O arrastra el PDF sobre la ventana. Si sueltas varios, o una carpeta, empieza una [firma
+  en lote](/manual/firma-en-lote/).
 - Si has firmado antes, la flecha del botón y la ventana vacía enseñan los
   documentos recientes.
 

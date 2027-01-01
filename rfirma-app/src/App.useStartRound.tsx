@@ -21,7 +21,7 @@ interface StartRoundInput {
   sharing: Pick<RoundSharing, "created" | "openedLater">;
   ports: Pick<MainWindowPorts, "googleAccount" | "clock">;
   documents: Pick<Documents, "active" | "tabs">;
-  /** Con la Firma masiva delante no se enseña ninguna. */
+  /** Con la Firma en lote delante no se enseña ninguna. */
   hidden: boolean;
   journey: SigningJourney;
   certificates: CertificateListing;

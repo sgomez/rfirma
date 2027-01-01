@@ -14,6 +14,9 @@ comprueba el resultado.
 - **[Instalación](/manual/instalacion/)**, en Linux, Windows y macOS, con la huella de
   la clave GPG.
 - **[Firmar un PDF](/manual/firmar-un-pdf/)**, con firma visible y rúbrica.
+- **[Firma en lote](/manual/firma-en-lote/)**: varios PDF de una vez, con un solo PIN.
+- **[Firma conjunta](/manual/firma-conjunta/)**: varias personas firman el mismo PDF,
+  cada una desde su equipo. Es experimental.
 - **[Ver las firmas](/manual/ver-las-firmas/)** de un documento firmado.
 - **[Firmar en una sede electrónica](/manual/firmar-en-una-sede/)**: qué pasa al
   pulsar «Firmar» en la web.

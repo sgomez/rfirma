@@ -41,7 +41,7 @@ export const eu: Dictionary = {
   "hero.trust.keys": "Gako pribatua ez da zure ordenagailutik ateratzen",
   "hero.trust.formats": "CAdES, PAdES, XAdES eta FacturaE",
   "hero.trust.langs": "Bost hizkuntzatan",
-  "hero.trust.mass": "Dokumentuen sinadura masiboa",
+  "hero.trust.mass": "Sortakako sinadura",
   "hero.window.title": "rFirma — Solicitud-subvencion.pdf",
   "hero.screenshot.alt":
     "rFirmaren leiho nagusia: dokumentuaren ikustailea, sinadura ikusgaiaren kokapena eta alboko sinadura-panela",
@@ -121,9 +121,14 @@ export const eu: Dictionary = {
   "comparison.stamp.label": "Sinadura ikusgaia",
   "comparison.stamp.autofirma": "Koordenatuen bidez",
   "comparison.stamp.rfirma": "Orrira arrastatuta",
-  "comparison.joint.label": "Sinadura bateratua",
+  "comparison.mass.label": "Sortakako sinadura",
+  "comparison.mass.autofirma": "Hainbat fitxategi edo karpeta, bere leihotik",
+  "comparison.mass.rfirma":
+    "Hainbat PDF, konfigurazio bakar batekin eta PIN bakar batekin, leihotik edo terminaletik",
+  "comparison.joint.label": "Baterako sinadura",
   "comparison.joint.autofirma": "Ez dauka",
-  "comparison.joint.rfirma": "Garatzen: hainbat pertsonak PDF bera sinatzen dute",
+  "comparison.joint.rfirma":
+    "Esperimentala: hainbat pertsonak PDF bera sinatzen dute, nork bere ordenagailutik, esteka baten bidez",
   "comparison.lang.label": "Hizkuntzak",
   "comparison.lang.autofirma": "Gaztelania",
   "comparison.lang.rfirma": "Gaztelania, katalana, euskara, galiziera eta ingelesa",
@@ -190,7 +195,7 @@ export const eu: Dictionary = {
   "transparency.key.body":
     'Deskargatu gako publikoa, <a href="https://rfirma.com/rfirma.asc">rfirma.asc</a>, eta egiaztatu haren hatz-marka <code>gpg --show-keys rfirma.asc</code> erabiliz:',
   "transparency.google":
-    "rFirma dokumentuak sinatzeko bakarrik da: ez du adimen artifizialik erabiltzen, ezta irudirik sortzen ere. Googleren APIak sinadura bateratu bat antolatzen baduzu bakarrik erabiltzen ditu (hainbat pertsonak PDF bera sinatzen dute), haren fitxategiak zure Driven gordetzeko.",
+    "rFirma dokumentuak sinatzeko bakarrik da: ez du adimen artifizialik erabiltzen, ezta irudirik sortzen ere. Googleren APIak baterako sinadura bat antolatzen baduzu bakarrik erabiltzen ditu (hainbat pertsonak PDF bera sinatzen dute), haren fitxategiak zure Driven gordetzeko. Baterako sinadura esperimentala da oraindik.",
 
   "footer.tagline":
     "Zure mahaigainerako sinadura elektroniko natiboa, motor kriptografiko ofizialarekin eta Java instalatu gabe.",

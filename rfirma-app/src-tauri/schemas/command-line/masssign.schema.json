@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://rfirma.sgomez.me/schemas/command-line/masssign.schema.json",
   "title": "rfirma masssign --json",
-  "description": "El resultado de una Firma masiva: el certificado y el formato, y por cada documento su fichero firmado o el motivo de que no se firmara.",
+  "description": "El resultado de una Firma en lote: el certificado y el formato, y por cada documento su fichero firmado o el motivo de que no se firmara.",
   "type": "object",
   "properties": {
     "format": {
@@ -36,7 +36,7 @@
             "type": "string"
           },
           "failure": {
-            "description": "La situación del ADR-0009 que impidió firmarlo, en camelCase; cancelled si la Firma masiva se detuvo antes de llegar a él. Solo si no se firmó.",
+            "description": "La situación del ADR-0009 que impidió firmarlo, en camelCase; cancelled si la Firma en lote se detuvo antes de llegar a él. Solo si no se firmó.",
             "type": "string",
             "pattern": "^[a-z][A-Za-z0-9]*$"
           },
