@@ -1,4 +1,5 @@
 use super::*;
+use crate::signing::domain::DocumentFinding;
 
 const SIGNED_BEFORE: &[u8] = b"%PDF-1.4 con firmas";
 
@@ -8,7 +9,7 @@ fn valid_previous_signatures_do_not_stop_anything_and_are_warned_once_for_the_wh
     with_the_content(&files, A, SIGNED_BEFORE);
     with_the_content(&files, "/carpeta/c.pdf", SIGNED_BEFORE);
     let reader = Reading {
-        signed: vec!["con firmas"],
+        reports: vec![("con firmas", signed_by(a_prior_signature()))],
         ..Reading::of_pages(3)
     };
 
@@ -45,11 +46,25 @@ fn valid_previous_signatures_do_not_stop_anything_and_are_warned_once_for_the_wh
 const EXPIRED_BEFORE: &[u8] = b"%PDF-1.4 con una firma caducada";
 const ALTERED_AFTER: &[u8] = b"%PDF-1.4 alterado tras firmarse";
 
+fn signed_by(signature: DocumentSignature) -> DocumentSignatures {
+    DocumentSignatures::new(vec![signature], false)
+}
+
 fn reading_problems() -> Reading {
+    let expired = DocumentSignature {
+        validity: Validity::Expired,
+        ..a_prior_signature()
+    };
     Reading {
-        signed: vec!["con firmas"],
-        expired: vec!["firma caducada"],
-        altered: vec!["alterado"],
+        reports: vec![
+            ("con firmas", signed_by(a_prior_signature())),
+            ("firma caducada", signed_by(expired)),
+            (
+                "alterado",
+                signed_by(a_prior_signature())
+                    .with_findings(vec![DocumentFinding::ContentAddedOnTop]),
+            ),
+        ],
         ..Reading::of_pages(3)
     }
 }

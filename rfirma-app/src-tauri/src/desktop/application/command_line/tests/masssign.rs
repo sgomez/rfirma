@@ -3,7 +3,7 @@ use serde_json::{json, Value};
 use super::schema::conforming_json;
 use super::*;
 use crate::desktop::ports::BatchSigningFailure;
-use crate::signing::domain::{DocumentFinding, DocumentSignature, Validity};
+use crate::signing::domain::{DocumentSignature, Validity};
 
 const A: &str = "/carpeta/a.pdf";
 const B: &str = "/carpeta/b.pdf";
@@ -126,9 +126,7 @@ fn pdfs(paths: &[&str]) -> FilesInMemory {
 
 struct Reading {
     page_count: u32,
-    signed: Vec<&'static str>,
-    expired: Vec<&'static str>,
-    altered: Vec<&'static str>,
+    reports: Vec<(&'static str, DocumentSignatures)>,
     cannot_read: Vec<&'static str>,
 }
 
@@ -136,9 +134,7 @@ impl Reading {
     fn of_pages(page_count: u32) -> Self {
         Self {
             page_count,
-            signed: Vec::new(),
-            expired: Vec::new(),
-            altered: Vec::new(),
+            reports: Vec::new(),
             cannot_read: Vec::new(),
         }
     }
@@ -150,25 +146,13 @@ impl SignatureReading for Reading {
         if self.cannot_read.iter().any(|marker| text.contains(marker)) {
             return Err("no se puede abrir".to_owned());
         }
-        let has = |markers: &[&str]| markers.iter().any(|marker| text.contains(marker));
-        let signatures = if has(&self.expired) {
-            vec![DocumentSignature {
-                validity: Validity::Expired,
-                ..a_prior_signature()
-            }]
-        } else if has(&self.signed) || has(&self.altered) {
-            vec![a_prior_signature()]
-        } else {
-            Vec::new()
-        };
-        let findings = if has(&self.altered) {
-            vec![DocumentFinding::ContentAddedOnTop]
-        } else {
-            Vec::new()
-        };
-        Ok(DocumentSignatures::new(signatures, false)
-            .with_findings(findings)
-            .with_page_count(self.page_count))
+        let report = self
+            .reports
+            .iter()
+            .find(|(marker, _)| text.contains(marker))
+            .map(|(_, report)| report.clone())
+            .unwrap_or_default();
+        Ok(report.with_page_count(self.page_count))
     }
 }
 
