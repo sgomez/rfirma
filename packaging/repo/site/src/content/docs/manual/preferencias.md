@@ -61,9 +61,39 @@ conjunta](/manual/firma-conjunta/), que es experimental:
   cuenta. **Cerrar sesión** borra la sesión de tu equipo y retira el permiso que diste en
   Google. Si rFirma no puede guardar la sesión en el llavero del sistema, te avisa de que
   se cerrará al salir.
-- **Usar mi propio cliente de Google**: para conectar con Google a través de un
-  proyecto tuyo de Google Cloud. Con **Elegir fichero…** cargas el JSON de un cliente de «aplicación de
-  escritorio». Si lo cambias o lo quitas, se cierra la sesión.
+- **Usar mi propio cliente de Google**: para conectar con Google a través de un proyecto
+  tuyo de Google Cloud. Con **Elegir fichero…** cargas su JSON. Si lo cambias o lo quitas,
+  se cierra la sesión.
+
+### Usar tu propio cliente de Google
+
+**Casi nadie lo necesita**: los paquetes de rFirma ya traen el suyo. Te sirve si prefieres
+que la conexión pase por un proyecto tuyo y no por el de rFirma, o si has compilado la
+aplicación por tu cuenta. Quien firma con tu enlace no tiene que hacer nada.
+
+En la [consola de Google Cloud](https://console.cloud.google.com/), cuyos nombres pueden
+salir en tu idioma:
+
+1. Crea un proyecto.
+2. En **APIs & Services → Library**, busca **Google Drive API** y pulsa **Enable**.
+3. En **Google Auth Platform**, pulsa **Get started** y rellena los datos de la aplicación.
+   En **Audience**, elige **External** si tu cuenta es personal.
+4. En **Data Access**, añade el permiso `drive.file`, que solo da acceso a los ficheros que
+   crea rFirma.
+5. En **Audience**, pulsa **Publish app**. Si la dejas en pruebas (**Testing**), tendrás que
+   añadir tu cuenta en **Test users** y volver a iniciar sesión cada 7 días.
+6. En **Clients**, pulsa **Create client**, elige **Desktop app** y descarga el JSON en ese
+   momento: Google solo enseña el secreto completo al crear el cliente.
+
+Después, en rFirma, abre **Preferencias → Firma conjunta**, carga el JSON con **Elegir
+fichero…** y pulsa **Iniciar sesión…**. No compartas ese fichero: lleva el secreto de tu
+cliente.
+
+:::caution[Cambia de cliente sin firmas conjuntas en marcha]
+Google solo deja a cada cliente gestionar los ficheros que creó. Si pones, cambias o quitas
+el tuyo, **Dejar de compartir…** no funcionará con las firmas conjuntas anteriores: déjalas
+de compartir antes, o borra sus carpetas a mano en Drive.
+:::
 
 ## Apariencia
 

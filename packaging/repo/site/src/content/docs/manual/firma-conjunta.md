@@ -15,7 +15,8 @@ es un solo PDF con todas las firmas.
 ## Qué hace falta
 
 - **Quien organiza** necesita una cuenta de Google: el documento se guarda cifrado en su
-  Drive.
+  Drive. Si lo prefiere, puede conectar con [su propio cliente de
+  Google](/manual/preferencias/#usar-tu-propio-cliente-de-google).
 - **Quien firma** necesita rFirma, su certificado y el enlace. No le hace falta cuenta de
   Google.
 
