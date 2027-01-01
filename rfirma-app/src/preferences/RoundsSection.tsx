@@ -11,21 +11,27 @@ import { Row } from "../design-system/Row";
 import { ErrorNotice } from "../errors/ErrorNotice";
 import { errorText } from "../errors/errorMessage";
 import type { GoogleAccount, GoogleSession } from "../rounds/googleAccount";
+import { isStillSharedByYou, type RememberedRound } from "../rounds/round";
 import { Heading } from "./PreferencesSections";
 import { type ClientChange, useGoogleSettings } from "./useGoogleSettings";
 
 interface RoundsSectionProps {
   titleId: string;
   google: GoogleAccount;
+  rounds: readonly RememberedRound[];
 }
 
-export function RoundsSection({ titleId, google }: RoundsSectionProps) {
+export function RoundsSection({ titleId, google, rounds }: RoundsSectionProps) {
   const { t } = useTranslation();
   const settings = useGoogleSettings(google);
-  const [confirming, setConfirming] = useState<ClientChange | null>(null);
-  const accept = useRef<HTMLButtonElement>(null);
-  const ask = (change: ClientChange) =>
-    settings.signedIn ? setConfirming(change) : void settings.changeClient(change);
+  const [confirming, setConfirming] = useState<ClientChangeQuestion | null>(null);
+  const ask = (change: ClientChange) => {
+    const stillSharedCount = rounds.filter(isStillSharedByYou).length;
+    const closesSession = settings.signedIn;
+    if (closesSession || stillSharedCount > 0)
+      setConfirming({ change, stillSharedCount, closesSession });
+    else void settings.changeClient(change);
+  };
 
   return (
     <>
@@ -61,31 +67,64 @@ export function RoundsSection({ titleId, google }: RoundsSectionProps) {
         onAsk={ask}
       />
       {confirming !== null && (
-        <Dialog
-          label={t("preferences.rounds.closesSession")}
-          className="preferences__confirm"
-          onClose={() => setConfirming(null)}
-          primary={accept}
-        >
-          <span className="rf-title">{t("preferences.rounds.closesSession")}</span>
-          <Row className="preferences__confirm-actions">
-            <Button variant="ghost" onClick={() => setConfirming(null)}>
-              {t("actions.cancel")}
-            </Button>
-            <Button
-              variant="primary"
-              ref={accept}
-              onClick={() => {
-                setConfirming(null);
-                void settings.changeClient(confirming);
-              }}
-            >
-              {confirming === "choose" ? t("preferences.rounds.chooseFile") : t("actions.remove")}
-            </Button>
-          </Row>
-        </Dialog>
+        <ClientChangeDialog
+          {...confirming}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            setConfirming(null);
+            void settings.changeClient(confirming.change);
+          }}
+        />
       )}
     </>
+  );
+}
+
+/** Lo que se pregunta, tal como estaba todo al pedir el cambio. */
+interface ClientChangeQuestion {
+  change: ClientChange;
+  stillSharedCount: number;
+  closesSession: boolean;
+}
+
+interface ClientChangeDialogProps extends ClientChangeQuestion {
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+function ClientChangeDialog({
+  change,
+  stillSharedCount,
+  closesSession,
+  onCancel,
+  onConfirm,
+}: ClientChangeDialogProps) {
+  const { t } = useTranslation();
+  const accept = useRef<HTMLButtonElement>(null);
+  const losesRounds = stillSharedCount > 0;
+  const title = losesRounds
+    ? t("preferences.rounds.changeClient")
+    : t("preferences.rounds.closesSession");
+  return (
+    <Dialog label={title} className="preferences__confirm" onClose={onCancel} primary={accept}>
+      <span className="rf-title">{title}</span>
+      {losesRounds && (
+        <span className="rf-body">
+          {t("preferences.rounds.stillShared", { count: stillSharedCount })}
+        </span>
+      )}
+      {losesRounds && closesSession && (
+        <span className="rf-body">{t("preferences.rounds.alsoClosesSession")}</span>
+      )}
+      <Row className="preferences__confirm-actions">
+        <Button variant="ghost" onClick={onCancel}>
+          {t("actions.cancel")}
+        </Button>
+        <Button variant="primary" ref={accept} onClick={onConfirm}>
+          {change === "choose" ? t("preferences.rounds.chooseFile") : t("actions.remove")}
+        </Button>
+      </Row>
+    </Dialog>
   );
 }
 

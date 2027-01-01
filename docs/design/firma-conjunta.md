@@ -58,8 +58,9 @@ firmas».
 
 Sección «Firma conjunta», con la marca «Experimental»: la cuenta de Google y,
 plegado, «Usar mi propio cliente de Google». Sin llavero, avisa de que la sesión
-se cerrará al salir. Cambiar o quitar el cliente con la sesión iniciada pide
-confirmación, porque la cierra.
+se cerrará al salir. Poner, cambiar o quitar el cliente pide confirmación si hay
+firmas conjuntas propias sin dejar de compartir, porque con otro cliente no se
+pueden dejar de compartir, o si hay sesión iniciada, porque la cierra.
 
 ## Estados
 
@@ -155,8 +156,8 @@ Historias: «5 · Encuentras las que tienes en marcha».
   abrirla, el aviso flotante pide actualizar, sin «Reintentar».
 - **«Quitar de la lista»**, una × al pasar el ratón o llegar con el teclado, en
   las que comparte otra persona. Cierra su pestaña si está abierta; para
-  recuperarla se pega otra vez el mensaje. Las tuyas no la llevan: salen con
-  «Dejar de compartir…».
+  recuperarla se pega otra vez el mensaje. Las tuyas solo la llevan cuando ya no
+  se comparten; hasta entonces, salen con «Dejar de compartir…».
 - **Cerrar la pestaña no deja de compartir**: la fila sigue en la lista.
 - **Si alguien firma algo que compartes y no lo tienes delante**, sale un aviso
   abajo, «Luis Peña ha firmado Contrato de arrendamiento.pdf», con «Ver».

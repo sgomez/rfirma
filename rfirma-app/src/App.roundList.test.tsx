@@ -616,7 +616,8 @@ describe("the joint signings in the native titlebar of Linux", () => {
   };
 
   it("are the same rows, in the same order", async () => {
-    const { titlebar } = await onLinux([MINUTES, { ...CONTRACT, news: true }, ANNEX]);
+    const ownAnnex = { ...ANNEX, yours: true };
+    const { titlebar } = await onLinux([MINUTES, { ...CONTRACT, news: true }, ownAnnex]);
 
     const plain = { awaitsYou: false, news: false, dimmed: false, removable: true };
     expect(titlebar.latest?.openEntries?.rounds).toEqual([

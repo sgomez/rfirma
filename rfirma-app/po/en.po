@@ -2036,6 +2036,13 @@ msgstr "No connection"
 msgid "errors.messages.driveLinkSharingForbidden.title"
 msgstr "Your Google account doesn't allow sharing links"
 
+#. Drive no encuentra la carpeta con la cuenta o el cliente de ahora, pero el enlace sigue vivo. Solo sale al dejar de compartir.
+msgid "errors.messages.driveFolderOutOfReach.title"
+msgstr "You can't stop sharing with this Google session"
+
+msgid "errors.messages.driveFolderOutOfReach.body"
+msgstr "Use the Google account and client you created the link with."
+
 #. Se compiló sin cliente de Google: hay que poner uno propio.
 msgid "errors.messages.googleClientMissing.title"
 msgstr "This version of rFirma can't sign in to Google on its own"
@@ -2388,10 +2395,15 @@ msgid "rounds.stop.question"
 msgstr "Stop sharing?"
 
 msgid "rounds.stop.losesTheSignatures"
-msgstr "The link will stop working and the others' signatures will be lost."
+msgstr ""
+"The folder in your Google Drive will be deleted, the link will stop working "
+"and the others' signatures will be lost."
 
 msgid "rounds.stop.losesThePdf"
-msgstr "Anyone who has not saved the signed PDF will be left without it."
+msgstr ""
+"The folder in your Google Drive will be deleted. Save the signed PDF first "
+"and send it to the others: anyone who doesn't have it will no longer be able "
+"to download it."
 
 msgid "rounds.stop.confirm"
 msgstr "Stop sharing"
@@ -2465,8 +2477,28 @@ msgstr "Client in use"
 msgid "preferences.rounds.change"
 msgstr "Change…"
 
+msgid "preferences.rounds.changeClient"
+msgstr "Change Google client?"
+
+#. {{count}} son las firmas conjuntas propias que siguen compartidas.
+msgid "preferences.rounds.stillShared"
+msgid_plural "preferences.rounds.stillShared"
+msgstr[0] ""
+"You have one joint signing that you are still sharing. To stop sharing it, "
+"you will have to go back to the current client."
+msgstr[1] ""
+"You have {{count}} joint signings that you are still sharing. To stop "
+"sharing them, you will have to go back to the current client."
+msgstr[2] ""
+"You have {{count}} joint signings that you are still sharing. To stop "
+"sharing them, you will have to go back to the current client."
+
 msgid "preferences.rounds.closesSession"
 msgstr "You will be signed out of Google"
+
+#. Frase entera, detrás de preferences.rounds.stillShared en el mismo diálogo.
+msgid "preferences.rounds.alsoClosesSession"
+msgstr "You will be signed out of Google."
 
 msgid "errors.messages.googleClientNotDesktop.title"
 msgstr "The file is not from a “desktop app”"

@@ -311,7 +311,7 @@ fn a_round_of_somebody_else_is_taken_off_the_list_with_its_link_and_the_message_
 }
 
 #[test]
-fn a_round_of_this_person_is_not_taken_off_the_list() {
+fn a_round_of_this_person_is_not_taken_off_the_list_while_it_is_shared() {
     let machine = Machine::new();
     let round = organized_on(&machine);
     let rounds = machine.started(&round.drive);
@@ -325,6 +325,30 @@ fn a_round_of_this_person_is_not_taken_off_the_list() {
         .remembered
         .link_of(&id)
         .is_ok());
+}
+
+#[test]
+fn a_round_of_this_person_that_is_no_longer_shared_is_taken_off_the_list_with_its_link() {
+    let machine = Machine::new();
+    let round = organized_on(&machine);
+    let rounds = machine.started(&round.drive);
+    let id = only_one(&rounds).id;
+    round.drive.delete_everything();
+    check(&rounds);
+    assert_eq!(how_it_goes(&rounds).0, RoundStatus::NoLongerShared);
+
+    rounds.forget(&id).expect("se quita");
+
+    assert!(rounds.remembered.list().is_empty());
+    let reopened = machine.started(&round.drive);
+    assert_eq!(
+        reopened
+            .remembered
+            .link_of(&id)
+            .err()
+            .map(|e| e.situation()),
+        Some(Situation::LinkLost)
+    );
 }
 
 #[test]

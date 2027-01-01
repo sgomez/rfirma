@@ -2037,6 +2037,13 @@ msgstr "Sin conexión"
 msgid "errors.messages.driveLinkSharingForbidden.title"
 msgstr "Tu cuenta de Google no deja compartir enlaces"
 
+#. Drive no encuentra la carpeta con la cuenta o el cliente de ahora, pero el enlace sigue vivo. Solo sale al dejar de compartir.
+msgid "errors.messages.driveFolderOutOfReach.title"
+msgstr "No se puede dejar de compartir con esta sesión de Google"
+
+msgid "errors.messages.driveFolderOutOfReach.body"
+msgstr "Usa la cuenta y el cliente de Google con los que creaste el enlace."
+
 #. Se compiló sin cliente de Google: hay que poner uno propio.
 msgid "errors.messages.googleClientMissing.title"
 msgstr "Esta versión de rFirma no puede entrar en Google por sí sola"
@@ -2390,10 +2397,14 @@ msgid "rounds.stop.question"
 msgstr "¿Dejar de compartir?"
 
 msgid "rounds.stop.losesTheSignatures"
-msgstr "El enlace dejará de funcionar y se perderán las firmas de los demás."
+msgstr ""
+"Se borrará la carpeta de tu Google Drive, el enlace dejará de funcionar y se "
+"perderán las firmas de los demás."
 
 msgid "rounds.stop.losesThePdf"
-msgstr "Quien no haya guardado el PDF firmado se quedará sin él."
+msgstr ""
+"Se borrará la carpeta de tu Google Drive. Guarda antes el PDF firmado y "
+"mándaselo a los demás: quien no lo tenga ya no podrá descargarlo."
 
 msgid "rounds.stop.confirm"
 msgstr "Dejar de compartir"
@@ -2467,8 +2478,28 @@ msgstr "Cliente en uso"
 msgid "preferences.rounds.change"
 msgstr "Cambiar…"
 
+msgid "preferences.rounds.changeClient"
+msgstr "¿Cambiar de cliente de Google?"
+
+#. {{count}} son las firmas conjuntas propias que siguen compartidas.
+msgid "preferences.rounds.stillShared"
+msgid_plural "preferences.rounds.stillShared"
+msgstr[0] ""
+"Tienes una firma conjunta sin dejar de compartir. Para dejar de compartirla "
+"tendrás que volver al cliente actual."
+msgstr[1] ""
+"Tienes {{count}} firmas conjuntas sin dejar de compartir. Para dejar de "
+"compartirlas tendrás que volver al cliente actual."
+msgstr[2] ""
+"Tienes {{count}} firmas conjuntas sin dejar de compartir. Para dejar de "
+"compartirlas tendrás que volver al cliente actual."
+
 msgid "preferences.rounds.closesSession"
 msgstr "Se cerrará la sesión de Google"
+
+#. Frase entera, detrás de preferences.rounds.stillShared en el mismo diálogo.
+msgid "preferences.rounds.alsoClosesSession"
+msgstr "Se cerrará la sesión de Google."
 
 msgid "errors.messages.googleClientNotDesktop.title"
 msgstr "El fichero no es de una «aplicación de escritorio»"

@@ -1,12 +1,17 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { inMemoryGoogleAccount, OWN_CLIENT } from "../rounds/googleAccount";
+import type { RememberedRound } from "../rounds/round";
+import { aRememberedRound } from "../rounds/testing/remembered";
 import { openTab, renderView } from "./testing/harness";
 
-async function open(googleAccount = inMemoryGoogleAccount()) {
+async function open(
+  googleAccount = inMemoryGoogleAccount(),
+  rounds: readonly RememberedRound[] = [],
+) {
   const user = userEvent.setup();
-  renderView({ googleAccount });
+  renderView({ googleAccount, rounds });
   await openTab(user, "Firma conjunta");
   return user;
 }
@@ -179,5 +184,88 @@ describe("the own Google client in Preferences", () => {
     expect(await screen.findByText("Esta versión necesita un cliente propio.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Iniciar sesión…" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Elegir fichero…" })).toBeEnabled();
+  });
+});
+
+describe("changing the Google client with joint signings still shared", () => {
+  const QUESTION = "¿Cambiar de cliente de Google?";
+  const CLOSES = "Se cerrará la sesión de Google";
+  const mine = (status: RememberedRound["status"]) =>
+    aRememberedRound(`${status}.pdf`, { status, yours: true });
+  const spied = (session: "signedIn" | "signedOut", own: string | null) => {
+    const chooseOwnClient = vi.fn(async () => null);
+    const removeOwnClient = vi.fn(async () => "signedOut" as const);
+    return {
+      account: inMemoryGoogleAccount(session, { chooseOwnClient, removeOwnClient }, own),
+      calls: () => chooseOwnClient.mock.calls.length + removeOwnClient.mock.calls.length,
+    };
+  };
+
+  it.each([
+    ["Elegir fichero…", null, "signedOut"],
+    ["Cambiar…", OWN_CLIENT, "signedOut"],
+    ["Quitar", OWN_CLIENT, "signedOut"],
+    ["Elegir fichero…", null, "signedIn"],
+    ["Cambiar…", OWN_CLIENT, "signedIn"],
+    ["Quitar", OWN_CLIENT, "signedIn"],
+  ] as const)("warns before «%s» (own client: %s, %s)", async (name, own, session) => {
+    const { account, calls } = spied(session, own);
+    const user = await open(account, [mine("awaitsOthers"), mine("expired")]);
+    await screen.findByText(session === "signedIn" ? "marta@example.com" : "Sin iniciar sesión");
+    if (own === null) await unfold(user);
+
+    await press(user, name);
+    const dialog = screen.getByRole("dialog", { name: QUESTION });
+    expect(dialog).toHaveTextContent(
+      "Tienes 2 firmas conjuntas sin dejar de compartir. Para dejar de compartirlas tendrás que volver al cliente actual.",
+    );
+    if (session === "signedIn") expect(dialog).toHaveTextContent(CLOSES);
+    else expect(dialog).not.toHaveTextContent(CLOSES);
+    await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+    expect(dialog).not.toBeInTheDocument();
+    expect(calls()).toBe(0);
+
+    await press(user, name);
+    await user.click(
+      within(screen.getByRole("dialog", { name: QUESTION })).getByRole("button", {
+        name: name === "Quitar" ? "Quitar" : "Elegir fichero…",
+      }),
+    );
+    expect(calls()).toBe(1);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it.each(["awaitsYou", "awaitsOthers", "expired", "signedByAll"] as const)(
+    "counts one of the person that is %s, in the singular",
+    async (status) => {
+      const user = await open(spied("signedOut", OWN_CLIENT).account, [mine(status)]);
+
+      await press(user, "Quitar");
+
+      expect(screen.getByRole("dialog", { name: QUESTION })).toHaveTextContent(
+        "Tienes una firma conjunta sin dejar de compartir. Para dejar de compartirla tendrás que volver al cliente actual.",
+      );
+    },
+  );
+
+  const NOT_COUNTED = [mine("noLongerShared"), aRememberedRound("Ajena.pdf")];
+
+  it("does not ask for those of others nor for those no longer shared", async () => {
+    const { account, calls } = spied("signedOut", OWN_CLIENT);
+    const user = await open(account, NOT_COUNTED);
+
+    await press(user, "Quitar");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(calls()).toBe(1);
+  });
+
+  it("only says that the session closes when none of them counts", async () => {
+    const user = await open(spied("signedIn", OWN_CLIENT).account, NOT_COUNTED);
+    await screen.findByText("marta@example.com");
+
+    await press(user, "Quitar");
+
+    expect(screen.getByRole("dialog", { name: CLOSES })).not.toHaveTextContent("firma conjunta");
   });
 });

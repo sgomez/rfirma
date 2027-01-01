@@ -65,6 +65,11 @@ impl RememberedRound {
         self.created_here && self.organizer.is_none()
     }
 
+    /// Si se puede quitar de la lista: las propias, solo cuando ya no se comparten.
+    pub fn can_be_forgotten(&self) -> bool {
+        !self.is_organized_here() || self.status() == RoundStatus::NoLongerShared
+    }
+
     /// Cuántas firmas faltan.
     pub fn missing(&self) -> usize {
         self.signers.saturating_sub(self.last.signed.len())

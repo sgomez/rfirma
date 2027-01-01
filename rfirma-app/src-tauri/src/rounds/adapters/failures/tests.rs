@@ -24,6 +24,7 @@ fn each_situation_reaches_the_window_under_its_own_name() {
         (Situation::NotSignedByAll, "roundNotSignedByAll"),
         (Situation::WhoIsSigning, "roundWhoIsSigning"),
         (Situation::Unreachable, "driveUnreachable"),
+        (Situation::FolderOutOfReach, "driveFolderOutOfReach"),
         (Situation::Refused, "driveRefused"),
         (Situation::Unexpected, "unknown"),
     ];

@@ -397,6 +397,7 @@ export function App({
               onForgetActivity={forgetAll}
               {...certificateListing.forPreferences}
               googleAccount={googleAccount}
+              rounds={roundList.rounds}
               initialSection={view === "roundPreferences" ? "rounds" : "general"}
               onClose={() => setView(null)}
             />

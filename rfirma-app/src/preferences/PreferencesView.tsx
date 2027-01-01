@@ -9,6 +9,7 @@ import { Row } from "../design-system/Row";
 import { classify, type NamedFailure } from "../errors/classify";
 import { useLanguage } from "../i18n/LanguageProvider";
 import type { GoogleAccount } from "../rounds/googleAccount";
+import type { RememberedRound } from "../rounds/round";
 import type { Certificate } from "../signing/certificate";
 import "./PreferencesView.css";
 import {
@@ -66,6 +67,8 @@ interface PreferencesViewProps {
   onEmptyStore: () => Promise<void>;
   /** La cuenta de Google de quien organiza una firma conjunta. */
   googleAccount: GoogleAccount;
+  /** Las firmas conjuntas que recuerda este equipo. */
+  rounds: readonly RememberedRound[];
   onClose: () => void;
   /** La sección con la que se abre; por omisión, *General*. */
   initialSection?: Section;
@@ -137,6 +140,7 @@ export function PreferencesView({
   onRemoveCertificate,
   onEmptyStore,
   googleAccount,
+  rounds,
   onClose,
   initialSection = "general",
 }: PreferencesViewProps) {
@@ -325,7 +329,7 @@ export function PreferencesView({
         onEmptyStoreClick={() => void emptyStore()}
       />
     ),
-    rounds: <RoundsSection titleId={titleId} google={googleAccount} />,
+    rounds: <RoundsSection titleId={titleId} google={googleAccount} rounds={rounds} />,
     appearance: (
       <AppearanceSection
         titleId={titleId}

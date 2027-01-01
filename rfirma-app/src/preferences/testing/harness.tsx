@@ -23,6 +23,7 @@ export function renderView(props: Partial<Parameters<typeof PreferencesView>[0]>
       onRemoveCertificate={noop}
       onEmptyStore={noop}
       googleAccount={inMemoryGoogleAccount()}
+      rounds={[]}
       onClose={noop}
       {...props}
     />,

@@ -127,7 +127,7 @@ fn without_a_keyring_the_open_round_is_cancelled_too() {
 }
 
 #[test]
-fn an_account_that_is_not_the_organizers_cannot_cancel_it() {
+fn a_folder_out_of_reach_of_this_session_is_told_apart_and_the_round_stays_in_the_list() {
     let machine = Machine::new();
     let (round, id) = a_round(&machine);
     round.drive.belongs_to_another_account();
@@ -135,7 +135,7 @@ fn an_account_that_is_not_the_organizers_cannot_cancel_it() {
 
     let refused = rounds.stop_sharing(&id);
 
-    assert_eq!(situation_of(refused), Situation::Refused);
+    assert_eq!(situation_of(refused), Situation::FolderOutOfReach);
     assert_eq!(rounds.remembered.list().len(), 1);
     let reopened = remembered_in(machine.home.path(), &machine.keyring);
     assert!(reopened.link_of(&id).is_ok());
@@ -150,6 +150,20 @@ fn a_folder_that_cannot_be_deleted_is_told_and_the_round_stays_in_the_list() {
     let failed = rounds.stop_sharing(&id);
 
     assert_eq!(situation_of(failed), Situation::Unreachable);
+    assert_eq!(rounds.remembered.list().len(), 1);
+    let reopened = remembered_in(machine.home.path(), &machine.keyring);
+    assert!(reopened.link_of(&id).is_ok());
+}
+
+#[test]
+fn a_folder_that_drive_refuses_to_delete_is_told_as_refused_and_the_round_stays_in_the_list() {
+    let machine = Machine::new();
+    let (round, id) = a_round_on(Behaviour::ForbidsDeleting, &machine);
+    let rounds = machine.started(&round.drive);
+
+    let refused = rounds.stop_sharing(&id);
+
+    assert_eq!(situation_of(refused), Situation::Refused);
     assert_eq!(rounds.remembered.list().len(), 1);
     let reopened = remembered_in(machine.home.path(), &machine.keyring);
     assert!(reopened.link_of(&id).is_ok());

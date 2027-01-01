@@ -317,7 +317,7 @@ crossing! {
         pub missing: usize,
         /// Si ha cambiado desde la última vez que se abrió.
         pub news: bool,
-        /// Si la organiza la persona: entonces no se quita de la lista, se deja de compartir.
+        /// Si la organiza la persona.
         pub yours: bool,
         /// La posición de la persona entre los firmantes, si se sabe.
         pub person: Option<usize>,

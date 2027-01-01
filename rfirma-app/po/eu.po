@@ -2045,6 +2045,13 @@ msgstr "Konexiorik gabe"
 msgid "errors.messages.driveLinkSharingForbidden.title"
 msgstr "Zure Google kontuak ez du estekak partekatzen uzten"
 
+#. Drive no encuentra la carpeta con la cuenta o el cliente de ahora, pero el enlace sigue vivo. Solo sale al dejar de compartir.
+msgid "errors.messages.driveFolderOutOfReach.title"
+msgstr "Ezin zaio partekatzeari utzi Googleko saio honekin"
+
+msgid "errors.messages.driveFolderOutOfReach.body"
+msgstr "Erabili esteka sortzeko erabili zenituen Google kontua eta bezeroa."
+
 #. Se compiló sin cliente de Google: hay que poner uno propio.
 msgid "errors.messages.googleClientMissing.title"
 msgstr "rFirma bertsio hau ezin da bere kabuz Googlen sartu"
@@ -2400,10 +2407,14 @@ msgid "rounds.stop.question"
 msgstr "Partekatzeari utzi?"
 
 msgid "rounds.stop.losesTheSignatures"
-msgstr "Estekak funtzionatzeari utziko dio eta besteen sinadurak galduko dira."
+msgstr ""
+"Zure Google Driveko karpeta ezabatuko da, estekak funtzionatzeari utziko dio "
+"eta besteen sinadurak galduko dira."
 
 msgid "rounds.stop.losesThePdf"
-msgstr "Sinatutako PDFa gorde ez duena hura gabe geratuko da."
+msgstr ""
+"Zure Google Driveko karpeta ezabatuko da. Aurretik, gorde sinatutako PDFa "
+"eta bidali besteei: ez duenak ezingo du gehiago deskargatu."
 
 msgid "rounds.stop.confirm"
 msgstr "Utzi partekatzeari"
@@ -2476,8 +2487,28 @@ msgstr "Erabiltzen ari den bezeroa"
 msgid "preferences.rounds.change"
 msgstr "Aldatu…"
 
+msgid "preferences.rounds.changeClient"
+msgstr "Google bezeroa aldatu?"
+
+#. {{count}} son las firmas conjuntas propias que siguen compartidas.
+msgid "preferences.rounds.stillShared"
+msgid_plural "preferences.rounds.stillShared"
+msgstr[0] ""
+"Baterako sinadura bat partekatzen ari zara oraindik. Hura partekatzeari "
+"uzteko, oraingo bezerora itzuli beharko duzu."
+msgstr[1] ""
+"{{count}} baterako sinadura partekatzen ari zara oraindik. Haiek "
+"partekatzeari uzteko, oraingo bezerora itzuli beharko duzu."
+msgstr[2] ""
+"{{count}} baterako sinadura partekatzen ari zara oraindik. Haiek "
+"partekatzeari uzteko, oraingo bezerora itzuli beharko duzu."
+
 msgid "preferences.rounds.closesSession"
 msgstr "Google saioa itxi egingo da"
+
+#. Frase entera, detrás de preferences.rounds.stillShared en el mismo diálogo.
+msgid "preferences.rounds.alsoClosesSession"
+msgstr "Google saioa itxi egingo da."
 
 msgid "errors.messages.googleClientNotDesktop.title"
 msgstr "Fitxategia ez da «mahaigaineko aplikazio» batena"

@@ -187,7 +187,7 @@ impl RoundsRoot {
         Ok(())
     }
 
-    /// Quita de la lista una ronda que organiza otra persona, con su enlace.
+    /// Quita de la lista una ronda, con su enlace.
     pub fn forget(&self, id: &str) -> Result<(), RoundError> {
         self.remembered.forget(id)?;
         self.opened.close(id);

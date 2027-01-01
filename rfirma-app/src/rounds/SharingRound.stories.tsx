@@ -5,6 +5,7 @@ import { useState } from "react";
 import { fn } from "storybook/test";
 import { DocumentTabs } from "../documents/DocumentTabs";
 import { storyRecents } from "../documents/testing/fixtures";
+import type { NamedFailure } from "../errors/classify";
 import { MainWindow } from "../shell/MainWindow";
 import { DocumentViewer } from "../viewer/DocumentViewer";
 import { storyPdf } from "../viewer/testing/storyPdf";
@@ -45,6 +46,8 @@ interface ShareProps {
   saved?: boolean;
   /** Con la pregunta de dejar de compartir delante. */
   stopping?: boolean;
+  /** Por qué no se ha podido dejar de compartir. */
+  stopFailure?: NamedFailure | null;
   /** De cuándo es lo que se ve. */
   freshness?: RoundFreshnessProps;
   /** Otra pestaña abierta, de un documento que te mandan. */
@@ -56,6 +59,7 @@ function Share({
   created = false,
   saved = false,
   stopping = false,
+  stopFailure = null,
   freshness = aStoryFreshness(),
   another = false,
 }: ShareProps) {
@@ -151,7 +155,7 @@ function Share({
         <RoundStopDialog
           complete={isComplete(round)}
           stage="asking"
-          failure={null}
+          failure={stopFailure}
           onConfirm={fn()}
           onBack={() => setAsking(false)}
         />
@@ -228,6 +232,21 @@ export const Saved: Story = {
   args: { round: STORY_COMPLETE, saved: true },
 };
 export const Stopping: Story = { name: "Dejar de compartir", args: { stopping: true } };
+export const StoppingComplete: Story = {
+  name: "Dejar de compartir, firmado por todos",
+  args: { round: STORY_COMPLETE, stopping: true },
+};
+export const StoppingOutOfReach: Story = {
+  name: "Dejar de compartir, con otra cuenta u otro cliente de Google",
+  args: {
+    stopping: true,
+    stopFailure: {
+      situation: "driveFolderOutOfReach",
+      detail: "404 Not Found",
+      attemptsLeft: null,
+    },
+  },
+};
 export const Expired: Story = {
   name: "Ha caducado",
   args: { round: { ...STORY_SHARED, expired: true } },

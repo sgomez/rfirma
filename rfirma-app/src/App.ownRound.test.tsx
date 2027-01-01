@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { inMemoryGoogleAccount } from "./rounds/googleAccount";
@@ -180,18 +180,18 @@ describe("stopping sharing", () => {
     const dialog = await ask(user);
 
     expect(dialog).toHaveTextContent(
-      "El enlace dejará de funcionar y se perderán las firmas de los demás.",
+      "Se borrará la carpeta de tu Google Drive, el enlace dejará de funcionar y se perderán las firmas de los demás.",
     );
     await user.click(within(dialog).getByRole("button", { name: "Volver" }));
     expect(dialog).not.toBeInTheDocument();
     expect(backend.stopSharing).not.toHaveBeenCalled();
   });
 
-  it("says, once everyone has signed, that whoever has not saved it loses the PDF", async () => {
+  it("asks, once everyone has signed, to save the PDF and send it before the folder is deleted", async () => {
     const { user } = await openIt({ round: FULL });
 
     expect(await ask(user)).toHaveTextContent(
-      "Quien no haya guardado el PDF firmado se quedará sin él.",
+      "Se borrará la carpeta de tu Google Drive. Guarda antes el PDF firmado y mándaselo a los demás: quien no lo tenga ya no podrá descargarlo.",
     );
   });
 
@@ -235,6 +235,19 @@ describe("stopping sharing", () => {
     expect(signIn).not.toHaveBeenCalled();
   });
 
+  it("says to use the account and the client of the link when this session does not reach it", async () => {
+    const stopSharing = () => Promise.reject({ situation: "driveFolderOutOfReach", detail: "404" });
+    const { user } = await openIt({ overrides: { stopSharing } });
+    const dialog = await ask(user);
+
+    await user.click(within(dialog).getByRole("button", { name: "Dejar de compartir" }));
+
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "No se puede dejar de compartir con esta sesión de Google. Usa la cuenta y el cliente de Google con los que creaste el enlace.",
+    );
+    expect(screen.getByRole("tab", { name: "Contrato.pdf" })).toBeInTheDocument();
+  });
+
   it("says why it could not stop, and keeps the tab", async () => {
     const stopSharing = () => Promise.reject({ situation: "driveUnreachable", detail: "sin red" });
     const { user } = await openIt({ overrides: { stopSharing } });
@@ -244,5 +257,69 @@ describe("stopping sharing", () => {
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Sin conexión");
     expect(screen.getByRole("tab", { name: "Contrato.pdf" })).toBeInTheDocument();
+  });
+});
+
+describe("one of the person in the list", () => {
+  const start = (status: RememberedRound["status"]) => {
+    let known = [remembered(true, { status })];
+    const forget = vi.fn(async () => {
+      known = [];
+    });
+    const listeners = new Set<Parameters<RoundsBackend["onChanged"]>[0]>();
+    const onChanged: RoundsBackend["onChanged"] = (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    };
+    renderApp({ rounds: inMemoryRounds({ list: async () => known, forget, onChanged }) });
+    const change = async (to: RememberedRound["status"]) => {
+      known = [remembered(true, { status: to })];
+      await act(async () => {
+        for (const listener of listeners) listener(known, []);
+      });
+    };
+    return { user: userEvent.setup(), forget, change };
+  };
+  const list = () => screen.findByRole("region", { name: "Firmas conjuntas" });
+  const REMOVE = "Quitar Contrato.pdf de la lista";
+
+  it("is removed with the keyboard once it is no longer shared", async () => {
+    const { user, forget } = start("noLongerShared");
+
+    within(await list())
+      .getByRole("button", { name: REMOVE })
+      .focus();
+    await user.keyboard("{Enter}");
+
+    expect(forget).toHaveBeenCalledExactlyOnceWith(CONTRACT.id);
+    await waitFor(() =>
+      expect(screen.queryByRole("region", { name: "Firmas conjuntas" })).not.toBeInTheDocument(),
+    );
+  });
+
+  it.each(["awaitsOthers", "expired", "signedByAll"] as const)(
+    "cannot be removed while it is %s, still shared",
+    async (status) => {
+      start(status);
+
+      expect(within(await list()).queryByRole("button", { name: REMOVE })).not.toBeInTheDocument();
+    },
+  );
+
+  it("counts for the warning before changing the Google client, which stays as it was asked", async () => {
+    const { user, change } = start("awaitsOthers");
+    await list();
+    await user.click(screen.getByRole("button", { name: "Menú" }));
+    await user.click(screen.getByRole("menuitem", { name: "Preferencias…" }));
+    await user.click(screen.getByRole("tab", { name: "Firma conjunta" }));
+    await user.click(screen.getByRole("button", { name: "Usar mi propio cliente de Google" }));
+
+    await user.click(screen.getByRole("button", { name: "Elegir fichero…" }));
+
+    const dialog = screen.getByRole("dialog", { name: "¿Cambiar de cliente de Google?" });
+    await change("noLongerShared");
+    expect(dialog).toHaveAccessibleName("¿Cambiar de cliente de Google?");
+    expect(dialog).toHaveTextContent("Tienes una firma conjunta sin dejar de compartir.");
+    expect(dialog).not.toHaveTextContent("Se cerrará la sesión de Google");
   });
 });
