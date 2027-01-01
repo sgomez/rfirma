@@ -13,7 +13,6 @@ export interface RoundRowsProps {
   /** Mientras no se puede poner otro documento delante, no se abre ninguna. */
   locked?: boolean;
   onSelect: (id: string) => void;
-  /** No la ofrecen las que la persona sigue compartiendo. */
   onRemove: (id: string) => void;
 }
 
