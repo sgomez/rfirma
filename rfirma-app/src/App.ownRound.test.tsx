@@ -294,4 +294,19 @@ describe("one of the person in the list", () => {
       expect(within(await list()).queryByRole("button", { name: REMOVE })).not.toBeInTheDocument();
     },
   );
+
+  it("counts for the warning before changing the Google client", async () => {
+    const { user } = start("awaitsOthers");
+    await list();
+    await user.click(screen.getByRole("button", { name: "Menú" }));
+    await user.click(screen.getByRole("menuitem", { name: "Preferencias…" }));
+    await user.click(screen.getByRole("tab", { name: "Firma conjunta" }));
+    await user.click(screen.getByRole("button", { name: "Usar mi propio cliente de Google" }));
+
+    await user.click(screen.getByRole("button", { name: "Elegir fichero…" }));
+
+    expect(
+      screen.getByRole("dialog", { name: "¿Cambiar de cliente de Google?" }),
+    ).toBeInTheDocument();
+  });
 });

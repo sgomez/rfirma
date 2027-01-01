@@ -11,21 +11,25 @@ import { Row } from "../design-system/Row";
 import { ErrorNotice } from "../errors/ErrorNotice";
 import { errorText } from "../errors/errorMessage";
 import type { GoogleAccount, GoogleSession } from "../rounds/googleAccount";
+import { isStillSharedByYou, type RememberedRound } from "../rounds/round";
 import { Heading } from "./PreferencesSections";
 import { type ClientChange, useGoogleSettings } from "./useGoogleSettings";
 
 interface RoundsSectionProps {
   titleId: string;
   google: GoogleAccount;
+  remembered: readonly RememberedRound[];
 }
 
-export function RoundsSection({ titleId, google }: RoundsSectionProps) {
+export function RoundsSection({ titleId, google, remembered }: RoundsSectionProps) {
   const { t } = useTranslation();
   const settings = useGoogleSettings(google);
   const [confirming, setConfirming] = useState<ClientChange | null>(null);
-  const accept = useRef<HTMLButtonElement>(null);
+  const stillShared = remembered.filter(isStillSharedByYou).length;
   const ask = (change: ClientChange) =>
-    settings.signedIn ? setConfirming(change) : void settings.changeClient(change);
+    settings.signedIn || stillShared > 0
+      ? setConfirming(change)
+      : void settings.changeClient(change);
 
   return (
     <>
@@ -61,31 +65,61 @@ export function RoundsSection({ titleId, google }: RoundsSectionProps) {
         onAsk={ask}
       />
       {confirming !== null && (
-        <Dialog
-          label={t("preferences.rounds.closesSession")}
-          className="preferences__confirm"
-          onClose={() => setConfirming(null)}
-          primary={accept}
-        >
-          <span className="rf-title">{t("preferences.rounds.closesSession")}</span>
-          <Row className="preferences__confirm-actions">
-            <Button variant="ghost" onClick={() => setConfirming(null)}>
-              {t("actions.cancel")}
-            </Button>
-            <Button
-              variant="primary"
-              ref={accept}
-              onClick={() => {
-                setConfirming(null);
-                void settings.changeClient(confirming);
-              }}
-            >
-              {confirming === "choose" ? t("preferences.rounds.chooseFile") : t("actions.remove")}
-            </Button>
-          </Row>
-        </Dialog>
+        <ClientChangeDialog
+          change={confirming}
+          stillShared={stillShared}
+          closesSession={settings.signedIn}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            setConfirming(null);
+            void settings.changeClient(confirming);
+          }}
+        />
       )}
     </>
+  );
+}
+
+interface ClientChangeDialogProps {
+  change: ClientChange;
+  /** Cuántas firmas conjuntas propias siguen compartidas. */
+  stillShared: number;
+  closesSession: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+function ClientChangeDialog({
+  change,
+  stillShared,
+  closesSession,
+  onCancel,
+  onConfirm,
+}: ClientChangeDialogProps) {
+  const { t } = useTranslation();
+  const accept = useRef<HTMLButtonElement>(null);
+  const title =
+    stillShared > 0 ? t("preferences.rounds.changeClient") : t("preferences.rounds.closesSession");
+  return (
+    <Dialog label={title} className="preferences__confirm" onClose={onCancel} primary={accept}>
+      <span className="rf-title">{title}</span>
+      {stillShared > 0 && (
+        <span className="rf-body">
+          {t("preferences.rounds.stillShared", { count: stillShared })}
+        </span>
+      )}
+      {stillShared > 0 && closesSession && (
+        <span className="rf-body">{t("preferences.rounds.closesSession")}.</span>
+      )}
+      <Row className="preferences__confirm-actions">
+        <Button variant="ghost" onClick={onCancel}>
+          {t("actions.cancel")}
+        </Button>
+        <Button variant="primary" ref={accept} onClick={onConfirm}>
+          {change === "choose" ? t("preferences.rounds.chooseFile") : t("actions.remove")}
+        </Button>
+      </Row>
+    </Dialog>
   );
 }
 

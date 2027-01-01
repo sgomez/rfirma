@@ -2,7 +2,8 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn, userEvent, within } from "storybook/test";
-import { inMemoryGoogleAccount, OWN_CLIENT } from "../rounds/googleAccount";
+import { type GoogleSession, inMemoryGoogleAccount, OWN_CLIENT } from "../rounds/googleAccount";
+import { STORY_REMEMBERED } from "../rounds/testing/remembered";
 import { inMemorySiteDefault, type SiteDefault } from "../signing/certificate";
 import { PreferencesView } from "./PreferencesView";
 import { anInstalledCertificate, defaults, IN_2020 } from "./testing/fixtures";
@@ -47,6 +48,7 @@ const meta = {
     onRemoveCertificate: fn(async () => {}),
     onEmptyStore: fn(async () => {}),
     googleAccount: inMemoryGoogleAccount(),
+    rounds: [],
     onClose: fn(),
   },
 } satisfies Meta<typeof PreferencesView>;
@@ -168,6 +170,21 @@ export const RoundsOwnClientUnfolded: Story = {
 export const RoundsWithOwnClient: Story = {
   name: "4 · Firma conjunta, cliente propio puesto",
   args: rounds(inMemoryGoogleAccount("signedIn", {}, OWN_CLIENT)),
+};
+
+const askingToChangeClient = (session: GoogleSession): Partial<Story> => ({
+  args: { ...rounds(inMemoryGoogleAccount(session, {}, OWN_CLIENT)), rounds: STORY_REMEMBERED },
+  play: async ({ canvasElement }) => press(canvasElement, "Cambiar…"),
+});
+
+export const RoundsChangingClientSignedOut: Story = {
+  name: "4 · Firma conjunta, cambiar de cliente con una sin dejar de compartir",
+  ...askingToChangeClient("signedOut"),
+};
+
+export const RoundsChangingClientSignedIn: Story = {
+  name: "4 · Firma conjunta, cambiar de cliente con una sin dejar de compartir y con sesión",
+  ...askingToChangeClient("signedIn"),
 };
 
 export const RoundsClientRejected: Story = {
