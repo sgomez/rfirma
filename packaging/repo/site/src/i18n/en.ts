@@ -122,11 +122,11 @@ export const en: Dictionary = {
   "comparison.mass.label": "Batch signing",
   "comparison.mass.autofirma": "Several files or folders, from its window",
   "comparison.mass.rfirma":
-    "Several PDFs with a single configuration and a single PIN, from the window or the terminal",
+    "Several PDFs with the same settings, entering your PIN just once, from the window or the terminal",
   "comparison.joint.label": "Joint signing",
   "comparison.joint.autofirma": "Not available",
   "comparison.joint.rfirma":
-    "Experimental: several people sign the same PDF, each from their own computer, using a link",
+    "Experimental: with a link, several people can sign the same PDF, each on their own computer",
   "comparison.lang.label": "Languages",
   "comparison.lang.autofirma": "Spanish",
   "comparison.lang.rfirma": "Spanish, Catalan, Basque, Galician and English",

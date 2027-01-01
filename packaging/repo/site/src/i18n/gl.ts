@@ -126,7 +126,7 @@ export const gl: Dictionary = {
   "comparison.joint.label": "Sinatura conxunta",
   "comparison.joint.autofirma": "Non a ten",
   "comparison.joint.rfirma":
-    "Experimental: varias persoas asinan o mesmo PDF, cada unha desde o seu equipo, cunha ligazón",
+    "Experimental: cunha ligazón, varias persoas asinan o mesmo PDF, cada unha desde o seu equipo",
   "comparison.lang.label": "Linguas",
   "comparison.lang.autofirma": "Castelán",
   "comparison.lang.rfirma": "Castelán, catalán, éuscaro, galego e inglés",

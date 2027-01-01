@@ -521,11 +521,11 @@ msgstr[2] "Reintentar os que faltan"
 
 #. Aviso de que no se puede añadir a la Firma en lote mientras firma o enseña su resultado.
 msgid "massSigning.busy"
-msgstr "Remata a sinatura en lote en curso antes de engadir documentos."
+msgstr "Remata a sinatura en lote actual antes de engadir documentos."
 
 #. Pregunta al cerrar la pestaña o la ventana con la Firma en lote en marcha.
 msgid "massSigning.close.question"
-msgstr "Hai unha sinatura en lote en curso. Queres detela e pechar?"
+msgstr "A sinatura en lote non rematou. Queres detela e pechar?"
 
 #. Respuesta que deja seguir firmando.
 msgid "massSigning.close.keep"
