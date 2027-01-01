@@ -284,7 +284,7 @@ if [ -n "$docker" ]; then
     printf '%s\n' "$docker" >&2
     echo >&2
     echo "ningun workflow toca Docker ni un registro de imagenes (ADR-0015)." >&2
-    echo "Los tres repositorios llegan al anfitrion por rsync, fuera de la imagen." >&2
+    echo "Los repositorios llegan al anfitrion por rsync, fuera de la imagen." >&2
     exit 1
 fi
 echo "OK  ningun workflow toca Docker ni un registro de imagenes"

@@ -61,7 +61,7 @@ write_notes() {
     cat <<'NOTES'
 ## Antes de publicar
 
-Publicar esta Release es lo que dispara la distribución a los tres repositorios de
+Publicar esta Release es lo que dispara la distribución a los repositorios de
 `rfirma.com`. Antes de hacerlo:
 
 1. Descarga `manual-gate.pdf` y llévalo a un validador oficial (VALIDe). La puerta manual no la

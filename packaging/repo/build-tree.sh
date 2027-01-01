@@ -26,7 +26,7 @@
 # NADA DE LO QUE SE ESCRIBE AQUI PUEDE DEPENDER DEL MOMENTO en lo que el
 # cliente descarga: los paquetes, los commits de ostree y los ficheros de alta
 # son identicos en cada reconstruccion. Los indices firmados (`InRelease`,
-# `repomd.xml`, el `summary` de ostree) llevan fecha y firma, asi que esos
+# `repomd.xml`, `rfirma.db`, el `summary` de ostree) llevan fecha y firma, asi que esos
 # cambian byte a byte y no pueden no hacerlo; lo que `build-tree.test.sh`
 # comprueba es lo primero, que es lo que decide si alguien redescarga.
 #
@@ -41,6 +41,7 @@
 #   /flatpak/           el repositorio ostree
 #   /apt/               con dists/stable/main/binary-amd64/
 #   /rpm/               con repodata/
+#   /arch/              los paquetes de las versiones que lo traen, sus `.sig` y `rfirma.db`
 #   /windows/           el `-setup.exe` y el `.sig` de cada version, y `latest.json`
 #   /macos/             el `.dmg`, el `.app.tar.gz` y el `.sig` de cada version que los trae, y
 #                       `latest.json`
@@ -64,7 +65,7 @@
 #                vigente, tal como lo deja `download-series.sh`
 #   <arbol>      directorio de salida; SE BORRA Y SE REHACE
 #   <clave.asc>  la clave publica de firma de rFirma, en armadura ASCII
-#   <huella>     la huella de la clave con la que se firman los tres indices.
+#   <huella>     la huella de la clave con la que se firman los indices.
 #                La clave privada tiene que estar ya en el llavero (en el CI la
 #                importa `.github/actions/import-signing-key`); aqui NO se crea
 #                ninguna clave, nunca.
@@ -156,8 +157,9 @@ comprueba_los_paquetes_de_la_version() {
         echo "a la version $version le falta el paquetes.json: sin el no se sabe cuales son sus paquetes" >&2
         return 1
     fi
-    for formato in flatpak deb rpm; do
-        if [ -z "$(paquetes_del_formato "$dir" "$formato")" ]; then
+    # Las versiones anteriores al canal de Arch no traen su paquete.
+    for formato in flatpak deb rpm arch; do
+        if [ "$formato" != arch ] && [ -z "$(paquetes_del_formato "$dir" "$formato")" ]; then
             echo "el manifiesto de la version $version no nombra ningun paquete $formato" >&2
             return 1
         fi
@@ -168,7 +170,7 @@ comprueba_los_paquetes_de_la_version() {
             fi
         done < <(paquetes_del_formato "$dir" "$formato")
     done
-    for fichero in "$dir"/*.flatpak "$dir"/*.deb "$dir"/*.rpm; do
+    for fichero in "$dir"/*.flatpak "$dir"/*.deb "$dir"/*.rpm "$dir"/*.pkg.tar.zst; do
         [ -e "$fichero" ] || continue
         nombre="$(basename "$fichero")"
         if ! "$manifiesto" files "$dir" | grep -qxF -- "$nombre"; then
@@ -196,13 +198,14 @@ done
 
 # Las herramientas, TODAS de golpe y por su nombre de paquete: que la
 # publicacion se caiga a la mitad porque falta `createrepo_c` deja el arbol a
-# medio construir y a quien lo mire buscando en el registro cual de los tres
+# medio construir y a quien lo mire buscando en el registro cual de los
 # repositorios se quedo sin escribir.
 faltan=()
 for par in \
     ostree:ostree flatpak:flatpak \
     dpkg-scanpackages:dpkg-dev apt-ftparchive:apt-utils \
-    createrepo_c:createrepo-c rpm:rpm gpg:gnupg gzip:gzip jq:jq
+    createrepo_c:createrepo-c rpm:rpm gpg:gnupg gzip:gzip jq:jq \
+    repo-add:pacman-package-manager bsdtar:libarchive-tools
 do
     if ! command -v "${par%%:*}" > /dev/null 2>&1; then
         faltan+=("${par%%:*} (${par##*:})")
@@ -210,14 +213,14 @@ do
 done
 if [ "${#faltan[@]}" -ne 0 ]; then
     echo "faltan herramientas para construir el arbol: ${faltan[*]}" >&2
-    echo "    sudo apt-get install -y ostree flatpak dpkg-dev apt-utils createrepo-c rpm gnupg jq" >&2
+    echo "    sudo apt-get install -y ostree flatpak dpkg-dev apt-utils createrepo-c rpm gnupg jq pacman-package-manager makepkg libarchive-tools" >&2
     exit 1
 fi
 
 # ---------------------------------------------------------------- la firma --
-# Tres indices y tres firmas distintas (ADR-0015): en apt se firma SOLO el
-# indice (`InRelease`), en dnf el `repomd.xml` (`repo_gpgcheck=1`) y en ostree
-# los commits y el `summary`. La clave es una sola.
+# Cada indice se firma a su manera (ADR-0015): en apt se firma SOLO el
+# indice (`InRelease`), en dnf el `repomd.xml` (`repo_gpgcheck=1`), en Arch
+# cada paquete y el indice, y en ostree los commits y el `summary`. La clave es una sola.
 if [ "$huella" = "$SIN_FIRMA" ]; then
     echo "  AVISO: arbol SIN FIRMAR ($SIN_FIRMA)."
     echo "         Vale para las pruebas y no vale para publicar: apt y dnf"
@@ -237,6 +240,12 @@ firma_separada() {
     [ "$firmar" -eq 1 ] || return 0
     rm -f "$2"
     gpg "${gpg_args[@]}" --armor --detach-sign --output "$2" "$1"
+}
+
+# Pacman no admite la firma en armadura.
+firma_separada_binaria() {
+    [ "$firmar" -eq 1 ] || return 0
+    gpg "${gpg_args[@]}" --no-armor --detach-sign --output "$1.sig" "$1"
 }
 
 # Firma en claro: `InRelease` es el `Release` con la firma dentro, y es el que
@@ -260,7 +269,7 @@ ceba_el_agente() {
 }
 
 rm -rf "$arbol"
-mkdir -p "$arbol/flatpak" "$arbol/apt" "$arbol/rpm" "$arbol/windows" "$arbol/macos"
+mkdir -p "$arbol/flatpak" "$arbol/apt" "$arbol/rpm" "$arbol/arch" "$arbol/windows" "$arbol/macos"
 
 # La clave publica no la genera nada: es la misma que firma las Releases, y
 # aqui se copia tal cual para que apt y dnf la encuentren en la ruta que dicen
@@ -441,7 +450,30 @@ repo_gpgcheck=1
 gpgkey=https://rfirma.com/rfirma.asc
 EOF
 
-# --------------------------------------------------------------- 4. windows --
+# --------------------------------------------------------------- 4. el arch --
+paquetes_de_arch=()
+for version in "${versiones[@]}"; do
+    while IFS= read -r nombre; do
+        cp "$serie/$version/$nombre" "$arbol/arch/"
+        firma_separada_binaria "$arbol/arch/$nombre"
+        paquetes_de_arch+=("$nombre")
+    done < <(paquetes_del_formato "$serie/$version" arch)
+done
+
+if [ "${#paquetes_de_arch[@]}" -eq 0 ]; then
+    echo "  arch: ninguna version trae paquete de Arch, no hay indice"
+else
+    echo "  arch: generando el indice"
+    # El indice de pacman guarda una sola version por paquete: la ultima que se anade.
+    (cd "$arbol/arch" && repo-add --quiet rfirma.db.tar.gz "${paquetes_de_arch[@]}")
+    for indice in db files; do
+        # `repo-add` deja `rfirma.db` como enlace; se sirve el fichero.
+        mv -f "$arbol/arch/rfirma.$indice.tar.gz" "$arbol/arch/rfirma.$indice"
+        firma_separada_binaria "$arbol/arch/rfirma.$indice"
+    done
+fi
+
+# --------------------------------------------------------------- 5. windows --
 # `latest.json` es el endpoint estable del updater y anuncia solo la version
 # mas alta; una candidata (`-rc.N`) no se sirve ni se anuncia nunca.
 echo "  windows: colocando los instaladores y latest.json"
@@ -465,7 +497,7 @@ jq -n \
       platforms: {"windows-x86_64": {signature: ($firma | rtrimstr("\n")), url: $url}}}' \
     > "$arbol/windows/latest.json"
 
-# ----------------------------------------------------------------- 5. macos --
+# ----------------------------------------------------------------- 6. macos --
 # Como `windows/`, con las versiones estables que traen la actualizacion de macOS y su `.dmg`.
 echo "  macos: colocando las actualizaciones y latest.json"
 ultima_app=""
