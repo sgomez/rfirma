@@ -24,8 +24,8 @@ fn nothing_behind_the_link(reader: &dyn LinkReader, link: &RoundLink) -> Result<
     let at_most = LARGEST_INVITATION + ENCRYPTION_OVERHEAD;
     match reader.read(&link.invitation, at_most).map_err(as_gone) {
         Ok(_) => Err(RoundError::new(
-            Situation::Refused,
-            "la cuenta no alcanza una ronda que se sigue compartiendo",
+            Situation::FolderOutOfReach,
+            "la sesion de Google no alcanza una ronda que se sigue compartiendo",
         )),
         Err(error) if error.situation() == Situation::LinkGone => Ok(()),
         Err(error) => Err(error),

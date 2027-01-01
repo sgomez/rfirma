@@ -1980,6 +1980,13 @@ msgstr ""
 msgid "errors.messages.driveLinkSharingForbidden.title"
 msgstr ""
 
+#. Drive no encuentra la carpeta con la cuenta o el cliente de ahora, pero el enlace sigue vivo. Solo sale al dejar de compartir.
+msgid "errors.messages.driveFolderOutOfReach.title"
+msgstr ""
+
+msgid "errors.messages.driveFolderOutOfReach.body"
+msgstr ""
+
 #. Se compiló sin cliente de Google: hay que poner uno propio.
 msgid "errors.messages.googleClientMissing.title"
 msgstr ""
@@ -2399,6 +2406,16 @@ msgstr ""
 
 msgid "preferences.rounds.change"
 msgstr ""
+
+msgid "preferences.rounds.changeClient"
+msgstr ""
+
+#. {{count}} son las firmas conjuntas propias que siguen compartidas; puede seguirle preferences.rounds.closesSession como otra frase.
+msgid "preferences.rounds.stillShared"
+msgid_plural "preferences.rounds.stillShared"
+msgstr[0] ""
+msgstr[1] ""
+msgstr[2] ""
 
 msgid "preferences.rounds.closesSession"
 msgstr ""

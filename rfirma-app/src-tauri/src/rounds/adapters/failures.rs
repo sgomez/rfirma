@@ -27,6 +27,7 @@ pub fn situation_name(situation: Situation) -> &'static str {
         Situation::NotSignedByAll => "roundNotSignedByAll",
         Situation::WhoIsSigning => "roundWhoIsSigning",
         Situation::Unreachable => "driveUnreachable",
+        Situation::FolderOutOfReach => "driveFolderOutOfReach",
         Situation::Refused => "driveRefused",
         Situation::Unexpected => "unknown",
     }

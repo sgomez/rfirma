@@ -2039,6 +2039,13 @@ msgstr "Sense connexió"
 msgid "errors.messages.driveLinkSharingForbidden.title"
 msgstr "El teu compte de Google no deixa compartir enllaços"
 
+#. Drive no encuentra la carpeta con la cuenta o el cliente de ahora, pero el enlace sigue vivo. Solo sale al dejar de compartir.
+msgid "errors.messages.driveFolderOutOfReach.title"
+msgstr "No es pot deixar de compartir amb aquesta sessió de Google"
+
+msgid "errors.messages.driveFolderOutOfReach.body"
+msgstr "Fes servir el compte i el client de Google amb què vas crear l'enllaç."
+
 #. Se compiló sin cliente de Google: hay que poner uno propio.
 msgid "errors.messages.googleClientMissing.title"
 msgstr "Aquesta versió de rFirma no pot entrar a Google per si sola"
@@ -2391,10 +2398,14 @@ msgid "rounds.stop.question"
 msgstr "Voleu deixar de compartir?"
 
 msgid "rounds.stop.losesTheSignatures"
-msgstr "L'enllaç deixarà de funcionar i es perdran les signatures dels altres."
+msgstr ""
+"S'esborrarà la carpeta del teu Google Drive, l'enllaç deixarà de funcionar i "
+"es perdran les signatures dels altres."
 
 msgid "rounds.stop.losesThePdf"
-msgstr "Qui no hagi desat el PDF signat es quedarà sense."
+msgstr ""
+"S'esborrarà la carpeta del teu Google Drive. Abans, desa el PDF signat i "
+"envia'l als altres: qui no el tingui ja no el podrà baixar."
 
 msgid "rounds.stop.confirm"
 msgstr "Deixa de compartir"
@@ -2467,6 +2478,22 @@ msgstr "Client en ús"
 
 msgid "preferences.rounds.change"
 msgstr "Canvia…"
+
+msgid "preferences.rounds.changeClient"
+msgstr "Vols canviar de client de Google?"
+
+#. {{count}} son las firmas conjuntas propias que siguen compartidas; puede seguirle preferences.rounds.closesSession como otra frase.
+msgid "preferences.rounds.stillShared"
+msgid_plural "preferences.rounds.stillShared"
+msgstr[0] ""
+"Tens una signatura conjunta que encara comparteixes. Per deixar de compartir-"
+"la hauràs de tornar al client actual."
+msgstr[1] ""
+"Tens {{count}} signatures conjuntes que encara comparteixes. Per deixar de "
+"compartir-les hauràs de tornar al client actual."
+msgstr[2] ""
+"Tens {{count}} signatures conjuntes que encara comparteixes. Per deixar de "
+"compartir-les hauràs de tornar al client actual."
 
 msgid "preferences.rounds.closesSession"
 msgstr "Es tancarà la sessió de Google"

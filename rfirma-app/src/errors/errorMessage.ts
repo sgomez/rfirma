@@ -31,6 +31,7 @@ type ErrorMessage =
   | "keyringKeyNotDelivered"
   | "driveUnreachable"
   | "driveLinkSharingForbidden"
+  | "driveFolderOutOfReach"
   | "googleClientMissing"
   | "googleClientNotDesktop"
   | "googleClientFileInvalid"
@@ -106,6 +107,7 @@ export const MESSAGE_OF = {
   driveRefused: "retry",
   driveUnreachable: "driveUnreachable",
   driveLinkSharingForbidden: "driveLinkSharingForbidden",
+  driveFolderOutOfReach: "driveFolderOutOfReach",
   googleClientMissing: "googleClientMissing",
   googleClientNotDesktop: "googleClientNotDesktop",
   googleClientFileInvalid: "googleClientFileInvalid",
@@ -256,6 +258,11 @@ export function errorText(situation: string, t: TFunction, figures?: ErrorFigure
       return { title: t("errors.messages.driveUnreachable.title") };
     case "driveLinkSharingForbidden":
       return { title: t("errors.messages.driveLinkSharingForbidden.title") };
+    case "driveFolderOutOfReach":
+      return {
+        title: t("errors.messages.driveFolderOutOfReach.title"),
+        body: t("errors.messages.driveFolderOutOfReach.body"),
+      };
     case "googleClientMissing":
       return {
         title: t("errors.messages.googleClientMissing.title"),

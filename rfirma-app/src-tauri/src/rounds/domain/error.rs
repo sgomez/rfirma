@@ -47,6 +47,8 @@ pub enum Situation {
     WhoIsSigning,
     /// Drive no contesta, o contesta que ahora no puede.
     Unreachable,
+    /// La sesión de Google no alcanza la carpeta de una ronda que se sigue compartiendo.
+    FolderOutOfReach,
     /// Drive ha dicho que no.
     Refused,
     /// El sistema no ha dado aleatoriedad o no se ha podido cifrar.
