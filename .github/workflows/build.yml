@@ -233,6 +233,7 @@ jobs:
       - uses: ./.github/actions/setup-runner
         with:
           tools: nfpm
+          apt: repo
           save-cache: false
 
       - name: Descarga el .deb
@@ -246,7 +247,7 @@ jobs:
           mkdir bundle-arch
           just bundle-arch "${{ runner.temp }}"/bundles-native/deb/*.deb bundle-arch
 
-      - name: Instala y arranca en un Arch actualizado
+      - name: Lo instala un pacman de verdad desde un repositorio firmado
         run: just verify-arch bundle-arch/*.pkg.tar.zst
 
       - name: Sube el paquete de Arch

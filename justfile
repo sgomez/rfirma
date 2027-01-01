@@ -129,6 +129,7 @@ check-repo: check-version fmt-check
     {{ root }}/packaging/windows/sign-updater.test.sh
     {{ root }}/packaging/verify-packages.test.sh
     {{ root }}/packaging/arch/build-package.test.sh
+    {{ root }}/packaging/arch/verify-published.test.sh
     {{ root }}/packaging/macos/verify-cask.test.sh
     {{ root }}/packaging/check_launchers.py
     python3 -m unittest discover -s {{ root }}/packaging -p 'test_check_launchers.py'
@@ -556,11 +557,11 @@ verify-packages dir *options:
 bundle-arch deb dir:
     {{ root }}/packaging/arch/build-package.sh {{ deb }} {{ dir }}
 
-# Instala un paquete de Arch en un contenedor actualizado y comprueba que arranca con solo sus dependencias.
+# Sirve un paquete de Arch desde un repositorio firmado con una clave desechable y lo prueba con un pacman de verdad.
 [linux]
 [group('ci')]
 verify-arch package:
-    {{ root }}/packaging/arch/verify-install.sh {{ package }}
+    {{ root }}/packaging/arch/verify-package.sh {{ package }}
 
 # Comprueba el suelo de glibc de la libreria nativa (2.34) y, con exe, el del ejecutable de los paquetes nativos (2.39), solo en referencias obligatorias.
 [group('ci')]
