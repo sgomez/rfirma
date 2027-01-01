@@ -329,7 +329,7 @@ export function PreferencesView({
         onEmptyStoreClick={() => void emptyStore()}
       />
     ),
-    rounds: <RoundsSection titleId={titleId} google={googleAccount} remembered={rounds} />,
+    rounds: <RoundsSection titleId={titleId} google={googleAccount} rounds={rounds} />,
     appearance: (
       <AppearanceSection
         titleId={titleId}

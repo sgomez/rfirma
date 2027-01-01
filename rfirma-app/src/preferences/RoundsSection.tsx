@@ -18,18 +18,20 @@ import { type ClientChange, useGoogleSettings } from "./useGoogleSettings";
 interface RoundsSectionProps {
   titleId: string;
   google: GoogleAccount;
-  remembered: readonly RememberedRound[];
+  rounds: readonly RememberedRound[];
 }
 
-export function RoundsSection({ titleId, google, remembered }: RoundsSectionProps) {
+export function RoundsSection({ titleId, google, rounds }: RoundsSectionProps) {
   const { t } = useTranslation();
   const settings = useGoogleSettings(google);
-  const [confirming, setConfirming] = useState<ClientChange | null>(null);
-  const stillShared = remembered.filter(isStillSharedByYou).length;
-  const ask = (change: ClientChange) =>
-    settings.signedIn || stillShared > 0
-      ? setConfirming(change)
-      : void settings.changeClient(change);
+  const [confirming, setConfirming] = useState<ClientChangeQuestion | null>(null);
+  const ask = (change: ClientChange) => {
+    const stillSharedCount = rounds.filter(isStillSharedByYou).length;
+    const closesSession = settings.signedIn;
+    if (closesSession || stillSharedCount > 0)
+      setConfirming({ change, stillSharedCount, closesSession });
+    else void settings.changeClient(change);
+  };
 
   return (
     <>
@@ -66,13 +68,11 @@ export function RoundsSection({ titleId, google, remembered }: RoundsSectionProp
       />
       {confirming !== null && (
         <ClientChangeDialog
-          change={confirming}
-          stillShared={stillShared}
-          closesSession={settings.signedIn}
+          {...confirming}
           onCancel={() => setConfirming(null)}
           onConfirm={() => {
             setConfirming(null);
-            void settings.changeClient(confirming);
+            void settings.changeClient(confirming.change);
           }}
         />
       )}
@@ -80,36 +80,41 @@ export function RoundsSection({ titleId, google, remembered }: RoundsSectionProp
   );
 }
 
-interface ClientChangeDialogProps {
+/** Lo que se pregunta, tal como estaba todo al pedir el cambio. */
+interface ClientChangeQuestion {
   change: ClientChange;
-  /** Cuántas firmas conjuntas propias siguen compartidas. */
-  stillShared: number;
+  stillSharedCount: number;
   closesSession: boolean;
+}
+
+interface ClientChangeDialogProps extends ClientChangeQuestion {
   onCancel: () => void;
   onConfirm: () => void;
 }
 
 function ClientChangeDialog({
   change,
-  stillShared,
+  stillSharedCount,
   closesSession,
   onCancel,
   onConfirm,
 }: ClientChangeDialogProps) {
   const { t } = useTranslation();
   const accept = useRef<HTMLButtonElement>(null);
-  const title =
-    stillShared > 0 ? t("preferences.rounds.changeClient") : t("preferences.rounds.closesSession");
+  const losesRounds = stillSharedCount > 0;
+  const title = losesRounds
+    ? t("preferences.rounds.changeClient")
+    : t("preferences.rounds.closesSession");
   return (
     <Dialog label={title} className="preferences__confirm" onClose={onCancel} primary={accept}>
       <span className="rf-title">{title}</span>
-      {stillShared > 0 && (
+      {losesRounds && (
         <span className="rf-body">
-          {t("preferences.rounds.stillShared", { count: stillShared })}
+          {t("preferences.rounds.stillShared", { count: stillSharedCount })}
         </span>
       )}
-      {stillShared > 0 && closesSession && (
-        <span className="rf-body">{t("preferences.rounds.closesSession")}.</span>
+      {losesRounds && closesSession && (
+        <span className="rf-body">{t("preferences.rounds.alsoClosesSession")}</span>
       )}
       <Row className="preferences__confirm-actions">
         <Button variant="ghost" onClick={onCancel}>

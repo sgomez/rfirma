@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { inMemoryGoogleAccount } from "./rounds/googleAccount";
@@ -266,8 +266,19 @@ describe("one of the person in the list", () => {
     const forget = vi.fn(async () => {
       known = [];
     });
-    renderApp({ rounds: inMemoryRounds({ list: async () => known, forget }) });
-    return { user: userEvent.setup(), forget };
+    const listeners = new Set<Parameters<RoundsBackend["onChanged"]>[0]>();
+    const onChanged: RoundsBackend["onChanged"] = (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    };
+    renderApp({ rounds: inMemoryRounds({ list: async () => known, forget, onChanged }) });
+    const change = async (to: RememberedRound["status"]) => {
+      known = [remembered(true, { status: to })];
+      await act(async () => {
+        for (const listener of listeners) listener(known, []);
+      });
+    };
+    return { user: userEvent.setup(), forget, change };
   };
   const list = () => screen.findByRole("region", { name: "Firmas conjuntas" });
   const REMOVE = "Quitar Contrato.pdf de la lista";
@@ -295,8 +306,8 @@ describe("one of the person in the list", () => {
     },
   );
 
-  it("counts for the warning before changing the Google client", async () => {
-    const { user } = start("awaitsOthers");
+  it("counts for the warning before changing the Google client, which stays as it was asked", async () => {
+    const { user, change } = start("awaitsOthers");
     await list();
     await user.click(screen.getByRole("button", { name: "Menú" }));
     await user.click(screen.getByRole("menuitem", { name: "Preferencias…" }));
@@ -305,8 +316,10 @@ describe("one of the person in the list", () => {
 
     await user.click(screen.getByRole("button", { name: "Elegir fichero…" }));
 
-    expect(
-      screen.getByRole("dialog", { name: "¿Cambiar de cliente de Google?" }),
-    ).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "¿Cambiar de cliente de Google?" });
+    await change("noLongerShared");
+    expect(dialog).toHaveAccessibleName("¿Cambiar de cliente de Google?");
+    expect(dialog).toHaveTextContent("Tienes una firma conjunta sin dejar de compartir.");
+    expect(dialog).not.toHaveTextContent("Se cerrará la sesión de Google");
   });
 });

@@ -2490,7 +2490,7 @@ msgstr "Aldatu…"
 msgid "preferences.rounds.changeClient"
 msgstr "Google bezeroa aldatu?"
 
-#. {{count}} son las firmas conjuntas propias que siguen compartidas; puede seguirle preferences.rounds.closesSession como otra frase.
+#. {{count}} son las firmas conjuntas propias que siguen compartidas.
 msgid "preferences.rounds.stillShared"
 msgid_plural "preferences.rounds.stillShared"
 msgstr[0] ""
@@ -2505,6 +2505,10 @@ msgstr[2] ""
 
 msgid "preferences.rounds.closesSession"
 msgstr "Google saioa itxi egingo da"
+
+#. Frase entera, detrás de preferences.rounds.stillShared en el mismo diálogo.
+msgid "preferences.rounds.alsoClosesSession"
+msgstr "Google saioa itxi egingo da."
 
 msgid "errors.messages.googleClientNotDesktop.title"
 msgstr "Fitxategia ez da «mahaigaineko aplikazio» batena"
