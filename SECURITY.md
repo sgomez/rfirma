@@ -40,13 +40,14 @@ nunca**, y sin actualización no hay forma de hacerte llegar el arreglo
 
 **Hay una sola clave GPG**, y firma todo lo que una persona puede verificar: el
 `SHA256SUMS` de cada Release, cada `.rpm`, el `InRelease` del repositorio apt, el
-`repomd.xml` del de dnf y los *commits* del repositorio ostree. Dos raíces de confianza
-para el mismo enunciado —«esto lo hizo rFirma»— serían peor seguridad, no mejor.
+`repomd.xml` del de dnf, los paquetes y el índice del de pacman, y los *commits* del
+repositorio ostree. Dos raíces de confianza para el mismo enunciado —«esto lo hizo rFirma»— serían peor seguridad,
+no mejor.
 
 | Clave | Qué firma | Dónde vive |
 |---|---|---|
 | Maestra (sólo certificación, sin caducidad) | Nada: sólo certifica sus subclaves | **Fuera de línea**, con su certificado de revocación, en ningún sistema conectado |
-| Subclave de firma (caduca a los dos años) | Releases, ostree, apt, dnf y cada `.rpm` | Secreto del entorno `release` del CI, y en ninguna otra parte |
+| Subclave de firma (caduca a los dos años) | Releases, ostree, apt, dnf, pacman, cada `.rpm` y cada paquete de Arch | Secreto del entorno `release` del CI, y en ninguna otra parte |
 
 **La pública** se sirve en <https://rfirma.com/rfirma.asc> — es el `Signed-By` de apt
 y el `gpgkey` de dnf— y su huella es:

@@ -45,11 +45,13 @@ jobs:
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: packaging/repo/download-series.sh "$TAG" serie
 
-      - name: Herramientas de los tres repositorios
+      # `repo-add` carga las bibliotecas de `makepkg`, que el paquete de pacman solo recomienda.
+      - name: Herramientas de los repositorios
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            ostree flatpak dpkg-dev apt-utils createrepo-c rpm gnupg rsync openssh-client
+            ostree flatpak dpkg-dev apt-utils createrepo-c rpm gnupg rsync openssh-client \
+            pacman-package-manager makepkg libarchive-tools
 
       - name: El arbol nuevo
         env:
