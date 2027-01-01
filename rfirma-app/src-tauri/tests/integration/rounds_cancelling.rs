@@ -170,6 +170,22 @@ fn a_folder_that_drive_refuses_to_delete_is_told_as_refused_and_the_round_stays_
 }
 
 #[test]
+fn a_folder_out_of_reach_whose_link_is_refused_does_not_count_as_cancelled() {
+    let machine = Machine::new();
+    let (round, id) = a_round(&machine);
+    round.drive.belongs_to_another_account();
+    round.drive.refuses_the_link();
+    let rounds = machine.started(&round.drive);
+
+    let refused = rounds.stop_sharing(&id);
+
+    assert_eq!(situation_of(refused), Situation::FolderOutOfReach);
+    assert!(!round.drive.stored().is_empty());
+    let reopened = remembered_in(machine.home.path(), &machine.keyring);
+    assert!(reopened.link_of(&id).is_ok());
+}
+
+#[test]
 fn a_folder_that_no_longer_exists_counts_as_cancelled() {
     let machine = Machine::new();
     let (round, id) = a_round(&machine);

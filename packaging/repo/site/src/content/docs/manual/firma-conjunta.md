@@ -96,6 +96,7 @@ por firmar, se pierden las firmas de los demás.
 
 Si la firma conjunta ya no está en tu lista, borra su carpeta en Drive: se llama «rFirma ·
 firma conjunta». Si hay varias, todas se llaman igual: mira la fecha antes de borrar.
+Elimínala también de la papelera: mientras siga ahí, el enlace funciona.
 
 ## Qué se guarda en Drive
 

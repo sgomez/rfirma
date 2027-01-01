@@ -242,6 +242,7 @@ impl Remembered {
         known: &RememberedRound,
     ) -> Result<(LastKnown, Option<OpenRound>), RoundError> {
         let link = self.link_without_insisting(&known.id)?;
+        let invitation = link.invitation.clone();
         let has_finished = known.last.expired || known.missing() == 0;
         let checkpoint = lock(&self.checkpoints)
             .remove(&known.id)
@@ -254,7 +255,11 @@ impl Remembered {
             Ok(Some(round)) => Ok((round.last_known(), Some(round))),
             Ok(None) => Ok((still(known, true), None)),
             Err(error) if error.situation() == Situation::LinkGone => {
-                Ok((still(known, false), None))
+                if is_no_longer_shared(known, reading.reader, &invitation)? {
+                    Ok((still(known, false), None))
+                } else {
+                    Err(error)
+                }
             }
             Err(error) => Err(error),
         }
@@ -279,6 +284,15 @@ impl Remembered {
         written.map_err(|_| not_saved())?;
         Ok(was_there)
     }
+}
+
+/// Si una ronda que no se abre ha dejado de compartirse; la que organiza la persona, solo si ya no está en Drive.
+pub(super) fn is_no_longer_shared(
+    known: &RememberedRound,
+    reader: &dyn LinkReader,
+    invitation: &str,
+) -> Result<bool, RoundError> {
+    Ok(!known.is_organized_here() || reader.is_deleted(invitation)?)
 }
 
 fn still(known: &RememberedRound, shared: bool) -> LastKnown {

@@ -6,13 +6,13 @@ use std::sync::{Arc, Mutex};
 use crate::identity::domain::keyring::KeyringError;
 use crate::lock;
 use crate::rounds::application::deniable::KeyringRefusal;
-use crate::rounds::application::following::{CheckInProgress, Checkpoint};
+use crate::rounds::application::following::{is_no_longer_shared, CheckInProgress, Checkpoint};
 use crate::rounds::application::opening::OpenRound;
 use crate::rounds::domain::error::{RoundError, Situation};
 use crate::rounds::domain::key::RoundLink;
 use crate::rounds::domain::remembered::{LastKnown, RememberedRound};
 use crate::rounds::domain::round::{CreatedRound, NewRound};
-use crate::rounds::ports::{LinkKeeper, RoundsMemory};
+use crate::rounds::ports::{LinkKeeper, LinkReader, RoundsMemory};
 
 /// Las rondas de este equipo, entre el disco y el llavero, con lo que esta sesión ya sabe de ellas.
 pub struct Remembered {
@@ -149,8 +149,15 @@ impl Remembered {
         lock(&self.links).insert(id, link.clone());
     }
 
-    /// Apunta que el enlace ya no abre nada.
-    pub fn is_gone(&self, id: &str) {
+    /// Apunta que el enlace ya no abre nada, si es que ha dejado de compartirse.
+    pub fn is_gone(&self, id: &str, reader: &dyn LinkReader, invitation: &str) {
+        let is_shared =
+            self.memory.rounds().find(id).is_some_and(|known| {
+                !is_no_longer_shared(known, reader, invitation).unwrap_or(false)
+            });
+        if is_shared {
+            return;
+        }
         self.touch(id, |known| {
             known.last.shared = false;
             known.news = false;

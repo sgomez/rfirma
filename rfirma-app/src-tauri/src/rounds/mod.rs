@@ -203,9 +203,10 @@ impl RoundsRoot {
     ) -> Result<(String, Arc<OpenRound>), RoundError> {
         let origin = self.drive.upload_origin();
         let id = link.fingerprint();
+        let invitation = link.invitation.clone();
         let round = open_from(known, drive, versions, origin, link).inspect_err(|error| {
             if error.situation() == Situation::LinkGone {
-                self.remembered.is_gone(&id);
+                self.remembered.is_gone(&id, drive, &invitation);
             }
         })?;
         self.remembered.is_as_read(&round);

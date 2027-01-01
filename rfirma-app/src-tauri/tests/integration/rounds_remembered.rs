@@ -352,6 +352,46 @@ fn a_round_of_this_person_that_is_no_longer_shared_is_taken_off_the_list_with_it
 }
 
 #[test]
+fn a_round_of_this_person_whose_link_is_refused_is_still_shared() {
+    let machine = Machine::new();
+    let round = organized_on(&machine);
+    let rounds = machine.started(&round.drive);
+    let (id, before) = (only_one(&rounds).id, how_it_goes(&rounds));
+    round.drive.refuses_the_link();
+
+    check(&rounds);
+
+    assert_eq!(how_it_goes(&rounds), before);
+    assert!(rounds.forget(&id).is_err());
+}
+
+#[test]
+fn opening_a_round_of_this_person_whose_link_is_refused_leaves_it_as_shared() {
+    let machine = Machine::new();
+    let round = organized_on(&machine);
+    let rounds = machine.started(&round.drive);
+    let (id, before) = (only_one(&rounds).id, how_it_goes(&rounds));
+    round.drive.refuses_the_link();
+
+    assert!(rounds.open_again(&id, &ByHand).is_err());
+
+    assert_eq!(how_it_goes(&rounds), before);
+}
+
+#[test]
+fn a_round_of_somebody_else_whose_link_is_refused_is_no_longer_shared() {
+    let machine = Machine::new();
+    let round = a_round();
+    let rounds = machine.started(&round.drive);
+    open(&rounds, &round);
+    round.drive.refuses_the_link();
+
+    check(&rounds);
+
+    assert_eq!(how_it_goes(&rounds).0, RoundStatus::NoLongerShared);
+}
+
+#[test]
 fn if_the_keyring_does_not_answer_the_round_is_not_forgotten() {
     let machine = Machine::new();
     let round = a_round();

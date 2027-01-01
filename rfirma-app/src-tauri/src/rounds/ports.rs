@@ -147,6 +147,9 @@ pub trait LinkReader {
     /// El contenido del fichero, tal como está en Drive, si no pasa de `at_most` bytes.
     fn read(&self, file: &str, at_most: usize) -> Result<Vec<u8>, RoundError>;
 
+    /// Si Drive dice que ese fichero no existe; que no deje leerlo no cuenta.
+    fn is_deleted(&self, file: &str) -> Result<bool, RoundError>;
+
     /// Cómo está ese fichero de trabajo, con no más de `at_most` bytes; no escribe nada.
     fn work_file(&self, file: &WorkFile, at_most: usize) -> Result<WorkFileState, RoundError>;
 
