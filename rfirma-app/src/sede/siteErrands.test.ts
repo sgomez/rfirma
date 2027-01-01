@@ -190,14 +190,41 @@ describe("el diálogo del portal sale solo", () => {
     );
   });
 
-  it("shows nothing locally when the save was the tail of a signandsave already shown as signed", async () => {
+  it("shows the signed outcome once the signature of a signandsave is written", async () => {
     const { push, last } = watched({ saveFile: async () => ({ ok: true, value: false }) });
 
     push(SAVING);
 
     await vi.waitFor(() =>
-      expect(last()?.stage).toEqual({ kind: "saving", filename: "firma.pdf" }),
+      expect(last()?.stage).toEqual({
+        kind: "outcome",
+        outcome: { kind: "signed", document: null },
+      }),
     );
+  });
+
+  it("keeps the saving moment of a signandsave while the save dialog is open", async () => {
+    let written: (result: PortalResult<boolean>) => void = () => {};
+    const { push, port, last } = watched({
+      finishSigning: async () => {
+        push(SAVING);
+        return { ok: true, value: undefined };
+      },
+      saveFile: () =>
+        new Promise((resolve) => {
+          written = resolve;
+        }),
+    });
+    push(ASKING_TO_SIGN);
+    await vi.waitFor(() => expect(last()?.stage.kind).toBe("consent"));
+
+    await port.consent("handle-1");
+
+    expect(last()?.stage).toEqual({ kind: "saving", filename: "firma.pdf" });
+
+    written({ ok: true, value: false });
+
+    await vi.waitFor(() => expect(last()?.stage).toMatchObject({ outcome: { kind: "signed" } }));
   });
 
   it("shows the loaded outcome with how many files were delivered", async () => {

@@ -107,8 +107,8 @@ export interface SiteCommands {
   finishSigning(): Promise<StageResult<void>>;
   /**
    * `site_save_file`: abre el diálogo del portal y escribe donde la persona eligió. `true` si
-   * hay que enseñar el desenlace de guardado; `false` si era el cierre de un `signandsave` que
-   * ya se enseñó como firmado.
+   * hay que enseñar el desenlace de guardado; `false` si era el cierre de un `signandsave`, que
+   * se enseña como firmado.
    */
   saveFile(): Promise<PortalResult<boolean>>;
   /**
@@ -207,9 +207,7 @@ export function siteErrands(commands: SiteCommands): SiteErrandPort {
         finish(refusedBy(done.failure));
         return;
       }
-      // `false` es el cierre de un `signandsave`, ya enseñado como firmado:
-      // aquí no hay nada más que enseñar.
-      if (done.value) finish({ kind: "saved" });
+      finish(done.value ? { kind: "saved" } : { kind: "signed", document: null });
       return;
     }
     const done = await commands.loadFiles();
@@ -337,6 +335,7 @@ export function siteErrands(commands: SiteCommands): SiteErrandPort {
 
     move({ kind: "signing", certificate: held.certificate, phase: "returning" });
     const handed = await commands.finishSigning();
+    if (arrival !== arrivals) return;
     finish(handed.ok ? { kind: "signed", document: held.document } : refusedBy(handed.failure));
   };
 

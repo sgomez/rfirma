@@ -17,8 +17,10 @@ PRIMARY = [
     "Aceptar",
     "Continuar",
     "Firmar solo esta vez",
+    "Firmar igualmente",
 ]
 CANCEL = "Cancelar"
+CONNECTING = "Conectando con la sede"
 SITE_WINDOW = "rFirma"
 
 
@@ -72,8 +74,26 @@ def buttons_in(node):
     }
 
 
+def is_enabled(node):
+    return node.get_state_set().contains(Atspi.StateType.SENSITIVE)
+
+
+def press(node):
+    Atspi.Action.do_action(node.get_action_iface(), 0)
+
+
+def certificate_to_choose(scope):
+    """La lista de certificados por abrir o, ya abierta, su primera opción que se puede elegir."""
+    nodes = [node for node in walk(scope) if is_enabled(node)]
+    options = [
+        node for node in nodes if node.get_role_name() in ("list item", "option")
+    ]
+    lists = [node for node in nodes if node.get_role_name() == "combo box"]
+    return next(iter(options + lists), None)
+
+
 def screens(home):
-    """Cada ventana del cliente: si es la de sede o un diálogo GTK, sus textos, botones y campos de contraseña."""
+    """Cada ventana del cliente: si es la de sede o un diálogo GTK, sus textos, botones, campos de contraseña y raíz."""
     for app in our_apps(home):
         for index in range(app.get_child_count()):
             window = app.get_child_at_index(index)
@@ -89,7 +109,7 @@ def screens(home):
             )
             scope = page if page is not None else window
             if any(node.get_role_name() == "file chooser" for node in walk(window)):
-                yield "fichero", [], {}, []
+                yield "fichero", [], {}, [], window
                 continue
             texts = [
                 text_of(node)
@@ -104,7 +124,12 @@ def screens(home):
                 [t for t in texts if t],
                 buttons_in(scope),
                 fields,
+                scope,
             )
+
+
+def is_connecting(texts):
+    return any(CONNECTING in text for text in texts)
 
 
 def close(kind, texts, buttons, elapsed, pressed):
@@ -158,9 +183,13 @@ def run(home, plan):
     while True:
         time.sleep(0.4)
         try:
-            for kind, texts, buttons, fields in list(screens(home)):
+            for kind, texts, buttons, fields, scope in list(screens(home)):
                 elapsed = time.monotonic() - start
-                choice = plan(kind, texts, list(buttons), elapsed, pressed)
+                choice = (
+                    None
+                    if is_connecting(texts)
+                    else plan(kind, texts, list(buttons), elapsed, pressed)
+                )
                 seen = (kind, tuple(texts[:2]), tuple(buttons), choice)
                 if seen != last_seen:
                     last_seen = seen
@@ -170,11 +199,18 @@ def run(home, plan):
                     )
                 if choice not in buttons:
                     continue
+                if choice in PRIMARY and not is_enabled(buttons[choice]):
+                    certificate = certificate_to_choose(scope)
+                    if certificate is not None:
+                        say(f"mano: elige certificado en «{certificate.get_name()}»")
+                        press(certificate)
+                        time.sleep(0.8)
+                    break
                 for field in fields:
                     Atspi.EditableText.set_text_contents(
                         field.get_editable_text_iface(), PIN
                     )
-                Atspi.Action.do_action(buttons[choice].get_action_iface(), 0)
+                press(buttons[choice])
                 pressed.append(choice)
                 time.sleep(0.8)
                 break
