@@ -128,6 +128,7 @@ check-repo: check-version fmt-check
     {{ root }}/packaging/repo/publish-tree.test.sh
     {{ root }}/packaging/windows/sign-updater.test.sh
     {{ root }}/packaging/verify-packages.test.sh
+    {{ root }}/packaging/arch/build-package.test.sh
     {{ root }}/packaging/macos/verify-cask.test.sh
     {{ root }}/packaging/check_launchers.py
     python3 -m unittest discover -s {{ root }}/packaging -p 'test_check_launchers.py'
@@ -549,13 +550,25 @@ packages-manifest dir:
 verify-packages dir *options:
     {{ root }}/packaging/verify-packages.sh {{ dir }} {{ options }}
 
+# Hace el paquete de Arch con el contenido de un .deb ya construido (ADR-0004).
+[linux]
+[group('ci')]
+bundle-arch deb dir:
+    {{ root }}/packaging/arch/build-package.sh {{ deb }} {{ dir }}
+
+# Instala un paquete de Arch en un contenedor actualizado y comprueba que arranca con solo sus dependencias.
+[linux]
+[group('ci')]
+verify-arch package:
+    {{ root }}/packaging/arch/verify-install.sh {{ package }}
+
 # Comprueba el suelo de glibc de la libreria nativa (2.34) y, con exe, el del ejecutable de los paquetes nativos (2.39), solo en referencias obligatorias.
 [group('ci')]
 check-glibc lib=native_lib exe="":
     {{ root }}/scripts/check-glibc.sh {{ lib }} 2.34
     {{ if exe == "" { "true" } else { root / "scripts/check-glibc.sh " + exe + " 2.39 obligatorias" } }}
 
-# Construye el flatpak, uno de los tres canales junto al .deb y el .rpm (ADR-0015); install="true" lo instala ademas en el usuario.
+# Construye el flatpak, un canal junto al .deb, el .rpm y el paquete de Arch (ADR-0015); install="true" lo instala ademas en el usuario.
 [group('ci')]
 [script('bash')]
 flatpak install="false": check-native build-ts

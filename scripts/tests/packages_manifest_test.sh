@@ -13,11 +13,11 @@ fail() {
 
 full="$tmp/full"
 mkdir "$full"
-for f in me.sgomez.rfirma.flatpak rfirma_1.0.0_amd64.deb rfirma-1.0.0-1.x86_64.rpm rfirma_1.0.0_x64-setup.exe rfirma_1.0.0_aarch64.dmg SHA256SUMS; do
+for f in me.sgomez.rfirma.flatpak rfirma_1.0.0_amd64.deb rfirma-1.0.0-1.x86_64.rpm rfirma-1.0.0-1-x86_64.pkg.tar.zst rfirma_1.0.0_x64-setup.exe rfirma_1.0.0_aarch64.dmg SHA256SUMS; do
     : > "$full/$f"
 done
 "$script" write "$full"
-[ "$(jq length "$full/paquetes.json")" = 5 ] || fail "entrega completa: una fila por paquete"
+[ "$(jq length "$full/paquetes.json")" = 6 ] || fail "entrega completa: una fila por paquete"
 [ "$(jq -r '.[] | select(.format == "nsis") | .platform' "$full/paquetes.json")" = windows ] \
     || fail "entrega completa: plataforma del instalador"
 [ "$(jq -r '.[] | select(.format == "dmg") | .platform' "$full/paquetes.json")" = macos ] \
@@ -27,10 +27,11 @@ jq -e 'all(.[]; has("platform") and has("file") and has("format") and has("signa
 
 [ "$("$script" signable "$full")" = "rfirma-1.0.0-1.x86_64.rpm" ] || fail "solo el rpm es firmable"
 [ "$("$script" files "$full" deb)" = "rfirma_1.0.0_amd64.deb" ] || fail "filtro por formato"
-[ "$("$script" files "$full" | wc -l | tr -d ' ')" = 5 ] || fail "files lista los paquetes y no el SHA256SUMS"
+[ "$("$script" files "$full" arch)" = "rfirma-1.0.0-1-x86_64.pkg.tar.zst" ] || fail "el paquete de Arch tiene su propio formato"
+[ "$("$script" files "$full" | wc -l | tr -d ' ')" = 6 ] || fail "files lista los paquetes y no el SHA256SUMS"
 
 [ "$("$script" platforms "$full" | tr '\n' ' ')" = "flatpak linux macos windows " ] || fail "platforms: las del manifiesto, sin repetir"
-[ "$("$script" platform-files "$full" linux | wc -l | tr -d ' ')" = 2 ] || fail "platform-files: deb y rpm de linux"
+[ "$("$script" platform-files "$full" linux | wc -l | tr -d ' ')" = 3 ] || fail "platform-files: deb, rpm y arch de linux"
 [ -z "$("$script" platform-files "$full" ios)" ] || fail "platform-files: una plataforma sin filas no lista nada"
 
 notes="$("$script" notes "$full")"
@@ -49,7 +50,7 @@ mkdir "$rc"
 "$script" write "$rc"
 [ "$(jq length "$rc/paquetes.json")" = 2 ] || fail "candidata: dos filas"
 [ "$("$script" platforms "$rc" | tr '\n' ' ')" = "flatpak windows " ] || fail "candidata: sin plataforma linux"
-[ -z "$("$script" files "$rc" deb)$("$script" files "$rc" rpm)" ] || fail "candidata: sin filas deb ni rpm"
+[ -z "$("$script" files "$rc" deb)$("$script" files "$rc" rpm)$("$script" files "$rc" arch)" ] || fail "candidata: sin filas deb, rpm ni arch"
 "$script" write "$rc"
 [ "$(jq length "$rc/paquetes.json")" = 2 ] || fail "reescribir no cuenta el manifiesto como paquete"
 

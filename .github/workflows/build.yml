@@ -36,7 +36,7 @@ on:
         value: ${{ jobs.collect-packages.outputs.version }}
       native-packages:
         description: >-
-          `true` si la version produce .deb y .rpm; `false` si es una
+          `true` si la version produce .deb, .rpm y paquete de Arch; `false` si es una
           candidata y solo hay flatpak.
         value: ${{ jobs.collect-packages.outputs.native-packages }}
       packages-artifact:
@@ -219,6 +219,44 @@ jobs:
             rfirma-app/src-tauri/target/release/bundle/rpm/*.rpm
           retention-days: 1
 
+  # Los mismos bytes que el .deb, sin compilar (ADR-0004).
+  arch:
+    name: Empaqueta y prueba en Arch
+    needs: bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: ./.github/actions/setup-runner
+        with:
+          tools: nfpm
+          save-cache: false
+
+      - name: Descarga el .deb
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundles-native
+          path: ${{ runner.temp }}/bundles-native
+
+      - name: Empaqueta para Arch
+        run: |
+          mkdir bundle-arch
+          just bundle-arch "${{ runner.temp }}"/bundles-native/deb/*.deb bundle-arch
+
+      - name: Instala y arranca en un Arch actualizado
+        run: just verify-arch bundle-arch/*.pkg.tar.zst
+
+      - name: Sube el paquete de Arch
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle-arch
+          path: bundle-arch/*.pkg.tar.zst
+          if-no-files-found: error
+          retention-days: 1
+
   # La .dll no puede salir de `native-bridge`, que compila para Linux (ADR-0035).
   windows:
     name: Instalador de Windows
@@ -299,7 +337,7 @@ jobs:
 
   collect-packages:
     name: Reune y verifica paquetes
-    needs: [native-bridge, test-native, flatpak, bundle, windows, macos]
+    needs: [native-bridge, test-native, flatpak, bundle, arch, windows, macos]
     if: |
       always() &&
       !cancelled() &&
@@ -308,7 +346,8 @@ jobs:
       needs.flatpak.result == 'success' &&
       needs.windows.result == 'success' &&
       needs.macos.result == 'success' &&
-      (needs.bundle.result == 'success' || needs.bundle.result == 'skipped')
+      (needs.bundle.result == 'success' || needs.bundle.result == 'skipped') &&
+      (needs.arch.result == 'success' || needs.arch.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -353,6 +392,13 @@ jobs:
         with:
           name: bundles-native
           path: ${{ runner.temp }}/paquetes-nativos
+
+      - name: Descarga el paquete de Arch
+        if: needs.native-bridge.outputs.native-packages == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundle-arch
+          path: ${{ runner.temp }}/paquetes
 
       - name: Reune los paquetes
         run: |

@@ -24,6 +24,34 @@ names_in_sums() {
     done < "$1"
 }
 
+extract_payload() {
+    mkdir "$2"
+    case "$1" in
+        *.deb) dpkg-deb -x "$1" "$2" ;;
+        *.pkg.tar.zst) bsdtar -xf "$1" -C "$2" --exclude .PKGINFO --exclude .MTREE ;;
+    esac
+}
+
+check_arch_matches_deb() (
+    dir="$1"
+    arch="$("$manifest" files "$dir" arch)"
+    [ -n "$arch" ] || return 0
+    deb="$("$manifest" files "$dir" deb)"
+    if [ -z "$deb" ]; then
+        echo "$arch está en $dir sin un .deb con el que compararlo" >&2
+        exit 1
+    fi
+    lab="$(mktemp -d)"
+    trap 'rm -rf "$lab"' EXIT
+    extract_payload "$dir/$deb" "$lab/deb"
+    extract_payload "$dir/$arch" "$lab/arch"
+    if ! diff -r --no-dereference "$lab/deb" "$lab/arch" >&2; then
+        echo "$arch no lleva los mismos ficheros que $deb" >&2
+        exit 1
+    fi
+    echo "OK  $arch lleva los mismos ficheros que $deb"
+)
+
 check_content() {
     local dir="$1" packages package
     packages="$("$manifest" packages "$dir")"
@@ -34,6 +62,7 @@ check_content() {
     while read -r package; do
         "$root/packaging/verifica-contenido.sh" "$dir/$package"
     done <<< "$packages"
+    check_arch_matches_deb "$dir"
     echo "OK  el contenido de todos los paquetes de $dir"
 }
 

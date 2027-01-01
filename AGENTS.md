@@ -50,7 +50,7 @@ Las decisiones están en `docs/adr/`; cada zona tiene su mapa con sus trampas. L
 * **Puente Java:** `rfirma-native-bridge/src/main/java/es/gob/afirma/nativebridge/NativeBridge.java`
 * **App Rust/Tauri:** `rfirma-app/src-tauri/` · **Frontend:** `rfirma-app/src/` (React 19 + Vite + TypeScript, pnpm)
 * **Tarjeta falsa de pruebas:** `rfirma-app/src-tauri/fake-pkcs11/` (solo pruebas, nunca se empaqueta)
-* **Empaquetado:** `packaging/flatpak/`, `packaging/windows/` (ADR-0035, ADR-0040), `packaging/macos/`
+* **Empaquetado:** `packaging/flatpak/`, `packaging/windows/` (ADR-0035, ADR-0040), `packaging/macos/`, `packaging/arch/`
 * **Punto de entrada de todo:** `justfile` (ADR-0013).
 
 ### Mapas: lee el índice antes que el código
