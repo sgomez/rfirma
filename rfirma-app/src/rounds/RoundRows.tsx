@@ -5,7 +5,7 @@ import { Icon } from "../design-system/icons";
 import { MenuItem } from "../design-system/Menu";
 import "../documents/DocumentTabs.css";
 import "./RoundRows.css";
-import type { RememberedRound } from "./round";
+import { isStillSharedByYou, type RememberedRound } from "./round";
 import { roundStatus } from "./roundStatus";
 
 export interface RoundRowsProps {
@@ -13,7 +13,7 @@ export interface RoundRowsProps {
   /** Mientras no se puede poner otro documento delante, no se abre ninguna. */
   locked?: boolean;
   onSelect: (id: string) => void;
-  /** Solo la ofrecen las que organiza otra persona. */
+  /** No la ofrecen las que la persona sigue compartiendo. */
   onRemove: (id: string) => void;
 }
 
@@ -27,7 +27,7 @@ function RoundRows({
   const { t } = useTranslation();
   const Row = inMenu ? MenuItem : "button";
   return rounds.map((round) => {
-    const { id, documentName: name, status, news, yours } = round;
+    const { id, documentName: name, status, news } = round;
     return (
       <div key={id} role="presentation" className="round-item">
         <Row
@@ -52,7 +52,7 @@ function RoundRows({
           </span>
           {news && <span className="round-row__news" role="img" aria-label={t("rounds.news")} />}
         </Row>
-        {!yours && (
+        {!isStillSharedByYou(round) && (
           <Row
             type="button"
             className="round-remove"

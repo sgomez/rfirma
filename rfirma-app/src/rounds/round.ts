@@ -82,8 +82,13 @@ export interface RememberedRound {
   missing: number;
   /** Si ha cambiado desde la última vez que se abrió. */
   news: boolean;
-  /** Si la organiza la persona: entonces no se quita de la lista. */
+  /** Si la organiza la persona: entonces no se quita de la lista mientras se comparta. */
   yours: boolean;
+}
+
+/** Si la organiza la persona y su carpeta y su enlace siguen en su Drive. */
+export function isStillSharedByYou({ yours, status }: RememberedRound): boolean {
+  return yours && status !== "noLongerShared";
 }
 
 /** Alguien ha firmado en una que organiza la persona. */
@@ -151,7 +156,7 @@ export interface RoundsBackend {
   stopSharing(id: string): Promise<void>;
   /** Pregunta dónde guardar el PDF firmado por todos; `null` si no se elige. */
   save(id: string): Promise<SavedRound | null>;
-  /** Olvida una recordada que organiza otra persona, con su enlace. */
+  /** Olvida una recordada que organiza otra persona o que ya no se comparte, con su enlace. */
   forget(id: string): Promise<void>;
   /** Escucha las recordadas cada vez que alguna cambia, con quién ha firmado en las que organiza la persona; devuelve con qué dejar de escuchar. */
   onChanged(

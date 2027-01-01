@@ -218,12 +218,12 @@ impl Remembered {
         }
     }
 
-    /// Olvida la ronda y su enlace; las que organiza la persona no se quitan así.
+    /// Olvida la ronda y su enlace; las que organiza la persona, solo si ya no se comparten.
     pub fn forget(&self, id: &str) -> Result<(), RoundError> {
         match self.memory.rounds().find(id) {
-            Some(known) if known.is_organized_here() => Err(RoundError::new(
+            Some(known) if !known.can_be_forgotten() => Err(RoundError::new(
                 Situation::Unexpected,
-                "la ronda la organiza la persona",
+                "la ronda la organiza la persona y se sigue compartiendo",
             )),
             _ => self.erase(id),
         }

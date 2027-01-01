@@ -4,7 +4,7 @@ import type { TFunction } from "i18next";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { RecentDocument } from "./documents/recents";
-import type { RememberedRound } from "./rounds/round";
+import { isStillSharedByYou, type RememberedRound } from "./rounds/round";
 import { roundStatus } from "./rounds/roundStatus";
 import type {
   NativeTitlebar,
@@ -51,7 +51,7 @@ function roundEntry(round: RememberedRound, t: TFunction): TitlebarRound {
     awaitsYou: round.status === "awaitsYou",
     news: round.news,
     dimmed: round.status === "noLongerShared",
-    removable: !round.yours,
+    removable: !isStillSharedByYou(round),
   };
 }
 

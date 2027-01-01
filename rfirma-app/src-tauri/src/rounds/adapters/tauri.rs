@@ -314,7 +314,7 @@ pub fn stop_sharing_round(id: String, app_handle: tauri::AppHandle) -> Result<()
     crate::crossing::unless_it_panics(|| Ok(app_handle.state::<RoundsRoot>().stop_sharing(&id)?))
 }
 
-/// Quita de la lista una firma conjunta que organiza otra persona, con su enlace.
+/// Quita de la lista una firma conjunta que organiza otra persona o que ya no se comparte, con su enlace.
 #[tauri::command(async)]
 pub fn forget_round(id: String, app_handle: tauri::AppHandle) -> Result<(), Failure> {
     crate::crossing::unless_it_panics(|| Ok(app_handle.state::<RoundsRoot>().forget(&id)?))

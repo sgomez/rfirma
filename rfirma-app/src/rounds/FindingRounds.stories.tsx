@@ -196,7 +196,7 @@ const meta = {
         component: [
           "Dónde se encuentran las firmas conjuntas: en el menú «Abrir», entre las formas de abrir y los recientes, y en el centro sin nada abierto.",
           "Úsala en `MainWindow`: las filas son las mismas en los dos sitios, y en Linux las pinta la barra de título.",
-          "No le pongas la × a las que organiza la persona: esas salen con «Dejar de compartir…».",
+          "No le pongas la × a las que la persona sigue compartiendo: esas salen con «Dejar de compartir…».",
         ].join("\n\n"),
       },
     },
