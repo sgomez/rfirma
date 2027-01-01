@@ -107,6 +107,16 @@ pub struct DocumentFailure {
     pub detail: String,
 }
 
+impl DocumentFailure {
+    /// El fallo de esa situación, con el motivo por detalle.
+    pub fn because(situation: &str, reason: impl std::fmt::Display) -> Self {
+        Self {
+            situation: situation.to_owned(),
+            detail: reason.to_string(),
+        }
+    }
+}
+
 /// Lo que salió de un documento: dónde cayó su firmado, o por qué no se firmó.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DocumentOutcome {

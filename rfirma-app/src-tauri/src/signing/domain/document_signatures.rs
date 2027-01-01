@@ -222,7 +222,7 @@ impl DocumentSignatures {
     }
 
     /// Rechaza el documento si alguna firma no es válida o si hay algún hallazgo (ADR-0043).
-    pub fn without_problems(&self) -> Result<(), PreviousSignaturesWithProblems> {
+    pub fn check_no_problems(&self) -> Result<(), PreviousSignaturesWithProblems> {
         let all_valid = self
             .signatures
             .iter()

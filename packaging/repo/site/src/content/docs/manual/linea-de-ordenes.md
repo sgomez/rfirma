@@ -101,7 +101,9 @@ y también con `3`, saca una línea con el resultado de cada documento.
 Un PDF con alguna firma previa caducada o no válida, o modificado tras firmarse, **se
 rechaza** y no se firma; con `--json`, su `failure` es
 `previousSignaturesWithProblems`. Ninguna opción ni clave de `--config` lo evita: si aun
-así quieres firmarlo, usa [`sign`](#sign-firmar-un-fichero) con ese fichero.
+así quieres firmarlo, usa [`sign`](#sign-firmar-un-fichero) con ese fichero. Si alguna de sus
+firmas es de un tipo desconocido, `sign` pide además
+`--config allowCosigningUnregisteredSignatures=true`.
 
 ```bash
 rfirma masssign -i acta-enero.pdf -i acta-febrero.pdf --alias mi-certificado

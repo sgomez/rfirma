@@ -3,7 +3,7 @@ use super::*;
 const SIGNED_BEFORE: &[u8] = b"%PDF-1.4 con firmas";
 
 #[test]
-fn previous_signatures_do_not_stop_anything_and_are_warned_once_for_the_whole_batch() {
+fn valid_previous_signatures_do_not_stop_anything_and_are_warned_once_for_the_whole_batch() {
     let files = pdfs(&[B]);
     with_the_content(&files, A, SIGNED_BEFORE);
     with_the_content(&files, "/carpeta/c.pdf", SIGNED_BEFORE);
@@ -109,6 +109,7 @@ fn no_config_key_lifts_the_refusal_of_previous_signatures_with_problems() {
         None,
         Some("ownerPassword=x\\nuserPassword=x"),
         Some("allowSigningCertifiedPdfs=true"),
+        Some("allowCosigningUnregisteredSignatures=true"),
     ] {
         let files = FilesInMemory::with(A, EXPIRED_BEFORE);
         let signer = BatchSigner::default();

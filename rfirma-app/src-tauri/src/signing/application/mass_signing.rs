@@ -34,21 +34,17 @@ pub struct BatchChoice {
 /// Lo que se sabe de un PDF antes del PIN: si se puede firmar, si ya trae firmas y cuántas páginas tiene.
 pub fn inspected(bytes: &[u8], engine: &dyn PreviousSignaturesEngine) -> Inspection {
     if let Err(refusal) = AdmissibleDocument::check_for(Format::Pades, bytes, Waivers::NONE) {
-        return Inspection::Rejected(DocumentFailure {
-            situation: refusal.situation().to_owned(),
-            detail: refusal.to_string(),
-        });
+        return Inspection::Rejected(DocumentFailure::because(refusal.situation(), refusal));
     }
     match signatures_of(bytes, engine) {
-        Ok(signatures) => match signatures.without_problems() {
+        Ok(signatures) => match signatures.check_no_problems() {
             Ok(()) => Inspection::Admitted {
                 previous_signatures: signatures.count() > 0,
                 page_count: signatures.page_count(),
             },
-            Err(refusal) => Inspection::Rejected(DocumentFailure {
-                situation: refusal.situation().to_owned(),
-                detail: refusal.to_string(),
-            }),
+            Err(refusal) => {
+                Inspection::Rejected(DocumentFailure::because(refusal.situation(), refusal))
+            }
         },
         Err(error) => Inspection::Rejected(DocumentFailure {
             situation: UNREADABLE.to_owned(),

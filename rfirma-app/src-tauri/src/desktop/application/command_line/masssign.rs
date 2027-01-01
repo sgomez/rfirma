@@ -262,10 +262,7 @@ fn prepared_from(
     );
     if let Err(refusal) = AdmissibleDocument::check_waiving(bytes, waivers) {
         return (
-            Prepared::Rejected(DocumentFailure {
-                situation: refusal.situation().to_owned(),
-                detail: refusal.to_string(),
-            }),
+            Prepared::Rejected(DocumentFailure::because(refusal.situation(), refusal)),
             false,
         );
     }
@@ -281,12 +278,9 @@ fn prepared_from(
             )
         }
     };
-    if let Err(refusal) = signatures.without_problems() {
+    if let Err(refusal) = signatures.check_no_problems() {
         return (
-            Prepared::Rejected(DocumentFailure {
-                situation: refusal.situation().to_owned(),
-                detail: refusal.to_string(),
-            }),
+            Prepared::Rejected(DocumentFailure::because(refusal.situation(), refusal)),
             false,
         );
     }
