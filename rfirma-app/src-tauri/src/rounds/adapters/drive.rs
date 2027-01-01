@@ -13,6 +13,7 @@ use reqwest::{Method, StatusCode};
 use serde_json::{json, Value};
 
 use super::patience::{longest_for, Clock, Timed, WITHOUT_MOVING};
+use super::refusals::{asks_to_come_back_later, is_a_page, rejected, unintelligible, unreachable};
 use crate::lock;
 use crate::rounds::domain::access::AccessToken;
 use crate::rounds::domain::error::{RoundError, Situation};
@@ -185,40 +186,6 @@ fn received_so_far(response: &Response) -> usize {
     range
         .and_then(|range| range.to_str().ok()?.strip_prefix("bytes=0-")?.parse().ok())
         .map_or(0, |last: usize| last.saturating_add(1))
-}
-
-/// Un exceso de peticiones de Drive llega como 429 o como un 403 con ese motivo dentro.
-fn asks_to_come_back_later(response: Response) -> bool {
-    let status = response.status();
-    status == StatusCode::TOO_MANY_REQUESTS
-        || status.is_server_error()
-        || (status == StatusCode::FORBIDDEN
-            && response
-                .text()
-                .is_ok_and(|body| body.contains("ateLimitExceeded")))
-}
-
-fn rejected(what: &str, status: StatusCode) -> RoundError {
-    let situation = match status {
-        StatusCode::UNAUTHORIZED => Situation::SessionNeeded,
-        _ => Situation::Refused,
-    };
-    RoundError::new(situation, format!("{what}: {status}"))
-}
-
-/// El error de `reqwest` sin la URL, que lleva identificadores de la ronda.
-pub(super) fn unreachable(what: &str, error: reqwest::Error) -> RoundError {
-    RoundError::new(
-        Situation::Unreachable,
-        format!("{what}: {}", error.without_url()),
-    )
-}
-
-pub(super) fn unintelligible(what: &str) -> RoundError {
-    RoundError::new(
-        Situation::Refused,
-        format!("{what}: la respuesta no se entiende"),
-    )
 }
 
 /// El Drive de quien organiza, con su *token*.
@@ -431,19 +398,21 @@ impl LinkDrive {
         })
     }
 
+    /// Sin `fresh`, Drive puede contestar lo que había antes de la última escritura.
+    fn download(&self, file: &str, fresh: &str) -> RequestBuilder {
+        self.client.get(&self.service.download).query(&[
+            ("id", file),
+            ("export", "download"),
+            ("nocache", fresh),
+        ])
+    }
+
     /// El contenido, o nada si pasa de `at_most` bytes.
     fn content(&self, file: &str, at_most: usize) -> Result<Option<Vec<u8>>, RoundError> {
         let what = "leer sin cuenta";
-        // Sin él, Drive puede contestar lo que había antes de la última escritura.
         let fresh = random()?.to_string();
         let since = (self.service.now)();
-        let response = self.service.answer(what, || {
-            self.client.get(&self.service.download).query(&[
-                ("id", file),
-                ("export", "download"),
-                ("nocache", fresh.as_str()),
-            ])
-        })?;
+        let response = self.service.answer(what, || self.download(file, &fresh))?;
         self.note_the_time_of(&response);
         if is_a_page(&response) {
             let detail = format!("{what}: Drive contesta una pagina");
@@ -493,6 +462,18 @@ impl LinkReader for LinkDrive {
         })
     }
 
+    fn is_deleted(&self, file: &str) -> Result<bool, RoundError> {
+        let fresh = random()?.to_string();
+        let answer = self.service.answer_unless_missing("ver si existe", || {
+            sent("ver si existe", self.download(file, &fresh))
+        });
+        match answer {
+            Ok(found) => Ok(found.is_none()),
+            Err(error) if error.situation() == Situation::Unreachable => Err(error),
+            Err(_) => Ok(false),
+        }
+    }
+
     fn work_file(&self, file: &WorkFile, at_most: usize) -> Result<WorkFileState, RoundError> {
         for _ in 0..LATE_READS {
             match self.content(&file.id, at_most.max(EMPTY_FILE.len()))? {
@@ -528,15 +509,6 @@ impl LinkWriter for LinkDrive {
             .service
             .upload(&self.uploads, &file.upload_url, &content);
     }
-}
-
-/// En vez del fichero, la página de inicio de sesión o la de aviso.
-fn is_a_page(response: &Response) -> bool {
-    response
-        .headers()
-        .get(CONTENT_TYPE)
-        .and_then(|kind| kind.to_str().ok())
-        .is_some_and(|kind| kind.starts_with("text/html"))
 }
 
 /// Corre `action` en un hilo aparte: `reqwest::blocking` no se puede usar dentro de tokio.

@@ -142,3 +142,32 @@ pub fn write_answer_telling(
     }
     Ok(())
 }
+
+/// Las dos partes de una subida: los metadatos y el contenido.
+pub fn split_multipart(kind: &str, body: &[u8]) -> (Value, Vec<u8>) {
+    let boundary = kind.split_once("boundary=").expect("lleva separador").1;
+    let separator = format!("--{boundary}").into_bytes();
+    let starts: Vec<usize> = body
+        .windows(separator.len())
+        .enumerate()
+        .filter(|(_, window)| *window == separator)
+        .map(|(at, _)| at)
+        .collect();
+    let [first, second, end] = starts[..] else {
+        panic!("tienen que ser dos partes: {starts:?}");
+    };
+    let part = |from: usize, to: usize| {
+        let part = &body[from..to - 2];
+        let head = part
+            .windows(4)
+            .position(|window| window == b"\r\n\r\n")
+            .expect("cada parte tiene cabeceras");
+        part[head + 4..].to_vec()
+    };
+    (metadata_in(&part(first, second)), part(second, end))
+}
+
+/// Los metadatos que trae ese cuerpo.
+pub fn metadata_in(body: &[u8]) -> Value {
+    serde_json::from_slice(body).expect("los metadatos son JSON")
+}

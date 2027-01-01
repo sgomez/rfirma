@@ -105,7 +105,7 @@ cliente.
 :::caution[Cambia de cliente sin firmas conjuntas en marcha]
 Google solo deja a cada cliente gestionar los ficheros que creó. Si pones, cambias o quitas
 el tuyo, **Dejar de compartir…** no funcionará con las firmas conjuntas anteriores: déjalas
-de compartir antes, o borra sus carpetas a mano en Drive.
+de compartir antes, o borra sus carpetas a mano en Drive, también de la papelera.
 :::
 
 ## Apariencia

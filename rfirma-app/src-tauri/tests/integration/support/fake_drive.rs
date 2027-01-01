@@ -8,7 +8,9 @@ use std::time::Duration;
 use rfirma_lib::rounds::adapters::drive::DriveService;
 use serde_json::{json, Value};
 
-use super::http_by_hand::{read_request_telling, write_answer_telling, Answer, Received};
+use super::http_by_hand::{
+    metadata_in, read_request_telling, split_multipart, write_answer_telling, Answer, Received,
+};
 
 /// La dirección de la cuenta de quien organiza.
 pub const ACCOUNT: &str = "marta@example.com";
@@ -97,6 +99,7 @@ struct Shelf {
     misses_the_next: bool,
     cuts_this_answer: bool,
     is_disowned: bool,
+    refuses_the_link: bool,
     announced: BTreeMap<String, Value>,
     loses_the_next_original: bool,
     bytes_per_second: Option<usize>,
@@ -242,6 +245,11 @@ impl FakeDrive {
     /// Desde ahora la cuenta no alcanza lo guardado, como con otra cuenta; por enlace se sigue leyendo.
     pub fn belongs_to_another_account(&self) {
         self.shelf().is_disowned = true;
+    }
+
+    /// Desde ahora rechaza leer por enlace, aunque lo guardado sigue ahí.
+    pub fn refuses_the_link(&self) {
+        self.shelf().refuses_the_link = true;
     }
 
     /// Borra todo, como quien cancela la ronda.
@@ -585,6 +593,9 @@ impl Shelf {
     fn downloaded(&mut self, id: &str) -> Answer {
         self.show_what_was_late();
         let is_late = self.is_shown_late(id);
+        if self.refuses_the_link {
+            return Answer::status(403);
+        }
         let Some(stored) = self.stored.get(id) else {
             return Answer::status(404);
         };
@@ -609,33 +620,6 @@ impl Shelf {
             ..Answer::status(200)
         }
     }
-}
-
-fn split_multipart(kind: &str, body: &[u8]) -> (Value, Vec<u8>) {
-    let boundary = kind.split_once("boundary=").expect("lleva separador").1;
-    let separator = format!("--{boundary}").into_bytes();
-    let starts: Vec<usize> = body
-        .windows(separator.len())
-        .enumerate()
-        .filter(|(_, window)| *window == separator)
-        .map(|(at, _)| at)
-        .collect();
-    let [first, second, end] = starts[..] else {
-        panic!("tienen que ser dos partes: {starts:?}");
-    };
-    let part = |from: usize, to: usize| {
-        let part = &body[from..to - 2];
-        let head = part
-            .windows(4)
-            .position(|window| window == b"\r\n\r\n")
-            .expect("cada parte tiene cabeceras");
-        part[head + 4..].to_vec()
-    };
-    (metadata_in(&part(first, second)), part(second, end))
-}
-
-fn metadata_in(body: &[u8]) -> Value {
-    serde_json::from_slice(body).expect("los metadatos son JSON")
 }
 
 fn text(value: &Value) -> String {

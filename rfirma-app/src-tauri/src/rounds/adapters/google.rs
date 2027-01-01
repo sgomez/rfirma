@@ -7,7 +7,8 @@ use reqwest::redirect::Policy;
 use reqwest::StatusCode;
 use serde_json::Value;
 
-use super::drive::{outside_the_runtime, unintelligible, unreachable};
+use super::drive::outside_the_runtime;
+use super::refusals::{unintelligible, unreachable};
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::rounds::domain::access::AccessToken;
 use crate::rounds::domain::error::{RoundError, Situation};
