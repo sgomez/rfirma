@@ -220,7 +220,8 @@ explica:
   `--password-fd` o `--certgui`.
 - **`--preurl`, `--posturl`, `--hformat`, `--halgorithm`, `-r`** y **`--operation`** no
   existen.
-- **`--algorithm sha1`** se rechaza por débil.
+- **`--algorithm sha1`** se rechaza por débil, salvo que actives **Permitir SHA-1** en
+  [Preferencias](/manual/preferencias/#firma).
 - **`--format ooxml` y `odf`** no están soportados.
 
 ## Ejemplos

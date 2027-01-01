@@ -23,6 +23,10 @@ El grupo **Privacidad**:
   Apagada, no se hace. Las demás conexiones están en la
   [política de privacidad](/privacidad/).
 
+Aparte, **Mostrar la bienvenida al abrir** decide qué ves al arrancar rFirma sin ningún
+documento: la bienvenida, con los accesos para empezar y los recientes, o solo la zona
+donde soltar un PDF. Viene encendida, y también se cambia en la propia bienvenida.
+
 ## Firma
 
 - **Recordar la firma visible**: encendida, rFirma guarda cómo configuraste la firma
@@ -33,11 +37,20 @@ El grupo **Privacidad**:
 
   Bajo flatpak solo está la carpeta elegida, y un documento que llega por el portal del
   sistema se guarda también ahí.
+- **Certificado por defecto en las sedes**: el que aparece ya elegido cuando una sede te
+  pide firmar; puedes cambiarlo en cada firma. Con **Ninguno**, lo eliges tú cada vez. Si
+  pone **Certificado no disponible**, rFirma no encuentra el que guardaste: conecta la
+  tarjeta o elige otro.
 - **Esperar 3 segundos antes de firmar**: la pausa de la ventana de la sede electrónica
   antes de poder consentir la firma. Solo afecta a las firmas pedidas desde una sede.
 - **Si solo sirve un certificado y la sede lo permite, usarlo sin preguntar**: apagada
   por omisión. Encendida, una sede que lo pida firma con el único certificado válido sin
   enseñar la lista.
+- **Permitir SHA-1**: apagada por omisión. SHA-1 es un método antiguo y menos seguro que
+  aún piden algunas sedes. Apagada, la ventana de la sede te avisa y decides en cada firma,
+  con **Firmar igualmente**. Encendida, rFirma firma con SHA-1 en cualquier sede que lo
+  pida: actívala solo si confías en ellas. También permite `--algorithm sha1` en la [línea
+  de órdenes](/manual/linea-de-ordenes/), que sin ella lo rechaza.
 
 ## Certificados
 

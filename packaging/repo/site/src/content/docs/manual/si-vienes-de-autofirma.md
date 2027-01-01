@@ -58,9 +58,9 @@ escritos también con un solo guion, como en AutoFirma (`-i`, `-alias`,
   rechazado, con un detalle que se puede copiar para la sede.
 - **Los certificados caducados no se ofrecen.**
 - **rFirma no guarda copia** de lo que firmas para una sede.
+- **Si la sede pide SHA-1**, un método poco seguro, la ventana te avisa y tú decides si
+  firmas. Puedes permitirlo siempre en [Preferencias](/manual/preferencias/#firma).
 - **Algunas peticiones se rechazan**, con una explicación en la ventana:
-  - firmas con SHA-1;
-  - XAdES explícita;
   - XMLDSig;
   - cofirma y contrafirma de una factura electrónica;
   - contrafirma en un formato que no sea CAdES, CMS o XAdES;
