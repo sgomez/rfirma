@@ -5,7 +5,7 @@
 # .rpm y el paquete de Arch— tienen que cumplir la MISMA invariante, exactamente un
 # librfirma_crypto.so y libawt.so en ninguna parte, y este es el UNICO sitio
 # que la comprueba. Antes vivia dentro de packaging/flatpak/verifica.sh, atada
-# al flatpak; se muda aqui para que los tres formatos pasen por la misma
+# al flatpak; se muda aqui para que todos los formatos pasen por la misma
 # puerta en vez de que cada canal reinvente su propia comprobacion.
 #
 # Corre sobre el PAQUETE CONSTRUIDO, no sobre el arbol de compilacion

@@ -60,7 +60,7 @@ manifiesto, ni los informes, ni `stores.rs`
 **El almacén de CA del sistema se retira entero.** En el flujo de rfirma no tiene ningún
 consumidor: el navegador no lo lee en Debian ni en Ubuntu —medido en el
 [#225](https://github.com/sgomez/rfirma/issues/225)— y rfirma no valida su propio
-certificado. Sin él no hace falta `root` en ningún punto, y **los tres canales ejecutan
+certificado. Sin él no hace falta `root` en ningún punto, y **todos los canales ejecutan
 literalmente el mismo código**. Si algún día aparece un consumidor real, se añade entonces
 con un motivo concreto.
 
@@ -314,7 +314,7 @@ loopback», que son remedios opuestos— es de la v0.5.
   nuestra pregunta delante de la suya es ruido. Lo que de verdad resolvía el problema del
   residuo —visible, con caducidad y retirable— se conserva entero.
 - **Que el flatpak no instale la confianza** y quede como el canal degradado. Rompe el
-  «los tres canales ejecutan el mismo código» que hace barata toda esta decisión, y con él
+  «todos los canales ejecutan el mismo código» que hace barata toda esta decisión, y con él
   la única manera de razonar sobre un fallo sin preguntar primero cómo se instaló.
 - **Declarar en el flatpak sólo los almacenes de un navegador**, o sólo los no confinados.
   Es la división menos predecible de todas: la misma instalación funcionaría o no según qué
@@ -400,7 +400,7 @@ loopback», que son remedios opuestos— es de la v0.5.
   motores, incluida la restricción sobre `iPAddress`, y con la violación **visible y no
   salteable**.
 - **Se registra por la API de NSS, no por `certutil`.** El binario de `libnss3-tools` no
-  está en el runtime del flatpak y `libnss3.so` sí, y el ADR-0004 manda que los tres canales
+  está en el runtime del flatpak y `libnss3.so` sí, y el ADR-0004 manda que todos los canales
   ejecuten literalmente el mismo código. Es la misma vía por la que ya entra un `.p12`
   (`docs/research/p12-en-almacen-nss.md`), con sus dos cuidados: `NSS_NoDB_Init` más
   `SECMOD_OpenUserDB` —nunca `NSS_Init` sobre un `configdir`, que no convive con el

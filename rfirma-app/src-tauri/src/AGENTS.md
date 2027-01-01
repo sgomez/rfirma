@@ -72,7 +72,7 @@ dos cosas.
 ## La librería nativa en desarrollo
 
 `adapters/ffi/location.rs` de `signing/` la busca por una ruta relativa al ejecutable,
-`../lib/rfirma`, y es la misma en los tres canales de Linux (ADR-0004); el
+`../lib/rfirma`, y es la misma en todos los canales de Linux (ADR-0004); el
 instalador de Windows la deja junto al ejecutable, el `.app` de macOS en
 `Contents/Frameworks`, y esa diferencia vive en
 `Platform::native_library_directory` de `paths.rs` (ADR-0035): **no añadas

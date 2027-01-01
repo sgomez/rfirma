@@ -63,7 +63,7 @@ construida en un anfitrión `aarch64`, y arreglar la ruta multiarch clavada a
   corrupto o desactualizado y arranques concurrentes, todo en el camino crítico del
   arranque. Con seis ficheros era además rehacer a mano el enlazado que un empaquetador
   ya hace bien; con uno solo el argumento se debilita, pero sigue siendo trabajo
-  permanente para no usar el mecanismo que los tres formatos ya traen.
+  permanente para no usar el mecanismo que todos los formatos ya traen.
 - **Renunciar a la rúbrica de imagen** para volver a un único `.so`. Ya no compra nada:
   la rúbrica de imagen cabe en el mismo fichero que los otros casos.
 - **Reducir la superficie Java hasta que AWT desaparezca**. Descartado con datos cuando
@@ -141,7 +141,7 @@ construida en un anfitrión `aarch64`, y arreglar la ruta multiarch clavada a
   `release 21`: lo que cambia es el JDK que construye, no el lenguaje de destino.
 - **La glibc es la diferencia real entre los canales, y la promesa la sostiene una puerta.**
   Bajo flatpak la aplicación corre contra la del runtime (2.42) y la distribución del
-  usuario no interviene. En el `.deb` y el `.rpm` sí interviene, y la pone el ejecutable de
+  usuario no interviene. En los paquetes nativos sí interviene, y la pone el ejecutable de
   Tauri, que exige la glibc del runner donde se compila: los jobs que compilan para Linux
   están fijados en `ubuntu-24.04`, así que los canales nativos cubren **glibc 2.39** en
   adelante y las distribuciones anteriores —Ubuntu 22.04, Debian 12, RHEL 9— van por
@@ -151,7 +151,7 @@ construida en un anfitrión `aarch64`, y arreglar la ruta multiarch clavada a
   `continue-on-error`.
 - **El sandbox es del flatpak, no de rfirma.** Todo lo que no expone hay que declararlo, y
   eso alcanza a cosas que fuera son gratis: los documentos entran y salen por portales, y
-  la aplicación no conoce la ruta original. En el `.deb` y el `.rpm` el diálogo devuelve
+  la aplicación no conoce la ruta original. En los paquetes nativos el diálogo devuelve
   rutas de verdad ([ADR-0011](0011-destino-del-documento-firmado.md)).
   La fontanería de tarjeta —el cliente PC/SC y el módulo PKCS#11 de OpenSC— se retiró en
   el [#256](https://github.com/sgomez/rfirma/issues/256): nunca se había publicado, y

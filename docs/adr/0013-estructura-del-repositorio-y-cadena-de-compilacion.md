@@ -151,7 +151,7 @@ emitiendo ahí los cinco auxiliares de AWT, así que un `install *.so` reintrodu
 
 `bundle.active: true`, `targets: ["deb", "rpm"]`. Estuvo apagado mientras el flatpak fue el
 canal único, y el [ADR-0004](0004-libreria-nativa-distribuida-en-el-paquete.md) lo revisó:
-son tres canales. **En el flatpak nada cambia** — ahí el binario lo sigue instalando el
+el flatpak ya no es el único canal. **En el flatpak nada cambia** — ahí el binario lo sigue instalando el
 manifiesto, y el bundler no interviene.
 
 Lo que se configura, medido sobre los fuentes de `tauri-bundler` 2.9.4 en el
@@ -186,8 +186,8 @@ Lo que se configura, medido sobre los fuentes de `tauri-bundler` 2.9.4 en el
   repositorio del [ADR-0015](0015-canal-de-distribucion-propio.md), y es él quien lo recoge.
 
 **La invariante del ADR-0012 sale del sandbox a un script propio.**
-`packaging/verifica-contenido.sh <artefacto>` acepta un `.deb`, un `.rpm` o el `files/` de
-una construcción de flatpak, y afirma exactamente un `.so` bajo el directorio de la librería
+`packaging/verifica-contenido.sh <artefacto>` acepta un `.deb`, un `.rpm`, un paquete de Arch o el
+`files/` de una construcción de flatpak, y afirma exactamente un `.so` bajo el directorio de la librería
 y `libawt.so` en ninguna parte. La verificación de paquetes (`verify-packages`) lo llama sobre
 cada artefacto **antes de subirlo**: es una puerta, no un informe. La prueba de humo del flatpak
 (`verifica.sh`) ya no la repite; antes arrancaba el sandbox entero para comprobarla.

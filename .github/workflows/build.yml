@@ -58,7 +58,7 @@ env:
   FLATPAK_BUNDLE: packaging/flatpak/me.sgomez.rfirma.flatpak
 
 jobs:
-  # Una sola compilación: los tres canales llevan los mismos bytes (ADR-0004).
+  # Una sola compilación: todos los canales llevan los mismos bytes (ADR-0004).
   native-bridge:
     name: Biblioteca nativa (GraalVM)
     runs-on: ubuntu-24.04

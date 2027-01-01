@@ -15,8 +15,8 @@ es un dato personal publicado para siempre, y además no da acuse de recibo. El 
 sí: queda registrado, se puede conversar dentro y termina en un aviso publicado con crédito
 a quien lo encontró.
 
-Cuenta qué versión usabas, en qué canal la instalaste (flatpak, `.deb`, `.rpm`, Windows) y cómo
-reproducirlo. Si lo que has encontrado toca a la firma, di también qué formato
+Cuenta qué versión usabas, en qué canal la instalaste (flatpak, `.deb`, `.rpm`, paquete de Arch,
+Windows) y cómo reproducirlo. Si lo que has encontrado toca a la firma, di también qué formato
 (PAdES, CAdES, XAdES o FacturaE) y si la rúbrica era visible.
 
 **Qué esperar**: acuse de recibo en una semana. rFirma lo mantiene una sola persona y está
@@ -85,8 +85,8 @@ antes una versión que lleve la nueva.
 
 En Windows, rFirma se actualiza desde la propia aplicación: baja el instalador de
 `https://rfirma.com/windows/`, comprueba su firma minisign contra la pública embebida y
-solo entonces lo ejecuta. En flatpak, `.deb` y `.rpm` la actualización es la de su gestor de
-paquetes, y rFirma solo te avisa.
+solo entonces lo ejecuta. En flatpak, `.deb`, `.rpm` y el paquete de Arch la actualización es la
+de su gestor de paquetes, y rFirma solo te avisa.
 
 ## Cómo verificar lo que descargas
 
@@ -121,7 +121,8 @@ gh attestation verify rfirma_*.deb --repo sgomez/rfirma
 Es la única que rFirma abre por su cuenta en cualquier instalación. Al arrancar, y cada vez que
 se abre el Diagnóstico o se pulsa «Volver a comprobar», pregunta por la última publicación:
 
-- `GET https://api.github.com/repos/sgomez/rfirma/releases/latest` en flatpak, `.deb` y `.rpm`,
+- `GET https://api.github.com/repos/sgomez/rfirma/releases/latest` en flatpak, `.deb`, `.rpm` y el
+  paquete de Arch,
   `GET https://rfirma.com/windows/latest.json` en Windows y
   `GET https://rfirma.com/macos/latest.json` en macOS.
 - Sin caché por tiempo —se pregunta cada vez—, con 4 segundos de espera y sin reintentos.

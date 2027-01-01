@@ -183,7 +183,7 @@ admite la armadura—. La firma del paquete la hace la construcción del árbol 
 De ahí una **costura de tubería que es orden obligatoria**, porque firmar *modifica el
 fichero*: en `release.yml`, **firmar el `.rpm` → calcular `SHA256SUMS` → atestar la
 procedencia → adjuntar el asset**. Si se firmara después, el `.rpm` del repositorio y el de
-la Release dejarían de ser los mismos bytes, y se rompería la invariante de que los tres
+la Release dejarían de ser los mismos bytes, y se rompería la invariante de que todos los
 canales llevan lo mismo
 ([ADR-0004](0004-libreria-nativa-distribuida-en-el-paquete.md)).
 
@@ -380,12 +380,12 @@ misma cosa en la misma apertura del panel.
   entra y sale del sandbox lo fija el
   [ADR-0004](0004-libreria-nativa-distribuida-en-el-paquete.md), y qué se declara sobre los
   almacenes NSS, el [ADR-0005](0005-servidor-local-https-y-ca-en-los-almacenes-nss.md).
-- **`option_env!("PACKAGE_MANAGER_SRC")`, el truco de tabularis, es imposible aquí**: los
-  tres canales llevan los mismos bytes de una sola construcción, así que el `.deb` suelto de
+- **`option_env!("PACKAGE_MANAGER_SRC")`, el truco de tabularis, es imposible aquí**: todos
+  los canales llevan los mismos bytes de una sola construcción, así que el `.deb` suelto de
   Releases y el del repositorio apt son *el mismo fichero*. La pregunta que sí tiene respuesta
   en tiempo de ejecución es otra, y es la que importa: **¿está añadido el repositorio de
-  rfirma?** —existe `/etc/apt/sources.list.d/rfirma.sources` o `/etc/yum.repos.d/rfirma.repo`,
-  más `FLATPAK_ID` para el flatpak—. Si está, la actualización llega sola; si no, no llega.
+  rfirma?** —existe `/etc/apt/sources.list.d/rfirma.sources`, `/etc/yum.repos.d/rfirma.repo` o
+  la sección `[rfirma]` de `/etc/pacman.conf`, más `FLATPAK_ID` para el flatpak—. Si está, la actualización llega sola; si no, no llega.
 - Se crea **`SECURITY.md`**, con las claves de larga vida —la GPG y la minisign: qué firma
   cada una, dónde vive la pública, caducidad, revocación o rotación, y qué implica su
   compromiso— y la vía de reporte, que es el **private vulnerability reporting de GitHub** y

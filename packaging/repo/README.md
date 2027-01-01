@@ -243,7 +243,7 @@ SUB="$(gpg --with-colons --list-keys "$HUELLA" | awk -F: '$1=="sub"{s=1; next} s
 ```
 
 Después, [Subir la subclave](#subir-la-subclave). La huella no cambia. Quien ya tiene
-configurado apt, dnf o flatpak conserva su copia local de la pública con la fecha vieja: no se
+configurado apt, dnf, pacman o flatpak conserva su copia local de la pública con la fecha vieja: no se
 ha comprobado qué hace cada gestor con ella, y hay que resolverlo antes de la fecha de arriba.
 
 ### Revocar

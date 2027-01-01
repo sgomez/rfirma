@@ -5,7 +5,7 @@
 # registra a nadie como candidato a abrir nada —un `Type=Service` no compite
 # por ser el predeterminado—, sólo dice sobre qué ficheros aparece el verbo.
 #
-# Lo instalan el `.deb` y el `.rpm` en /usr/share/kio/servicemenus/. El flatpak
+# Lo instalan los paquetes nativos en /usr/share/kio/servicemenus/. El flatpak
 # no lo lleva a propósito (ID-162).
 [Desktop Entry]
 Type=Service
