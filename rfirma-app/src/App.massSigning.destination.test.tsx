@@ -14,7 +14,7 @@ async function enterMassSigning(user: ReturnType<typeof userEvent.setup>, gestur
   await user.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: gesture }));
 }
 
-describe("App, el destino de la Firma masiva", () => {
+describe("App, el destino de la Firma en lote", () => {
   it("says where the batch is saved: beside each original", async () => {
     const user = userEvent.setup();
     renderApp({

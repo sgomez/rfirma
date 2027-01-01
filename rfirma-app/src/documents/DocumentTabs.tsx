@@ -1,4 +1,4 @@
-//! La tira de pestañas, con la de la Firma masiva, el menú «+N» de las ocultas y el botón partido de abrir salvo en Linux.
+//! La tira de pestañas, con la de la Firma en lote, el menú «+N» de las ocultas y el botón partido de abrir salvo en Linux.
 
 import {
   type ReactNode,
@@ -42,13 +42,13 @@ interface DocumentTabsProps {
   openLocked?: boolean;
   /** En Linux el botón partido va en la barra de título GTK, no aquí. */
   withOpenButton?: boolean;
-  /** Entra en la Firma masiva eligiendo ficheros o una carpeta. */
+  /** Entra en la Firma en lote eligiendo ficheros o una carpeta. */
   onMassSigning?: (gesture: MassSigningGesture) => void;
   /** Pegar el mensaje de una firma conjunta. */
   onOpenLink?: () => void;
   /** El apartado de las firmas conjuntas del menú de abrir, delante de los recientes. */
   roundsInMenu?: ReactNode;
-  /** La pestaña de la Firma masiva, si está abierta. */
+  /** La pestaña de la Firma en lote, si está abierta. */
   massSigning?: {
     total: number;
     active: boolean;

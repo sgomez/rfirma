@@ -1,4 +1,4 @@
-//! La columna derecha de la Firma masiva en la ventana principal: el panel de firma del lote y, al terminar, su resultado.
+//! La columna derecha de la Firma en lote en la ventana principal: el panel de firma y, al terminar, su resultado.
 
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";

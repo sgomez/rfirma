@@ -41,7 +41,7 @@ export interface MainWindowPorts {
   signer: SigningBackend;
   /** Quien lleva al usuario hasta el fichero firmado. */
   opener: SignedDocumentOpener;
-  /** Quien lleva la lista de la Firma masiva. */
+  /** Quien lleva la lista de la Firma en lote. */
   massSigning: MassSigningBackend;
   /** Quien crea las firmas conjuntas. */
   rounds: RoundsBackend;

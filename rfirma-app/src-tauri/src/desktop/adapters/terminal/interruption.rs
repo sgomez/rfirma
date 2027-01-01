@@ -1,4 +1,4 @@
-//! El Ctrl-C del proceso mientras corre una Firma masiva: el primero se apunta y el segundo mata en el acto (ADR-0041).
+//! El Ctrl-C del proceso mientras corre una Firma en lote: el primero se apunta y el segundo mata en el acto (ADR-0041).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 

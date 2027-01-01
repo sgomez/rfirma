@@ -53,12 +53,12 @@ Lo que la ventana enseña del documento recién firmado en ella: sus firmas, dó
 quedó y cómo llegar hasta él. Es del documento que lo produjo.
 _Avoid_: resumen, justificante, recibo, panel firmado
 
-**Firma masiva**:
+**Firma en lote**:
 La firma de varios documentos que empieza la persona, no una sede: los ficheros
 y carpetas que elige, firmados con un solo certificado, una sola configuración
 de firma y un solo PIN, cada uno en el formato que pide su tipo. No es el lote
-de una sede: sólo comparte con él la firma trifásica.
-_Avoid_: lote, lote local, firma en lote
+que pide una sede, remoto o local: sólo comparte con él la firma trifásica.
+_Avoid_: firma masiva, lote, lote local
 
 **Lectura de firmas** (TS `SignatureReading`):
 Las firmas de un documento abierto solo para verlas, con su validez, sin haberlo
@@ -111,7 +111,7 @@ final, y el recuadro se dibuja idéntico en
 todas ellas y en ninguna más, porque el PDF lleva un solo campo de firma con su
 widget replicado. En la ventana principal se recuerda por documento: «las
 páginas 3, 7 y 9» no significa nada en otro PDF; «la última», sí, y por eso la
-Firma masiva lleva una sola colocación a documentos de distinta longitud. En un trámite de sede que pide
+Firma en lote lleva una sola colocación a documentos de distinta longitud. En un trámite de sede que pide
 firma visible sin traer recuadro, la persona la coloca igual y dura lo que el
 trámite: no se guarda.
 _Avoid_: ancla, posición de la firma, página de firma
@@ -169,8 +169,8 @@ _Avoid_: comodín, variable, etiqueta, campo
 **Ronda de firmas** (Rust `rounds`):
 La firma de un solo PDF por varias personas, cada una en su equipo, que acaba
 en un único PDF con todas las firmas (ADR-0056).
-_Avoid_: petición de firma (es lo que pide una sede), lote, firma masiva,
-circuito, portafirmas
+_Avoid_: petición de firma (es lo que pide una sede), lote, firma en lote,
+firma masiva, circuito, portafirmas
 
 **Organizador**:
 Quien crea la ronda y en cuyo Drive vive. Puede firmar, y entonces lo hace antes de crearla, o solo
@@ -482,7 +482,7 @@ enseñar.
 _Avoid_: historial, documento abierto, favorito
 
 **Carpeta de destino** (Rust `DestinationFolder`):
-Carpeta que la persona elige en Preferencias, o para una sola Firma masiva.
+Carpeta que la persona elige en Preferencias, o para una sola Firma en lote.
 Recibe el documento firmado con el modo de destino «en esta carpeta», y con «junto al original» cuando el
 original entra por el portal y no tiene carpeta propia. La aplicación no la
 crea nunca: si no está, no está. La enseña por su ruta donde la conoce y por su

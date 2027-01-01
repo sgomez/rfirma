@@ -1,4 +1,4 @@
-//! Cerrar la pestaña o la ventana con una firma en marcha que no es del ciclo local, como la Firma masiva: la pregunta, y el cierre que espera a que acabe lo que está a medias.
+//! Cerrar la pestaña o la ventana con una firma en marcha que no es del ciclo local, como la Firma en lote: la pregunta, y el cierre que espera a que acabe lo que está a medias.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { WindowClosing } from "./shell/windowClosing";

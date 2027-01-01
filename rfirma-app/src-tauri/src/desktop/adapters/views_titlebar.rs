@@ -52,9 +52,9 @@ crossing! {
         pub not_found: String,
         /// Tooltip y nombre accesible de la flecha del botón de abrir.
         pub open_menu: String,
-        /// Rótulo de la sección de la Firma masiva.
+        /// Rótulo de la sección de la Firma en lote.
         pub mass_signing: String,
-        /// Entrada que elige una carpeta para la Firma masiva.
+        /// Entrada que elige una carpeta para la Firma en lote.
         pub mass_signing_folder: String,
     }
 }

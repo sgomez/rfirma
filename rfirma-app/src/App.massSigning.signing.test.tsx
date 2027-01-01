@@ -73,13 +73,13 @@ function row(name: string) {
   return screen.getByRole("row", { name: new RegExp(name) });
 }
 
-describe("App, firmando la Firma masiva", () => {
+describe("App, firmando la Firma en lote", () => {
   it("advances row by row under a progress bar with Detener, without a dialog or veil", async () => {
     const user = userEvent.setup();
     const { massSigning, held } = await startSigning(user);
 
     expect(await screen.findByText("Firmando 1 de 3")).toBeInTheDocument();
-    expect(screen.getByRole("progressbar", { name: "Firma masiva" })).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Firma en lote" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Detener" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(within(row("Contrato-001")).getByText("Firmando…")).toBeInTheDocument();
@@ -119,7 +119,7 @@ describe("App, firmando la Firma masiva", () => {
     await screen.findByText("Firmando 1 de 3");
 
     expect(
-      screen.getByRole("treegrid", { name: "Documentos de la Firma masiva" }),
+      screen.getByRole("treegrid", { name: "Documentos de la firma en lote" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("document", { name: "Hoja del documento" })).not.toBeInTheDocument();
   });
@@ -184,7 +184,7 @@ describe("App, firmando la Firma masiva", () => {
 
     act(() => massSigning.drop());
 
-    expect(await screen.findByText(/Termina la Firma masiva en curso/)).toBeInTheDocument();
+    expect(await screen.findByText(/Termina la firma en lote actual/)).toBeInTheDocument();
     expect(screen.getAllByRole("tab", { name: /documentos?$/ })).toHaveLength(1);
   });
 });
@@ -216,7 +216,7 @@ const stoppedAfterFirst = reportOf(
   { stopped: true },
 );
 
-describe("App, la Firma masiva que no llega a empezar", () => {
+describe("App, la Firma en lote que no llega a empezar", () => {
   it("goes back to review with the failure when the PIN is wrong, and Volver clears it", async () => {
     const user = userEvent.setup();
     await startSigning(user, undefined, {
@@ -235,7 +235,7 @@ describe("App, la Firma masiva que no llega a empezar", () => {
   });
 });
 
-describe("App, el resultado de la Firma masiva", () => {
+describe("App, el resultado de la Firma en lote", () => {
   async function finished(user: User, report: MassSigningReport = signedAll) {
     const started = await startSigning(user);
     await started.held.finish(report);
@@ -261,7 +261,7 @@ describe("App, el resultado de la Firma masiva", () => {
     await screen.findByText("2 de 3 firmados");
 
     expect(
-      screen.getByRole("treegrid", { name: "Documentos de la Firma masiva" }),
+      screen.getByRole("treegrid", { name: "Documentos de la firma en lote" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("document", { name: "Hoja del documento" })).not.toBeInTheDocument();
   });
@@ -372,7 +372,7 @@ describe("App, el resultado de la Firma masiva", () => {
 
     act(() => massSigning.drop());
 
-    expect(await screen.findByText(/Termina la Firma masiva en curso/)).toBeInTheDocument();
+    expect(await screen.findByText(/Termina la firma en lote actual/)).toBeInTheDocument();
   });
 
   it("empties the list with Firmar otros documentos and keeps the configuration", async () => {
@@ -389,7 +389,7 @@ describe("App, el resultado de la Firma masiva", () => {
   });
 });
 
-describe("App, cerrar con la Firma masiva en marcha", () => {
+describe("App, cerrar con la Firma en lote en marcha", () => {
   it("asks before closing the tab, and goes on signing when told so", async () => {
     const user = userEvent.setup();
     const { massSigning } = await startSigning(user);
@@ -398,7 +398,7 @@ describe("App, cerrar con la Firma masiva en marcha", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByText("Hay una firma masiva en curso. ¿Detenerla y cerrar?"),
+      within(dialog).getByText("La firma en lote no ha terminado. ¿Detenerla y cerrar?"),
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Seguir firmando" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

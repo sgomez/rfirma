@@ -1,4 +1,4 @@
-//! El centro de la pestaña de la Firma masiva: el árbol de carpetas con el estado de cada fila y, mientras se revisa, el visor del documento de la fila elegida a su derecha.
+//! El centro de la pestaña de la Firma en lote: el árbol de carpetas con el estado de cada fila y, mientras se revisa, el visor del documento de la fila elegida a su derecha.
 
 import type { TFunction } from "i18next";
 import { type ReactNode, useCallback, useId, useRef, useState } from "react";

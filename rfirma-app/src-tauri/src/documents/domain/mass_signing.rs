@@ -1,4 +1,4 @@
-//! La Firma masiva: una lista cerrada de documentos que se firman de uno en uno con una sola configuración, y lo que salió de cada uno; no es el lote de sede.
+//! La Firma en lote: una lista cerrada de documentos que se firman de uno en uno con una sola configuración, y lo que salió de cada uno; no es el lote que pide una sede.
 
 use std::path::{Path, PathBuf};
 
@@ -11,7 +11,7 @@ pub const UNWRITABLE: &str = "folderUnwritable";
 /// La situación de un firmado sin nombre libre entre los homónimos (ADR-0011).
 pub const NO_FREE_NAME: &str = "noFreeName";
 
-/// La situación de un documento que quedó sin firmar porque se detuvo la Firma masiva.
+/// La situación de un documento que quedó sin firmar porque se detuvo la Firma en lote.
 pub const CANCELLED: &str = "cancelled";
 
 const SESSION_SITUATIONS: [&str; 2] = ["tokenAbsent", "expiredSession"];
@@ -116,7 +116,7 @@ pub struct DocumentOutcome {
     pub warnings: Vec<String>,
 }
 
-/// Lo que salió de la Firma masiva entera.
+/// Lo que salió de la Firma en lote entera.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MassSigningReport {
     pub outcomes: Vec<DocumentOutcome>,
@@ -169,7 +169,7 @@ pub enum WriteRefusal {
     Failed(String),
 }
 
-/// Lo que el ciclo de la Firma masiva pide al mundo.
+/// Lo que el ciclo de la Firma en lote pide al mundo.
 pub trait MassSigningSteps {
     /// El documento firmado, o por qué no.
     fn signed(&mut self, document: &MassDocument) -> Result<Vec<u8>, StepFailure>;
@@ -185,7 +185,7 @@ pub trait MassSigningSteps {
     /// Cuenta lo que salió del documento en esa posición, en cuanto sale.
     fn finished(&mut self, position: usize, total: usize, outcome: &DocumentOutcome);
 
-    /// Si se ha pedido detener la Firma masiva; se mira antes de empezar cada documento.
+    /// Si se ha pedido detener la Firma en lote; se mira antes de empezar cada documento.
     fn stop_requested(&mut self) -> bool {
         false
     }
@@ -205,7 +205,7 @@ pub fn signed_one_by_one(
             stopped = true;
             left_unsigned = Some(DocumentFailure {
                 situation: CANCELLED.to_owned(),
-                detail: "la Firma masiva se ha detenido".to_owned(),
+                detail: "la Firma en lote se ha detenido".to_owned(),
             });
         }
         let result = match &left_unsigned {

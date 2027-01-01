@@ -1,4 +1,4 @@
-//! Lo que cruza de la Firma masiva cuando la carpeta soltada y el destino son del portal, para la guarda de rutas (ADR-0011).
+//! Lo que cruza de la Firma en lote cuando la carpeta soltada y el destino son del portal, para la guarda de rutas (ADR-0011).
 
 use std::path::Path;
 
@@ -66,7 +66,7 @@ fn a_folder_of_the_portal_listed(files: &InMemoryFiles) -> Listed {
     .expect("la lista admite la carpeta")
 }
 
-/// Una carpeta del portal soltada en la Firma masiva y firmada hacia un destino del portal: la lista, el avance y el resultado.
+/// Una carpeta del portal soltada en la Firma en lote y firmada hacia un destino del portal: la lista, el avance y el resultado.
 pub(super) fn crossings_from_a_folder_of_the_portal() -> Vec<Serialised> {
     let destination = Path::new(A_PORTAL_DESTINATION);
     let files = InMemoryFiles::new()

@@ -1,4 +1,4 @@
-//! La lista de la Firma masiva del escritorio: lo que entra por los dos diálogos o soltado, sin repetir y contando lo que no es PDF, su fase y dónde cae cada firmado (ADR-0011).
+//! La lista de la Firma en lote del escritorio: lo que entra por los dos diálogos o soltado, sin repetir y contando lo que no es PDF, su fase y dónde cae cada firmado (ADR-0011).
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -18,7 +18,7 @@ use crate::site::domain::protocol::{shape_of, DetectedShape};
 
 const UNREADABLE: &str = "documentUnreadable";
 
-/// En qué punto está la Firma masiva: revisando la lista, firmando o enseñando el resultado.
+/// En qué punto está la Firma en lote: revisando la lista, firmando o enseñando el resultado.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum MassPhase {
     #[default]
@@ -30,7 +30,7 @@ pub enum MassPhase {
 /// Por qué la lista no admite lo que se le pide.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum MassListError {
-    /// La Firma masiva ya ha empezado: no entra nada hasta «Firmar otros documentos».
+    /// La Firma en lote ya ha empezado: no entra nada hasta «Firmar otros documentos».
     Busy,
     /// No hay ningún documento que firmar.
     Empty,
@@ -44,11 +44,11 @@ pub struct Listed {
     pub entries: Vec<MassEntry>,
     pub skipped: usize,
     pub phase: MassPhase,
-    /// La carpeta de salida de esta Firma masiva; sin ella manda la preferencia.
+    /// La carpeta de salida de esta Firma en lote; sin ella manda la preferencia.
     pub destination: Option<PathBuf>,
 }
 
-/// La única lista de la Firma masiva de esta sesión.
+/// La única lista de la Firma en lote de esta sesión.
 #[derive(Default)]
 pub struct MassSigningList(Mutex<ListState>);
 
@@ -176,7 +176,7 @@ fn refused_once_begun(list: &MassSigningList) -> Result<(), MassListError> {
     }
 }
 
-/// La carpeta de salida de esta Firma masiva, elegida con el selector de carpeta sin tocar la preferencia; nada si se cerró (ADR-0011).
+/// La carpeta de salida de esta Firma en lote, elegida con el selector de carpeta sin tocar la preferencia; nada si se cerró (ADR-0011).
 pub fn chosen_destination(
     portal: &dyn PortalDialogs,
     files: &dyn DocumentFiles,
@@ -236,7 +236,7 @@ fn folder_that_entered<'a>(path: &'a Path, inside: Option<&(String, PathBuf)>) -
     path.ancestors().nth(relative.components().count())
 }
 
-/// Si lo soltado abre la Firma masiva: varios ficheros o alguna carpeta; un solo fichero abre su pestaña.
+/// Si lo soltado abre la Firma en lote: varios ficheros o alguna carpeta; un solo fichero abre su pestaña.
 pub fn is_for_mass_signing(files: &dyn DocumentFiles, paths: &[PathBuf]) -> bool {
     paths.len() > 1
         || paths
@@ -270,7 +270,7 @@ pub enum ToOpen {
     Several(Vec<PathBuf>),
 }
 
-/// Abre el diálogo de abrir con selección múltiple: uno abre su pestaña, varios van a la Firma masiva.
+/// Abre el diálogo de abrir con selección múltiple: uno abre su pestaña, varios van a la Firma en lote.
 pub fn chosen_to_open(portal: &dyn PortalDialogs, clues: &DialogClues) -> Result<ToOpen, String> {
     let mut chosen = portal.pick_files(clues)?;
     Ok(match chosen.len() {
@@ -320,7 +320,7 @@ pub fn begun(list: &MassSigningList) -> Result<Listed, MassListError> {
     Ok(listed.clone())
 }
 
-/// La Firma masiva ha terminado y enseña su resultado, del que recuerda lo que quedó sin firmar.
+/// La Firma en lote ha terminado y enseña su resultado, del que recuerda lo que quedó sin firmar.
 pub fn finished(list: &MassSigningList, report: &MassSigningReport) {
     let mut state = crate::lock(&list.0);
     state.listed.phase = MassPhase::Finished;

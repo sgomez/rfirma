@@ -111,7 +111,7 @@ impl PlacementOrder {
         Ok(Placement { rect, pages })
     }
 
-    /// El recuadro en puntos PAdES sobre la página del arrastre, el mismo para cada documento de una Firma masiva.
+    /// El recuadro en puntos PAdES sobre la página del arrastre, el mismo para cada documento de una Firma en lote.
     pub fn rect_on_its_page(&self) -> Result<PadesRect, PlacementError> {
         Self {
             pages: PageSet::only_page(self.page),

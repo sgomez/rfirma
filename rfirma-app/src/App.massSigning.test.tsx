@@ -20,12 +20,12 @@ async function enterMassSigning(user: User, gesture: "Carpeta…") {
 }
 
 function documentsTable() {
-  return screen.getByRole("treegrid", { name: "Documentos de la Firma masiva" });
+  return screen.getByRole("treegrid", { name: "Documentos de la firma en lote" });
 }
 
-// Grada A: la pestaña de la Firma masiva, sobre la aplicación entera con sus puertos doblados.
-describe("App, la entrada de la Firma masiva", () => {
-  it("opens the Firma masiva tab from Carpeta… in the arrow of the open button", async () => {
+// Grada A: la pestaña de la Firma en lote, sobre la aplicación entera con sus puertos doblados.
+describe("App, la entrada de la Firma en lote", () => {
+  it("opens the Firma en lote tab from Carpeta… in the arrow of the open button", async () => {
     const user = userEvent.setup();
     renderApp({
       massSigning: inMemoryMassSigning({ files: [first, second] }),
@@ -40,7 +40,7 @@ describe("App, la entrada de la Firma masiva", () => {
     expect(within(documentsTable()).getByText("Contrato-002.pdf")).toBeInTheDocument();
   });
 
-  it("opens the Firma masiva tab from Carpeta…", async () => {
+  it("opens the Firma en lote tab from Carpeta…", async () => {
     const user = userEvent.setup();
     renderApp({ massSigning: inMemoryMassSigning({ folder: [first] }), pdfs: pdfsOf(PAGES) });
 
@@ -59,7 +59,7 @@ describe("App, la entrada de la Firma masiva", () => {
     expect(screen.queryByRole("tab", { name: /documentos?$/ })).not.toBeInTheDocument();
   });
 
-  it("opens the Firma masiva when several files or a folder are dropped on the window", async () => {
+  it("opens the Firma en lote when several files or a folder are dropped on the window", async () => {
     const massSigning = inMemoryMassSigning({ dropped: [first, second, annex] });
     renderApp({ massSigning, pdfs: pdfsOf(PAGES) });
     await screen.findAllByRole("button", { name: "Abrir PDF…" });
@@ -114,7 +114,7 @@ describe("App, la entrada de la Firma masiva", () => {
     expect(
       await screen.findByRole("tab", { name: "memoria.pdf", selected: true }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("treegrid", { name: "Documentos de la Firma masiva" })).toBeNull();
+    expect(screen.queryByRole("treegrid", { name: "Documentos de la firma en lote" })).toBeNull();
   });
 
   it("brings back the document in front before it with its current placement", async () => {
@@ -155,7 +155,7 @@ describe("App, la entrada de la Firma masiva", () => {
     expect(
       await screen.findByRole("tab", { name: "memoria.pdf", selected: true }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("treegrid", { name: "Documentos de la Firma masiva" })).toBeNull();
+    expect(screen.queryByRole("treegrid", { name: "Documentos de la firma en lote" })).toBeNull();
   });
 
   it("stays in front when the tab of the document in front before it is closed", async () => {
@@ -225,7 +225,7 @@ async function typeThesePages(user: User, text: string) {
   return panel;
 }
 
-describe("App, la lista de la Firma masiva", () => {
+describe("App, la lista de la Firma en lote", () => {
   it("names the state of each row with an icon, without notices or columns", async () => {
     const user = userEvent.setup();
     const massSigning = inMemoryMassSigning({
@@ -407,7 +407,7 @@ describe("App, la lista de la Firma masiva", () => {
   });
 });
 
-describe("App, la vista única de la Firma masiva", () => {
+describe("App, la vista única de la Firma en lote", () => {
   it("shows the list and the document of the chosen row at once, without tabs nor a choice", async () => {
     const user = userEvent.setup();
     renderApp({

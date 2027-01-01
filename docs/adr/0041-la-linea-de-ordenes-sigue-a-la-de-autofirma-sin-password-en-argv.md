@@ -137,7 +137,7 @@ propio de Windows, y `--password-fd` y `--certtui` aún no existen ahí.
 por las tuberías. Dentro de Windows Terminal hay que escribir `rfirma.com`; no
 se instala un script `rfirma` sin extensión.
 
-## Enmienda: la Firma masiva por línea de órdenes
+## Enmienda: la Firma en lote por línea de órdenes
 
 `masssign` es una **orden nueva sin equivalente en AutoFirma**, cuyo `batchsign`
 es el lote remoto de las sedes: una desviación del original, la única orden que

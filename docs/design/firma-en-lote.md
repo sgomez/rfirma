@@ -1,14 +1,15 @@
-# Firma masiva
+# Firma en lote
 
 Firma varios PDF de una vez, con una sola configuración y un solo PIN. Es una
 pestaña de la ventana principal, con una sola vista: la lista de documentos a
 la izquierda y el documento de la fila elegida a la derecha, donde se coloca el
 recuadro. El panel de firma es el de siempre.
 
-En pantalla se dice «Firmar varios documentos» y «N documentos»; «Firma
-masiva» es el término del glosario y el de los identificadores.
+En pantalla, el gesto y la pestaña dicen «Firmar varios documentos» y «N
+documentos»; «Firma en lote» es el término del glosario, el de los avisos y el
+de los nombres accesibles. En los identificadores es `mass_signing`.
 
-Las historias están en las del componente de la Firma masiva, no en un
+Las historias están en las del componente de la Firma en lote, no en un
 prototipo: son las que cubre la prueba que pinta todas con axe. Las claves de
 i18n, en `rfirma-app/src/`.
 
@@ -24,12 +25,12 @@ i18n, en `rfirma-app/src/`.
   - La ventana vacía dice «Arrastra aquí un PDF o una carpeta» y lleva «Abrir
     PDF…», «Abrir carpeta…» y «Abrir enlace…». El visor vacío dice lo mismo.
   - El diálogo de «Abrir PDF…» admite selección múltiple: un PDF abre su
-    pestaña; varios abren la Firma masiva, igual que al soltarlos. El menú del
+    pestaña; varios abren la Firma en lote, igual que al soltarlos. El menú del
     botón partido ofrece «PDF…» y «Carpeta…».
   - Al arrastrar, un velo dice qué pasará al soltar: «Suelta para firmar varios
     documentos» (varios ficheros o una carpeta) o «Suelta para abrir el
     documento» (un solo PDF). Se quita al salir o al soltar.
-  - Soltar con la Firma masiva abierta añade a su lista.
+  - Soltar con la Firma en lote abierta añade a su lista.
 - **Pestaña** «N documentos», con los marcados, junto a las de los documentos
   abiertos. Hay una como mucho.
 - **Centro**, sin pestañas internas: la lista, de ancho fijo, y el visor.
@@ -168,7 +169,7 @@ icono), `Checkbox` e `Icon`. Texto con `.rf-body` y `.rf-caption`; atenuado con
   a volver a elegir la carpeta y separar a mano lo ya firmado.
 - **Los que fallan, primero en su grupo**, en lugar de un conmutador «Solo con
   problemas».
-- **«Firmar varios documentos» en pantalla**: «Firma masiva» se lee como «una
-  firma enorme».
+- **«Firmar varios documentos» en pantalla**, y no «Firma masiva», el término
+  anterior, que se leía como «una firma enorme».
 - **Mínimo texto.** El estado va en la fila; nada de cajas de aviso ni frases
   que expliquen la pantalla.

@@ -1,4 +1,4 @@
-//! La columna derecha de la Firma masiva terminada: los tres recuentos y las dos salidas, abrir la carpeta de destino y firmar otros documentos.
+//! La columna derecha de la Firma en lote terminada: los tres recuentos y las dos salidas, abrir la carpeta de destino y firmar otros documentos.
 
 import { useTranslation } from "react-i18next";
 import { Button } from "../design-system/Button";
@@ -12,7 +12,7 @@ interface MassSigningResultProps {
   onRetry: () => void;
 }
 
-/** El resultado de la Firma masiva en el panel (docs/design/firma-masiva.md § Resultado). */
+/** El resultado de la Firma en lote en el panel (docs/design/firma-en-lote.md § Resultado). */
 export function MassSigningResult({
   report,
   onOpenFolder,

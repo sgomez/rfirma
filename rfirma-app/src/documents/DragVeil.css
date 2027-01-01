@@ -1,4 +1,4 @@
-/* El velo del arrastre (docs/design/firma-masiva.md, «Entrada»): sobre la ventana, sin atrapar el puntero. */
+/* El velo del arrastre (docs/design/firma-en-lote.md, «Entrada»): sobre la ventana, sin atrapar el puntero. */
 
 .drag-veil {
   position: fixed;

@@ -168,7 +168,7 @@ export function useSignFlow({
     await signPastPreviousSignatures(pdf, activeDocument, stampedPlacement(), chosen, false);
   };
 
-  /** La orden de la Firma masiva: la de la plantilla que hay delante, sin avisos ni firma. */
+  /** La orden de la Firma en lote: la de la plantilla que hay delante, sin avisos ni firma. */
   const batchOrder = async (): Promise<SigningOrder | null> => {
     if (pdf === null || activeDocument === null || chosen === null) return null;
     const stamped = stampedPlacement();

@@ -12,7 +12,7 @@ ficha cuenta el flujo y el porqué; los textos salen del catálogo (`tabs.*` y
 `recents.*` en `po/messages.pot`) y no se copian aquí.
 
 La flecha del botón partido ofrece también «PDF…», «Carpeta…» y «Enlace…»; la
-carpeta lleva a la [Firma masiva](firma-masiva.md) y el enlace, a la
+carpeta lleva a la [Firma en lote](firma-en-lote.md) y el enlace, a la
 [firma conjunta](firma-conjunta.md). Las pestañas de documentos abiertos nunca
 entran en el lote.
 
@@ -111,11 +111,11 @@ activa.
 usada**; en el flatpak, que no la conoce, en la carpeta de destino de
 Preferencias ([ADR-0011](../adr/0011-destino-del-documento-firmado.md)).
 
-### Firma masiva
+### Firma en lote
 
-Elegir varios en **«PDF…»**, o una **«Carpeta…»**, abre la Firma masiva: son los
+Elegir varios en **«PDF…»**, o una **«Carpeta…»**, abre la Firma en lote: son los
 dos gestos del portal, porque un diálogo no devuelve ficheros y carpetas a la
-vez. Su pestaña es una sola y se describe en [firma-masiva.md](firma-masiva.md). Las pestañas de documentos
+vez. Su pestaña es una sola y se describe en [firma-en-lote.md](firma-en-lote.md). Las pestañas de documentos
 abiertos nunca entran en el lote.
 
 ## Los recientes

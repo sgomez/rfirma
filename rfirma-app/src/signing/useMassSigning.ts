@@ -1,4 +1,4 @@
-//! La pestaña de la Firma masiva mientras se revisa: la lista, si está delante, el documento de la plantilla y el recuadro que vale para todos.
+//! La pestaña de la Firma en lote mientras se revisa: la lista, si está delante, el documento de la plantilla y el recuadro que vale para todos.
 
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DocumentInHand } from "../documents/document";
@@ -39,7 +39,7 @@ function templateOf(row: MassSigningRow, placement: Placement | null): DocumentI
   };
 }
 
-/** La Firma masiva de la ventana principal: entrar, añadir, cerrar y elegir la plantilla; con `frontHeld` no se pone delante. */
+/** La Firma en lote de la ventana principal: entrar, añadir, cerrar y elegir la plantilla; con `frontHeld` no se pone delante. */
 export function useMassSigning(backend: MassSigningBackend, frontHeld?: RefObject<boolean>) {
   const [list, setList] = useState<MassSigningList | null>(null);
   const [active, setActive] = useState(false);
@@ -211,7 +211,7 @@ export function useMassSigning(backend: MassSigningBackend, frontHeld?: RefObjec
   };
 }
 
-/** Lo que entrega la Firma masiva de la ventana principal. */
+/** Lo que entrega la Firma en lote de la ventana principal. */
 export type MassSigning = ReturnType<typeof useMassSigning>;
 
 /** Vuelve a revisar la lista cada vez que cambian sus documentos o las páginas de la firma visible. */

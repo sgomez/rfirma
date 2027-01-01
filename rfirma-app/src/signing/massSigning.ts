@@ -1,14 +1,14 @@
-//! La Firma masiva en el lado de la interfaz: la lista revisada tal como cruza, lo que dice su «Guardar en», el puerto `MassSigningBackend` y su doble en memoria. Sin React.
+//! La Firma en lote en el lado de la interfaz: la lista revisada tal como cruza, lo que dice su «Guardar en», el puerto `MassSigningBackend` y su doble en memoria. Sin React.
 
 import type { NamedFailure } from "../errors/classify";
 import type { PageSet } from "../placement/pageSets";
 import type { Destination } from "./destination";
 import type { SigningOrder } from "./flow";
 
-/** Los dos gestos del diálogo con que entra la Firma masiva. */
+/** Los dos gestos del diálogo con que entra la Firma en lote. */
 export type MassSigningGesture = "files" | "folder";
 
-/** En qué punto está la Firma masiva. */
+/** En qué punto está la Firma en lote. */
 type MassSigningPhase = "reviewing" | "signing" | "finished";
 
 /** Un documento de la lista y su estado antes del PIN. */
@@ -29,7 +29,7 @@ export interface MassSigningRow {
   included: boolean;
 }
 
-/** Dónde cae la Firma masiva. */
+/** Dónde cae la Firma en lote. */
 interface MassSigningDestination {
   /** El nombre de la carpeta de destino. */
   folder: string;
@@ -41,7 +41,7 @@ interface MassSigningDestination {
   folderEntered: boolean;
 }
 
-/** La lista de la Firma masiva tal como se revisa antes del PIN. */
+/** La lista de la Firma en lote tal como se revisa antes del PIN. */
 export interface MassSigningList {
   phase: MassSigningPhase;
   documents: readonly MassSigningRow[];
@@ -63,14 +63,14 @@ export interface MassSigningOutcome {
   withoutVisibleSignature: boolean;
 }
 
-/** Un documento más que sale de la Firma masiva en marcha, y cuántos van. */
+/** Un documento más que sale de la Firma en lote en marcha, y cuántos van. */
 export interface MassSigningProgress {
   position: number;
   total: number;
   outcome: MassSigningOutcome;
 }
 
-/** El resultado de la Firma masiva, con el recuento que enseña el panel. */
+/** El resultado de la Firma en lote, con el recuento que enseña el panel. */
 export interface MassSigningReport {
   documents: readonly MassSigningOutcome[];
   signed: number;
@@ -80,7 +80,7 @@ export interface MassSigningReport {
   stopped: boolean;
 }
 
-/** Quien lleva la lista de la Firma masiva en el backend. */
+/** Quien lleva la lista de la Firma en lote en el backend. */
 export interface MassSigningBackend {
   /** Añade los PDF elegidos con el diálogo de ficheros; `null` si se cerró. */
   chooseFiles(): Promise<MassSigningList | null>;
@@ -106,7 +106,7 @@ export interface MassSigningBackend {
   stop(): Promise<void>;
   /** Abre la carpeta donde están los firmados. */
   openDestination(): Promise<void>;
-  /** Escucha cuándo lo soltado en la ventana es para la Firma masiva; devuelve con qué dejar de escuchar. */
+  /** Escucha cuándo lo soltado en la ventana es para la Firma en lote; devuelve con qué dejar de escuchar. */
   onDropped(listener: () => void): () => void;
 }
 
@@ -194,7 +194,7 @@ const BESIDE_NOTHING: MassSigningDestination = {
   folderEntered: false,
 };
 
-/** La Firma masiva sin Tauri: cada gesto añade sus filas, sin repetir las que ya estaban. */
+/** La Firma en lote sin Tauri: cada gesto añade sus filas, sin repetir las que ya estaban. */
 export function inMemoryMassSigning(entries: MassSigningEntries = {}): InMemoryMassSigning {
   let rows: MassSigningRow[] = [];
   const marks: { ids: readonly string[]; included: boolean }[] = [];

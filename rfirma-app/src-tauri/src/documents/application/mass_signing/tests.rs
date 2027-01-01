@@ -45,7 +45,7 @@ impl ChoosingDialog {
 
 impl PortalDialogs for ChoosingDialog {
     fn pick_file(&self, _clues: &DialogClues) -> Result<Option<PathBuf>, String> {
-        unreachable!("la Firma masiva no elige un solo fichero")
+        unreachable!("la Firma en lote no elige un solo fichero")
     }
 
     fn pick_files(&self, _clues: &DialogClues) -> Result<Vec<PathBuf>, String> {
@@ -59,7 +59,7 @@ impl PortalDialogs for ChoosingDialog {
     }
 
     fn save_file(&self, _clues: &DialogClues) -> Result<Option<PathBuf>, String> {
-        unreachable!("la Firma masiva no guarda con el diálogo")
+        unreachable!("la Firma en lote no guarda con el diálogo")
     }
 }
 

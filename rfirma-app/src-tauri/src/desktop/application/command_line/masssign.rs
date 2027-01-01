@@ -1,4 +1,4 @@
-//! La orden `masssign`: la Firma masiva por la línea de órdenes, varios PDF con un solo PIN y un resultado por documento (ADR-0041).
+//! La orden `masssign`: la Firma en lote por la línea de órdenes, varios PDF con un solo PIN y un resultado por documento (ADR-0041).
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::PathBuf;

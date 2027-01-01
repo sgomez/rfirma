@@ -40,9 +40,9 @@ pub struct DocumentsRoot {
     pub files: Arc<dyn DocumentFiles + Send + Sync>,
     /// Diálogos del sistema operativo a través del portal.
     pub portal: Arc<dyn ports::PortalDialogs + Send + Sync>,
-    /// La lista de la Firma masiva de esta sesión.
+    /// La lista de la Firma en lote de esta sesión.
     pub mass: MassSigningList,
-    /// Lo último soltado que abre la Firma masiva, hasta que la ventana lo recoge.
+    /// Lo último soltado que abre la Firma en lote, hasta que la ventana lo recoge.
     pub dropped_for_mass_signing: Mutex<Vec<PathBuf>>,
 }
 
@@ -191,7 +191,7 @@ impl DocumentsRoot {
         mass::dragged(self.files.as_ref(), paths)
     }
 
-    /// Guarda lo soltado si abre la Firma masiva —varios ficheros o alguna carpeta— y dice si lo abre.
+    /// Guarda lo soltado si abre la Firma en lote —varios ficheros o alguna carpeta— y dice si lo abre.
     pub fn held_for_mass_signing(&self, paths: &[PathBuf]) -> bool {
         if !mass::is_for_mass_signing(self.files.as_ref(), paths) {
             return false;
@@ -200,7 +200,7 @@ impl DocumentsRoot {
         true
     }
 
-    /// Añade a la Firma masiva lo último soltado que la abría.
+    /// Añade a la Firma en lote lo último soltado que la abría.
     pub fn mass_signing_with_the_dropped(
         &self,
         inspect: &dyn Fn(&[u8]) -> Inspection,
@@ -215,7 +215,7 @@ impl DocumentsRoot {
         )
     }
 
-    /// Añade a la Firma masiva los ficheros elegidos con el diálogo; nada si se cerró.
+    /// Añade a la Firma en lote los ficheros elegidos con el diálogo; nada si se cerró.
     pub fn mass_signing_with_chosen_files(
         &self,
         inspect: &dyn Fn(&[u8]) -> Inspection,
@@ -229,7 +229,7 @@ impl DocumentsRoot {
         )
     }
 
-    /// Añade a la Firma masiva la carpeta elegida con el diálogo; nada si se cerró.
+    /// Añade a la Firma en lote la carpeta elegida con el diálogo; nada si se cerró.
     pub fn mass_signing_with_a_chosen_folder(
         &self,
         inspect: &dyn Fn(&[u8]) -> Inspection,
@@ -243,7 +243,7 @@ impl DocumentsRoot {
         )
     }
 
-    /// Marca o desmarca esos documentos de la Firma masiva y devuelve la lista revisada.
+    /// Marca o desmarca esos documentos de la Firma en lote y devuelve la lista revisada.
     pub fn mass_signing_marked(
         &self,
         ids: &[String],
@@ -252,27 +252,27 @@ impl DocumentsRoot {
         mass::marked(&self.mass, ids, included)
     }
 
-    /// Elige la carpeta de salida de esta Firma masiva con el selector de carpeta; nada si se cerró.
+    /// Elige la carpeta de salida de esta Firma en lote con el selector de carpeta; nada si se cerró.
     pub fn mass_signing_with_a_chosen_destination(&self) -> Result<Option<Listed>, MassListError> {
         mass::chosen_destination(self.portal.as_ref(), self.files.as_ref(), &self.mass)
     }
 
-    /// La carpeta de destino de la Firma masiva: la elegida para ella o la preferencia.
+    /// La carpeta de destino de la Firma en lote: la elegida para ella o la preferencia.
     pub fn mass_signing_destination_folder(&self, listed: &Listed) -> DestinationFolder {
         mass::destination_of(self.memory.as_ref(), &self.documents_folder, listed)
     }
 
-    /// Vuelve a revisar la lista de la Firma masiva con solo lo que quedó sin firmar marcado.
+    /// Vuelve a revisar la lista de la Firma en lote con solo lo que quedó sin firmar marcado.
     pub fn mass_signing_retried(&self) -> Result<Listed, MassListError> {
         mass::retried(&self.mass)
     }
 
-    /// La lista de la Firma masiva tal como está.
+    /// La lista de la Firma en lote tal como está.
     pub fn mass_signing_listed(&self) -> Listed {
         mass::listed_now(&self.mass)
     }
 
-    /// Cierra la lista de la Firma masiva y dice dónde cae cada documento, con la carpeta de destino ya comprobada (ADR-0011).
+    /// Cierra la lista de la Firma en lote y dice dónde cae cada documento, con la carpeta de destino ya comprobada (ADR-0011).
     pub fn mass_signing_begun(&self) -> Result<(Listed, MassSigning, CheckedFolder), Failure> {
         let listed = mass::begun(&self.mass)?;
         match mass::planned(
@@ -293,7 +293,7 @@ impl DocumentsRoot {
         }
     }
 
-    /// Dónde caería ahora la Firma masiva: la carpeta de destino, comprobada o con por qué no vale.
+    /// Dónde caería ahora la Firma en lote: la carpeta de destino, comprobada o con por qué no vale.
     pub fn mass_signing_destination(&self) -> Result<CheckedFolder, DocumentError> {
         mass::planned(
             self.memory.as_ref(),
@@ -307,7 +307,7 @@ impl DocumentsRoot {
         .map(|(_, destination)| destination)
     }
 
-    /// La carpeta que enseña lo que firmó la Firma masiva, si existe.
+    /// La carpeta que enseña lo que firmó la Firma en lote, si existe.
     pub fn mass_signing_folder_of_the_signed(&self) -> Result<CheckedFolder, DocumentError> {
         Ok(application::documents::checked(
             self.files.as_ref(),
@@ -320,17 +320,17 @@ impl DocumentsRoot {
         mass::beside_the_originals(self.memory.as_ref(), listed)
     }
 
-    /// La Firma masiva vuelve a revisar su lista, porque no llegó a firmar nada.
+    /// La Firma en lote vuelve a revisar su lista, porque no llegó a firmar nada.
     pub fn mass_signing_reopened(&self) {
         mass::reopened(&self.mass);
     }
 
-    /// La Firma masiva ha terminado y enseña su resultado.
+    /// La Firma en lote ha terminado y enseña su resultado.
     pub fn mass_signing_finished(&self, report: &MassSigningReport) {
         mass::finished(&self.mass, report);
     }
 
-    /// Vacía la lista de la Firma masiva para firmar otros documentos.
+    /// Vacía la lista de la Firma en lote para firmar otros documentos.
     pub fn mass_signing_restarted(&self) {
         mass::restarted(&self.mass);
     }

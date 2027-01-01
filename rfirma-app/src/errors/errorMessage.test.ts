@@ -46,7 +46,7 @@ describe("the message of each error situation", () => {
 
   it("tells a document a stopped mass signing never reached to choose it again", () => {
     expect(errorText("cancelled", t)).toEqual({
-      title: "La Firma masiva se detuvo antes de llegar a este documento",
+      title: "La firma en lote se detuvo antes de llegar a este documento",
       body: "Vuelve a elegirlo para firmarlo.",
     });
   });

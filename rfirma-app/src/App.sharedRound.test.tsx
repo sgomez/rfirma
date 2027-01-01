@@ -288,7 +288,7 @@ describe("the tab of a shared document", () => {
     expect(await column()).toBeInTheDocument();
   });
 
-  it("comes to the front of the Firma masiva", async () => {
+  it("comes to the front of the Firma en lote", async () => {
     const user = start(
       {},
       { massSigning: inMemoryMassSigning({ folder: [aMassSigningRow("otro.pdf")] }) },
