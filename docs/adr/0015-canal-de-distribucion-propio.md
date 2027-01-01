@@ -3,9 +3,9 @@
 rfirma no va a ninguna tienda. El artefacto llega a la persona por dos sitios nuestros:
 
 - **GitHub Releases** guarda los paquetes de cada versión —el `.flatpak`, el `.deb`, el
-  `.rpm` y el instalador de Windows— con su `SHA256SUMS`, la firma de ese fichero y la
+  `.rpm`, el paquete de Arch y el instalador de Windows— con su `SHA256SUMS`, la firma de ese fichero y la
   atestación de procedencia. Es el fichero suelto, para quien quiera instalar a mano o sin remoto.
-- **`rfirma.sgomez.me` sirve tres repositorios** —**ostree**, **apt** y **dnf**— más un
+- **`rfirma.sgomez.me` sirve un repositorio por gestor de paquetes** —**ostree**, **apt**, **dnf** y **pacman**— más un
   `.flatpakref` de un clic, y **el canal de Windows** en `/windows/`: el instalador de cada
   versión con su firma minisign y el `latest.json` que consulta el *updater*. Es el camino
   recomendado, y el único que da actualizaciones.
@@ -13,16 +13,16 @@ rfirma no va a ninguna tienda. El artefacto llega a la persona por dos sitios nu
 ## Por qué el repositorio y no sólo el paquete suelto
 
 **Un paquete instalado a mano no se actualiza nunca.** `flatpak update` no sabe de dónde
-vino un `.flatpak` suelto, y `apt` y `dnf` no saben de dónde vino un `.deb` o un `.rpm`
-descargado. En una aplicación cualquiera eso es una molestia; en esta no, porque el mapa
+vino un `.flatpak` suelto, y `apt`, `dnf` y `pacman` no saben de dónde vino un
+paquete descargado. En una aplicación cualquiera eso es una molestia; en esta no, porque el mapa
 lleva medidas **tres** maneras de invalidar una firma en silencio —`extraParams`, `TIME` y
 zona horaria, las tres con `Digest Mismatch` y sin excepción, unificadas en el sello de
 sesión del [ADR-0016](0016-sello-de-sesion-una-sola-invariante.md)—. Si una versión se lleva
 alguna por delante, sin canal de actualización la persona se queda ahí y no hay forma de
 avisarle.
 
-Ese argumento es el corazón de este ADR y **vale para los cuatro canales por igual**: es lo
-que justifica pagar tres repositorios en vez de uno, y un canal de Windows servido desde el
+Ese argumento es el corazón de este ADR y **vale para todos los canales por igual**: es lo
+que justifica pagar un repositorio por gestor en vez de uno solo, y un canal de Windows servido desde el
 mismo sitio. En Windows no hay gestor de paquetes que haga de repositorio: lo hace el
 *updater* de Tauri contra `/windows/latest.json`.
 
@@ -36,7 +36,7 @@ aplicación.
 
 **La fuente de verdad son las Releases.** `rfirma.sgomez.me` sirve una reconstrucción de
 ellas que se puede tirar y rehacer entera: el workflow de publicación descarga **todas** las
-Releases de la serie vigente, reconstruye desde cero los tres repositorios y el directorio de
+Releases de la serie vigente, reconstruye desde cero los repositorios y el directorio de
 Windows, los firma, los sube a un directorio nuevo del anfitrión, y **el último paso es
 intercambiar un enlace simbólico**. Un despliegue a medias no llega a ser visible, y la vuelta atrás es reapuntar el enlace.
 
@@ -46,7 +46,7 @@ correr pocas veces al año y nadie va a recordar cómo estaba el volumen**. Una 
 idempotente convierte cualquier fallo en arqueología sobre un servidor, y obliga además a un
 cerrojo contra publicaciones concurrentes y a un backup de algo que se puede regenerar.
 
-Para apt y dnf es trivial. Para ostree lo hace posible `flatpak build-import-bundle`, y su
+Para apt, dnf y pacman es trivial. Para ostree lo hace posible `flatpak build-import-bundle`, y su
 viabilidad **está medida**: importar el mismo `.flatpak` en dos repositorios vacíos da el
 mismo commit, con el mismo `ContentChecksum` y el mismo `xa.metadata`, así que **nadie se
 redescarga la aplicación entera** por reconstruir. Tres cabos que hay que atar: hace falta
@@ -73,6 +73,7 @@ nunca.
 | `/rfirma.flatpakrepo` | el alta del remoto de rFirma |
 | `/apt/` | con `dists/stable/main/binary-amd64/` |
 | `/rpm/` | con `repodata/` |
+| `/arch/` | los paquetes de Arch con su `.sig`, y el índice `rfirma.db` con el suyo |
 | `/windows/` | el `-setup.exe` y su `.sig` de cada versión, y `latest.json` |
 | `/macos/` | el `.app.tar.gz` y su `.sig` de cada versión que lo trae, y `latest.json` |
 
@@ -83,6 +84,11 @@ del *updater* embebido en cada instalación de Windows y de macOS, así que se f
 `Suites:`/`Components:` en un fichero `.sources` deb822**, que es el formato obligado para
 que la clave vaya en `Signed-By` sin `apt-key` (retirado). **dnf con URL literal**, sin
 `$basearch` ni `$releasever`: meterlas sería prometer arquitecturas que no se construyen.
+**El repositorio de pacman se llama `rfirma`** y su `Server` es `https://rfirma.com/arch/`, sin
+`$arch` por lo mismo; el nombre es también el del índice. Las versiones anteriores a este canal no
+traen paquete de Arch, y una serie que mezcla unas y otras es normal: se sirve el que haya, y sin
+ninguno no hay índice. El índice de pacman guarda **una sola versión por paquete**, así que ofrece
+la última; las demás de la serie se sirven para instalarlas por su URL.
 Un solo repositorio de cada, no uno por distribución: el paquete vale igual en Debian y en
 Ubuntu porque sus dependencias son **débiles**
 ([ADR-0013](0013-estructura-del-repositorio-y-cadena-de-compilacion.md)). El **`.Debug` no
@@ -117,9 +123,9 @@ tokens.
 ## La tubería: tres ficheros, cada uno con un motivo para cambiar
 
 | fichero | disparador | permisos | qué hace |
-| `build.yml` | `workflow_call` | `contents: read`, **sin secretos** | compilación única de `librfirma_crypto.so` distribuida a jobs paralelos de empaquetado y pruebas de grada C para el objetivo único `x86_64` (ID-147) —garantizando los mismos bytes en los tres canales (ADR-0004)—, guardia de versión, `just check-glibc`, artefactos y digests como salidas |
+| `build.yml` | `workflow_call` | `contents: read`, **sin secretos** | compilación única de `librfirma_crypto.so` distribuida a jobs paralelos de empaquetado y pruebas de grada C para el objetivo único `x86_64` (ID-147) —garantizando los mismos bytes en todos los canales (ADR-0004)—, guardia de versión, `just check-glibc`, artefactos y digests como salidas |
 | `release.yml` | `push: tags v*` | `environment: release`, solo etiquetas `v*` | descarga los artefactos, firma, atesta la procedencia y crea la Release **en borrador** con el `pdf-puerta-manual` adjunto |
-| `publish.yml` | `release published`, si no es prerelease | `environment: release`, solo etiquetas `v*` | baja y verifica la serie, reconstruye los tres repositorios y el directorio de Windows, y los despliega |
+| `publish.yml` | `release published`, si no es prerelease | `environment: release`, solo etiquetas `v*` | baja y verifica la serie, reconstruye los repositorios y el directorio de Windows, y los despliega |
 
 Y **cuatro invariantes**, que son justo lo que un agente futuro colapsaría por comodidad:
 
@@ -141,7 +147,7 @@ Y **cuatro invariantes**, que son justo lo que un agente futuro colapsaría por 
    `just` y no un paso `run:`, porque una puerta que no puedes reproducir en tu equipo es una
    puerta que un día se salta con `continue-on-error`.
 4. **Una GPG para lo verificable por humanos, una minisign para la máquina.** Una GPG
-   «rfirma signing» con una sola huella publicada firma `SHA256SUMS.asc`, ostree, apt y dnf:
+   «rfirma signing» con una sola huella publicada firma `SHA256SUMS.asc`, ostree, apt, dnf y pacman:
    dos claves GPG para el mismo enunciado —«esto lo hizo rfirma»— son dos raíces de confianza
    para una cosa, y eso es peor seguridad, no mejor. La minisign del *updater* sí es otro
    animal: firma el `-setup.exe` de cada versión y la consume una instalación de Windows sin
@@ -170,10 +176,14 @@ dos a 1; los `.deb` no se firman individualmente, porque no hay consumidor conve
 esa firma y el `.deb` suelto se verifica por el `SHA256SUMS.asc`. Un `.rpm` suelto, en
 cambio, **sólo es verificable si lleva la firma dentro**.
 
+En pacman se firman **el paquete y el índice**, los dos con firma separada y binaria —pacman no
+admite la armadura—. La firma del paquete la hace la construcción del árbol y va en su propio
+`.sig`: el paquete sigue siendo, byte a byte, el de la Release, y reconstruir no lo cambia.
+
 De ahí una **costura de tubería que es orden obligatoria**, porque firmar *modifica el
 fichero*: en `release.yml`, **firmar el `.rpm` → calcular `SHA256SUMS` → atestar la
 procedencia → adjuntar el asset**. Si se firmara después, el `.rpm` del repositorio y el de
-la Release dejarían de ser los mismos bytes, y se rompería la invariante de que los tres
+la Release dejarían de ser los mismos bytes, y se rompería la invariante de que todos los
 canales llevan lo mismo
 ([ADR-0004](0004-libreria-nativa-distribuida-en-el-paquete.md)).
 
@@ -370,12 +380,12 @@ misma cosa en la misma apertura del panel.
   entra y sale del sandbox lo fija el
   [ADR-0004](0004-libreria-nativa-distribuida-en-el-paquete.md), y qué se declara sobre los
   almacenes NSS, el [ADR-0005](0005-servidor-local-https-y-ca-en-los-almacenes-nss.md).
-- **`option_env!("PACKAGE_MANAGER_SRC")`, el truco de tabularis, es imposible aquí**: los
-  tres canales llevan los mismos bytes de una sola construcción, así que el `.deb` suelto de
+- **`option_env!("PACKAGE_MANAGER_SRC")`, el truco de tabularis, es imposible aquí**: todos
+  los canales llevan los mismos bytes de una sola construcción, así que el `.deb` suelto de
   Releases y el del repositorio apt son *el mismo fichero*. La pregunta que sí tiene respuesta
   en tiempo de ejecución es otra, y es la que importa: **¿está añadido el repositorio de
-  rfirma?** —existe `/etc/apt/sources.list.d/rfirma.sources` o `/etc/yum.repos.d/rfirma.repo`,
-  más `FLATPAK_ID` para el flatpak—. Si está, la actualización llega sola; si no, no llega.
+  rfirma?** —existe `/etc/apt/sources.list.d/rfirma.sources`, `/etc/yum.repos.d/rfirma.repo` o
+  la sección `[rfirma]` de `/etc/pacman.conf`, más `FLATPAK_ID` para el flatpak—. Si está, la actualización llega sola; si no, no llega.
 - Se crea **`SECURITY.md`**, con las claves de larga vida —la GPG y la minisign: qué firma
   cada una, dónde vive la pública, caducidad, revocación o rotación, y qué implica su
   compromiso— y la vía de reporte, que es el **private vulnerability reporting de GitHub** y

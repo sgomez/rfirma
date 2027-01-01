@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # COMO LLEGAN LOS BYTES AL ANFITRION Y COMO ENTRAN EN SERVICIO (ID-172, ID-174,
 # ADR-0015). Este fichero es el mecanismo entero; lo que se sube —la forma de
-# los tres repositorios— lo construye `build-tree.sh` y no se mira aqui.
+# los repositorios— lo construye `build-tree.sh` y no se mira aqui.
 #
 # TRES ORDENES DE `rsync` Y EL ORDEN IMPORTA:
 #

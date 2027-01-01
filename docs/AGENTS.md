@@ -12,7 +12,7 @@ Busca en este índice, y si aun así necesitas el fichero, entra con
 | 0001 | La clave privada nunca cruza a Java: firma trifásica |
 | 0002 | Las dependencias Java se consumen desde `~/.m2` |
 | 0003 | Memoria manual en la frontera FFI |
-| 0004 | La librería nativa va en el paquete, y hay tres paquetes: flatpak, `.deb` y `.rpm` |
+| 0004 | La librería nativa va en el paquete, y hay cuatro paquetes: flatpak, `.deb`, `.rpm` y el de Arch |
 | 0005 | Servidor local HTTPS, y la CA la instala la aplicación en los almacenes NSS |
 | 0006 | La firma visible se configura sobre el documento |
 | 0007 | Sin barra de menús: una sola barra con la identidad, los documentos y el menú |

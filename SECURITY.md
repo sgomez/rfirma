@@ -15,8 +15,8 @@ es un dato personal publicado para siempre, y además no da acuse de recibo. El 
 sí: queda registrado, se puede conversar dentro y termina en un aviso publicado con crédito
 a quien lo encontró.
 
-Cuenta qué versión usabas, en qué canal la instalaste (flatpak, `.deb`, `.rpm`, Windows) y cómo
-reproducirlo. Si lo que has encontrado toca a la firma, di también qué formato
+Cuenta qué versión usabas, en qué canal la instalaste (flatpak, `.deb`, `.rpm`, paquete de Arch,
+Windows) y cómo reproducirlo. Si lo que has encontrado toca a la firma, di también qué formato
 (PAdES, CAdES, XAdES o FacturaE) y si la rúbrica era visible.
 
 **Qué esperar**: acuse de recibo en una semana. rFirma lo mantiene una sola persona y está
@@ -40,13 +40,14 @@ nunca**, y sin actualización no hay forma de hacerte llegar el arreglo
 
 **Hay una sola clave GPG**, y firma todo lo que una persona puede verificar: el
 `SHA256SUMS` de cada Release, cada `.rpm`, el `InRelease` del repositorio apt, el
-`repomd.xml` del de dnf y los *commits* del repositorio ostree. Dos raíces de confianza
-para el mismo enunciado —«esto lo hizo rFirma»— serían peor seguridad, no mejor.
+`repomd.xml` del de dnf, los paquetes y el índice del de pacman, y los *commits* del
+repositorio ostree. Dos raíces de confianza para el mismo enunciado —«esto lo hizo rFirma»— serían peor seguridad,
+no mejor.
 
 | Clave | Qué firma | Dónde vive |
 |---|---|---|
 | Maestra (sólo certificación, sin caducidad) | Nada: sólo certifica sus subclaves | **Fuera de línea**, con su certificado de revocación, en ningún sistema conectado |
-| Subclave de firma (caduca a los dos años) | Releases, ostree, apt, dnf y cada `.rpm` | Secreto del entorno `release` del CI, y en ninguna otra parte |
+| Subclave de firma (caduca a los dos años) | Releases, ostree, apt, dnf, pacman, cada `.rpm` y cada paquete de Arch | Secreto del entorno `release` del CI, y en ninguna otra parte |
 
 **La pública** se sirve en <https://rfirma.com/rfirma.asc> — es el `Signed-By` de apt
 y el `gpgkey` de dnf— y su huella es:
@@ -84,8 +85,8 @@ antes una versión que lleve la nueva.
 
 En Windows, rFirma se actualiza desde la propia aplicación: baja el instalador de
 `https://rfirma.com/windows/`, comprueba su firma minisign contra la pública embebida y
-solo entonces lo ejecuta. En flatpak, `.deb` y `.rpm` la actualización es la de su gestor de
-paquetes, y rFirma solo te avisa.
+solo entonces lo ejecuta. En flatpak, `.deb`, `.rpm` y el paquete de Arch la actualización es la
+de su gestor de paquetes, y rFirma solo te avisa.
 
 ## Cómo verificar lo que descargas
 
@@ -120,7 +121,8 @@ gh attestation verify rfirma_*.deb --repo sgomez/rfirma
 Es la única que rFirma abre por su cuenta en cualquier instalación. Al arrancar, y cada vez que
 se abre el Diagnóstico o se pulsa «Volver a comprobar», pregunta por la última publicación:
 
-- `GET https://api.github.com/repos/sgomez/rfirma/releases/latest` en flatpak, `.deb` y `.rpm`,
+- `GET https://api.github.com/repos/sgomez/rfirma/releases/latest` en flatpak, `.deb`, `.rpm` y el
+  paquete de Arch,
   `GET https://rfirma.com/windows/latest.json` en Windows y
   `GET https://rfirma.com/macos/latest.json` en macOS.
 - Sin caché por tiempo —se pregunta cada vez—, con 4 segundos de espera y sin reintentos.

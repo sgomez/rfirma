@@ -1,0 +1,46 @@
+# El paquete de Arch, sobre el contenido del .deb que extrae build-package.sh (ADR-0004).
+name: rfirma
+arch: amd64
+platform: linux
+version: ${VERSION}
+version_schema: none
+release: 1
+maintainer: ${MAINTAINER}
+description: Firma documentos y trámites de sede con certificado, sin Java
+homepage: https://rfirma.com
+license: EUPL-1.2
+depends:
+  - glibc
+  - gstreamer
+  - openssl-3
+  - libssl.so=3-64
+  - libcrypto.so=3-64
+  - libatk-1.0.so=0-64
+  - libcairo.so=2-64
+  - libdbus-1.so=3-64
+  - libgcc_s.so=1-64
+  - libgdk-3.so=0-64
+  - libgdk_pixbuf-2.0.so=0-64
+  - libgio-2.0.so=0-64
+  - libglib-2.0.so=0-64
+  - libgobject-2.0.so=0-64
+  - libgtk-3.so=0-64
+  - libjavascriptcoregtk-4.1.so=0-64
+  - libpcsclite.so=1-64
+  - libsoup-3.0.so=0-64
+  - libwebkit2gtk-4.1.so=0-64
+  - libxslt.so=1-64
+  - libz.so=1-64
+suggests:
+  - "ccid: lector de tarjetas y DNIe"
+  - "opensc: tarjetas criptográficas y DNIe"
+  - "nautilus-python: firmar desde el menú de Archivos"
+conflicts:
+  - rfirma-bin
+replaces:
+  - rfirma-bin
+contents:
+  - src: ${PAYLOAD}
+    dst: /
+    type: tree
+    expand: true

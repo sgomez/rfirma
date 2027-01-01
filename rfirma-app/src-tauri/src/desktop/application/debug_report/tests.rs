@@ -487,9 +487,13 @@ fn installation_line(installation: Installation) -> String {
 }
 
 #[test]
-fn a_deb_and_an_rpm_say_which_package_they_are() {
+fn a_deb_an_rpm_and_a_pacman_package_say_which_package_they_are() {
     assert_eq!(installation_line(Installation::Deb), "  Instalación: deb");
     assert_eq!(installation_line(Installation::Rpm), "  Instalación: rpm");
+    assert_eq!(
+        installation_line(Installation::Pacman),
+        "  Instalación: pacman"
+    );
 }
 
 #[test]

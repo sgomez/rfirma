@@ -11,15 +11,13 @@
 # con `$basearch`. Las dos cosas se comprueban contra el componente de la
 # landing que las publica, que es de donde la gente las copia.
 #
-# LAS FIRMAS NO SE PRUEBAN AQUI, y no es un olvido: las claves de rFirma las
-# crea una persona (packaging/repo/README.md) y una desechable no prueba que
-# la firma de verdad funcione. Por eso el arbol se construye en el modo `SIN-FIRMA-SOLO-PRUEBAS`, que
-# `.github/check-workflows.sh` prohibe que aparezca en un workflow: lo que se
-# publica va firmado siempre, y esa parte se ensaya con una etiqueta `-rc.N`.
+# CASI TODO SE CONSTRUYE SIN FIRMAR, en el modo `SIN-FIRMA-SOLO-PRUEBAS`, que
+# `.github/check-workflows.sh` prohibe que aparezca en un workflow. Las firmas de
+# apt, dnf y Arch se prueban en un arbol aparte, con una clave desechable.
 #
 # HERRAMIENTAS: el arbol necesita ostree, flatpak, dpkg-dev, apt-utils,
-# createrepo-c y rpm. Si falta alguna, la pata del arbol avisa y se salta —como
-# la de `rrsync` en `publish-tree.test.sh`— y las comprobaciones que no
+# createrepo-c, rpm, libarchive-tools, pacman-package-manager y makepkg. Si
+# falta alguna, la pata del arbol avisa y se salta —como la de `rrsync` en `publish-tree.test.sh`— y las comprobaciones que no
 # necesitan herramientas siguen corriendo.
 #
 # Uso: packaging/repo/build-tree.test.sh
@@ -53,7 +51,7 @@ versiones=(0.4.0 0.4.2 0.4.10)
 # Las herramientas
 # ---------------------------------------------------------------------------
 faltan=()
-for herramienta in gpg ostree flatpak dpkg-deb dpkg-scanpackages apt-ftparchive createrepo_c rpmbuild rpm; do
+for herramienta in gpg ostree flatpak dpkg-deb dpkg-scanpackages apt-ftparchive createrepo_c rpmbuild rpm repo-add bsdtar; do
     command -v "$herramienta" > /dev/null 2>&1 || faltan+=("$herramienta")
 done
 
@@ -127,6 +125,32 @@ else
     fail "un rpm fuera del manifiesto se para por otro motivo: $salida"
 fi
 
+# an_arch_package_named_by_the_manifest_and_missing_stops_the_publication
+sin_arch="$tmp/sin-arch"
+mkdir -p "$sin_arch/v0.4.0"
+echo "arch 0.4.0" > "$sin_arch/v0.4.0/rfirma-0.4.0-1-x86_64.pkg.tar.zst"
+paquetes_de_pega "$sin_arch/v0.4.0" "0.4.0"
+rm "$sin_arch/v0.4.0"/*.pkg.tar.zst
+if salida="$("$construye" "$sin_arch" "$tmp/arbol-malo" "$tmp/rfirma.asc" "$SIN_FIRMA" 2>&1)"; then
+    fail "un paquete de Arch que nombra el manifiesto y falta no detiene la publicacion"
+elif grep -q "nombra rfirma-0.4.0-1-x86_64.pkg.tar.zst y no esta" <<< "$salida"; then
+    ok "un paquete de Arch que nombra el manifiesto y falta detiene la publicacion"
+else
+    fail "el paquete de Arch que falta para la publicacion por otro motivo: $salida"
+fi
+
+# an_arch_package_outside_the_manifest_stops_the_publication
+arch_de_mas="$tmp/arch-de-mas"
+paquetes_de_pega "$arch_de_mas/v0.4.0" "0.4.0"
+echo "de mas" > "$arch_de_mas/v0.4.0/subido-a-mano.pkg.tar.zst"
+if salida="$("$construye" "$arch_de_mas" "$tmp/arbol-malo" "$tmp/rfirma.asc" "$SIN_FIRMA" 2>&1)"; then
+    fail "un paquete de Arch fuera del manifiesto no detiene la publicacion"
+elif grep -q "trae subido-a-mano.pkg.tar.zst y el manifiesto no lo nombra" <<< "$salida"; then
+    ok "un paquete de Arch fuera del manifiesto detiene la publicacion y dice cual"
+else
+    fail "el paquete de Arch de mas para la publicacion por otro motivo: $salida"
+fi
+
 # an_empty_series_stops_the_publication
 mkdir -p "$tmp/vacia"
 if "$construye" "$tmp/vacia" "$tmp/arbol-vacio" "$tmp/rfirma.asc" "$SIN_FIRMA" > /dev/null 2>&1; then
@@ -191,10 +215,19 @@ else
     fail "la landing ya no promete lo que construye build-tree.sh"
 fi
 
+# the_caddyfile_treats_arch_as_a_repository_wherever_it_lists_the_others
+caddyfile="$raiz/packaging/repo/Caddyfile"
+listas="$(grep -c '^[^#]*path .*/rpm/\*' "$caddyfile" || true)"
+if [ "$listas" -eq 3 ] && [ "$(grep '^[^#]*path .*/rpm/\*' "$caddyfile" | grep -c ' /arch/\*')" -eq "$listas" ]; then
+    ok "el Caddyfile trata /arch/* como repositorio en el servicio, el dominio viejo y el 404"
+else
+    fail "el Caddyfile no trata /arch/* como a los demas repositorios"
+fi
+
 if [ "${#faltan[@]}" -ne 0 ]; then
     echo
     echo "AVISO: faltan ${faltan[*]}: la pata del arbol se salta." >&2
-    echo "       sudo apt-get install -y ostree flatpak dpkg-dev apt-utils createrepo-c rpm" >&2
+    echo "       sudo apt-get install -y ostree flatpak dpkg-dev apt-utils createrepo-c rpm libarchive-tools pacman-package-manager makepkg" >&2
     echo
     if [ "$fallos" -ne 0 ]; then
         echo "$fallos comprobacion(es) del arbol han fallado" >&2
@@ -272,6 +305,16 @@ EOF
     cp "$obra/top/RPMS/x86_64/rfirma-$version-1.x86_64.rpm" "$destino"
 }
 
+arch_de_prueba() {
+    local version="$1" destino="$2" obra="$tmp/obra/arch-$version"
+    rm -rf "$obra"
+    mkdir -p "$obra/usr/bin"
+    printf '#!/bin/sh\necho %s\n' "$version" > "$obra/usr/bin/rfirma"
+    printf 'pkgname = rfirma\npkgbase = rfirma\npkgver = %s-1\npkgdesc = paquete de prueba\narch = x86_64\nsize = 1\n' \
+        "$version" > "$obra/.PKGINFO"
+    bsdtar --zstd -cf "$destino" -C "$obra" .PKGINFO usr
+}
+
 declare -A commit_de
 for version in "${versiones[@]}"; do
     dir="$serie/v$version"
@@ -279,6 +322,8 @@ for version in "${versiones[@]}"; do
     commit_de[$version]="$(bundle_de_prueba "$version" "$dir/rfirma-$version.flatpak")"
     deb_de_prueba "$version" "$dir/rfirma_${version}_amd64.deb"
     rpm_de_prueba "$version" "$dir/rfirma-$version.x86_64.rpm"
+    # La primera version es de antes del canal de Arch.
+    [ "$version" = 0.4.0 ] || arch_de_prueba "$version" "$dir/rfirma-$version-1-x86_64.pkg.tar.zst"
     instalador_de_pega "$dir" "$version"
     # La primera version es de antes de macOS: no trae su actualizacion.
     [ "$version" = 0.4.0 ] || actualizacion_de_macos_de_pega "$dir" "$version"
@@ -305,7 +350,7 @@ if [ -f "$tmp/arbol/rfirma.asc" ] && [ -f "$tmp/arbol/rfirma.flatpakref" ] \
     && [ -f "$tmp/arbol/flatpak/config" ] \
     && [ -f "$tmp/arbol/apt/dists/stable/main/binary-amd64/Packages" ] \
     && [ -f "$tmp/arbol/rpm/repodata/repomd.xml" ]; then
-    ok "el arbol tiene la clave, el flatpakref y los tres repositorios"
+    ok "el arbol tiene la clave, el flatpakref y los repositorios de flatpak, apt y dnf"
 else
     fail "el arbol no tiene la forma que fija el ADR-0015"
 fi
@@ -455,6 +500,78 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# /arch/: los paquetes, sus firmas y el indice
+# ---------------------------------------------------------------------------
+nombres_en() { (cd "$1" 2> /dev/null && find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort | xargs) || true; }
+version_en_el_indice() { bsdtar -xOf "$1" '*/desc' 2> /dev/null | sed -n '/^%VERSION%$/{n;p;}'; }
+
+# arch_has_every_package_the_series_brings_and_the_index_offers_the_newest
+if [ "$(nombres_en "$tmp/arbol/arch")" = "rfirma-0.4.10-1-x86_64.pkg.tar.zst rfirma-0.4.2-1-x86_64.pkg.tar.zst rfirma.db rfirma.files" ] \
+    && [ "$(version_en_el_indice "$tmp/arbol/arch/rfirma.db")" = "0.4.10-1" ]; then
+    ok "arch/ trae los paquetes de las versiones que lo tienen y su indice ofrece la mas nueva"
+else
+    fail "arch/ no trae lo que dicen los manifiestos: $(nombres_en "$tmp/arbol/arch")"
+fi
+
+# arch_serves_the_same_bytes_of_the_release
+if cmp "$serie/v0.4.2/rfirma-0.4.2-1-x86_64.pkg.tar.zst" "$tmp/arbol/arch/rfirma-0.4.2-1-x86_64.pkg.tar.zst" \
+    && cmp "$serie/v0.4.10/rfirma-0.4.10-1-x86_64.pkg.tar.zst" "$tmp/arbol/arch/rfirma-0.4.10-1-x86_64.pkg.tar.zst"; then
+    ok "los paquetes de arch/ son los mismos bytes que los de la Release"
+else
+    fail "los paquetes de arch/ no son los de la Release"
+fi
+
+# a_series_without_any_arch_package_still_builds_without_an_index
+sin_canal_arch="$tmp/sin-canal-arch"
+cp -r "$serie" "$sin_canal_arch"
+for version in "${versiones[@]}"; do
+    rm -f "$sin_canal_arch/v$version"/*.pkg.tar.zst
+    jq 'map(select(.format != "arch"))' "$serie/v$version/paquetes.json" > "$sin_canal_arch/v$version/paquetes.json"
+done
+if "$construye" "$sin_canal_arch" "$tmp/arbol-sin-arch" "$tmp/rfirma.asc" "$SIN_FIRMA" > "$tmp/salida-sin-arch" 2>&1 \
+    && [ -z "$(nombres_en "$tmp/arbol-sin-arch/arch")" ] \
+    && grep -q "ninguna version trae paquete de Arch" "$tmp/salida-sin-arch"; then
+    ok "una serie sin ningun paquete de Arch se construye, sin indice"
+else
+    cat "$tmp/salida-sin-arch" >&2
+    fail "una serie sin ningun paquete de Arch no se construye"
+fi
+
+# arch_packages_and_index_carry_a_detached_signature_of_the_same_key_as_apt_and_dnf
+firmada="$tmp/firmada"
+cp -r "$serie" "$firmada"
+export GNUPGHOME="$tmp/gnupg"
+huella="$(gpg --with-colons --list-keys | awk -F: '$1=="fpr"{print $10; exit}')"
+# rpm 6 firma en otra cabecera si no se le pide la de rpm 4, que es la que busca build-tree.sh.
+formato_v4=()
+grep -q -- --rpmv4 <<< "$(rpmsign --help)" && formato_v4=(--rpmv4)
+rpmsign --define "__gpg $(command -v gpg)" --define "_gpg_name $huella" "${formato_v4[@]}" \
+    --addsign "$firmada"/*/*.rpm > "$tmp/salida-firmada" 2>&1 \
+    || { cat "$tmp/salida-firmada" >&2; fail "no se pueden firmar los rpm de prueba"; }
+"$construye" "$firmada" "$tmp/arbol-firmado" "$tmp/rfirma.asc" "$huella" > "$tmp/salida-firmada" 2>&1 \
+    || { cat "$tmp/salida-firmada" >&2; fail "la construccion firmada falla"; }
+mal_firmados=0
+for fichero in rfirma-0.4.2-1-x86_64.pkg.tar.zst rfirma-0.4.10-1-x86_64.pkg.tar.zst rfirma.db rfirma.files; do
+    firma="$tmp/arbol-firmado/arch/$fichero.sig"
+    if ! gpg --verify "$firma" "${firma%.sig}" > /dev/null 2>&1; then
+        mal_firmados=1; echo "  la firma de $fichero no vale" >&2
+    elif grep -q 'BEGIN PGP' "$firma"; then
+        mal_firmados=1; echo "  la firma de $fichero va en armadura y pacman no la admite" >&2
+    fi
+done
+gpg --verify "$tmp/arbol-firmado/apt/dists/stable/Release.gpg" "$tmp/arbol-firmado/apt/dists/stable/Release" > /dev/null 2>&1 \
+    || { mal_firmados=1; echo "  apt no va firmado con esa clave" >&2; }
+gpg --verify "$tmp/arbol-firmado/rpm/repodata/repomd.xml.asc" "$tmp/arbol-firmado/rpm/repodata/repomd.xml" > /dev/null 2>&1 \
+    || { mal_firmados=1; echo "  dnf no va firmado con esa clave" >&2; }
+gpgconf --kill gpg-agent > /dev/null 2>&1 || true
+unset GNUPGHOME
+if [ "$mal_firmados" -eq 0 ]; then
+    ok "los paquetes y el indice de arch/ llevan su firma separada, con la clave de apt y dnf"
+else
+    fail "arch/ no va firmado como lo exige pacman"
+fi
+
+# ---------------------------------------------------------------------------
 # /windows/: el instalador y latest.json
 # ---------------------------------------------------------------------------
 # windows_has_the_installer_and_signature_of_every_version_of_the_series
@@ -587,7 +704,7 @@ huella_estable() {
     (cd "$1" && find rfirma.asc rfirma.flatpakref rfirma.flatpakrepo apt/pool apt/rfirma.sources \
         rpm/rfirma.repo -maxdepth 4 -type f | LC_ALL=C sort \
         | while read -r f; do printf '%s %s\n' "$f" "$(sha256sum < "$f" | cut -d' ' -f1)"; done)
-    (cd "$1/rpm" && find . -maxdepth 1 -name '*.rpm' | LC_ALL=C sort \
+    (cd "$1" && find rpm arch -maxdepth 1 \( -name '*.rpm' -o -name '*.pkg.tar.zst' \) | LC_ALL=C sort \
         | while read -r f; do printf '%s %s\n' "$f" "$(sha256sum < "$f" | cut -d' ' -f1)"; done)
 }
 if [ "$(huella_estable "$tmp/arbol")" = "$(huella_estable "$tmp/otro-arbol")" ]; then
@@ -610,4 +727,4 @@ if [ "$fallos" -ne 0 ]; then
     echo "$fallos comprobacion(es) del arbol han fallado" >&2
     exit 1
 fi
-echo "OK  los tres repositorios se reconstruyen enteros y nadie redescarga"
+echo "OK  los repositorios se reconstruyen enteros y nadie redescarga"

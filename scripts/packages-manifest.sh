@@ -17,6 +17,7 @@ row_for() {
         *.flatpak) echo "flatpak|flatpak|false|Necesita el remoto de Flathub añadido (\`flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo\`): el runtime no viaja dentro." ;;
         *.deb) echo "linux|deb|false|" ;;
         *.rpm) echo "linux|rpm|true|" ;;
+        *.pkg.tar.zst) echo "linux|arch|false|" ;;
         *-setup.exe) echo "windows|nsis|false|Windows SmartScreen avisará de que el instalador no está firmado: pulsa «Más información» y «Ejecutar de todas formas»." ;;
         *-setup.exe.sig) echo "windows|minisign|false|" ;;
         *.app.tar.gz) echo "macos|updater|false|" ;;
@@ -60,7 +61,7 @@ write_notes() {
     cat <<'NOTES'
 ## Antes de publicar
 
-Publicar esta Release es lo que dispara la distribución a los tres repositorios de
+Publicar esta Release es lo que dispara la distribución a los repositorios de
 `rfirma.com`. Antes de hacerlo:
 
 1. Descarga `manual-gate.pdf` y llévalo a un validador oficial (VALIDe). La puerta manual no la

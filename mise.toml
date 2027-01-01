@@ -9,6 +9,7 @@ maven = "3.9.12"
 pnpm = "11.25.0"
 rust = { version = "1.99.0", components = "clippy,rustfmt,llvm-tools-preview" }
 just = "1.45.0"
+nfpm = "2.49.2"
 ruff = "0.16.6"
 uv = "0.13.17"
 "pipx:diff-cover" = "10.6.0"

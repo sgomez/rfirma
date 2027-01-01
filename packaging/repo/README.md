@@ -1,8 +1,8 @@
 # rfirma.com: la landing y la publicación
 
 La imagen que sirve `https://rfirma.com` es **Caddy (`caddy:alpine`) con esta landing, y nada
-más** ([ADR-0015](../../docs/adr/0015-canal-de-distribucion-propio.md)). Los tres
-repositorios de paquetes (ostree, apt, dnf) no van dentro de la imagen: los publica un
+más** ([ADR-0015](../../docs/adr/0015-canal-de-distribucion-propio.md)). Los
+repositorios de paquetes (ostree, apt, dnf, pacman) no van dentro de la imagen: los publica un
 montaje de directorio del anfitrión aparte, por `rsync`, y Caddy los sirve a través de un
 enlace simbólico.
 
@@ -12,12 +12,13 @@ enlace simbólico.
 | `site/src/i18n/` | Un diccionario por idioma con las claves en inglés, y las pruebas que exigen los cinco al 100 % |
 | `site/src/components/` | Un componente por sección de la página |
 | `site/src/scripts/` | Las cuatro funciones de la página: pestañas, copiar, demo guiada y aparición al bajar |
-| `Caddyfile` | Configuración de Caddy (no-root, puerto 3000, cabeceras, healthcheck y las rutas de los tres repositorios) |
+| `Caddyfile` | Configuración de Caddy (no-root, puerto 3000, cabeceras, healthcheck y las rutas de los repositorios) |
 | `Dockerfile` | `caddy:alpine` no-root más la landing y Caddyfile |
 | `download-series.sh` | Baja **toda** la serie menor vigente desde las Releases y verifica cada versión con `../verify-packages.sh --signed` |
-| `build-tree.sh` | Reconstruye los tres repositorios enteros, desde cero, en un directorio nuevo |
+| `build-tree.sh` | Reconstruye los repositorios enteros, desde cero, en un directorio nuevo |
+| `build-arch-repo.sh` | Firma los paquetes de Arch y su índice; lo llaman `build-tree.sh` y la prueba de `../arch/verify-package.sh` |
 | `publish-tree.sh` | Sube el árbol al anfitrión e intercambia el enlace `actual` |
-| `*.test.sh` | Las pruebas de los dos anteriores; `just check-repo` las corre |
+| `*.test.sh` | Las pruebas de `build-tree.sh` y `publish-tree.sh`; `just check-repo` las corre |
 
 ## Cómo entra en servicio una versión
 
@@ -64,6 +65,8 @@ apt/rfirma.sources                  el deb822 de la landing, servido para descar
 rpm/*.rpm                           toda la serie, con la firma ya dentro de cada paquete
 rpm/repodata/                       el índice y su repomd.xml.asc
 rpm/rfirma.repo                     el .repo de la landing, con la URL literal
+arch/*.pkg.tar.zst{,.sig}           el paquete de cada versión de la serie que lo trae, y su firma
+arch/rfirma.{db,files}{,.sig}       el índice del repositorio `rfirma` de pacman, y su firma
 ```
 
 Tres cosas que no son de estilo:
@@ -82,12 +85,10 @@ Tres cosas que no son de estilo:
   que venga sin firma. El orden de esos pasos lo vigila `.github/check-workflows.sh`,
   dentro de `just check-repo`.
 
-**Las firmas del árbol no las prueba nadie automáticamente**, y no puede ser de otra manera:
-firmar necesita una clave privada, las de rFirma las crea una persona siguiendo
-[La clave de firma](#la-clave-de-firma) y ninguna prueba puede fabricarse una que valga. Por eso
-`build-tree.sh` tiene un modo `SIN-FIRMA-SOLO-PRUEBAS` que es el que usa su test, y por eso
-`.github/check-workflows.sh` prohíbe que esa cadena aparezca en un workflow. El camino con
-clave se ensaya con una etiqueta `v*-rc.N`.
+**De las firmas del árbol, la prueba comprueba las de apt, dnf y pacman con una clave de usar y
+tirar**; con la de rFirma, que crea una persona siguiendo [La clave de firma](#la-clave-de-firma),
+solo firma `publish.yml`. El resto de la prueba construye en el modo `SIN-FIRMA-SOLO-PRUEBAS`, y
+`.github/check-workflows.sh` prohíbe que esa cadena aparezca en un workflow.
 
 ## Las pruebas: `just check-repo`
 
@@ -114,7 +115,7 @@ en el `Dockerfile`, en el sistema de diseño o en el workspace de pnpm de la ra�
 dispara un redespliegue.
 
 **El montaje**: la aplicación de Coolify necesita `/srv/rfirma-repo` del anfitrión montado en
-`/srv/rfirma-repo` del contenedor, **de sólo lectura**. Sin él, las rutas de los tres
+`/srv/rfirma-repo` del contenedor, **de sólo lectura**. Sin él, las rutas de los
 repositorios devuelven 404 y la landing sigue sirviéndose igual.
 
 **Los dominios**: la aplicación responde a `rfirma.com`, `www.rfirma.com` y `rfirma.sgomez.me`.
@@ -242,7 +243,7 @@ SUB="$(gpg --with-colons --list-keys "$HUELLA" | awk -F: '$1=="sub"{s=1; next} s
 ```
 
 Después, [Subir la subclave](#subir-la-subclave). La huella no cambia. Quien ya tiene
-configurado apt, dnf o flatpak conserva su copia local de la pública con la fecha vieja: no se
+configurado apt, dnf, pacman o flatpak conserva su copia local de la pública con la fecha vieja: no se
 ha comprobado qué hace cada gestor con ella, y hay que resolverlo antes de la fecha de arriba.
 
 ### Revocar

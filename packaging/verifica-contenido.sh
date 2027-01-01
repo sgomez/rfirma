@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # La puerta del contenido del paquete (ADR-0012, ID-144).
 #
-# Independiente del formato: los tres canales del ADR-0004 —flatpak, .deb y
-# .rpm— tienen que cumplir la MISMA invariante, exactamente un
+# Independiente del formato: los canales de Linux del ADR-0004 —flatpak, .deb,
+# .rpm y el paquete de Arch— tienen que cumplir la MISMA invariante, exactamente un
 # librfirma_crypto.so y libawt.so en ninguna parte, y este es el UNICO sitio
 # que la comprueba. Antes vivia dentro de packaging/flatpak/verifica.sh, atada
-# al flatpak; se muda aqui para que los tres formatos pasen por la misma
+# al flatpak; se muda aqui para que todos los formatos pasen por la misma
 # puerta en vez de que cada canal reinvente su propia comprobacion.
 #
 # Corre sobre el PAQUETE CONSTRUIDO, no sobre el arbol de compilacion
@@ -23,7 +23,7 @@
 # parte. Se abre con 7z, que lee los instaladores NSIS sin ejecutarlos. El
 # .dmg de macOS, igual: un librfirma_crypto.dylib y libawt.dylib en ninguna parte.
 #
-# Uso: packaging/verifica-contenido.sh <paquete.flatpak|paquete.deb|paquete.rpm|instalador.exe|imagen.dmg|files/>
+# Uso: packaging/verifica-contenido.sh <paquete.flatpak|paquete.deb|paquete.rpm|paquete.pkg.tar.zst|instalador.exe|imagen.dmg|files/>
 set -euo pipefail
 
 PAQUETE="${1:?uso: packaging/verifica-contenido.sh <paquete>}"
@@ -67,6 +67,10 @@ else
                 exit 1
             fi
             ;;
+        *.pkg.tar.zst)
+            mkdir -p "$LAB/contenido"
+            bsdtar -xf "$PAQUETE" -C "$LAB/contenido"
+            ;;
         *.exe | *.dmg)
             if ! command -v 7z >/dev/null 2>&1; then
                 echo "para mirar dentro de un instalador NSIS o de un .dmg hace falta 7z (p7zip-full)" >&2
@@ -78,7 +82,7 @@ else
             7z x -y -o"$LAB/contenido" "$PAQUETE" "${excluye[@]}" >/dev/null
             ;;
         *)
-            echo "formato desconocido: $PAQUETE (se esperaba .flatpak, .deb, .rpm, .exe, .dmg o un directorio files/)" >&2
+            echo "formato desconocido: $PAQUETE (se esperaba .flatpak, .deb, .rpm, .pkg.tar.zst, .exe, .dmg o un directorio files/)" >&2
             exit 1
             ;;
     esac
@@ -162,6 +166,34 @@ exige_relacion() {
     echo "OK  $tipo $nombre"
 }
 
+relaciones_de_arch() {
+    sed -n "s/^$1 = //p" "$LAB/contenido/.PKGINFO" | sed 's/: .*//'
+}
+
+exige_linea() {
+    local relaciones="$1" linea="$2" tipo="$3"
+    if ! grep -qxF -- "$linea" <<< "$relaciones"; then
+        echo "FALTA $linea entre las relaciones $tipo del paquete" >&2
+        exit 1
+    fi
+    echo "OK  $tipo $linea"
+}
+
+bibliotecas_enlazadas() {
+    command -v objdump >/dev/null 2>&1 || { echo "hace falta objdump (binutils)" >&2; return 1; }
+    { find "$LAB/contenido/usr" -type f -exec objdump -p {} + 2>/dev/null || true; } \
+        | awk '$1 == "NEEDED" { print $2 }' | sort -u
+}
+
+# Arch no declara el soname de glibc ni el de gstreamer: esos van por nombre de paquete.
+dependencia_de_arch() {
+    case "$1" in
+        ld-linux-x86-64.so.2 | libc.so.6 | libm.so.6 | libdl.so.2 | libpthread.so.0) echo glibc ;;
+        libgstreamer-1.0.so.0 | libgstbase-1.0.so.0) echo gstreamer ;;
+        *) echo "${1%%.so.*}.so=${1##*.so.}-64" ;;
+    esac
+}
+
 # La licencia de rFirma y las de terceros, en todos los formatos: la de las hojas de FacturaE (ADR-0051) y la de los iconos.
 for licencia in EUPL-1.2.md EUPL-1.1.pdf heroicons-MIT.txt; do
     if [ -z "$(find -L "$LAB/contenido" -path '*licenses/*' -name "$licencia")" ]; then
@@ -192,5 +224,23 @@ case "$PAQUETE" in
         exige_relacion "$obligatorias" libxslt.so.1 "obligatorias"
         exige_relacion "$recomendados" opensc "recomendadas"
         exige_relacion "$recomendados" pcsc-lite "recomendadas"
+        ;;
+    *.pkg.tar.zst)
+        obligatorias="$(relaciones_de_arch depend)"
+        if grep -qE '^openssl([<>=]|$)' <<< "$obligatorias"; then
+            echo "el paquete depende de openssl, que en Arch ya no es la 3: es openssl-3" >&2
+            exit 1
+        fi
+        exige_linea "$obligatorias" openssl-3 "obligatorias"
+        enlazadas="$(bibliotecas_enlazadas)"
+        for biblioteca in libpcsclite.so.1 libxslt.so.1 $enlazadas; do
+            exige_linea "$obligatorias" "$(dependencia_de_arch "$biblioteca")" "obligatorias"
+        done
+        opcionales="$(relaciones_de_arch optdepend)"
+        for opcional in ccid opensc nautilus-python; do
+            exige_linea "$opcionales" "$opcional" "opcionales"
+        done
+        exige_linea "$(relaciones_de_arch conflict)" rfirma-bin "de conflicto"
+        exige_linea "$(relaciones_de_arch replaces)" rfirma-bin "de sustitución"
         ;;
 esac

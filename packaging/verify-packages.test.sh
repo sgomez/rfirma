@@ -38,6 +38,7 @@ delivery() {
     echo flatpak > "$dir/me.sgomez.rfirma.flatpak"
     echo deb > "$dir/rfirma_1.0.0_amd64.deb"
     echo rpm > "$dir/rfirma-1.0.0-1.x86_64.rpm"
+    echo arch > "$dir/rfirma-1.0.0-1-x86_64.pkg.tar.zst"
     echo exe > "$dir/rfirma_1.0.0_x64-setup.exe"
     "$manifest" write "$dir"
     echo "$dir"
@@ -78,6 +79,11 @@ tampered="$(delivery tampered)"
 echo tampered >> "$tampered/rfirma_1.0.0_amd64.deb"
 fails_with "entrega: un resumen que no casa" "rfirma_1.0.0_amd64.deb no son los bytes que salieron de la construcción" \
     "$tampered" --against "$tmp/SHA256SUMS.build"
+
+tampered_arch="$(delivery tampered-arch)"
+echo tampered >> "$tampered_arch/rfirma-1.0.0-1-x86_64.pkg.tar.zst"
+fails_with "entrega: el paquete de Arch no es firmable" "rfirma-1.0.0-1-x86_64.pkg.tar.zst no son los bytes que salieron de la construcción" \
+    "$tampered_arch" --against "$tmp/SHA256SUMS.build"
 
 # --- Firmada, como la descarga de la serie ----------------------------------
 gpg --batch --quiet --passphrase '' --quick-gen-key 'rfirma pruebas <pruebas@example.invalid>' ed25519 sign never 2> /dev/null
@@ -165,6 +171,61 @@ Recommends: opensc, pcscd
 "
     "$manifest" write "$unadvised"
     fails_with "contenido: un .deb que no recomienda opensc ni pcscd" "opensc" "$unadvised"
+
+    # --- El paquete de Arch, junto al .deb del que sale ---
+    arch_relations='depend = openssl-3
+depend = libssl.so=3-64
+depend = libcrypto.so=3-64
+depend = libpcsclite.so=1-64
+depend = libxslt.so=1-64
+optdepend = ccid: lector
+optdepend = opensc: tarjeta
+optdepend = nautilus-python: menú
+conflict = rfirma-bin
+replaces = rfirma-bin'
+    with_arch() {
+        local dir="$tmp/$1" relations="$2" staging
+        mkdir "$dir"
+        staging="$(mktemp -d "$tmp/arch.XXXX")"
+        deb "$dir/rfirma_1.0.0_amd64.deb" ""
+        dpkg-deb -x "$dir/rfirma_1.0.0_amd64.deb" "$staging"
+        printf 'pkgname = rfirma\npkgver = 1.0.0-1\n%s\n' "$relations" > "$staging/.PKGINFO"
+        (cd "$staging" && eval "${3:-true}")
+        tar --zstd -cf "$dir/rfirma-1.0.0-1-x86_64.pkg.tar.zst" -C "$staging" .PKGINFO usr
+        "$manifest" write "$dir"
+        echo "$dir"
+    }
+
+    passes "contenido: un paquete de Arch con lo mismo que su .deb" "$(with_arch arch-clean "$arch_relations")"
+    fails_with "contenido: un paquete de Arch con otra biblioteca nativa" "no lleva los mismos ficheros que" \
+        "$(with_arch arch-bytes "$arch_relations" 'echo otra > usr/lib/rfirma/librfirma_crypto.so')"
+    fails_with "contenido: un paquete de Arch sin una licencia" "FALTA la licencia EUPL-1.1.pdf" \
+        "$(with_arch arch-license "$arch_relations" 'rm usr/share/doc/rfirma/licenses/EUPL-1.1.pdf')"
+    fails_with "contenido: un paquete de Arch que no depende de libxslt" "FALTA libxslt.so=1-64" \
+        "$(with_arch arch-xslt "$(grep -v libxslt <<< "$arch_relations")")"
+    fails_with "contenido: un paquete de Arch que depende de openssl" "depende de openssl" \
+        "$(with_arch arch-openssl "$arch_relations
+depend = openssl")"
+    fails_with "contenido: un paquete de Arch que convive con el de AUR" "FALTA rfirma-bin" \
+        "$(with_arch arch-aur "$(grep -v 'conflict' <<< "$arch_relations")")"
+    fails_with "contenido: un paquete de Arch que no sustituye al de AUR" "FALTA rfirma-bin" \
+        "$(with_arch arch-replaces "$(grep -v 'replaces' <<< "$arch_relations")")"
+    fails_with "contenido: un paquete de Arch sin el opcional del lector" "FALTA ccid" \
+        "$(with_arch arch-ccid "$(grep -v ccid <<< "$arch_relations")")"
+
+    orphan="$(with_arch arch-orphan "$arch_relations")"
+    rm "$orphan/rfirma_1.0.0_amd64.deb"
+    "$manifest" write "$orphan"
+    fails_with "contenido: un paquete de Arch sin su .deb" "sin un .deb con el que compararlo" "$orphan"
+
+    if command -v gcc > /dev/null 2>&1; then
+        gcc -shared -nostdlib -Wl,-soname,libnew.so.7 -x c /dev/null -o "$tmp/libnew.so"
+        gcc -shared -nostdlib -Wl,--no-as-needed -x c /dev/null -x none "$tmp/libnew.so" -o "$tmp/linked.so"
+        fails_with "contenido: un paquete de Arch que no declara una biblioteca enlazada" "FALTA libnew.so=7-64" \
+            "$(with_arch arch-linked "$arch_relations" "cp '$tmp/linked.so' usr/lib/rfirma/plugin.so")"
+    else
+        echo "AVISO  sin gcc: se salta la biblioteca enlazada que no se declara"
+    fi
 else
     echo "AVISO  sin dpkg-deb: se salta la puerta del contenido sobre un .deb"
 fi

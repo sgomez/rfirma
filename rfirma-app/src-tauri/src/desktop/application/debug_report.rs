@@ -104,6 +104,8 @@ pub enum Installation {
     Deb,
     /// Paquete de rpm.
     Rpm,
+    /// Paquete de pacman.
+    Pacman,
     /// Flatpak, con su origen.
     Flatpak(FlatpakInstallation),
     /// Instalador de Windows.
@@ -395,6 +397,7 @@ fn installation_lines(installation: &Installation) -> Vec<String> {
     match installation {
         Installation::Deb => vec!["Instalación: deb".to_owned()],
         Installation::Rpm => vec!["Instalación: rpm".to_owned()],
+        Installation::Pacman => vec!["Instalación: pacman".to_owned()],
         Installation::MacOs => vec!["Instalación: macOS".to_owned()],
         Installation::Flatpak(flatpak) => vec![
             "Instalación: flatpak".to_owned(),

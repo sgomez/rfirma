@@ -10,8 +10,8 @@ rompe el gestor de ficheros de quien lo tenga instalado, no rFirma. De ahí las 
 reglas que sigue: nada de trabajo en el hilo del menú más allá de mirar el fichero
 seleccionado, y ningún fallo que salga de este módulo.
 
-Lo instalan el `.deb` y el `.rpm` en `/usr/share/nautilus-python/extensions/`, y el
-paquete que trae `nautilus-python` viaja como recomendación (se llama distinto en cada
+Lo instalan los paquetes nativos en `/usr/share/nautilus-python/extensions/`, y el
+paquete que trae `nautilus-python` viaja como dependencia opcional (se llama distinto en cada
 familia). Sin ese paquete el fichero queda inerte: nadie lo carga y no pasa nada.
 """
 

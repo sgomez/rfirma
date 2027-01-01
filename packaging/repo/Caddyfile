@@ -54,7 +54,7 @@
     # que lo tienen grabado; sus páginas pasan a rfirma.com.
     @dominio_viejo {
         host rfirma.sgomez.me
-        not path /healthz /flatpak/* /apt/* /rpm/* /rfirma.asc /rfirma.flatpakref /rfirma.flatpakrepo /windows/* /macos/*
+        not path /healthz /flatpak/* /apt/* /rpm/* /arch/* /rfirma.asc /rfirma.flatpakref /rfirma.flatpakrepo /windows/* /macos/*
     }
     redir @dominio_viejo https://rfirma.com{uri} permanent
 
@@ -65,7 +65,7 @@
     @hidden path */.*
     error @hidden 404
 
-    # LOS TRES REPOSITORIOS Y LA CLAVE NO ESTÁN EN LA IMAGEN: viven en el
+    # LOS REPOSITORIOS Y LA CLAVE NO ESTÁN EN LA IMAGEN: viven en el
     # montaje de directorio del anfitrión, y se sirven **a través del enlace
     # simbólico `actual`** (ADR-0015). Ese enlace es todo lo que cambia en un
     # despliegue: la publicación sube el árbol nuevo a `arboles/<etiqueta>` y
@@ -76,7 +76,7 @@
     # `.flatpakref` y de las órdenes de alta publicadas—, así que se enumeran
     # en vez de servir el montaje entero: lo que no esté en esta lista no se
     # sirve aunque alguien lo deje ahí.
-    @repositorio path /flatpak/* /apt/* /rpm/* /rfirma.asc /rfirma.flatpakref /rfirma.flatpakrepo /windows/* /macos/*
+    @repositorio path /flatpak/* /apt/* /rpm/* /arch/* /rfirma.asc /rfirma.flatpakref /rfirma.flatpakrepo /windows/* /macos/*
     handle @repositorio {
         root * /srv/rfirma-repo/actual
         header /rfirma.flatpakrepo Content-Type application/vnd.flatpak.repo
@@ -99,10 +99,10 @@
 
     # La 404 de la landing, con su estado, para cualquier ruta que no exista.
     # Las de los repositorios siguen respondiendo el 404 desnudo de siempre:
-    # quien las pide es apt, dnf o flatpak, no una persona.
+    # quien las pide es apt, dnf, pacman o flatpak, no una persona.
     handle_errors 404 {
         import cabeceras
-        @web not path /flatpak/* /apt/* /rpm/* /rfirma.asc /rfirma.flatpakref /rfirma.flatpakrepo /windows/* /macos/*
+        @web not path /flatpak/* /apt/* /rpm/* /arch/* /rfirma.asc /rfirma.flatpakref /rfirma.flatpakrepo /windows/* /macos/*
         handle @web {
             root * /srv
             rewrite * /404.html

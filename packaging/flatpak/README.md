@@ -1,9 +1,9 @@
 # Empaquetado flatpak
 
-`flatpak` es **uno de los tres canales de distribución** de rfirma, junto al
-`.deb` y el `.rpm`
+`flatpak` es **uno de los canales de distribución** de rfirma, junto al
+`.deb`, el `.rpm` y el paquete de Arch
 ([ADR-0004](../../docs/adr/0004-libreria-nativa-distribuida-en-el-paquete.md)).
-Los nativos no se empaquetan aquí: los produce el *bundler* de Tauri
+Los nativos no se empaquetan aquí: los produce el *bundler* de Tauri, y el de Arch sale del `.deb`
 ([ADR-0013](../../docs/adr/0013-estructura-del-repositorio-y-cadena-de-compilacion.md)).
 
 | Fichero | Qué es |

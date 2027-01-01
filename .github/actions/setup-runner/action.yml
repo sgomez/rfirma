@@ -15,7 +15,7 @@ inputs:
     description: none, tauri, test, verify, flatpak o repo.
     default: none
   tools:
-    description: Herramientas separadas por espacios; ruff, diff-cover, llvm-cov, crap, machete o nextest.
+    description: Herramientas separadas por espacios; ruff, nfpm, diff-cover, llvm-cov, crap, machete o nextest.
     default: ''
   autoscript:
     description: true o false.
@@ -66,7 +66,7 @@ runs:
         [ "$JAVA" != graalvm ] || install+=(java maven)
         for tool in $TOOLS; do
             case "$tool" in
-                ruff) install+=(ruff) ;;
+                ruff | nfpm) install+=("$tool") ;;
                 diff-cover) install+=(uv pipx:diff-cover) ;;
                 llvm-cov | crap | machete | nextest) install+=(rust cargo-binstall "cargo:cargo-$tool") ;;
                 *)
@@ -166,7 +166,8 @@ runs:
             test) packages=("${tauri[@]}" poppler-utils libxml2-utils softhsm2 opensc libnss3-tools) ;;
             verify) packages=("${verify[@]}") ;;
             flatpak) packages=("${verify[@]}" gettext flatpak-builder librsvg2-common appstream elfutils) ;;
-            repo) packages=("${verify[@]}" gettext dpkg-dev apt-utils createrepo-c rpm minisign appstream) ;;
+            repo) packages=("${verify[@]}" gettext dpkg-dev apt-utils createrepo-c rpm minisign appstream
+                pacman-package-manager makepkg) ;;
         esac
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends "${packages[@]}"

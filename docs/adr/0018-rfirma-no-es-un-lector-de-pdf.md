@@ -34,7 +34,7 @@ qué menú contextual aparece el verbo. Sin ella el verbo no aparecería en ning
 
 **El flatpak se queda fuera, a propósito.** No puede escribir en los directorios del anfitrión, y
 aunque se le diera permiso, `%f` con reenvío de ficheros le entrega una **ruta del portal**, que es
-justo la que el ADR-0011 prohíbe enseñar. El verbo es del `.deb` y del `.rpm`; en el flatpak se abre
+justo la que el ADR-0011 prohíbe enseñar. El verbo es de los paquetes nativos; en el flatpak se abre
 rFirma y se elige el documento desde dentro. La asimetría es visible para quien instala por flatpak,
 y se prefiere a enseñar una ruta que no existe.
 

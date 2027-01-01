@@ -1,6 +1,6 @@
 # El flatpak trae su OpenSC y usa el `pcscd` del anfitrión
 
-En el `.deb` y el `.rpm`, rFirma ve las tarjetas con lo que tiene el sistema: el
+En los paquetes nativos, rFirma ve las tarjetas con lo que tiene el sistema: el
 `pcscd` del anfitrión y los módulos PKCS#11 que registra p11-kit, OpenSC entre
 ellos (ADR-0048). En el sandbox no entra nada de eso: el runtime no trae OpenSC
 ni `libpcsclite`, flatpak solo reenvía por p11-kit la confianza del anfitrión, y
@@ -27,8 +27,8 @@ El flatpak resuelve cada mitad por separado:
    flatpak.
 
 Solo entra OpenSC: el módulo de un fabricante que el anfitrión registra en
-p11-kit, y su `opensc.conf`, no llegan al sandbox. Quien los necesite tiene el
-`.deb` y el `.rpm`. OpenSC no es la librería nativa del ADR-0004: su regla de un
+p11-kit, y su `opensc.conf`, no llegan al sandbox. Quien los necesite tiene
+los paquetes nativos. OpenSC no es la librería nativa del ADR-0004: su regla de un
 solo `.so` vale para `/app/lib/rfirma`, no para `/app/lib/pkcs11`.
 
 Las mediciones, en `docs/research/dnie-en-flatpak.md`.

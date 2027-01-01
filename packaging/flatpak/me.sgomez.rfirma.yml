@@ -1,5 +1,5 @@
-# Manifiesto del flatpak de rfirma, UNO de los tres canales de distribucion
-# junto al .deb y el .rpm (ADR-0004, ADR-0015).
+# Manifiesto del flatpak de rfirma, UNO de los canales de distribucion
+# junto a los paquetes nativos (ADR-0004, ADR-0015).
 #
 # Empaqueta rfirma-app. Hasta el #56 empaquetaba la sonda del #22
 # (packaging/flatpak/probe), que se borro al existir la frontera FFI real: dos
@@ -72,7 +72,7 @@ finish-args:
   #
   # EL PERMISO ES DE LECTURA Y ESCRITURA, y eso es el enunciado (ID-228): la CA
   # local del servidor la instala la aplicacion en estos almacenes, en el primer
-  # arranque, y en los tres canales por igual. Lo consume app::trust y lo
+  # arranque, y en todos los canales por igual. Lo consume app::trust y lo
   # escribe trust::nss por la API de NSS. Sin esto la CA no entra en el flatpak
   # y la sede no llega a completar el saludo TLS.
   #
@@ -88,7 +88,7 @@ finish-args:
   # (Situation::StoreUnreachable) y no deja sin CA a los demas.
   #
   # Un permiso por cada ruta de almacen que exige la tabla de navegadores
-  # (identity::domain::browsers), en los tres canales; la guarda
+  # (identity::domain::browsers), en todos los canales; la guarda
   # tests/integration/flatpak_manifest_matches_browser_table.rs lo comprueba en los dos
   # sentidos y dice la linea que falta o sobra.
   - --filesystem=~/.config/librewolf/librewolf
