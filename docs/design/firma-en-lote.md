@@ -68,13 +68,15 @@ tooltip, sin cajas de aviso; la columna es estrecha y el nombre se queda el
 ancho:
 
 - Sin marca: lista para firmar.
-- «Ya firmado»: trae firmas previas; se cofirma.
+- «Ya firmado»: trae firmas previas sin problemas; se cofirma.
 - «Solo tiene *n* páginas»: las páginas de «Varias» no se resuelven en ese
   documento; se firmará sin firma visible. Solo aparece mientras el campo no
   tiene error, para no confundir una errata con un problema del documento.
-- Con contraseña, con certificado por su autor o ilegible: al final de su
-  grupo, atenuado y sin tachar, con la casilla desactivada y el motivo
-  («Tiene contraseña»). Nunca va marcado.
+- Con contraseña, con certificado por su autor, con firmas previas con problemas
+  o ilegible: al final de su grupo, atenuado y sin tachar, con la casilla
+  desactivada y el motivo («Tiene contraseña», «Tiene firmas con problemas»).
+  Nunca va marcado. Tiene firmas con problemas lo que al firmarlo suelto
+  pregunta «¿Firmar de todos modos?».
 - Lo que no es PDF no aparece ni se cuenta.
 
 **Qué entra**: la lista del backend guarda qué documentos van marcados, y la
@@ -164,6 +166,9 @@ icono), `Checkbox` e `Icon`. Texto con `.rf-body` y `.rf-caption`; atenuado con
   ADR-0006 coloca el recuadro, y la ventana principal no tiene asistentes.
 - **«Solo tiene *n* páginas» antes del PIN**, no solo al final: el número de
   páginas se conoce antes de firmar.
+- **Las firmas previas con problemas dejan fuera el documento**, sin pregunta al
+  pulsar «Firmar» ni aviso para todo el lote: en lote solo se firma lo que no
+  necesita que decida una persona. Se abre suelto y se decide ahí.
 - **«Detener»**, como desviación de AutoFirma, que no deja parar un lote.
 - **Reintentar los que faltan**, también tras «Detener»: empezar de cero obliga
   a volver a elegir la carpeta y separar a mano lo ya firmado.

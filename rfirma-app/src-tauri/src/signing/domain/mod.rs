@@ -25,8 +25,8 @@ pub use config::{
     SUB_FILTER,
 };
 pub use document_signatures::{
-    DocumentFinding, DocumentSignature, DocumentSignatures, SignatureStandard, SigningDate, Tone,
-    Validity, ValidityReason,
+    DocumentFinding, DocumentSignature, DocumentSignatures, PreviousSignaturesWithProblems,
+    SignatureStandard, SigningDate, Tone, Validity, ValidityReason,
 };
 pub use language::Language;
 pub use layer2_text::{

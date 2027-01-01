@@ -90,6 +90,7 @@ export const MESSAGE_OF = {
   notAPdf: "notAPdf",
   documentEncrypted: "documentEncrypted",
   documentCertified: "documentCertified",
+  previousSignaturesWithProblems: "retry",
   droppedSomeDiscarded: "droppedSomeDiscarded",
   renderFailed: "renderFailed",
   noFreeName: "noFreeName",

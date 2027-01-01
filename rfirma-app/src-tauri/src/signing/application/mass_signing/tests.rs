@@ -17,7 +17,8 @@ use crate::signing::application::tests::{
     ABridgeThatSigns, AnEngineThatReports, AnIsolateWith, DocumentsInMemory,
 };
 use crate::signing::domain::{
-    DocumentSignature, DocumentSignatures, Language, PadesRect, PageSet, SigningChoice, Validity,
+    DocumentFinding, DocumentSignature, DocumentSignatures, Language, PadesRect, PageSet,
+    SigningChoice, Validity,
 };
 
 const A_PDF: &[u8] = b"%PDF-1.7 contenido";
@@ -290,6 +291,66 @@ fn the_inspection_keeps_the_page_count_and_whether_it_already_has_signatures() {
             previous_signatures: true,
             page_count: Some(7)
         }
+    );
+}
+
+fn the_situation_of(inspection: Inspection) -> Option<String> {
+    match inspection {
+        Inspection::Rejected(failure) => Some(failure.situation),
+        Inspection::Admitted { .. } => None,
+    }
+}
+
+#[test]
+fn a_previous_signature_that_is_not_valid_leaves_the_document_out() {
+    for validity in [Validity::Expired, Validity::Invalid] {
+        let problematic = DocumentSignature {
+            validity,
+            ..a_previous_signature()
+        };
+        let engine = AnEngineThatReports::default().answering(DocumentSignatures::new(
+            vec![a_previous_signature(), problematic],
+            false,
+        ));
+
+        assert_eq!(
+            the_situation_of(inspected(A_PDF, &engine)).as_deref(),
+            Some("previousSignaturesWithProblems"),
+            "{validity:?}"
+        );
+    }
+}
+
+#[test]
+fn any_finding_leaves_the_document_out_even_if_every_signature_is_valid() {
+    for finding in [
+        DocumentFinding::ModifiedAfterLastSignature,
+        DocumentFinding::FormFilledAfterSigning,
+        DocumentFinding::ContentAddedOnTop,
+    ] {
+        let engine = AnEngineThatReports::default().answering(
+            DocumentSignatures::new(vec![a_previous_signature()], false)
+                .with_findings(vec![finding]),
+        );
+
+        assert_eq!(
+            the_situation_of(inspected(A_PDF, &engine)).as_deref(),
+            Some("previousSignaturesWithProblems"),
+            "{finding:?}"
+        );
+    }
+}
+
+#[test]
+fn a_certified_pdf_still_says_it_is_certified_whatever_its_signatures() {
+    let engine = AnEngineThatReports::default().answering(
+        DocumentSignatures::new(vec![a_previous_signature()], false)
+            .with_findings(vec![DocumentFinding::ContentAddedOnTop]),
+    );
+
+    assert_eq!(
+        the_situation_of(inspected(b"%PDF-1.7 /DocMDP", &engine)).as_deref(),
+        Some("documentCertified")
     );
 }
 

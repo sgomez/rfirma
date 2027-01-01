@@ -30,13 +30,15 @@ no quieras; la casilla de una carpeta marca o desmarca todo lo que contiene.
 
 Algunos documentos llevan un icono de aviso. Pasa el ratón por encima para leerlo:
 
-- **Ya firmado**: trae firmas, y la tuya se añade a ellas. En un lote, rFirma no pregunta
-  **¿Firmar de todos modos?** aunque alguna tenga problemas: si tienes dudas, abre antes
-  ese PDF por separado y [mira sus firmas](/manual/ver-las-firmas/).
+- **Ya firmado**: trae firmas sin problemas, y la tuya se añade a ellas.
 - **Solo tiene 3 páginas**: no tiene las páginas que has elegido para la firma visible, así
   que se firmará sin ella.
 - **Tiene contraseña**, **Certificado por su autor** o **No se puede leer**: no se puede
   firmar, y su casilla está desactivada.
+- **Tiene firmas con problemas**: alguna de sus firmas está caducada o no es válida, o el
+  PDF se modificó tras firmarse. Queda fuera del lote, con la casilla desactivada. Para
+  firmarlo, ábrelo por separado, [mira sus firmas](/manual/ver-las-firmas/) y fírmalo:
+  rFirma te pregunta **¿Firmar de todos modos?** antes de seguir.
 
 ## 3. Configurar la firma
 

@@ -438,6 +438,10 @@ msgstr "Password-protected"
 msgid "massSigning.row.out.documentCertified"
 msgstr "Certified by its author"
 
+#. Motivo por el que un documento queda fuera de la lista: alguna de sus firmas está caducada o no es válida, o se modificó tras firmarse.
+msgid "massSigning.row.out.previousSignaturesWithProblems"
+msgstr "Has signatures with problems"
+
 #. Motivo por el que un documento queda fuera de la lista: no se ha podido leer.
 msgid "massSigning.row.out.unreadable"
 msgstr "Unreadable"

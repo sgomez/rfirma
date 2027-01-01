@@ -161,6 +161,13 @@ rFirma añade. Firma varios PDF con una sola configuración y un solo PIN.
 - **`--json` con código 3.** Es la excepción a «solo hay JSON si la orden sale
   bien»: con 3 y con 130 hay JSON, porque el resultado por documento es lo que
   se consume. Con 1 y 2 no.
+- **Firmas previas con problemas:** un PDF con alguna firma caducada o no válida,
+  o con algún hallazgo del documento (ADR-0043), se rechaza con
+  `previousSignaturesWithProblems`, igual que en la Firma en lote del
+  escritorio. En un lote solo se firma lo que no necesita que decida una
+  persona. Por eso no hay escape: ni una opción ni una clave de `--config`
+  levantan el rechazo, tampoco las que levantan el de contraseña o certificado.
+  Para firmarlo está `rfirma sign`, documento a documento.
 - **Un fallo de sesión** (tarjeta retirada, token cerrado) para el lote: sale
   con 3 y los pendientes llevan ese motivo.
 - **Progreso** en stderr, una línea por documento con contador, igual con
