@@ -10,6 +10,7 @@ use super::admission::{keys_of, MODE, ONLY_THE_SIGNER, PRECALCULATED_HASH};
 use super::algorithm::{digest_algorithm, rades_algorithm};
 use super::cosign;
 use super::options::options_of;
+use super::{asic_s, Pending};
 use super::{decoded, rades_failed, Rades};
 use crate::signing::domain::bridge::{
     BridgeError, Format, PostSignRequest, PreSignBlock, PreSignRequest, PreSignature,
@@ -98,9 +99,7 @@ impl Bridge for Rades {
             ));
         }
         let value = decoded(signed.pkcs1_b64(), "el PKCS#1")?;
-        pending
-            .complete(&[SignatureValue::new(value)])
-            .map_err(rades_failed)
+        pending.complete(&[SignatureValue::new(value)])
     }
 }
 
@@ -125,7 +124,7 @@ fn pending_of(
     session: &Session,
     document_b64: &str,
     chain_b64: &str,
-) -> Result<cades::PendingSignature, BridgeError> {
+) -> Result<Pending, BridgeError> {
     let algorithm = rades_algorithm(&session.algorithm)?;
     let digest = algorithm.digest_algorithm();
     let format = signed_as(format, session.operation, digest);
@@ -147,18 +146,37 @@ fn pending_of(
     };
     let signing_time =
         SigningTime::from_unix_seconds(session.signing_time).map_err(rades_failed)?;
+    if format == Format::CadesAsicS {
+        let options = options_of(&parameters, digest)?.certificates(certificates);
+        return asic_s::pending_of(
+            &parameters,
+            &document,
+            &signer,
+            algorithm,
+            signing_time,
+            &options,
+        );
+    }
     if format != Format::Cades {
         let content = content_of(&parameters, &document, digest)?;
         return cades::sign_bare(content, &signer, algorithm, signing_time, &certificates)
+            .map(in_a_cms)
             .map_err(rades_failed);
     }
     let options = options_of(&parameters, digest)?.certificates(certificates);
     if session.operation == SignatureOperation::Cosign {
         is_explicit(&parameters)?;
-        return cosign::pending(&document, &signer, algorithm, signing_time, &options);
+        return cosign::pending(&document, &signer, algorithm, signing_time, &options)
+            .map(in_a_cms);
     }
     let content = content_of(&parameters, &document, digest)?;
-    cades::sign(content, &signer, algorithm, signing_time, &options).map_err(rades_failed)
+    cades::sign(content, &signer, algorithm, signing_time, &options)
+        .map(in_a_cms)
+        .map_err(rades_failed)
+}
+
+fn in_a_cms(pending: cades::PendingSignature) -> Pending {
+    Pending::Cades(Box::new(pending))
 }
 
 /// Un CMS sale como CAdES con SHA-1, que `sign_bare` no admite, y en la cofirma, como con el puente.

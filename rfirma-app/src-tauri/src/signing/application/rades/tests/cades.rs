@@ -72,12 +72,6 @@ fn signed_attribute(signature: &[u8], oid: ObjectIdentifier) -> Option<Vec<Vec<u
 }
 
 #[test]
-fn rades_signs_cades_but_not_its_asic_s_container() {
-    assert!(Rades::signs(Format::Cades));
-    assert!(!Rades::signs(Format::CadesAsicS));
-}
-
-#[test]
 fn an_implicit_cades_is_the_default_and_openssl_verifies_it() {
     let chain = a_chain_with(an_rsa_key());
 

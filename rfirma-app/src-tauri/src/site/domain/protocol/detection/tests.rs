@@ -435,3 +435,39 @@ fn a_signature_container_or_nothing_at_all_is_unknown() {
     );
     assert_eq!(type_of(b""), DocumentType::Unknown);
 }
+
+#[test]
+fn every_detected_type_has_its_own_mime_type() {
+    use DocumentType::*;
+    let cases = [
+        (Pdf, "application/pdf"),
+        (Xml, "text/xml"),
+        (Invoice, "text/xml"),
+        (Png, "image/png"),
+        (Jpeg, "image/jpeg"),
+        (Gif, "image/gif"),
+        (Webp, "image/webp"),
+        (Odt, "application/vnd.oasis.opendocument.text"),
+        (Ods, "application/vnd.oasis.opendocument.spreadsheet"),
+        (Odp, "application/vnd.oasis.opendocument.presentation"),
+        (
+            Docx,
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ),
+        (
+            Xlsx,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ),
+        (
+            Pptx,
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        ),
+        (Zip, "application/zip"),
+        (Text, "text/plain"),
+        (Unknown, "application/octet-stream"),
+    ];
+
+    for (detected, expected) in cases {
+        assert_eq!(detected.mime_type(), expected, "{detected:?}");
+    }
+}
