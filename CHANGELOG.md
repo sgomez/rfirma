@@ -9,6 +9,20 @@ fusionadas en `main` desde la etiqueta anterior: los `feat`, `fix` y `perf` que
 no son de ámbito interno. No se edita a mano: la rehace la PR de versión, y una
 línea se corrige en el título de su PR.
 
+## [0.20.0] - 2027-01-02
+
+### Added
+- rFirma se instala y se actualiza en Arch y derivadas con pacman (#2578). Gracias a @cmoro-deusto.
+- Quien firma en una firma conjunta se entera de que ya han firmado todos y puede guardar su PDF (#2582).
+
+### Fixed
+- Al firmar y guardar, la ventana espera a que elijas dónde guardar la firma (#2558).
+- La firma de varios PDF a la vez se llama «firma en lote», y el manual la explica (#2561).
+- La firma en lote deja fuera los PDF cuyas firmas previas tienen problemas (#2565).
+- rFirma avisa de qué pasa con tus firmas conjuntas al cambiar de cliente de Google y al dejar de compartirlas (#2573).
+- Una firma conjunta tuya que sigue en Drive ya no aparece como que no se comparte (#2579).
+- Los avisos de las firmas conjuntas ya no se pierden al abrir rFirma ni con el documento en otra pestaña (#2585).
+
 ## [0.19.0] - 2026-12-31
 
 ### Added
