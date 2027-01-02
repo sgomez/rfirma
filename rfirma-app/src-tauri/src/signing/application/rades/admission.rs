@@ -28,13 +28,16 @@ pub(super) const POSTAL_CODE: &str = "signatureProductionPostalCode";
 const ALWAYS_TRUE: [&str; 2] = ["signingCertificateV2", "includeSigningTimeAttribute"];
 const PROTOCOL_ONLY: [&str; 3] = ["format", "headless", "mandatoryCertSelection"];
 const CMS_KEYS: [&str; 2] = [MODE, ONLY_THE_SIGNER];
-const CADES_KEYS: [&str; 15] = [
+const ALLOW_LT_SIGNATURE: &str = "allowSignLTSignature";
+const ONLY_IN_A_FIRST_SIGNATURE: [&str; 1] = [PRECALCULATED_HASH];
+const ONLY_IN_A_MULTISIGNATURE: [&str; 1] = [ALLOW_LT_SIGNATURE];
+const TSA_PREFIX: &str = "tsa";
+const CADES_KEYS: [&str; 14] = [
     EXP_POLICY,
     POLICY_IDENTIFIER,
     POLICY_HASH,
     POLICY_HASH_ALGORITHM,
     POLICY_QUALIFIER,
-    PRECALCULATED_HASH,
     CONTENT_TYPE_OID,
     CONTENT_DESCRIPTION,
     INCLUDE_MIME_TYPE,
@@ -46,21 +49,42 @@ const CADES_KEYS: [&str; 15] = [
     POSTAL_CODE,
 ];
 
-/// Las listas de claves que valen en un formato y una operación.
-pub(super) struct AdmittedKeys(&'static [&'static [&'static str]]);
+/// Las claves que valen en un formato y una operación.
+pub(super) struct AdmittedKeys {
+    lists: &'static [&'static [&'static str]],
+    /// Si las claves de la TSA se admiten sin que cuenten (ADR-0030).
+    ignores_the_tsa: bool,
+}
 
 pub(super) fn keys_of(
     format: Format,
     operation: SignatureOperation,
 ) -> Result<AdmittedKeys, BridgeError> {
     match (format, operation) {
-        (Format::Cms, SignatureOperation::Sign) => Ok(AdmittedKeys(&[&CMS_KEYS])),
-        (Format::Cades, SignatureOperation::Sign) => Ok(AdmittedKeys(&[
-            &CMS_KEYS,
-            &CADES_KEYS,
-            &PROTOCOL_ONLY,
-            &ALWAYS_TRUE,
-        ])),
+        (Format::Cms, SignatureOperation::Sign) => Ok(AdmittedKeys {
+            lists: &[&CMS_KEYS],
+            ignores_the_tsa: false,
+        }),
+        (Format::Cades, SignatureOperation::Sign) => Ok(AdmittedKeys {
+            lists: &[
+                &CMS_KEYS,
+                &CADES_KEYS,
+                &ONLY_IN_A_FIRST_SIGNATURE,
+                &PROTOCOL_ONLY,
+                &ALWAYS_TRUE,
+            ],
+            ignores_the_tsa: false,
+        }),
+        (Format::Cades, SignatureOperation::Cosign) => Ok(AdmittedKeys {
+            lists: &[
+                &CMS_KEYS,
+                &CADES_KEYS,
+                &ONLY_IN_A_MULTISIGNATURE,
+                &PROTOCOL_ONLY,
+                &ALWAYS_TRUE,
+            ],
+            ignores_the_tsa: true,
+        }),
         _ => Err(BridgeError::UnsupportedOperation(format, operation)),
     }
 }
@@ -76,7 +100,10 @@ impl AdmittedKeys {
             if !self.contains(key_str) {
                 return Err(BridgeError::NotSupported(key.clone()));
             }
-            if ALWAYS_TRUE.contains(&key_str) && !value.eq_ignore_ascii_case("true") {
+            let is_true = value.eq_ignore_ascii_case("true");
+            if (ALWAYS_TRUE.contains(&key_str) && !is_true)
+                || (key_str == ALLOW_LT_SIGNATURE && is_true)
+            {
                 return Err(BridgeError::NotSupported(format!("{key}={value}")));
             }
         }
@@ -84,13 +111,16 @@ impl AdmittedKeys {
     }
 
     fn contains(&self, key: &str) -> bool {
+        if self.ignores_the_tsa && key.starts_with(TSA_PREFIX) {
+            return true;
+        }
         // Las claves indexadas entran con la que dice cuántas hay.
         let listed = if commitment_index(key).is_some() {
             COMMITMENTS
         } else {
             key
         };
-        self.0.iter().any(|keys| keys.contains(&listed))
+        self.lists.iter().any(|keys| keys.contains(&listed))
     }
 }
 

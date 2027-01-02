@@ -1,14 +1,8 @@
 use ::rades::cades::DecodedSignature;
 use ::rades::ObjectIdentifier;
 
-use super::{
-    a_chain_with, an_ec_key, an_rsa_key, b64, openssl_verifies, token_signs, Chain, Rades,
-    AN_INSTANT, A_DOCUMENT,
-};
-use crate::signing::domain::bridge::{
-    BridgeError, Format, PostSignRequest, PreSignRequest, SignatureOperation,
-};
-use crate::signing::ports::Bridge;
+use super::{a_chain_with, an_ec_key, an_rsa_key, completed, openssl_verifies, Chain, A_DOCUMENT};
+use crate::signing::domain::bridge::{BridgeError, Format, SignatureOperation};
 
 const SHA1: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.14.3.2.26");
 
@@ -19,27 +13,8 @@ fn signed(
     algorithm: &str,
     extra_params: &str,
 ) -> Result<Vec<u8>, BridgeError> {
-    let rades = Rades::at(|| AN_INSTANT);
-    let presigned = rades.presign(PreSignRequest {
-        format,
-        operation: SignatureOperation::Sign,
-        document_b64: &b64(document),
-        algorithm,
-        certificate_chain_b64: &chain.b64(),
-        extra_params,
-    })?;
-    let signatures = presigned
-        .signed_one_by_one(|pre| Ok::<_, ()>(token_signs(&chain.signer.key, algorithm, pre)))
-        .expect("el token firma");
-    let sealed = presigned
-        .sealed_with(signatures, presigned.stamp())
-        .expect("el sello vuelve intacto");
-    rades.postsign(PostSignRequest {
-        format,
-        document_b64: &b64(document),
-        certificate_chain_b64: &chain.b64(),
-        sealed: &sealed,
-    })
+    let sign = SignatureOperation::Sign;
+    completed(format, sign, chain, document, algorithm, extra_params)
 }
 
 fn decoded(signature: &[u8]) -> DecodedSignature {

@@ -12,13 +12,25 @@ use rfirma_lib::signing::domain::bridge::{Format, SignatureOperation};
 use rfirma_lib::signing::domain::{AdmissibleDocument, SignatureConfig, Waivers};
 
 use crate::support::native_cycle::{
-    certificate_labelled, ecdsa_composed_for_the_ec_certificate, openssl_cms_finds_no_content_in,
-    openssl_cms_verify, signing_certificate, the_original_validator_accepts, write_to_target,
-    ACTIVE_EC, CHALLENGE, PIN,
+    a_cycle_signed_by, certificate_labelled, ecdsa_composed_for_the_ec_certificate,
+    openssl_cms_finds_no_content_in, openssl_cms_verify, signing_certificate,
+    the_original_validator_accepts, write_to_target, ACTIVE_EC, CHALLENGE, PIN,
 };
 
 fn a_rades_signed_by(
     format: Format,
+    certificate: &TokenCertificate,
+    algorithm: SignatureAlgorithm,
+    declared: &[(&str, &str)],
+) -> Vec<u8> {
+    let sign = SignatureOperation::Sign;
+    a_rades_cycle(format, sign, CHALLENGE, certificate, algorithm, declared)
+}
+
+fn a_rades_cycle(
+    format: Format,
+    operation: SignatureOperation,
+    document: &[u8],
     certificate: &TokenCertificate,
     algorithm: SignatureAlgorithm,
     declared: &[(&str, &str)],
@@ -43,9 +55,9 @@ fn a_rades_signed_by(
         SigningRequest {
             format,
             algorithm,
-            operation: SignatureOperation::Sign,
-            document: AdmissibleDocument::check_for(format, CHALLENGE, Waivers::NONE)
-                .expect("el formato admite el reto"),
+            operation,
+            document: AdmissibleDocument::check_for(format, document, Waivers::NONE)
+                .expect("el formato admite el documento"),
             chain: &chain,
             config: &config,
             from_the_site: &from_the_site,
@@ -244,5 +256,78 @@ fn a_rades_cades_with_policy_commitment_roles_and_location_validates() {
     assert!(signer.signer_attributes().is_some());
     assert!(signer.signer_location().is_some());
     assert_eq!(openssl_cms_verify(&signature, None), CHALLENGE);
+    the_original_validator_accepts(&signature);
+}
+
+#[test]
+#[ignore = "grada C con la feature rades: necesita el token y librfirma_crypto.so"]
+fn rades_cosigns_signatures_of_rades_and_of_the_bridge_and_both_judges_accept_every_signer() {
+    let rsa = signing_certificate();
+    let ec = certificate_labelled(ACTIVE_EC);
+    let signers = [
+        ("rsa", &rsa, SignatureAlgorithm::Sha256Rsa),
+        ("ecdsa", &ec, SignatureAlgorithm::Sha256Ecdsa),
+    ];
+    let challenge = write_to_target("rades-cofirma-reto.bin", CHALLENGE);
+
+    for (first_key, first_certificate, first_algorithm) in signers {
+        for (format, mode) in [
+            (Format::Cades, "implicit"),
+            (Format::Cades, "explicit"),
+            (Format::Cms, "implicit"),
+        ] {
+            let declared = [("mode", mode)];
+            let of_rades = a_rades_signed_by(format, first_certificate, first_algorithm, &declared);
+            let of_the_bridge = a_cycle_signed_by(
+                first_certificate,
+                PIN,
+                format,
+                first_algorithm,
+                CHALLENGE,
+                SignatureOperation::Sign,
+                &declared,
+            );
+            for (engine, first) in [("rades", of_rades), ("puente", of_the_bridge)] {
+                for (key, certificate, algorithm) in signers {
+                    let cosigned = a_rades_cycle(
+                        format,
+                        SignatureOperation::Cosign,
+                        &first,
+                        certificate,
+                        algorithm,
+                        &declared,
+                    );
+                    let name =
+                        format!("rades-cofirma-{format:?}-{mode}-{engine}-{first_key}-{key}.p7s");
+                    let signature = write_to_target(&name, &cosigned);
+
+                    let decoded = rades::cades::decode(&cosigned).expect("rades lee la cofirma");
+                    assert_eq!(decoded.signers().len(), 2, "{name}");
+                    let content = (mode == "explicit").then_some(challenge.as_path());
+                    assert_eq!(openssl_cms_verify(&signature, content), CHALLENGE, "{name}");
+                    the_original_validator_accepts(&signature);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "grada C con la feature rades: necesita el token y librfirma_crypto.so"]
+fn rades_cosigns_a_signature_of_autofirma_with_sha1_and_the_age_policy() {
+    let first = include_bytes!("../../../../testdata/reference/cades-implicit.p7s");
+    let challenge = include_bytes!("../../../../testdata/reference/challenge.bin");
+
+    let cosigned = a_rades_cycle(
+        Format::Cades,
+        SignatureOperation::Cosign,
+        first,
+        &signing_certificate(),
+        SignatureAlgorithm::Sha1Rsa,
+        &THE_AGE_POLICY,
+    );
+    let signature = write_to_target("rades-cofirma-autofirma.p7s", &cosigned);
+
+    assert_eq!(openssl_cms_verify(&signature, None), challenge);
     the_original_validator_accepts(&signature);
 }

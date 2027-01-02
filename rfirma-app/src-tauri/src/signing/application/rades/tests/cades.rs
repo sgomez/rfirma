@@ -273,18 +273,16 @@ fn the_protocol_keys_that_do_not_change_a_cades_are_admitted_without_effect() {
 }
 
 #[test]
-fn a_cades_is_neither_cosigned_nor_countersigned_by_rades() {
-    for operation in [SignatureOperation::Cosign, SignatureOperation::Countersign] {
-        let refused = refused_with(operation, ALGORITHM, "");
+fn a_cades_is_not_countersigned_by_rades() {
+    let refused = refused_with(SignatureOperation::Countersign, ALGORITHM, "");
 
-        assert!(
-            matches!(
-                refused,
-                BridgeError::UnsupportedOperation(Format::Cades, asked) if asked == operation
-            ),
-            "{operation:?}: {refused}"
-        );
-    }
+    assert!(
+        matches!(
+            refused,
+            BridgeError::UnsupportedOperation(Format::Cades, SignatureOperation::Countersign)
+        ),
+        "{refused}"
+    );
 }
 
 pub(super) const A_POLICY: &str = "policyIdentifier=urn:oid:1.2.3.4.5\n\

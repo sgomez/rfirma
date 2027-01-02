@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use super::admission::{keys_of, MODE, ONLY_THE_SIGNER, PRECALCULATED_HASH};
 use super::algorithm::{digest_algorithm, rades_algorithm};
+use super::cosign;
 use super::options::options_of;
 use super::{decoded, rades_failed, Rades};
 use crate::signing::domain::bridge::{
@@ -23,21 +24,32 @@ const CHAIN_SEPARATOR: char = ';';
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Session {
+    #[serde(with = "SealedOperation")]
+    operation: SignatureOperation,
     signing_time: u64,
     algorithm: String,
     extra_params: String,
 }
 
+/// Cómo se escribe la operación en la sesión.
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "SignatureOperation", rename_all = "camelCase")]
+enum SealedOperation {
+    Sign,
+    Cosign,
+    Countersign,
+}
+
 impl Bridge for Rades {
     fn presign(&self, request: PreSignRequest<'_>) -> Result<PreSignature, BridgeError> {
         let session = Session {
+            operation: request.operation,
             signing_time: (self.unix_seconds)(),
             algorithm: request.algorithm.to_owned(),
             extra_params: request.extra_params.to_owned(),
         };
         let data_to_sign = phase_one(
             request.format,
-            request.operation,
             &session,
             request.document_b64,
             request.certificate_chain_b64,
@@ -65,7 +77,6 @@ impl Bridge for Rades {
             .map_err(|error| BridgeError::MalformedResponse(error.to_string()))?;
         let pending = pending_of(
             request.format,
-            SignatureOperation::Sign,
             &session,
             request.document_b64,
             request.certificate_chain_b64,
@@ -95,12 +106,11 @@ impl Bridge for Rades {
 
 fn phase_one(
     format: Format,
-    operation: SignatureOperation,
     session: &Session,
     document_b64: &str,
     chain_b64: &str,
 ) -> Result<Vec<u8>, BridgeError> {
-    let pending = pending_of(format, operation, session, document_b64, chain_b64)?;
+    let pending = pending_of(format, session, document_b64, chain_b64)?;
     match pending.data_to_sign() {
         [only] => Ok(only.bytes().to_vec()),
         blocks => Err(BridgeError::Failed(format!(
@@ -112,14 +122,14 @@ fn phase_one(
 
 fn pending_of(
     format: Format,
-    operation: SignatureOperation,
     session: &Session,
     document_b64: &str,
     chain_b64: &str,
 ) -> Result<cades::PendingSignature, BridgeError> {
     let algorithm = rades_algorithm(&session.algorithm)?;
-    let format = signed_as(format, operation, algorithm.digest_algorithm());
-    let keys = keys_of(format, operation)?;
+    let digest = algorithm.digest_algorithm();
+    let format = signed_as(format, session.operation, digest);
+    let keys = keys_of(format, session.operation)?;
     let parameters = keys.admit(&session.extra_params)?;
     let document = decoded(document_b64, "el documento")?;
     let mut chain = chain_of(chain_b64)?;
@@ -127,7 +137,6 @@ fn pending_of(
         return Err(BridgeError::InvalidArgument("la cadena de certificados"));
     }
     let signer = chain.remove(0);
-    let content = content_of(&parameters, &document, algorithm.digest_algorithm())?;
     let certificates = if parameters
         .get(ONLY_THE_SIGNER)
         .is_some_and(|value| value.eq_ignore_ascii_case("true"))
@@ -138,25 +147,29 @@ fn pending_of(
     };
     let signing_time =
         SigningTime::from_unix_seconds(session.signing_time).map_err(rades_failed)?;
-    match format {
-        Format::Cades => {
-            let options =
-                options_of(&parameters, algorithm.digest_algorithm())?.certificates(certificates);
-            cades::sign(content, &signer, algorithm, signing_time, &options)
-        }
-        _ => cades::sign_bare(content, &signer, algorithm, signing_time, &certificates),
+    if format != Format::Cades {
+        let content = content_of(&parameters, &document, digest)?;
+        return cades::sign_bare(content, &signer, algorithm, signing_time, &certificates)
+            .map_err(rades_failed);
     }
-    .map_err(rades_failed)
+    let options = options_of(&parameters, digest)?.certificates(certificates);
+    if session.operation == SignatureOperation::Cosign {
+        is_explicit(&parameters)?;
+        return cosign::pending(&document, &signer, algorithm, signing_time, &options);
+    }
+    let content = content_of(&parameters, &document, digest)?;
+    cades::sign(content, &signer, algorithm, signing_time, &options).map_err(rades_failed)
 }
 
-/// Un CMS con SHA-1 sale como CAdES: `sign_bare` no lo admite.
+/// Un CMS sale como CAdES con SHA-1, que `sign_bare` no admite, y en la cofirma, como con el puente.
 fn signed_as(
     format: Format,
     operation: SignatureOperation,
     digest: Option<DigestAlgorithm>,
 ) -> Format {
     match (format, operation, digest) {
-        (Format::Cms, SignatureOperation::Sign, Some(DigestAlgorithm::Sha1)) => Format::Cades,
+        (Format::Cms, SignatureOperation::Sign, Some(DigestAlgorithm::Sha1))
+        | (Format::Cms, SignatureOperation::Cosign, _) => Format::Cades,
         _ => format,
     }
 }
@@ -178,9 +191,17 @@ fn content_of<'a>(
             digest: document,
         });
     }
+    Ok(if is_explicit(parameters)? {
+        Content::Detached(document)
+    } else {
+        Content::Attached(document)
+    })
+}
+
+fn is_explicit(parameters: &BTreeMap<String, String>) -> Result<bool, BridgeError> {
     match parameters.get(MODE).map(String::as_str) {
-        None | Some("implicit") => Ok(Content::Attached(document)),
-        Some("explicit") => Ok(Content::Detached(document)),
+        None | Some("implicit") => Ok(false),
+        Some("explicit") => Ok(true),
         Some(other) => Err(BridgeError::NotSupported(format!("{MODE}={other}"))),
     }
 }
