@@ -3,17 +3,23 @@
 use std::collections::BTreeMap;
 
 use ::rades::cades::{ContentHints, Options};
-use ::rades::{ExplicitPolicy, ObjectIdentifier, PolicyQualifier};
+use ::rades::{
+    CommitmentQualifier, CommitmentType, CommitmentTypeIndication, ExplicitPolicy,
+    ObjectIdentifier, PolicyQualifier, SignerAttributesV2, SignerLocation,
+};
 
 use super::admission::{
-    CONTENT_DESCRIPTION, CONTENT_TYPE_OID, EXP_POLICY, INCLUDE_MIME_TYPE, MIME_TYPE, POLICY_HASH,
-    POLICY_HASH_ALGORITHM, POLICY_IDENTIFIER, POLICY_QUALIFIER,
+    commitment_index, CITY, CLAIMED_ROLES, COMMITMENTS, COMMITMENT_IDENTIFIER, COMMITMENT_PREFIX,
+    COMMITMENT_QUALIFIERS, CONTENT_DESCRIPTION, CONTENT_TYPE_OID, COUNTRY, EXP_POLICY,
+    INCLUDE_MIME_TYPE, MIME_TYPE, POLICY_HASH, POLICY_HASH_ALGORITHM, POLICY_IDENTIFIER,
+    POLICY_QUALIFIER, POSTAL_CODE,
 };
 use super::algorithm::policy_hash_algorithm;
 use super::decoded;
 use crate::signing::domain::bridge::BridgeError;
 
 const OID_URN: &str = "urn:oid:";
+const LIST_SEPARATOR: char = '|';
 
 pub(super) fn options_of(parameters: &BTreeMap<String, String>) -> Result<Options, BridgeError> {
     let mut options = Options::default();
@@ -32,7 +38,119 @@ pub(super) fn options_of(parameters: &BTreeMap<String, String>) -> Result<Option
     if let Some(mime_type) = parameters.get(MIME_TYPE).filter(|_| wants_mime_type) {
         options = options.mime_type(mime_type);
     }
+    if let Some(commitment) = commitment_of(parameters)? {
+        options = options.commitment_type(commitment);
+    }
+    if let Some(roles) = claimed_roles_of(parameters)? {
+        options = options.signer_attributes(SignerAttributesV2::claimed_roles(roles));
+    }
+    if let Some(location) = location_of(parameters) {
+        options = options.signer_location(location);
+    }
     Ok(options)
+}
+
+/// A lo sumo uno: las `Options` de rades solo guardan un compromiso.
+fn commitment_of(
+    parameters: &BTreeMap<String, String>,
+) -> Result<Option<CommitmentTypeIndication>, BridgeError> {
+    let declared = parameters.get(COMMITMENTS);
+    let count = match declared {
+        None => 0,
+        Some(value) => value
+            .parse::<usize>()
+            .map_err(|_| BridgeError::NotSupported(format!("{COMMITMENTS}={value}")))?,
+    };
+    let stray = parameters.keys().find(|key| {
+        commitment_index(key).is_some_and(|written| {
+            !written
+                .parse::<usize>()
+                .is_ok_and(|index| index < count && index.to_string() == written)
+        })
+    });
+    if let Some(key) = stray {
+        return Err(BridgeError::NotSupported(key.clone()));
+    }
+    let mut commitments = Vec::new();
+    for index in 0..count {
+        commitments.push(commitment_at(parameters, index)?);
+    }
+    if commitments.len() > 1 {
+        return Err(BridgeError::NotSupported(format!("{COMMITMENTS}={count}")));
+    }
+    Ok(commitments.pop())
+}
+
+fn commitment_at(
+    parameters: &BTreeMap<String, String>,
+    index: usize,
+) -> Result<CommitmentTypeIndication, BridgeError> {
+    let key = format!("{COMMITMENT_PREFIX}{index}{COMMITMENT_IDENTIFIER}");
+    let identifier = parameters
+        .get(&key)
+        .ok_or_else(|| BridgeError::NotSupported(format!("{COMMITMENTS} sin {key}")))?;
+    let commitment_type = match identifier.as_str() {
+        "1" => CommitmentType::ProofOfOrigin,
+        "2" => CommitmentType::ProofOfReceipt,
+        "3" => CommitmentType::ProofOfDelivery,
+        "4" => CommitmentType::ProofOfSender,
+        "5" => CommitmentType::ProofOfApproval,
+        "6" => CommitmentType::ProofOfCreation,
+        _ => return Err(BridgeError::NotSupported(format!("{key}={identifier}"))),
+    };
+    let mut commitment = CommitmentTypeIndication::new(commitment_type);
+    let key = format!("{COMMITMENT_PREFIX}{index}{COMMITMENT_QUALIFIERS}");
+    let Some(qualifiers) = parameters.get(&key).filter(|value| !value.is_empty()) else {
+        return Ok(commitment);
+    };
+    for qualifier in qualifiers.split(LIST_SEPARATOR) {
+        let oid = ObjectIdentifier::new(qualifier)
+            .map_err(|_| BridgeError::NotSupported(format!("{key}={qualifiers}")))?;
+        commitment = commitment.qualifier(CommitmentQualifier::new(oid));
+    }
+    Ok(commitment)
+}
+
+fn claimed_roles_of(
+    parameters: &BTreeMap<String, String>,
+) -> Result<Option<Vec<&str>>, BridgeError> {
+    let Some(value) = filled(parameters, CLAIMED_ROLES) else {
+        return Ok(None);
+    };
+    let roles: Vec<&str> = value.split(LIST_SEPARATOR).collect();
+    if roles.iter().any(|role| role.is_empty()) {
+        return Err(BridgeError::NotSupported(format!(
+            "{CLAIMED_ROLES}={value}"
+        )));
+    }
+    Ok(Some(roles))
+}
+
+fn location_of(parameters: &BTreeMap<String, String>) -> Option<SignerLocation> {
+    let city = filled(parameters, CITY);
+    let country = filled(parameters, COUNTRY);
+    let postal_code = filled(parameters, POSTAL_CODE);
+    if city.is_none() && country.is_none() && postal_code.is_none() {
+        return None;
+    }
+    let mut location = SignerLocation::new();
+    if let Some(city) = city {
+        location = location.locality(city);
+    }
+    if let Some(country) = country {
+        location = location.country(country);
+    }
+    if let Some(postal_code) = postal_code {
+        location = location.postal_address([postal_code]);
+    }
+    Some(location)
+}
+
+fn filled<'a>(parameters: &'a BTreeMap<String, String>, key: &str) -> Option<&'a str> {
+    parameters
+        .get(key)
+        .map(String::as_str)
+        .filter(|value| !value.is_empty())
 }
 
 fn policy_of(parameters: &BTreeMap<String, String>) -> Result<Option<ExplicitPolicy>, BridgeError> {

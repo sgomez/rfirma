@@ -187,6 +187,7 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
         .any(|window| window == needle)
 }
 
+mod attributes;
 mod cades;
 
 #[test]

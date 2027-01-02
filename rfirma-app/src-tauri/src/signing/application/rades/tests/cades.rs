@@ -10,7 +10,7 @@ use crate::signing::domain::bridge::{
 };
 use crate::signing::ports::Bridge;
 
-const ALGORITHM: &str = "SHA256withRSA";
+pub(super) const ALGORITHM: &str = "SHA256withRSA";
 const CONTENT_HINTS: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.2.840.113549.1.9.16.2.4");
 const MIME_TYPE: ObjectIdentifier = ObjectIdentifier::new_unwrap("0.4.0.1733.2.1");
 
@@ -42,11 +42,15 @@ fn cades_with(chain: &Chain, document: &[u8], algorithm: &str, extra_params: &st
         .expect("la postfirma sale")
 }
 
-fn a_cades(chain: &Chain, extra_params: &str) -> Vec<u8> {
+pub(super) fn a_cades(chain: &Chain, extra_params: &str) -> Vec<u8> {
     cades_with(chain, A_DOCUMENT, ALGORITHM, extra_params)
 }
 
-fn refused_with(operation: SignatureOperation, algorithm: &str, extra_params: &str) -> BridgeError {
+pub(super) fn refused_with(
+    operation: SignatureOperation,
+    algorithm: &str,
+    extra_params: &str,
+) -> BridgeError {
     let chain = a_chain_with(an_rsa_key());
     Rades::at(|| AN_INSTANT)
         .presign(PreSignRequest {
@@ -211,13 +215,7 @@ fn the_mime_type_attribute_carries_the_type_when_the_site_asks_for_it() {
 
 #[test]
 fn what_rades_does_not_do_yet_is_refused_before_the_token_with_the_key_that_asked_for_it() {
-    for declared in [
-        "tsaURL=https\\://tsa.example\n",
-        "commitmentTypeIndication1Identifier=1.2.3\n",
-        "signerClaimedRoles=Director\n",
-        "signatureProductionCity=Sevilla\n",
-        "signatureProductionCountry=ES\n",
-    ] {
+    for declared in ["tsaURL=https\\://tsa.example\n"] {
         let refused = refused_with(SignatureOperation::Sign, ALGORITHM, declared);
 
         let key = declared.split('=').next().expect("una clave");
@@ -294,12 +292,12 @@ fn sha1_is_refused_in_a_cades_with_the_algorithm_name() {
     assert!(matches!(&refused, BridgeError::NotSupported(what) if what == "SHA1withRSA"));
 }
 
-const A_POLICY: &str = "policyIdentifier=urn:oid:1.2.3.4.5\n\
+pub(super) const A_POLICY: &str = "policyIdentifier=urn:oid:1.2.3.4.5\n\
     policyIdentifierHash=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\\=\n\
     policyIdentifierHashAlgorithm=http\\://www.w3.org/2001/04/xmlenc#sha256\n\
     policyQualifier=https\\://policy.example/doc.pdf\n";
 
-fn policy_of(signature: &[u8]) -> ::rades::SignaturePolicy {
+pub(super) fn policy_of(signature: &[u8]) -> ::rades::SignaturePolicy {
     let decoded = ::rades::cades::decode(signature).expect("rades lee su CAdES");
     decoded.signers()[0]
         .signature_policy()
