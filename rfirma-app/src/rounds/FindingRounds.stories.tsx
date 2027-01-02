@@ -1,4 +1,4 @@
-//! Las historias de encontrar las firmas conjuntas en marcha en la ventana entera: en el menú «Abrir», en el centro sin nada abierto y con el aviso de que alguien ha firmado.
+//! Las historias de encontrar las firmas conjuntas en marcha en la ventana entera: en el menú «Abrir», en el centro sin nada abierto y con los avisos de que alguien ha firmado y de que ya han firmado todos.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
@@ -265,4 +265,13 @@ export const Every: Story = {
 export const Unused: Story = {
   name: "7 · Si nunca usas la firma conjunta",
   args: { rounds: [] },
+};
+
+export const Completed: Story = {
+  name: "8 · Ya han firmado todos",
+  args: {
+    open: OWN,
+    news: ["contrato"],
+    toast: "Ya han firmado todos Contrato de arrendamiento.pdf. Guarda tu copia.",
+  },
 };

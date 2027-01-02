@@ -9,7 +9,7 @@ import { classify, type NamedFailure } from "./errors/classify";
 import { errorText } from "./errors/errorMessage";
 import type { RoundRowsProps } from "./rounds/RoundRows";
 import { RoundToast } from "./rounds/RoundToast";
-import type { SomeoneSigned } from "./rounds/round";
+import type { CompletedRound, SomeoneSigned } from "./rounds/round";
 import type { RoundList } from "./rounds/useRoundList";
 
 interface RoundsInProgressInput {
@@ -34,6 +34,8 @@ interface Trouble {
   retry: () => void;
 }
 
+type Notice = ({ kind: "signed" } & SomeoneSigned) | ({ kind: "completed" } & CompletedRound);
+
 export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgress {
   const {
     roundList: { rounds, unattended, catchUp, backend },
@@ -41,7 +43,7 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
     locked,
   } = input;
   const { t } = useTranslation();
-  const [signed, setSigned] = useState<readonly SomeoneSigned[]>([]);
+  const [notices, setNotices] = useState<readonly Notice[]>([]);
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const attempts = useRef(0);
@@ -50,17 +52,27 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
 
   useEffect(
     () =>
-      backend.onChanged((_, arrived) => {
+      backend.onChanged((_, signed, completed) => {
+        const arrived: Notice[] = [
+          ...signed.map((one) => ({ kind: "signed" as const, ...one })),
+          ...completed.map((one) => ({ kind: "completed" as const, ...one })),
+        ];
         const elsewhere = arrived.filter(({ id }) => id !== latest.current.inFrontId);
-        setSigned((was) => [...was, ...elsewhere]);
+        const isCompleted = (id: string) => completed.some((one) => one.id === id);
+        setNotices((was) => [...was.filter(({ id }) => !isCompleted(id)), ...elsewhere]);
       }),
     [backend],
   );
 
   useEffect(() => {
     if (inFrontId === null) return;
-    setSigned((was) => was.filter(({ id }) => id !== inFrontId));
+    setNotices((was) => was.filter(({ id }) => id !== inFrontId));
   }, [inFrontId]);
+
+  useEffect(() => {
+    const shared = rounds.filter(({ status }) => status !== "noLongerShared");
+    setNotices((was) => was.filter(({ id }) => shared.some((one) => one.id === id)));
+  }, [rounds]);
 
   const pending = inFrontId === null ? undefined : unattended[inFrontId];
   useEffect(() => {
@@ -131,14 +143,16 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
           {t("rounds.opening")}
         </RoundToast>
       );
-    const news = signed[0];
+    const news = notices[0];
     if (news === undefined) return null;
     return (
       <RoundToast
         action={locked ? null : { label: t("actions.view"), run: () => void select(news.id) }}
-        onDismiss={() => setSigned((was) => was.slice(1))}
+        onDismiss={() => setNotices((was) => was.slice(1))}
       >
-        {t("rounds.someoneSigned", { name: news.name, document: news.documentName })}
+        {news.kind === "signed"
+          ? t("rounds.someoneSigned", { name: news.name, document: news.documentName })
+          : t("rounds.everyoneSigned", { document: news.documentName })}
       </RoundToast>
     );
   };

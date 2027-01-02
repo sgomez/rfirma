@@ -335,7 +335,7 @@ describe("the tab of a shared document", () => {
     await openShared(user);
     const tell = (rounds: readonly RememberedRound[]) =>
       act(() => {
-        for (const listener of listeners) listener(rounds, []);
+        for (const listener of listeners) listener(rounds, [], []);
       });
 
     tell([

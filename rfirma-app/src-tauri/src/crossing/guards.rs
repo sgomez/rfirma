@@ -109,7 +109,7 @@ fn types_named_by(signature: &str) -> Vec<&str> {
 }
 
 /// Tipos de salida que no contienen información procedente de un documento.
-const OUTPUTS_WITH_NO_DOCUMENT_BEHIND: [&str; 63] = [
+const OUTPUTS_WITH_NO_DOCUMENT_BEHIND: [&str; 64] = [
     "StatusView",
     "CertificateView",
     "SiteDefaultView",
@@ -167,6 +167,7 @@ const OUTPUTS_WITH_NO_DOCUMENT_BEHIND: [&str; 63] = [
     "RememberedRoundStatusView",
     "RoundNewsView",
     "RoundSignedView",
+    "CompletedRoundView",
     "CheckedRoundView",
     "CheckOutcomeView",
     "RoundSigningStepView",

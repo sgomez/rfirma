@@ -97,15 +97,16 @@ describe("the rounds ports over Tauri", () => {
     const heard: unknown[] = [];
     const rounds = [{ id: "contrato", status: "expired" }];
     const signed = [{ id: "contrato", documentName: "Contrato.pdf", name: "Luis Peña" }];
+    const completed = [{ id: "acta", documentName: "Acta.pdf" }];
 
     const stopListening = tauriRounds().onChanged((...told) => heard.push(told));
     expect(listen).toHaveBeenCalledWith("rounds-changed", expect.any(Function));
-    const emit = () => listen.mock.calls[0]?.[1]({ payload: { rounds, signed } });
+    const emit = () => listen.mock.calls[0]?.[1]({ payload: { rounds, signed, completed } });
     emit();
     stopListening();
     emit();
 
-    expect(heard).toEqual([[rounds, signed]]);
+    expect(heard).toEqual([[rounds, signed, completed]]);
     await vi.waitFor(() => expect(stop).toHaveBeenCalledOnce());
   });
 

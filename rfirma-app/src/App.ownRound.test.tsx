@@ -275,7 +275,7 @@ describe("one of the person in the list", () => {
     const change = async (to: RememberedRound["status"]) => {
       known = [remembered(true, { status: to })];
       await act(async () => {
-        for (const listener of listeners) listener(known, []);
+        for (const listener of listeners) listener(known, [], []);
       });
     };
     return { user: userEvent.setup(), forget, change };

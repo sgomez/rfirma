@@ -8,15 +8,15 @@ use crate::support::versions_by_hand;
 use fake_drive::GOOGLE_DATE;
 use rfirma_lib::desktop::adapters::paths::Paths;
 use rfirma_lib::identity::domain::keyring::KeyringError;
-use rfirma_lib::rounds::application::following::SomeoneSigned;
+use rfirma_lib::rounds::application::following::{CompletedRound, SomeoneSigned};
 use rfirma_lib::rounds::domain::error::{RoundError, Situation};
 use rfirma_lib::rounds::domain::remembered::RoundStatus;
 use rfirma_lib::rounds::{Outcome, Participant, RoundsRoot};
 use rfirma_lib::signing::adapters::memory::Memory;
 use rfirma_lib::signing::application::configuration_memory::Configuration;
 use round_machine::{
-    a_round, check, nobody_answers, only_one, open, organized_on, signs, the_original, who_signed,
-    Machine, ANA, LUIS,
+    a_round, check, nobody_answers, only_one, open, organized_on, signs, the_original, told,
+    who_signed, Machine, ANA, LUIS,
 };
 use round_on_drive::round_memory::FakeKeyring;
 use round_on_drive::{DOCUMENT, GUESTS};
@@ -194,7 +194,7 @@ fn whoever_signs_in_a_round_of_this_person_is_told_once_with_the_document() {
     let round = organized_on(&machine);
     let rounds = machine.started(&round.drive);
     assert!(check(&rounds).is_none(), "nadie ha firmado todavía");
-    let first = signs(&round, 0, LUIS, &the_original());
+    signs(&round, 0, LUIS, &the_original());
 
     let news = check(&rounds).expect("ha firmado Luis");
 
@@ -207,10 +207,74 @@ fn whoever_signs_in_a_round_of_this_person_is_told_once_with_the_document() {
                 name: GUESTS[1].to_owned(),
             }]
     );
+    assert!(news.completed.is_empty(), "falta Ana");
     assert!(news.rounds == rounds.remembered.list());
     assert!(check(&rounds).is_none(), "ya se ha dicho");
+}
+
+fn the_only_one_completed(rounds: &RoundsRoot) -> Vec<CompletedRound> {
+    vec![CompletedRound {
+        id: only_one(rounds).id,
+        document_name: DOCUMENT.to_owned(),
+    }]
+}
+
+#[test]
+fn a_round_of_somebody_else_that_is_completed_is_told_once_without_names() {
+    for person in [Some(ANA), None] {
+        let machine = Machine::new();
+        let round = a_round();
+        let rounds = machine.started(&round.drive);
+        let id = open(&rounds, &round);
+        if let Some(person) = person {
+            rounds.remembered.note_the_person(&id, person);
+        }
+        let first = signs(&round, 0, ANA, &the_original());
+        assert!(told(&rounds) == (vec![], vec![]));
+        signs(&round, 1, LUIS, &first);
+
+        assert!(told(&rounds) == (vec![], the_only_one_completed(&rounds)));
+        assert!(check(&rounds).is_none(), "ya se ha dicho");
+        assert!(check(&machine.started(&round.drive)).is_none());
+    }
+}
+
+#[test]
+fn a_round_of_this_person_completed_by_the_last_one_is_told_without_names() {
+    let machine = Machine::new();
+    let round = organized_on(&machine);
+    let rounds = machine.started(&round.drive);
+    let first = signs(&round, 0, LUIS, &the_original());
+    check(&rounds);
     signs(&round, 1, ANA, &first);
-    assert_eq!(who_signed(check(&rounds)), [GUESTS[0]]);
+
+    assert!(told(&rounds) == (vec![], the_only_one_completed(&rounds)));
+}
+
+#[test]
+fn a_round_completed_by_several_while_rfirma_was_closed_is_told_once_on_starting() {
+    let machine = Machine::new();
+    let round = organized_on(&machine);
+    let first = signs(&round, 0, LUIS, &the_original());
+    signs(&round, 1, ANA, &first);
+    let rounds = machine.started(&round.drive);
+
+    assert!(told(&rounds) == (vec![], the_only_one_completed(&rounds)));
+    assert!(check(&rounds).is_none(), "ya se ha dicho");
+}
+
+#[test]
+fn a_completed_round_that_is_no_longer_shared_is_not_told_again() {
+    let machine = Machine::new();
+    let round = a_round();
+    let rounds = machine.started(&round.drive);
+    open(&rounds, &round);
+    let first = signs(&round, 0, ANA, &the_original());
+    signs(&round, 1, LUIS, &first);
+    check(&rounds);
+    round.drive.delete_everything();
+
+    assert!(told(&rounds) == (vec![], vec![]));
 }
 
 #[test]
@@ -440,6 +504,27 @@ fn signing_leaves_the_list_up_to_date_without_waiting_for_the_check() {
     assert_eq!(how_it_goes(&rounds), (RoundStatus::AwaitsOthers, 1));
     assert!(!only_one(&rounds).news);
     assert!(check(&rounds).is_none(), "no es novedad para quien firma");
+}
+
+#[test]
+fn whoever_puts_the_last_signature_is_not_told_that_it_is_complete() {
+    let machine = Machine::new();
+    let round = a_round();
+    signs(&round, 0, LUIS, &the_original());
+    let rounds = machine.started(&round.drive);
+    let id = open(&rounds, &round);
+
+    let outcome: Result<_, RoundError> = rounds.sign(
+        &id,
+        &ByHand,
+        &|_| Participant::ToSign(ANA),
+        &|_| {},
+        &|version| Ok(signed_over(version, "2026-03-11T09", GUESTS[0])),
+    );
+
+    assert_eq!(outcome, Ok(Outcome::Signed));
+    assert_eq!(how_it_goes(&rounds).0, RoundStatus::SignedByAll);
+    assert!(check(&rounds).is_none());
 }
 
 #[test]

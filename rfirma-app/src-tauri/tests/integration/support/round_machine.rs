@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use rfirma_lib::rounds::adapters::drive::DriveService;
-use rfirma_lib::rounds::application::following::RoundNews;
+use rfirma_lib::rounds::application::following::{CompletedRound, RoundNews};
 use rfirma_lib::rounds::domain::remembered::RememberedRound;
 use rfirma_lib::rounds::domain::round::NewRound;
 use rfirma_lib::rounds::RoundsRoot;
@@ -115,6 +115,12 @@ pub fn nobody_answers() -> DriveService {
 /// Lo que ha cambiado al consultar las rondas, si ha cambiado algo.
 pub fn check(rounds: &RoundsRoot) -> Option<RoundNews> {
     rounds.check(&ByHand, &|_| {}).news.clone()
+}
+
+/// Quién ha firmado y los documentos recién completados, de una sola consulta.
+pub fn told(rounds: &RoundsRoot) -> (Vec<String>, Vec<CompletedRound>) {
+    let news = check(rounds).expect("ha cambiado");
+    (who_signed(Some(news.clone())), news.completed)
 }
 
 pub fn who_signed(news: Option<RoundNews>) -> Vec<String> {
