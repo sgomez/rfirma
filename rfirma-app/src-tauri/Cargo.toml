@@ -72,6 +72,9 @@ name = "typography_stays_in_the_tokens"
 [[test]]
 name = "integration_tests_are_registered"
 
+[[test]]
+name = "rades_stays_out_of_packages"
+
 [features]
 # NO LA QUITES, Y NO LA PONGAS POR OMISION.
 #
