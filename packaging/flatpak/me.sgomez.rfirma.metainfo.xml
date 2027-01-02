@@ -89,7 +89,7 @@
   </developer>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="0.19.0" date="2026-12-31">
+    <release version="0.20.0" date="2027-01-02">
       <url type="details">https://github.com/sgomez/rfirma/blob/main/CHANGELOG.md</url>
     </release>
   </releases>
