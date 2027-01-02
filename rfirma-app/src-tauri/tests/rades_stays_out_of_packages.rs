@@ -18,8 +18,11 @@ const PACKAGING_PATHS: [&str; 7] = [
 ];
 
 fn names_rades(word: &str) -> bool {
-    word.split(|c: char| !(c.is_ascii_alphanumeric() || "_.-".contains(c)))
-        .any(|name| name == "rades" || name == "-Frades")
+    let is_a_source_path = word.contains("src/");
+    !is_a_source_path
+        && word
+            .split(|c: char| !(c.is_ascii_alphanumeric() || "_.-".contains(c)))
+            .any(|name| name == "rades" || name == "-Frades")
 }
 
 /// Las líneas lógicas: palabras con su número de línea, unidas por `\` y sin comentarios.
@@ -247,6 +250,12 @@ fn clippy_tests_and_the_conformance_candidate_are_not_packaging() {
     ] {
         assert!(activations("packaging/x", text).is_empty(), "{text}");
     }
+}
+
+#[test]
+fn the_path_to_the_adapter_modules_is_not_the_feature() {
+    let justfile = "rades_allow := \"src/signing/application/rades\"\n";
+    assert_eq!(activations("justfile", justfile), Vec::<String>::new());
 }
 
 #[test]
