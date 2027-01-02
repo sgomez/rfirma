@@ -147,6 +147,30 @@ fn a_countersignature_covers_the_leafs_or_the_whole_tree_as_the_site_asks() {
 
 /// Lo que recibe la sede por un lote local de una contrafirma con esos `extraparams`.
 fn a_batch_countersigning(extra_params: &str) -> String {
+    a_batch_answered(&format!(
+        "{{\"algorithm\":\"SHA256\",\"format\":\"CAdES\",\"suboperation\":\"countersign\",\
+         \"extraparams\":\"{}\",\"singlesigns\":[{{\"id\":\"001\",\"datareference\":\"{}\"}}]}}",
+        in_the_batch(extra_params.as_bytes()),
+        in_the_batch(A_CADES_SIGNATURE)
+    ))
+}
+
+/// Lo que recibe la sede por un lote local `auto` de un PDF, un binario y una cofirma que heredan esos `extraparams`.
+fn a_mixed_batch_inheriting(extra_params: &str) -> String {
+    a_batch_answered(&format!(
+        "{{\"algorithm\":\"SHA256\",\"format\":\"auto\",\"extraparams\":\"{}\",\"singlesigns\":[\
+         {{\"id\":\"001\",\"datareference\":\"{}\"}},\
+         {{\"id\":\"002\",\"datareference\":\"{}\"}},\
+         {{\"id\":\"003\",\"datareference\":\"{}\",\"suboperation\":\"cosign\"}}]}}",
+        in_the_batch(extra_params.as_bytes()),
+        in_the_batch(A_PDF),
+        in_the_batch(A_DOCUMENT),
+        in_the_batch(A_CADES_SIGNATURE)
+    ))
+}
+
+/// Lo que recibe la sede por ese lote local, consentido y firmado.
+fn a_batch_answered(batch: &str) -> String {
     let home = tempfile::tempdir().expect("deberia haber directorio temporal");
     let memory = a_memory(home.path());
     let ours = vec![a_usable_certificate("FIRMA")];
@@ -162,12 +186,6 @@ fn a_batch_countersigning(extra_params: &str) -> String {
     neighbours.ours = ours.clone();
     neighbours.signer = ATokenThatSigns::answering_in_ecdsa_der();
     let desk = a_desk(&engine, &policies, &neighbours, &scratch);
-    let batch = format!(
-        "{{\"algorithm\":\"SHA256\",\"format\":\"CAdES\",\"suboperation\":\"countersign\",\
-         \"extraparams\":\"{}\",\"singlesigns\":[{{\"id\":\"001\",\"datareference\":\"{}\"}}]}}",
-        in_the_batch(extra_params.as_bytes()),
-        in_the_batch(A_CADES_SIGNATURE)
-    );
     let url = an_operation_reading(&format!(
         "afirma://batch?op=batch&idsession={CREDENTIAL}&jsonbatch=true&localBatchProcess=true&dat={}",
         base64::engine::general_purpose::URL_SAFE.encode(batch)
@@ -198,6 +216,36 @@ fn a_local_batch_countersigns_the_targets_and_filters_it_declares() {
         assert!(
             result.contains("\"result\":\"DONE_AND_SAVED\""),
             "{declared:?}: {result}"
+        );
+    }
+}
+
+#[test]
+fn a_mixed_local_batch_signs_its_cades_items_despite_what_only_its_pdf_reads() {
+    for declared in [
+        "",
+        "signaturePage=1\n\
+         signaturePages=1\n\
+         signaturePositionOnPageLowerLeftX=10\n\
+         signaturePositionOnPageLowerLeftY=10\n\
+         signaturePositionOnPageUpperRightX=100\n\
+         signaturePositionOnPageUpperRightY=100\n\
+         visibleSignature=want\n\
+         signatureRubricImage=cnVicmljYQ==\n",
+        "checkSignatures=true\n",
+        "allowCosigningUnregisteredSignatures=true\n",
+    ] {
+        let result = a_mixed_batch_inheriting(declared);
+
+        assert_eq!(
+            result.matches("\"result\":\"DONE_AND_SAVED\"").count(),
+            2,
+            "{declared:?}: {result}"
+        );
+        assert_eq!(
+            result.matches("no hay libreria en grada A").count(),
+            1,
+            "el PDF cruza al puente"
         );
     }
 }

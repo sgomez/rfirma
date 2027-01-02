@@ -6,7 +6,8 @@ use crate::documents::application::documents::OpenedDocuments;
 use crate::identity::application::tests::{a_usable_certificate, listed_from};
 use crate::signing::application::tests::a_memory;
 use crate::site::application::errand::*;
-use crate::site::domain::protocol::{AfirmaUrl, ChannelMessage};
+use crate::site::domain::protocol::{AfirmaUrl, ChannelMessage, SignatureRound};
+use crate::site::domain::triphase_server::{ServerCall, ServerFormat};
 use base64::Engine as _;
 
 const PROPERTIES: &str = "tsaURL=https://tsa.example\ntsaPwd=la-de-tsaPwd\n";
@@ -82,4 +83,21 @@ fn what_the_site_declares_stays_out_of_the_debug_of_every_request_and_step() {
             assert!(!shown.contains(secret), "{what} enseña «{secret}»: {shown}");
         }
     }
+}
+
+#[test]
+fn what_the_site_declares_stays_out_of_the_debug_of_the_call_to_its_server() {
+    let call = ServerCall {
+        format: ServerFormat::Cades,
+        round: SignatureRound::First,
+        algorithm: "SHA256withRSA",
+        certificate: b"el certificado",
+        document: b"los datos",
+        params: Some(PROPERTIES.into()),
+    };
+
+    let shown = format!("{call:?}");
+
+    assert!(shown.contains("ServerCall"), "{shown}");
+    assert!(!shown.contains("la-de-tsaPwd"), "{shown}");
 }

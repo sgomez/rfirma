@@ -452,7 +452,7 @@ pub struct FilterRequest<'a> {
 }
 
 /// Parámetros para expandir la política de firma que declara la sede.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub struct ExpandRequest<'a> {
     /// Parámetros de la sede en formato de propiedades.
     pub extra_params: &'a str,

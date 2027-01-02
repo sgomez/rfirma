@@ -4,7 +4,7 @@ use std::fmt;
 use std::ops::{Deref, DerefMut};
 
 /// Un valor cuyo `Debug` no dice qué lleva dentro.
-#[derive(Clone, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct Undisclosed<T>(T);
 
 impl<T> From<T> for Undisclosed<T> {

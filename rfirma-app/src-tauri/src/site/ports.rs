@@ -391,7 +391,7 @@ pub trait Scratch {
 }
 
 /// Lo que el trámite pide firmar: el documento por su asa, el certificado ya cribado y lo que declaró la sede.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub struct SiteSigningRequest<'a> {
     /// El asa del documento de paso.
     pub document: &'a str,

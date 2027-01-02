@@ -3,7 +3,8 @@
 use std::collections::BTreeMap;
 
 use crate::signing::domain::bridge::{BridgeError, Format, SignatureOperation};
-use crate::site::domain::protocol::pairs_of;
+use crate::signing::domain::config::ALLOW_UNREGISTERED_KEY;
+use crate::site::domain::protocol::{forget_the_box, pairs_of};
 
 pub(super) const ASICS_FILENAME: &str = "asicsFilename";
 pub(super) const MODE: &str = "mode";
@@ -28,8 +29,10 @@ pub(super) const CITY: &str = "signatureProductionCity";
 pub(super) const COUNTRY: &str = "signatureProductionCountry";
 pub(super) const POSTAL_CODE: &str = "signatureProductionPostalCode";
 const ALWAYS_TRUE: [&str; 2] = ["signingCertificateV2", "includeSigningTimeAttribute"];
-/// Lo que rFirma ya ha atendido al llegar aquí, y el puente pasa por alto.
-const ATTENDED_BEFORE_SIGNING: [&str; 11] = [
+/// Lo que atiende rFirma o solo lee un PDF del mismo lote, y el puente pasa por alto.
+const ATTENDED_BEFORE_SIGNING: [&str; 13] = [
+    "checkSignatures",
+    ALLOW_UNREGISTERED_KEY,
     "format",
     "headless",
     "mandatoryCertSelection",
@@ -156,6 +159,7 @@ impl AdmittedKeys {
         extra_params: &str,
     ) -> Result<BTreeMap<String, String>, BridgeError> {
         let mut parameters: BTreeMap<String, String> = pairs_of(extra_params).into_iter().collect();
+        forget_the_box(&mut parameters);
         let stamps = !self.ignores_the_tsa
             && parameters
                 .get(TSA_URL)
