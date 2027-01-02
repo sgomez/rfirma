@@ -8,7 +8,7 @@ import type { SigningJourney } from "./journey/useSigningJourney";
 import { OpenLinkDialog } from "./rounds/OpenLinkDialog";
 import { RoundSigningLead } from "./rounds/RoundSigningLead";
 import { RoundWho } from "./rounds/RoundWho";
-import type { RememberedRound, RoundsBackend, SharedRound } from "./rounds/round";
+import type { RoundsBackend, SharedRound } from "./rounds/round";
 import {
   asOrganizer,
   doesNotSign,
@@ -39,31 +39,24 @@ export interface SharedRounds {
   dialog: ReactNode;
   /** El documento compartido que hay delante, o `null` si no lo es. */
   inFront: RoundInHand | null;
+  /** El que la persona está viendo, sin nada que lo tape, o `null`. */
+  inFrontId: string | null;
   inHand: RoundsInHand;
 }
 
 export function useSharedRounds(
-  rounds: RoundsBackend,
-  {
-    accept,
-    replace,
-    reopen,
-    tabs,
-    active,
-  }: Pick<Documents, "accept" | "replace" | "reopen" | "tabs" | "active">,
+  { backend: rounds, rounds: known }: Pick<RoundList, "backend" | "rounds">,
+  { accept, replace, reopen, active }: Pick<Documents, "accept" | "replace" | "reopen" | "active">,
   front: DocumentInHand | null,
-  known: readonly RememberedRound[],
+  isCovered: boolean,
 ): SharedRounds {
   const [asking, setAsking] = useState(false);
   // Sin llavero no se recuerdan, y siguen siendo de la persona.
   const createdHere = useRef(new Set<string>());
-  const inHand = useRoundsInHand(
-    rounds,
-    tabs.filter(({ shared }) => shared).map(({ id }) => id),
-    (id) => {
-      if (id === active?.id) reopen();
-    },
-  );
+  const inFrontId = !isCovered && front?.shared ? front.id : null;
+  const inHand = useRoundsInHand(rounds, inFrontId, (id) => {
+    if (id === active?.id) reopen();
+  });
 
   const show = async (round: SharedRound) => {
     setAsking(false);
@@ -99,6 +92,7 @@ export function useSharedRounds(
       />
     ) : null,
     inFront: stored !== null && yours ? asOrganizer(stored) : stored,
+    inFrontId,
     inHand,
   };
 }

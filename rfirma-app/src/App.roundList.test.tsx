@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { inMemoryRecents } from "./documents/recents";
 import type { RememberedRound, RoundsBackend, SharedRound } from "./rounds/round";
 import {
@@ -14,7 +14,6 @@ import {
   tab,
 } from "./rounds/testing/listing";
 import { aRememberedRound } from "./rounds/testing/remembered";
-import { LOOK_AGAIN_MS } from "./rounds/useRoundsInHand";
 import { inMemoryNativeTitlebar } from "./shell/nativeTitlebar";
 import { reportOf } from "./signing/testing/harness";
 import { aCertificate, document, openPdf, pdfsOf, row } from "./testing/harness";
@@ -422,10 +421,6 @@ describe("when someone signs one the person organizes", () => {
 });
 
 describe("reading the one in front after a notice", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   const LOOPING = 10;
   // Un solo `act` juntaría en un render que el punto se quite y vuelva.
   const settle = async () => {
@@ -504,27 +499,6 @@ describe("reading the one in front after a notice", () => {
     await user.click(await screen.findByRole("textbox", { name: /^Pega/ }));
     await user.paste("rfirma://ronda/a#b");
     await tab("Contrato.pdf");
-    await settle();
-
-    expect(openAgain).not.toHaveBeenCalled();
-  });
-
-  it("does not happen if waiting for someone else to sign has already read it", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const lookAgain = vi.fn(async () => sharedOf(CONTRACT, { luis: "signed" }));
-    const { user, change, openAgain } = start([CONTRACT, MINUTES], { lookAgain });
-    openAgain.mockResolvedValueOnce(sharedOf(CONTRACT, { luis: "signing" }));
-    await user.click(within(await center()).getByRole("button", { name: /^Contrato/ }));
-    await tab("Contrato.pdf");
-    const open = await menu(user);
-    await user.click(open.getByRole("menuitem", { name: /^Acta/ }));
-    await tab("Acta.pdf");
-    openAgain.mockClear();
-
-    await change([{ ...CONTRACT, news: true }, MINUTES]);
-    await act(() => vi.advanceTimersByTimeAsync(LOOK_AGAIN_MS));
-    expect(lookAgain).toHaveBeenCalledOnce();
-    await user.click(screen.getByRole("tab", { name: "Contrato.pdf" }));
     await settle();
 
     expect(openAgain).not.toHaveBeenCalled();

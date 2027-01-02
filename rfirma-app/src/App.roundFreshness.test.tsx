@@ -89,6 +89,8 @@ function start({
     pdfs: pdfsOf({ "Contrato.pdf": 4, "Acta.pdf": 1, "otro.pdf": 2 }),
     documents: [document("otro.pdf")],
   });
+  // La de abrir la ventana tiene sus propias pruebas.
+  check.mockClear();
   return {
     user,
     check,
@@ -121,6 +123,31 @@ const update = async (user: UserEvent) =>
   user.click(await screen.findByRole("button", { name: UPDATE }));
 const noUpdate = () => expect(screen.queryByRole("button", { name: UPDATE })).toBeNull();
 const offline = { situation: "driveUnreachable", detail: "x" };
+
+describe("opening the window", () => {
+  it("checks once, and not again on getting the focus right after", async () => {
+    const check = vi.fn(async (): Promise<Told> => []);
+    const { clockAt } = start({ overrides: { check } });
+    expect(check).toHaveBeenCalledOnce();
+    clockAt(11, 4, 20);
+
+    await comeBack();
+
+    expect(check).toHaveBeenCalledOnce();
+  });
+
+  it("shows the list as it was if the check fails, and checks again on coming back later", async () => {
+    const check = vi.fn<RoundsBackend["check"]>().mockRejectedValue(offline);
+    const { clockAt } = start({ overrides: { check } });
+    expect(await screen.findByText("Contrato.pdf")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    clockAt(11, 10);
+
+    await comeBack();
+
+    expect(check).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe("coming back to the window", () => {
   it("checks every joint signing, and only sets the time", async () => {
@@ -165,6 +192,7 @@ describe("coming back to the window", () => {
     const joined = vi.fn(async (): Promise<Told> => [{ id: LISTED.id, outcome: "checked" }]);
     const { user, clockAt, interval } = start({ overrides: { check: joined } });
     await openShared(user);
+    joined.mockClear();
     clockAt(11, 10, 0);
     await interval();
     clockAt(11, 10, 20);
@@ -218,6 +246,7 @@ describe("«Actualizar»", () => {
     const check = vi.fn(() => new Promise<Told>((resolve) => (finish = resolve)));
     const { user, clockAt } = start({ overrides: { check } });
     await openShared(user);
+    check.mockClear();
     clockAt(11, 4, 5);
 
     await update(user);
