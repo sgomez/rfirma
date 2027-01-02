@@ -182,3 +182,10 @@ fn an_abridged_url_never_shows_the_properties_however_short() {
         "afirma://sign?op=sign&properties=<23 caracteres>"
     );
 }
+
+#[test]
+fn an_abridged_url_never_shows_the_properties_however_short() {
+    let url = AfirmaUrl::parse("afirma://sign?properties=dHNhUHdkPXg=").expect("es una URL");
+
+    assert_eq!(url.abridged(), "afirma://sign?properties=<12 caracteres>");
+}

@@ -1,12 +1,14 @@
 //! Pruebas de integración del CMS y el CAdES firmados con rades contra el token, validado por el puente y por openssl (ADR-0001, ADR-0014).
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use rfirma_lib::identity::adapters::pkcs11;
 use rfirma_lib::identity::domain::algorithm::SignatureAlgorithm;
 use rfirma_lib::identity::domain::certificate::TokenCertificate;
 use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
-use rfirma_lib::signing::application::cycle::{self, SigningRequest};
+use rfirma_lib::signing::adapters::tsa::HttpTimestampAuthority;
+use rfirma_lib::signing::application::cycle::{self, CycleError, SigningRequest};
 use rfirma_lib::signing::application::rades::Rades;
 use rfirma_lib::signing::domain::bridge::{Format, SignatureOperation};
 use rfirma_lib::signing::domain::{AdmissibleDocument, SignatureConfig, Waivers};
@@ -17,7 +19,7 @@ use crate::support::native_cycle::{
     the_original_validator_accepts, write_to_target, ACTIVE_EC, CHALLENGE, PIN,
 };
 
-fn a_rades_signed_by(
+pub(crate) fn a_rades_signed_by(
     format: Format,
     certificate: &TokenCertificate,
     algorithm: SignatureAlgorithm,
@@ -35,7 +37,27 @@ fn a_rades_cycle(
     algorithm: SignatureAlgorithm,
     declared: &[(&str, &str)],
 ) -> Vec<u8> {
-    let rades = Rades::on_the_system_clock();
+    a_rades_cycle_that_may_fail(
+        format,
+        operation,
+        document,
+        certificate,
+        algorithm,
+        declared,
+    )
+    .expect("rades postfirma")
+}
+
+/// El mismo ciclo, con el fallo de la postfirma contado; la TSA se llama por HTTP de verdad.
+pub(crate) fn a_rades_cycle_that_may_fail(
+    format: Format,
+    operation: SignatureOperation,
+    document: &[u8],
+    certificate: &TokenCertificate,
+    algorithm: SignatureAlgorithm,
+    declared: &[(&str, &str)],
+) -> Result<Vec<u8>, CycleError> {
+    let rades = Rades::on_the_system_clock().stamping_with(Some(Arc::new(HttpTimestampAuthority)));
     let chain = certificate.chain();
     let reference = certificate.reference().clone();
     let config = SignatureConfig {
@@ -70,8 +92,7 @@ fn a_rades_cycle(
         .expect("el token firma los atributos");
     cycle
         .postsign(&rades, signature, &cycle.seal_in_transit())
-        .expect("rades postfirma")
-        .into_signed_document()
+        .map(|completed| completed.into_signed_document())
 }
 
 #[test]

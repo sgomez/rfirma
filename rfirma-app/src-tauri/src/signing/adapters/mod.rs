@@ -13,5 +13,7 @@ pub mod state;
 pub mod store;
 pub mod tauri;
 pub mod tauri_mass_signing;
+#[cfg(feature = "rades")]
+pub mod tsa;
 pub mod views;
 pub mod views_mass_signing;

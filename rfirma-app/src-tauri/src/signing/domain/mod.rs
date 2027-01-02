@@ -12,6 +12,8 @@ pub mod pages;
 pub mod placement;
 pub mod properties;
 pub mod session_seal;
+#[cfg(feature = "rades")]
+pub mod tsa;
 pub mod version_extension;
 
 pub use admissibility::{

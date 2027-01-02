@@ -92,7 +92,7 @@ custom-protocol = ["tauri/custom-protocol"]
 # El binario `rfirma-console`, que solo empaqueta el instalador de Windows (ADR-0041).
 console = []
 # CMS y CAdES firmados en Rust en vez de en el puente; solo la activa `just dev`, nunca un paquete.
-rades = ["dep:rades"]
+rades = ["dep:rades", "tokio/rt-multi-thread"]
 
 [build-dependencies]
 # ADR-0013: build.rs se queda en tauri-build (y el manifiesto de Windows, ADR-0035). No invoca a Maven ni a

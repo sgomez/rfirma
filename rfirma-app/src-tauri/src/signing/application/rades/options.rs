@@ -151,7 +151,7 @@ fn location_of(parameters: &BTreeMap<String, String>) -> Option<SignerLocation> 
     Some(location)
 }
 
-fn filled<'a>(parameters: &'a BTreeMap<String, String>, key: &str) -> Option<&'a str> {
+pub(super) fn filled<'a>(parameters: &'a BTreeMap<String, String>, key: &str) -> Option<&'a str> {
     parameters
         .get(key)
         .map(String::as_str)

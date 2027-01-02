@@ -10,6 +10,7 @@ use super::admission::{keys_of, MODE, ONLY_THE_SIGNER, PRECALCULATED_HASH};
 use super::algorithm::{digest_algorithm, rades_algorithm};
 use super::cosign;
 use super::options::options_of;
+use super::timestamp::Stamp;
 use super::{asic_s, Pending};
 use super::{decoded, rades_failed, Rades};
 use crate::signing::domain::bridge::{
@@ -55,6 +56,7 @@ impl Bridge for Rades {
             request.document_b64,
             request.certificate_chain_b64,
         )?;
+        self.stamp_of(request.format, &session)?;
         let session = serde_json::to_string(&session)
             .map_err(|error| BridgeError::Failed(error.to_string()))?;
         Ok(PreSignature {
@@ -82,6 +84,7 @@ impl Bridge for Rades {
             request.document_b64,
             request.certificate_chain_b64,
         )?;
+        let stamp = self.stamp_of(request.format, &session)?;
         let [signed] = sealed.signed() else {
             return Err(BridgeError::MalformedResponse(format!(
                 "una firma CMS lleva un PKCS#1, y llegaron {}",
@@ -99,7 +102,20 @@ impl Bridge for Rades {
             ));
         }
         let value = decoded(signed.pkcs1_b64(), "el PKCS#1")?;
-        pending.complete(&[SignatureValue::new(value)])
+        pending.complete(&[SignatureValue::new(value)], stamp.as_ref())
+    }
+}
+
+impl Rades {
+    fn stamp_of(
+        &self,
+        format: Format,
+        session: &Session,
+    ) -> Result<Option<Stamp<'_>>, BridgeError> {
+        let digest = rades_algorithm(&session.algorithm)?.digest_algorithm();
+        let format = signed_as(format, session.operation, digest);
+        let parameters = keys_of(format, session.operation)?.admit(&session.extra_params)?;
+        Stamp::requested_in(&parameters, self.authority.as_deref())
     }
 }
 

@@ -2,7 +2,7 @@
 
 use ::rades::{DigestAlgorithm, ObjectIdentifier, PolicyHashAlgorithm};
 
-use super::admission::{POLICY_HASH_ALGORITHM, PRECALCULATED_HASH};
+use super::admission::{POLICY_HASH_ALGORITHM, PRECALCULATED_HASH, TSA_DIGEST};
 use crate::identity::domain::algorithm::SignatureAlgorithm;
 use crate::signing::domain::bridge::BridgeError;
 
@@ -47,6 +47,21 @@ pub(super) fn digest_algorithm(name: &str) -> Result<DigestAlgorithm, BridgeErro
         _ => Err(BridgeError::NotSupported(format!(
             "{PRECALCULATED_HASH}={name}"
         ))),
+    }
+}
+
+/// La huella de un sello, con los nombres, URI y OID que entiende AutoFirma; SHA-1 no vale nunca.
+pub(super) fn stamp_digest_algorithm(name: &str) -> Result<DigestAlgorithm, BridgeError> {
+    let normalized = name.to_ascii_uppercase().replace('-', "");
+    let tail = normalized.rsplit('#').next().unwrap_or_default();
+    match tail {
+        "SHA256" | "2.16.840.1.101.3.4.2.1" => Ok(DigestAlgorithm::Sha256),
+        "SHA384" | "2.16.840.1.101.3.4.2.2" => Ok(DigestAlgorithm::Sha384),
+        "SHA512" | "2.16.840.1.101.3.4.2.3" => Ok(DigestAlgorithm::Sha512),
+        "SHA3256" | "2.16.840.1.101.3.4.2.8" => Ok(DigestAlgorithm::Sha3_256),
+        "SHA3384" | "2.16.840.1.101.3.4.2.9" => Ok(DigestAlgorithm::Sha3_384),
+        "SHA3512" | "2.16.840.1.101.3.4.2.10" => Ok(DigestAlgorithm::Sha3_512),
+        _ => Err(BridgeError::NotSupported(format!("{TSA_DIGEST}={name}"))),
     }
 }
 

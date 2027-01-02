@@ -8,6 +8,7 @@ use base64::Engine;
 use super::{SealMismatch, SessionSeal};
 
 mod error;
+mod undisclosed;
 
 pub use error::{BridgeError, DataRejection};
 
@@ -236,7 +237,7 @@ impl PreSignBlock {
 ///
 /// Una contrafirma prefirma una hoja o más, así que los bloques a firmar son
 /// una lista; PAdES y la firma CAdES son el caso de uno.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct PreSignature {
     pub(crate) session: String,
     pub(crate) blocks: Vec<PreSignBlock>,
@@ -359,7 +360,7 @@ impl SignedBlock {
 }
 
 /// Prefirma ya firmada por el token con su sello comprobado: lo único que acepta la postfirma.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct SealedPreSignature {
     session: String,
     signed: Vec<SignedBlock>,
@@ -407,7 +408,7 @@ impl CompletedCycle {
 }
 
 /// Parámetros para la llamada de prefirma.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub struct PreSignRequest<'a> {
     /// Formato de la firma que se pide.
     pub format: Format,

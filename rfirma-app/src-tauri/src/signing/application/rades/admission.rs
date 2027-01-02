@@ -32,7 +32,24 @@ const CMS_KEYS: [&str; 2] = [MODE, ONLY_THE_SIGNER];
 const ALLOW_LT_SIGNATURE: &str = "allowSignLTSignature";
 const ONLY_IN_A_FIRST_SIGNATURE: [&str; 1] = [PRECALCULATED_HASH];
 const ONLY_IN_A_MULTISIGNATURE: [&str; 1] = [ALLOW_LT_SIGNATURE];
+pub(super) const TSA_URL: &str = "tsaURL";
+pub(super) const TSA_POLICY: &str = "tsaPolicy";
+pub(super) const TSA_DIGEST: &str = "tsaHashAlgorithm";
+pub(super) const TSA_USER: &str = "tsaUsr";
+pub(super) const TSA_PASSWORD: &str = "tsaPwd";
+pub(super) const TSA_REQUIRES_CERTIFICATE: &str = "tsaRequireCert";
+const TSA_KEYS: [&str; 6] = [
+    TSA_URL,
+    TSA_POLICY,
+    TSA_DIGEST,
+    TSA_USER,
+    TSA_PASSWORD,
+    TSA_REQUIRES_CERTIFICATE,
+];
 const TSA_PREFIX: &str = "tsa";
+const TSA_HOSTNAME_CHECK: &str = "verifyHostname";
+/// Solo cuenta en un PDF.
+const TSA_STAMP_KIND: &str = "tsType";
 const CADES_KEYS: [&str; 14] = [
     EXP_POLICY,
     POLICY_IDENTIFIER,
@@ -53,7 +70,7 @@ const CADES_KEYS: [&str; 14] = [
 /// Las claves que valen en un formato y una operación.
 pub(super) struct AdmittedKeys {
     lists: &'static [&'static [&'static str]],
-    /// Si las claves de la TSA se admiten sin que cuenten (ADR-0030).
+    /// Si la operación no sella, diga lo que diga `tsaURL` (ADR-0030).
     ignores_the_tsa: bool,
 }
 
@@ -101,11 +118,17 @@ pub(super) fn keys_of(
 }
 
 impl AdmittedKeys {
+    /// Las claves que cuentan; las de una TSA a la que no se pide sello se caen aquí (ADR-0030).
     pub(super) fn admit(
         &self,
         extra_params: &str,
     ) -> Result<BTreeMap<String, String>, BridgeError> {
-        let parameters: BTreeMap<String, String> = pairs_of(extra_params).into_iter().collect();
+        let mut parameters: BTreeMap<String, String> = pairs_of(extra_params).into_iter().collect();
+        let stamps = !self.ignores_the_tsa
+            && parameters
+                .get(TSA_URL)
+                .is_some_and(|url| !url.trim().is_empty());
+        parameters.retain(|key, _| key != TSA_STAMP_KIND && (stamps || !is_about_the_tsa(key)));
         for (key, value) in &parameters {
             let key_str = key.as_str();
             if !self.contains(key_str) {
@@ -122,7 +145,7 @@ impl AdmittedKeys {
     }
 
     fn contains(&self, key: &str) -> bool {
-        if self.ignores_the_tsa && key.starts_with(TSA_PREFIX) {
+        if TSA_KEYS.contains(&key) {
             return true;
         }
         // Las claves indexadas entran con la que dice cuántas hay.
@@ -133,6 +156,10 @@ impl AdmittedKeys {
         };
         self.lists.iter().any(|keys| keys.contains(&listed))
     }
+}
+
+fn is_about_the_tsa(key: &str) -> bool {
+    key.starts_with(TSA_PREFIX) || key == TSA_HOSTNAME_CHECK
 }
 
 /// El índice, tal como viene escrito, de una clave de un compromiso.
