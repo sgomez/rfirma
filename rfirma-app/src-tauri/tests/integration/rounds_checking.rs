@@ -77,7 +77,7 @@ fn whoever_denies_the_keyring_is_not_asked_again_by_the_periodic_check() {
 }
 
 #[test]
-fn it_is_checked_on_starting_and_after_each_wait() {
+fn it_waits_before_the_first_check_and_checks_after_each_wait() {
     let round = a_round();
     let machine = Machine::new();
     let rounds = machine.started(&round.drive);
@@ -102,7 +102,7 @@ fn it_is_checked_on_starting_and_after_each_wait() {
         },
     );
 
-    assert_eq!(seen.into_inner().expect("vale"), [(0, 1), (2, 0)]);
+    assert_eq!(seen.into_inner().expect("vale"), [(1, 1), (2, 0)]);
     assert_eq!(waits.get(), 4);
 }
 

@@ -23,7 +23,7 @@ pub const ROUNDS_CHECKED: &str = "rounds-checked";
 /// Cada cuánto se consultan.
 const EVERY: Duration = Duration::from_secs(5 * 60);
 
-/// Arranca en su propio hilo la consulta para la ventana principal, que empieza en el acto.
+/// Arranca en su propio hilo la consulta periódica para la ventana principal; la primera la pide ella.
 pub fn follow_the_rounds_for_the_main_window(app: &tauri::AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {

@@ -156,7 +156,7 @@ export function App({
   );
   const front = massShown ? massSigning.template : documents.active;
   const roundList = useRoundList(ports.rounds, ports.clock);
-  const sharedRounds = useSharedRounds(roundList.backend, documents, front, roundList.rounds);
+  const sharedRounds = useSharedRounds(roundList, documents, front, view !== null || covered);
   const sharedInFront = sharedRounds.inFront;
   const roundClosing = useRoundClosing(sharedRounds.inHand, documents.close, windowClosing);
   useHideMassSigningOnAnotherDocument(documents, massShown && !massRunning, massSigning.hide);
@@ -254,7 +254,6 @@ export function App({
     roundList,
     documents,
     shared: sharedRounds,
-    inFrontId: view === null && !covered && front?.shared ? front.id : null,
     locked: isFrontHeld,
     onUncover: () => setView(null),
   });

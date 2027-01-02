@@ -51,10 +51,10 @@ export interface RoundsInHand {
   identify: (id: string, certificate: string | null) => Promise<void>;
 }
 
-/** `onNewVersion` avisa de que el documento lleva una firma más; solo se espera por los de `openIds`. */
+/** `onNewVersion` avisa de que el documento lleva una firma más; solo se espera por el de `inFrontId`. */
 export function useRoundsInHand(
   rounds: RoundsBackend,
-  openIds: readonly string[],
+  inFrontId: string | null,
   onNewVersion: (id: string) => void,
 ): RoundsInHand {
   const [byId, setById] = useState<RoundsById>({});
@@ -90,20 +90,15 @@ export function useRoundsInHand(
     [rounds, change],
   );
 
-  const waiting = openIds
-    .filter((id) => {
-      const inHand = byId[id];
-      return inHand !== undefined && rivalIn(inHand) !== null;
-    })
-    .join(" ");
+  const waitingId = inFrontId !== null && hasRival(byId[inFrontId]) ? inFrontId : null;
   useEffect(() => {
-    if (waiting === "") return;
+    if (waitingId === null) return;
     let timer: ReturnType<typeof setTimeout>;
     let current = true;
-    const look = (id: string) => lookAt(id, "lookAgain", () => current).catch(() => {});
+    const isStillAwaited = () => hasRival(now.current[waitingId]);
     const later = () => {
       timer = setTimeout(async () => {
-        await Promise.all(waiting.split(" ").map(look));
+        await lookAt(waitingId, "lookAgain", isStillAwaited).catch(() => {});
         if (current) later();
       }, LOOK_AGAIN_MS);
     };
@@ -112,7 +107,7 @@ export function useRoundsInHand(
       current = false;
       clearTimeout(timer);
     };
-  }, [waiting, lookAt]);
+  }, [waitingId, lookAt]);
 
   // Para no ofrecer a quien ha firmado mientras tanto.
   const readAgain = async (id: string) => {
@@ -188,6 +183,10 @@ export function useRoundsInHand(
       [rounds, change],
     ),
   };
+}
+
+function hasRival(inHand: RoundInHand | undefined): boolean {
+  return inHand !== undefined && rivalIn(inHand) !== null;
 }
 
 /** Las que mientras tanto han caducado o se han dejado de compartir. */

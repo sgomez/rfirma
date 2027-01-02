@@ -127,6 +127,35 @@ describe("the rounds ports over Tauri", () => {
     expect(heard).toEqual(["empieza", went]);
   });
 
+  it("does not ask to check them until it is listening to what was subscribed before", async () => {
+    const attached: Array<(stop: () => void) => void> = [];
+    listen.mockImplementation(() => new Promise((resolve) => attached.push(resolve)));
+    invoke.mockResolvedValue([]);
+    const rounds = tauriRounds();
+    rounds.onChanged(() => {});
+    rounds.onChecked(() => {});
+
+    const checking = rounds.check();
+    attached[1]?.(() => {});
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(invoke).not.toHaveBeenCalled();
+    attached[0]?.(() => {});
+    await checking;
+
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("check_rounds");
+  });
+
+  it("checks them even if it could not listen", async () => {
+    listen.mockRejectedValue(new Error("x"));
+    invoke.mockResolvedValue([]);
+    const rounds = tauriRounds();
+    rounds.onChanged(() => {});
+
+    await rounds.check();
+
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("check_rounds");
+  });
+
   it("asks the backend to check them now", async () => {
     invoke.mockResolvedValue([]);
     await tauriRounds().check();

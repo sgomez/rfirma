@@ -32,6 +32,20 @@ interface RoundNews {
 }
 
 export function tauriRounds(): RoundsBackend {
+  let subscribed: Promise<unknown> = Promise.resolve();
+  /** Escucha ese evento y devuelve con qué dejar de escuchar. */
+  const hearing = <T>(event: string, listener: (payload: T) => void): (() => void) => {
+    let listening = true;
+    const stopping = listen<T>(event, ({ payload }) => {
+      if (listening) listener(payload);
+    });
+    subscribed = Promise.allSettled([subscribed, stopping]);
+    return () => {
+      listening = false;
+      void stopping.then((stop) => stop());
+    };
+  };
+
   return {
     organizer: (document) => invoke<RoundSharing | null>("round_organizer", { document }),
     create: async (document, guests, organizerSigns, onProgress) => {
@@ -74,21 +88,12 @@ export function tauriRounds(): RoundsBackend {
       hearing<RoundNews>(ROUNDS_CHANGED, ({ rounds, signed, completed }) =>
         listener(rounds, signed, completed),
       ),
-    check: () => invoke<CheckedRound[]>("check_rounds"),
+    check: async () => {
+      await subscribed;
+      return invoke<CheckedRound[]>("check_rounds");
+    },
     onChecking: (listener) => hearing<null>(ROUNDS_CHECKING, () => listener()),
     onChecked: (listener) => hearing<CheckedRound[]>(ROUNDS_CHECKED, listener),
-  };
-}
-
-/** Escucha ese evento y devuelve con qué dejar de escuchar. */
-function hearing<T>(event: string, listener: (payload: T) => void): () => void {
-  let listening = true;
-  const stopping = listen<T>(event, ({ payload }) => {
-    if (listening) listener(payload);
-  });
-  return () => {
-    listening = false;
-    void stopping.then((stop) => stop());
   };
 }
 

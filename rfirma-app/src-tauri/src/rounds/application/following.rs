@@ -355,12 +355,9 @@ fn who_signed_since(
         .collect()
 }
 
-/// Consulta ya y después de cada espera, hasta que `wait` diga que no hay más.
+/// Consulta después de cada espera, hasta que `wait` diga que no hay más.
 pub fn keep_checking(check: impl Fn(), wait: impl Fn() -> bool) {
-    loop {
+    while wait() {
         check();
-        if !wait() {
-            return;
-        }
     }
 }

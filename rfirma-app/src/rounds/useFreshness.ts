@@ -33,7 +33,7 @@ export function useFreshness(
     byId: {},
     now: clock(),
   }));
-  // El backend consulta al arrancar, a la vez que se abre la ventana.
+  // La ventana consulta al abrirse.
   const lastStart = useRef(now.getTime());
 
   const noteKnown = useCallback(

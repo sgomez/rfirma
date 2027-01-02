@@ -15,9 +15,7 @@ import type { RoundList } from "./rounds/useRoundList";
 interface RoundsInProgressInput {
   roundList: RoundList;
   documents: Pick<Documents, "tabs" | "activate" | "close">;
-  shared: Pick<SharedRounds, "show" | "forget" | "inHand">;
-  /** La que la persona está viendo, o `null`. */
-  inFrontId: string | null;
+  shared: Pick<SharedRounds, "show" | "forget" | "inHand" | "inFrontId">;
   /** Hay una firma o un enlace a medias, y no se puede poner otro documento delante. */
   locked: boolean;
   /** Deja a la vista los documentos, si los tapaba otra cosa. */
@@ -39,7 +37,7 @@ type Notice = ({ kind: "signed" } & SomeoneSigned) | ({ kind: "completed" } & Co
 export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgress {
   const {
     roundList: { rounds, unattended, catchUp, backend },
-    inFrontId,
+    shared: { inFrontId },
     locked,
   } = input;
   const { t } = useTranslation();
@@ -57,7 +55,7 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
           ...signed.map((one) => ({ kind: "signed" as const, ...one })),
           ...completed.map((one) => ({ kind: "completed" as const, ...one })),
         ];
-        const elsewhere = arrived.filter(({ id }) => id !== latest.current.inFrontId);
+        const elsewhere = arrived.filter(({ id }) => id !== latest.current.shared.inFrontId);
         const isCompleted = (id: string) => completed.some((one) => one.id === id);
         setNotices((was) => [...was.filter(({ id }) => !isCompleted(id)), ...elsewhere]);
       }),
@@ -79,6 +77,9 @@ export function useRoundsInProgress(input: RoundsInProgressInput): RoundsInProgr
     if (inFrontId === null || pending === undefined) return;
     void catchUp(inFrontId, latest.current.shared.inHand.openAgain).catch(() => {});
   }, [inFrontId, pending, catchUp]);
+
+  // Aquí y no en `useRoundList`: lo que encuentre se pierde si sale antes de las suscripciones de arriba.
+  useEffect(() => void backend.check().catch(() => {}), [backend]);
 
   const select = async (id: string) => {
     const { documents, shared, onUncover } = latest.current;

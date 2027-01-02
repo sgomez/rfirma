@@ -78,6 +78,7 @@ const statusPort = tauriStatusPort();
 // pintada de `RootView` lo habría dejado sin compartir.
 const externalDestinations = tauriExternalDestinationOpener();
 const clock = () => new Date();
+const rounds = tauriRounds();
 const titlebar =
   menuAnchorFor(navigator.userAgent) === "titlebar"
     ? tauriNativeTitlebar()
@@ -134,7 +135,7 @@ function RootView() {
           signer: tauriSigningBackend(),
           opener: tauriSignedDocumentOpener(),
           massSigning: tauriMassSigning(),
-          rounds: tauriRounds(),
+          rounds,
           roundStamps: tauriRoundStampComposer(),
           googleAccount: tauriGoogleAccount(),
           versions: tauriVersionCheck(),
