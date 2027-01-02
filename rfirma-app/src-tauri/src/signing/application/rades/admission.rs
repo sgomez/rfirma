@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use crate::signing::domain::bridge::{BridgeError, Format, SignatureOperation};
 use crate::site::domain::protocol::pairs_of;
 
+pub(super) const ASICS_FILENAME: &str = "asicsFilename";
 pub(super) const MODE: &str = "mode";
 pub(super) const ONLY_THE_SIGNER: &str = "includeOnlySignningCertificate";
 pub(super) const PRECALCULATED_HASH: &str = "precalculatedHashAlgorithm";
@@ -28,13 +29,12 @@ pub(super) const POSTAL_CODE: &str = "signatureProductionPostalCode";
 const ALWAYS_TRUE: [&str; 2] = ["signingCertificateV2", "includeSigningTimeAttribute"];
 const PROTOCOL_ONLY: [&str; 3] = ["format", "headless", "mandatoryCertSelection"];
 const CMS_KEYS: [&str; 2] = [MODE, ONLY_THE_SIGNER];
-const CADES_KEYS: [&str; 15] = [
+const CADES_KEYS: [&str; 14] = [
     EXP_POLICY,
     POLICY_IDENTIFIER,
     POLICY_HASH,
     POLICY_HASH_ALGORITHM,
     POLICY_QUALIFIER,
-    PRECALCULATED_HASH,
     CONTENT_TYPE_OID,
     CONTENT_DESCRIPTION,
     INCLUDE_MIME_TYPE,
@@ -58,6 +58,14 @@ pub(super) fn keys_of(
         (Format::Cades, SignatureOperation::Sign) => Ok(AdmittedKeys(&[
             &CMS_KEYS,
             &CADES_KEYS,
+            &[PRECALCULATED_HASH],
+            &PROTOCOL_ONLY,
+            &ALWAYS_TRUE,
+        ])),
+        (Format::CadesAsicS, SignatureOperation::Sign) => Ok(AdmittedKeys(&[
+            &CMS_KEYS,
+            &CADES_KEYS,
+            &[ASICS_FILENAME],
             &PROTOCOL_ONLY,
             &ALWAYS_TRUE,
         ])),

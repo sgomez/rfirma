@@ -246,3 +246,32 @@ fn a_rades_cades_with_policy_commitment_roles_and_location_validates() {
     assert_eq!(openssl_cms_verify(&signature, None), CHALLENGE);
     the_original_validator_accepts(&signature);
 }
+
+#[test]
+#[ignore = "grada C con la feature rades: necesita el token y librfirma_crypto.so"]
+fn a_rades_asic_s_holds_a_signature_the_bridge_and_openssl_accept_with_rsa_and_ec_keys() {
+    let rsa = signing_certificate();
+    let ec = certificate_labelled(ACTIVE_EC);
+    let ecdsa = ecdsa_composed_for_the_ec_certificate(&ec);
+    let challenge = write_to_target("rades-asic-s-reto.bin", CHALLENGE);
+
+    for (key, certificate, algorithm) in [
+        ("rsa", &rsa, SignatureAlgorithm::Sha256Rsa),
+        ("ecdsa", &ec, ecdsa),
+    ] {
+        let container = a_rades_signed_by(Format::CadesAsicS, certificate, algorithm, &[]);
+
+        let container = rades::asic::Container::open(&container).expect("rades abre su ASiC-S");
+        assert_eq!(container.data_objects()[0].content(), CHALLENGE, "{key}");
+        let signature = write_to_target(
+            &format!("rades-asic-s-{key}.p7s"),
+            container.signature_files()[0].bytes(),
+        );
+        assert_eq!(
+            openssl_cms_verify(&signature, Some(&challenge)),
+            CHALLENGE,
+            "{key}"
+        );
+        the_original_validator_accepts(&signature);
+    }
+}

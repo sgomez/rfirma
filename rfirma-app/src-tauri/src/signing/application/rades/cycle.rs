@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use super::admission::{keys_of, MODE, ONLY_THE_SIGNER, PRECALCULATED_HASH};
 use super::algorithm::{digest_algorithm, rades_algorithm};
 use super::options::options_of;
+use super::{asic_s, Pending};
 use super::{decoded, rades_failed, Rades};
 use crate::signing::domain::bridge::{
     BridgeError, Format, PostSignRequest, PreSignBlock, PreSignRequest, PreSignature,
@@ -87,9 +88,7 @@ impl Bridge for Rades {
             ));
         }
         let value = decoded(signed.pkcs1_b64(), "el PKCS#1")?;
-        pending
-            .complete(&[SignatureValue::new(value)])
-            .map_err(rades_failed)
+        pending.complete(&[SignatureValue::new(value)])
     }
 }
 
@@ -116,7 +115,7 @@ fn pending_of(
     session: &Session,
     document_b64: &str,
     chain_b64: &str,
-) -> Result<cades::PendingSignature, BridgeError> {
+) -> Result<Pending, BridgeError> {
     let algorithm = rades_algorithm(&session.algorithm)?;
     let format = signed_as(format, operation, algorithm.digest_algorithm());
     let keys = keys_of(format, operation)?;
@@ -127,7 +126,6 @@ fn pending_of(
         return Err(BridgeError::InvalidArgument("la cadena de certificados"));
     }
     let signer = chain.remove(0);
-    let content = content_of(&parameters, &document, algorithm.digest_algorithm())?;
     let certificates = if parameters
         .get(ONLY_THE_SIGNER)
         .is_some_and(|value| value.eq_ignore_ascii_case("true"))
@@ -138,14 +136,26 @@ fn pending_of(
     };
     let signing_time =
         SigningTime::from_unix_seconds(session.signing_time).map_err(rades_failed)?;
+    let options = || {
+        options_of(&parameters, algorithm.digest_algorithm())
+            .map(|options| options.certificates(certificates.clone()))
+    };
+    if format == Format::CadesAsicS {
+        return asic_s::pending_of(
+            &parameters,
+            &document,
+            &signer,
+            algorithm,
+            signing_time,
+            &options()?,
+        );
+    }
+    let content = content_of(&parameters, &document, algorithm.digest_algorithm())?;
     match format {
-        Format::Cades => {
-            let options =
-                options_of(&parameters, algorithm.digest_algorithm())?.certificates(certificates);
-            cades::sign(content, &signer, algorithm, signing_time, &options)
-        }
+        Format::Cades => cades::sign(content, &signer, algorithm, signing_time, &options()?),
         _ => cades::sign_bare(content, &signer, algorithm, signing_time, &certificates),
     }
+    .map(Pending::Cades)
     .map_err(rades_failed)
 }
 
