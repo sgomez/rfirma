@@ -15,6 +15,7 @@ guards=(
     testing_stays_out_of_production
     typography_stays_in_the_tokens
     integration_tests_are_registered
+    rades_stays_out_of_packages
 )
 
 PATH="$HOME/.cargo/bin:$PATH"
