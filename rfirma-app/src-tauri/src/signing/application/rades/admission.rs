@@ -17,10 +17,18 @@ pub(super) const POLICY_IDENTIFIER: &str = "policyIdentifier";
 pub(super) const POLICY_HASH: &str = "policyIdentifierHash";
 pub(super) const POLICY_HASH_ALGORITHM: &str = "policyIdentifierHashAlgorithm";
 pub(super) const POLICY_QUALIFIER: &str = "policyQualifier";
+pub(super) const COMMITMENTS: &str = "commitmentTypeIndications";
+pub(super) const COMMITMENT_PREFIX: &str = "commitmentTypeIndication";
+pub(super) const COMMITMENT_IDENTIFIER: &str = "Identifier";
+pub(super) const COMMITMENT_QUALIFIERS: &str = "CommitmentTypeQualifiers";
+pub(super) const CLAIMED_ROLES: &str = "signerClaimedRoles";
+pub(super) const CITY: &str = "signatureProductionCity";
+pub(super) const COUNTRY: &str = "signatureProductionCountry";
+pub(super) const POSTAL_CODE: &str = "signatureProductionPostalCode";
 const ALWAYS_TRUE: [&str; 2] = ["signingCertificateV2", "includeSigningTimeAttribute"];
 const PROTOCOL_ONLY: [&str; 3] = ["format", "headless", "mandatoryCertSelection"];
 const CMS_KEYS: [&str; 2] = [MODE, ONLY_THE_SIGNER];
-const CADES_KEYS: [&str; 10] = [
+const CADES_KEYS: [&str; 15] = [
     EXP_POLICY,
     POLICY_IDENTIFIER,
     POLICY_HASH,
@@ -31,6 +39,11 @@ const CADES_KEYS: [&str; 10] = [
     CONTENT_DESCRIPTION,
     INCLUDE_MIME_TYPE,
     MIME_TYPE,
+    COMMITMENTS,
+    CLAIMED_ROLES,
+    CITY,
+    COUNTRY,
+    POSTAL_CODE,
 ];
 
 /// Las listas de claves que valen en un formato y una operación.
@@ -60,7 +73,7 @@ impl AdmittedKeys {
         let parameters: BTreeMap<String, String> = pairs_of(extra_params).into_iter().collect();
         for (key, value) in &parameters {
             let key_str = key.as_str();
-            if !self.0.iter().any(|keys| keys.contains(&key_str)) {
+            if !self.contains(key_str) {
                 return Err(BridgeError::NotSupported(key.clone()));
             }
             if ALWAYS_TRUE.contains(&key_str) && !value.eq_ignore_ascii_case("true") {
@@ -69,4 +82,23 @@ impl AdmittedKeys {
         }
         Ok(parameters)
     }
+
+    fn contains(&self, key: &str) -> bool {
+        // Las claves indexadas entran con la que dice cuántas hay.
+        let listed = if commitment_index(key).is_some() {
+            COMMITMENTS
+        } else {
+            key
+        };
+        self.0.iter().any(|keys| keys.contains(&listed))
+    }
+}
+
+/// El índice, tal como viene escrito, de una clave de un compromiso.
+pub(super) fn commitment_index(key: &str) -> Option<&str> {
+    let tail = key.strip_prefix(COMMITMENT_PREFIX)?;
+    let index = tail
+        .strip_suffix(COMMITMENT_IDENTIFIER)
+        .or_else(|| tail.strip_suffix(COMMITMENT_QUALIFIERS))?;
+    (!index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit())).then_some(index)
 }

@@ -116,3 +116,22 @@ fn a_sha1_precalculated_hash_is_signed_with_a_sha1_signature() {
     assert_eq!(decoded(&signature).content(), None);
     openssl_verifies(&signature, Some(A_DOCUMENT));
 }
+
+#[test]
+fn a_cms_with_sha1_carries_the_roles_and_the_location_the_site_declares() {
+    let chain = a_chain_with(an_rsa_key());
+
+    let signature = signed(
+        Format::Cms,
+        &chain,
+        A_DOCUMENT,
+        "SHA1withRSA",
+        "signerClaimedRoles=Directora\nsignatureProductionCity=Sevilla\n",
+    )
+    .expect("sale como CAdES");
+
+    let signature = decoded(&signature);
+    let signer = &signature.signers()[0];
+    assert!(signer.signer_attributes().is_some());
+    assert!(signer.signer_location().is_some());
+}

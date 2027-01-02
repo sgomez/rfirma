@@ -212,3 +212,37 @@ fn rades_signs_with_sha1_and_the_bridge_and_openssl_accept_it() {
         }
     }
 }
+
+#[test]
+#[ignore = "grada C con la feature rades: necesita el token y librfirma_crypto.so"]
+fn a_rades_cades_with_policy_commitment_roles_and_location_validates() {
+    let declared = [
+        &THE_AGE_POLICY[..],
+        &[
+            ("commitmentTypeIndications", "1"),
+            ("commitmentTypeIndication0Identifier", "1"),
+            ("signerClaimedRoles", "Directora|Apoderada"),
+            ("signatureProductionCity", "Sevilla"),
+            ("signatureProductionCountry", "ES"),
+            ("signatureProductionPostalCode", "41001"),
+        ],
+    ]
+    .concat();
+
+    let signed = a_rades_signed_by(
+        Format::Cades,
+        &signing_certificate(),
+        SignatureAlgorithm::Sha256Rsa,
+        &declared,
+    );
+    let signature = write_to_target("rades-cades-atributos.p7s", &signed);
+
+    let decoded = rades::cades::decode(&signed).expect("rades lee su CAdES");
+    let signer = &decoded.signers()[0];
+    assert!(signer.signature_policy().is_some());
+    assert_eq!(signer.commitment_types().len(), 1);
+    assert!(signer.signer_attributes().is_some());
+    assert!(signer.signer_location().is_some());
+    assert_eq!(openssl_cms_verify(&signature, None), CHALLENGE);
+    the_original_validator_accepts(&signature);
+}
