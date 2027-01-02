@@ -220,6 +220,7 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
         .any(|window| window == needle)
 }
 
+mod asic_s;
 mod attributes;
 mod cades;
 mod cosign;
@@ -227,11 +228,11 @@ mod countersign;
 mod sha1;
 
 #[test]
-fn rades_signs_cms_and_cades_and_nothing_else_yet() {
+fn rades_signs_cms_cades_and_its_asic_s_and_nothing_else_yet() {
     for format in Format::ALL {
         assert_eq!(
             Rades::signs(format),
-            matches!(format, Format::Cms | Format::Cades),
+            matches!(format, Format::Cms | Format::Cades | Format::CadesAsicS),
             "{format}"
         );
     }

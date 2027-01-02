@@ -11,6 +11,7 @@ use super::algorithm::{digest_algorithm, rades_algorithm};
 use super::cosign;
 use super::countersign::{self, Target};
 use super::options::options_of;
+use super::{asic_s, Pending};
 use super::{decoded, rades_failed, Rades};
 use crate::signing::domain::bridge::{
     BridgeError, Format, PostSignRequest, PreSignBlock, PreSignRequest, PreSignature,
@@ -80,12 +81,12 @@ impl Bridge for Rades {
             request.certificate_chain_b64,
         )?;
         let values = values_for(&blocks_of(&pending), sealed.signed())?;
-        pending.complete(&values).map_err(rades_failed)
+        pending.complete(&values)
     }
 }
 
 /// Un bloque por dato a firmar; la posición distingue a dos con la misma huella.
-fn blocks_of(pending: &cades::PendingSignature) -> Vec<PreSignBlock> {
+fn blocks_of(pending: &Pending) -> Vec<PreSignBlock> {
     pending
         .data_to_sign()
         .iter()
@@ -130,7 +131,7 @@ fn pending_of(
     session: &Session,
     document_b64: &str,
     chain_b64: &str,
-) -> Result<cades::PendingSignature, BridgeError> {
+) -> Result<Pending, BridgeError> {
     let algorithm = rades_algorithm(&session.algorithm)?;
     let digest = algorithm.digest_algorithm();
     let format = signed_as(format, session.operation, digest);
@@ -152,20 +153,34 @@ fn pending_of(
     };
     let signing_time =
         SigningTime::from_unix_seconds(session.signing_time).map_err(rades_failed)?;
+    if format == Format::CadesAsicS {
+        let options = options_of(&parameters, digest)?.certificates(certificates);
+        return asic_s::pending_of(
+            &parameters,
+            &document,
+            &signer,
+            algorithm,
+            signing_time,
+            &options,
+        );
+    }
     if format != Format::Cades {
         let content = content_of(&parameters, &document, digest)?;
         return cades::sign_bare(content, &signer, algorithm, signing_time, &certificates)
+            .map(in_a_cms)
             .map_err(rades_failed);
     }
     let options = options_of(&parameters, digest)?.certificates(certificates);
     match session.operation {
         SignatureOperation::Sign => {
             let content = content_of(&parameters, &document, digest)?;
-            cades::sign(content, &signer, algorithm, signing_time, &options).map_err(rades_failed)
+            cades::sign(content, &signer, algorithm, signing_time, &options)
+                .map(in_a_cms)
+                .map_err(rades_failed)
         }
         SignatureOperation::Cosign => {
             is_explicit(&parameters)?;
-            cosign::pending(&document, &signer, algorithm, signing_time, &options)
+            cosign::pending(&document, &signer, algorithm, signing_time, &options).map(in_a_cms)
         }
         SignatureOperation::Countersign => {
             is_explicit(&parameters)?;
@@ -178,8 +193,13 @@ fn pending_of(
                 signing_time,
                 &options,
             )
+            .map(in_a_cms)
         }
     }
+}
+
+fn in_a_cms(pending: cades::PendingSignature) -> Pending {
+    Pending::Cades(Box::new(pending))
 }
 
 /// Un CMS sale como CAdES con SHA-1, que `sign_bare` no admite, y al multifirmar, como con el puente.

@@ -57,18 +57,6 @@ fn without_rades_a_cms_and_a_cades_for_the_site_go_to_the_bridge() {
     }
 }
 
-#[cfg(feature = "rades")]
-#[test]
-fn with_rades_the_cades_asic_s_still_goes_to_the_bridge() {
-    let refused = a_site_signature_begun_in(Format::CadesAsicS, &SigningSession::default())
-        .expect_err("el puente no está en grada A");
-
-    assert!(
-        format!("{refused:?}").contains("no hay libreria en grada A"),
-        "{refused:?}"
-    );
-}
-
 /// Un token que devuelve un `ECDSA-Sig-Value` con la forma debida, sin firmar nada.
 #[cfg(feature = "rades")]
 struct AnEcdsaShapedToken;
@@ -113,12 +101,10 @@ impl crate::signing::ports::Signer for AnEcdsaShapedToken {
 }
 
 #[cfg(feature = "rades")]
-#[test]
-fn with_rades_a_cms_for_the_site_is_presigned_and_postsigned_without_the_bridge() {
+fn signed_for_the_site_without_the_bridge(format: Format) -> Vec<u8> {
     let session = SigningSession::default();
 
-    a_site_signature_begun_in(Format::Cms, &session)
-        .expect("rades prefirma el CMS sin el hilo del puente");
+    a_site_signature_begun_in(format, &session).expect("rades prefirma sin el hilo del puente");
     sign_on_token(
         &AnEcdsaShapedToken,
         &session,
@@ -127,6 +113,23 @@ fn with_rades_a_cms_for_the_site_is_presigned_and_postsigned_without_the_bridge(
     .expect("el token firma");
     let signed = finish(&NoIsolate, &session).expect("rades postfirma sin el hilo del puente");
 
-    let decoded = ::rades::cades::decode(signed.completed.signed_document()).expect("sale un CMS");
+    signed.completed.signed_document().to_vec()
+}
+
+#[cfg(feature = "rades")]
+#[test]
+fn with_rades_a_cms_for_the_site_is_presigned_and_postsigned_without_the_bridge() {
+    let signed = signed_for_the_site_without_the_bridge(Format::Cms);
+
+    let decoded = ::rades::cades::decode(&signed).expect("sale un CMS");
     assert_eq!(decoded.content(), Some(SITE_DATA));
+}
+
+#[cfg(feature = "rades")]
+#[test]
+fn with_rades_a_cades_asic_s_for_the_site_is_presigned_and_postsigned_without_the_bridge() {
+    let signed = signed_for_the_site_without_the_bridge(Format::CadesAsicS);
+
+    let container = ::rades::asic::Container::open(&signed).expect("sale un ASiC-S");
+    assert_eq!(container.data_objects()[0].content(), SITE_DATA);
 }

@@ -1,4 +1,4 @@
-//! `Rades`, el `Bridge` de CMS y CAdES hecho en Rust sobre rades: prefirma y postfirma sin puente, y lo que rades no hace rechazado antes del PIN (ADR-0001, ADR-0016).
+//! `Rades`, el `Bridge` de CMS, CAdES y CAdES-ASiC-S hecho en Rust sobre rades: prefirma y postfirma sin puente, y lo que rades no hace rechazado antes del PIN (ADR-0001, ADR-0016).
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -8,6 +8,7 @@ use crate::signing::domain::bridge::{BridgeError, Format};
 
 mod admission;
 mod algorithm;
+mod asic_s;
 mod cosign;
 mod countersign;
 mod cycle;
@@ -37,7 +38,7 @@ impl Rades {
 
     /// Si rades firma ese formato en lugar del puente.
     pub fn signs(format: Format) -> bool {
-        matches!(format, Format::Cms | Format::Cades)
+        matches!(format, Format::Cms | Format::Cades | Format::CadesAsicS)
     }
 }
 
@@ -49,6 +50,29 @@ fn decoded(b64: &str, what: &'static str) -> Result<Vec<u8>, BridgeError> {
 
 fn rades_failed(error: ::rades::Error) -> BridgeError {
     BridgeError::Failed(error.to_string())
+}
+
+/// La firma a medias: un CMS suelto o el que va dentro de un ASiC-S.
+enum Pending {
+    Cades(Box<::rades::cades::PendingSignature>),
+    AsicS(Box<::rades::asic::PendingSignature>),
+}
+
+impl Pending {
+    fn data_to_sign(&self) -> &[::rades::DataToSign] {
+        match self {
+            Self::Cades(pending) => pending.data_to_sign(),
+            Self::AsicS(pending) => pending.data_to_sign(),
+        }
+    }
+
+    fn complete(self, values: &[::rades::SignatureValue]) -> Result<Vec<u8>, BridgeError> {
+        match self {
+            Self::Cades(pending) => (*pending).complete(values),
+            Self::AsicS(pending) => (*pending).complete(values).map(|(container, _)| container),
+        }
+        .map_err(rades_failed)
+    }
 }
 
 #[cfg(test)]

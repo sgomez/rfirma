@@ -22,6 +22,8 @@ const SHA1: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.14.3.2.26");
 const ALGORITHM: &str = "SHA256withRSA";
 const MULTISIGNABLE: [Format; 2] = [Format::Cades, Format::Cms];
 
+type Change = fn(&mut Vec<PreSignBlock>);
+
 /// Un firmante con su propia serie: openssl busca el certificado por emisor y serie.
 fn a_signer() -> Chain {
     static SERIAL: AtomicU32 = AtomicU32::new(10);
@@ -279,7 +281,7 @@ fn a_missing_an_extra_or_a_repeated_block_makes_the_postsign_fail() {
     let signer = a_signer();
     let presigned =
         presigned(Format::Cades, &signer, &tree, ALGORITHM, "target=tree\n").expect("prefirma");
-    let changes: [(&str, fn(&mut Vec<PreSignBlock>)); 5] = [
+    let changes: [(&str, Change); 5] = [
         ("falta uno", |blocks| {
             blocks.pop();
         }),

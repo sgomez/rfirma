@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use crate::signing::domain::bridge::{BridgeError, Format, SignatureOperation};
 use crate::site::domain::protocol::pairs_of;
 
+pub(super) const ASICS_FILENAME: &str = "asicsFilename";
 pub(super) const MODE: &str = "mode";
 pub(super) const TARGET: &str = "target";
 pub(super) const ONLY_THE_SIGNER: &str = "includeOnlySignningCertificate";
@@ -104,6 +105,18 @@ pub(super) fn keys_of(
             ],
             never_true: &[ALLOW_LT_SIGNATURE, INCLUDE_MIME_TYPE],
             ignores_the_tsa: true,
+        }),
+        (Format::CadesAsicS, SignatureOperation::Sign) => Ok(AdmittedKeys {
+            lists: &[
+                &CMS_KEYS,
+                &CADES_KEYS,
+                &ABOUT_THE_CONTENT,
+                &[ASICS_FILENAME],
+                &PROTOCOL_ONLY,
+                &ALWAYS_TRUE,
+            ],
+            never_true: &[],
+            ignores_the_tsa: false,
         }),
         _ => Err(BridgeError::UnsupportedOperation(format, operation)),
     }
