@@ -1,6 +1,6 @@
 //! La traducción de los algoritmos que nombra la sede a los de rades.
 
-use ::rades::{DigestAlgorithm, PolicyHashAlgorithm};
+use ::rades::{DigestAlgorithm, ObjectIdentifier, PolicyHashAlgorithm};
 
 use super::admission::{POLICY_HASH_ALGORITHM, PRECALCULATED_HASH};
 use crate::identity::domain::algorithm::SignatureAlgorithm;
@@ -25,6 +25,17 @@ pub(super) fn rades_algorithm(name: &str) -> Result<::rades::SignatureAlgorithm,
             SignatureAlgorithm::Sha512Ecdsa => Ecdsa(Sha512),
         },
     )
+}
+
+/// El identificador de la huella en un CMS; `None` si es de las que la sede no puede pedir.
+pub(super) fn digest_oid(digest: DigestAlgorithm) -> Option<ObjectIdentifier> {
+    Some(ObjectIdentifier::new_unwrap(match digest {
+        DigestAlgorithm::Sha1 => "1.3.14.3.2.26",
+        DigestAlgorithm::Sha256 => "2.16.840.1.101.3.4.2.1",
+        DigestAlgorithm::Sha384 => "2.16.840.1.101.3.4.2.2",
+        DigestAlgorithm::Sha512 => "2.16.840.1.101.3.4.2.3",
+        _ => return None,
+    }))
 }
 
 pub(super) fn digest_algorithm(name: &str) -> Result<DigestAlgorithm, BridgeError> {
