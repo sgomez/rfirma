@@ -2,7 +2,7 @@
 name = "rfirma"
 version = "0.19.0"
 edition = "2021"
-rust-version = "1.89"
+rust-version = "1.94"
 description = "rfirma: firma y cofirma de PDFs en PAdES con firma visible."
 license = "EUPL-1.2"
 publish = false
@@ -138,7 +138,7 @@ serde = { version = "1", features = ["derive"] }
 # mano (ADR-0010). Se lee primero a `Value` para mirar la "version" antes de
 # deserializar: un fichero de una version futura se aparta, no se interpreta.
 serde_json = "1"
-tauri = { version = "2.12", features = [] }
+tauri = { version = "2.13", features = [] }
 # Una `file://` de la línea de órdenes pasa a ruta con su decodificado bien hecho. Ya estaba
 # en el árbol como dependencia transitiva; aquí solo se hace directa.
 url = "2"
@@ -235,10 +235,10 @@ rades = { version = "0.2", optional = true }
 # API de GIO, no una llamada a `xdg-mime` por linea de comandos. Ya estaba en
 # el arbol como dependencia transitiva de tauri (via el GTK que trae
 # webkit2gtk); aqui solo se hace directa.
-gio = "0.18"
+gio = "0.22"
 # Diálogo modal nativo GTK3 para la solicitud de PIN interactiva en Linux.
-gtk = "0.18"
-glib = "0.18"
+gtk = "0.19"
+glib = "0.22"
 # El llavero del escritorio para el PIN del Almacén de rFirma: el portal de
 # secretos dentro del flatpak, Secret Service por D-Bus fuera de él (ADR-0034).
 oo7 = "0.5"
