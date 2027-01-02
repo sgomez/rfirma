@@ -32,7 +32,7 @@ pub(super) fn pending_of(
     Container::new_s(data_object)
         .map_err(refused_name)?
         .sign_cades(signer, algorithm, signing_time, options)
-        .map(Pending::AsicS)
+        .map(|pending| Pending::AsicS(Box::new(pending)))
         .map_err(rades_failed)
 }
 

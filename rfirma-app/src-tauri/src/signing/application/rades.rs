@@ -52,8 +52,8 @@ fn rades_failed(error: ::rades::Error) -> BridgeError {
 
 /// La firma a medias: un CMS suelto o el que va dentro de un ASiC-S.
 enum Pending {
-    Cades(::rades::cades::PendingSignature),
-    AsicS(::rades::asic::PendingSignature),
+    Cades(Box<::rades::cades::PendingSignature>),
+    AsicS(Box<::rades::asic::PendingSignature>),
 }
 
 impl Pending {
@@ -66,8 +66,8 @@ impl Pending {
 
     fn complete(self, values: &[::rades::SignatureValue]) -> Result<Vec<u8>, BridgeError> {
         match self {
-            Self::Cades(pending) => pending.complete(values),
-            Self::AsicS(pending) => pending.complete(values).map(|(container, _)| container),
+            Self::Cades(pending) => (*pending).complete(values),
+            Self::AsicS(pending) => (*pending).complete(values).map(|(container, _)| container),
         }
         .map_err(rades_failed)
     }

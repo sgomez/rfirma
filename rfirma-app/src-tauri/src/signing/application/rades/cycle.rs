@@ -155,7 +155,7 @@ fn pending_of(
         Format::Cades => cades::sign(content, &signer, algorithm, signing_time, &options()?),
         _ => cades::sign_bare(content, &signer, algorithm, signing_time, &certificates),
     }
-    .map(Pending::Cades)
+    .map(|pending| Pending::Cades(Box::new(pending)))
     .map_err(rades_failed)
 }
 
