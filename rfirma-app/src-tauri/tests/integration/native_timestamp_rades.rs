@@ -49,8 +49,12 @@ fn every_format_leaves_stamped_and_openssl_and_the_bridge_accept_the_stamp_and_t
         for format in STAMPED {
             let name = format!("rades-sello-{format:?}-{key}");
 
-            let signed =
-                a_rades_signed_by(format, certificate, algorithm, &[("tsaURL", tsa.url())]);
+            let signed = a_rades_signed_by(
+                format,
+                certificate,
+                algorithm,
+                &[("mode", "implicit"), ("tsaURL", tsa.url())],
+            );
 
             let (signature, content) = if format == Format::CadesAsicS {
                 let container = rades::asic::Container::open(&signed).expect("se abre el ASiC-S");

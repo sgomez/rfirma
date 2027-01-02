@@ -93,7 +93,8 @@ fn a_signature_that_asks_for_a_stamp_leaves_with_the_one_of_its_own_value() {
     for format in STAMPED {
         let tsa = FakeTsa::that(Conduct::Stamps);
 
-        let signed = postsigned(&tsa, format, A_TSA).expect("la postfirma sale");
+        let signed = postsigned(&tsa, format, &format!("{A_TSA}mode=implicit\n"))
+            .expect("la postfirma sale");
 
         let signature = cms_in(format, &signed);
         let signer = only_signer(&signature);

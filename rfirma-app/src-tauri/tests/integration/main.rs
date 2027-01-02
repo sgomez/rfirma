@@ -41,6 +41,8 @@ mod local_ca_repair;
 mod local_ca_trust;
 #[cfg(unix)]
 mod masssign_cut;
+#[cfg(feature = "rades")]
+mod native_chains_rades;
 mod native_cycle;
 mod native_cycle_2027;
 mod native_cycle_cades;

@@ -259,8 +259,8 @@ fn content_of<'a>(
 
 fn is_explicit(parameters: &BTreeMap<String, String>) -> Result<bool, BridgeError> {
     match parameters.get(MODE).map(String::as_str) {
-        None | Some("implicit") => Ok(false),
-        Some("explicit") => Ok(true),
+        Some("implicit") => Ok(false),
+        None | Some("explicit") => Ok(true),
         Some(other) => Err(BridgeError::NotSupported(format!("{MODE}={other}"))),
     }
 }

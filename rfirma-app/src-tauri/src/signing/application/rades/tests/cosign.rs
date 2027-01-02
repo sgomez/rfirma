@@ -107,7 +107,7 @@ fn the_added_signer(before: &[u8], after: &[u8]) -> Signer {
 #[test]
 fn an_implicit_signature_gains_a_cades_signer_over_the_same_content() {
     for format in MULTISIGNABLE {
-        let first = signed(format, "SHA256withRSA", "");
+        let first = signed(format, "SHA256withRSA", "mode=implicit\n");
 
         let both = cosigned_with(format, &first, "SHA512withRSA", "");
 
@@ -130,7 +130,7 @@ fn an_ec_signature_is_cosigned_with_an_ec_key() {
             &chain,
             document,
             "SHA256withECDSA",
-            "",
+            "mode=implicit\n",
         )
         .expect("sale")
     };
@@ -237,7 +237,7 @@ fn what_is_not_a_signature_is_refused_as_such() {
 
 #[test]
 fn the_mode_is_admitted_and_the_signature_that_comes_decides_the_shape() {
-    let implicit = signed(Format::Cades, "SHA256withRSA", "");
+    let implicit = signed(Format::Cades, "SHA256withRSA", "mode=implicit\n");
     let explicit = signed(Format::Cades, "SHA256withRSA", "mode=explicit\n");
 
     for mode in ["mode=implicit\n", "mode=explicit\n"] {
@@ -256,7 +256,7 @@ fn sha1_and_every_attribute_go_together_in_a_cosignature() {
          signerClaimedRoles=Directora\nsignatureProductionCity=Sevilla\n"
     );
     for format in MULTISIGNABLE {
-        let first = signed(format, "SHA256withRSA", "");
+        let first = signed(format, "SHA256withRSA", "mode=implicit\n");
 
         let both = cosigned_with(format, &first, "SHA1withRSA", &declared);
 
@@ -273,7 +273,7 @@ fn sha1_and_every_attribute_go_together_in_a_cosignature() {
 #[test]
 fn a_tsa_neither_stamps_nor_fails_a_cosignature() {
     for format in MULTISIGNABLE {
-        let first = signed(format, "SHA256withRSA", "");
+        let first = signed(format, "SHA256withRSA", "mode=implicit\n");
 
         let both = cosigned_with(format, &first, "SHA256withRSA", A_TSA_THAT_IS_NOT_A_URL);
 
@@ -285,7 +285,7 @@ fn a_tsa_neither_stamps_nor_fails_a_cosignature() {
 #[test]
 fn the_keys_that_mean_nothing_in_a_cosignature_are_refused_with_their_name() {
     for format in MULTISIGNABLE {
-        let first = signed(format, "SHA256withRSA", "");
+        let first = signed(format, "SHA256withRSA", "mode=implicit\n");
         for (declared, named) in [
             ("target=leafs", "target"),
             (
@@ -309,7 +309,7 @@ fn the_keys_that_mean_nothing_in_a_cosignature_are_refused_with_their_name() {
 
 #[test]
 fn not_allowing_the_lt_signatures_is_the_default_and_is_admitted() {
-    let first = signed(Format::Cades, "SHA256withRSA", "");
+    let first = signed(Format::Cades, "SHA256withRSA", "mode=implicit\n");
 
     let both = cosigned_with(
         Format::Cades,
@@ -410,7 +410,7 @@ fn an_operation_changed_after_the_presign_is_refused_by_the_postsign() {
 #[test]
 fn the_certificates_of_the_cosigner_go_in_as_they_do_in_a_signature() {
     let cosigner = the_cosigner();
-    let first = signed(Format::Cades, "SHA256withRSA", "");
+    let first = signed(Format::Cades, "SHA256withRSA", "mode=implicit\n");
     let ask = |extra_params| {
         completed(
             Format::Cades,

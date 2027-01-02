@@ -128,7 +128,7 @@ struct Asked<'a> {
 const SIGN: Asked<'static> = Asked {
     operation: SignatureOperation::Sign,
     algorithm: "SHA256withRSA",
-    extra_params: "",
+    extra_params: "mode=implicit\n",
 };
 
 fn presigned(rades: &Rades, chain: &Chain, asked: &Asked<'_>) -> Result<PreSignature, BridgeError> {
@@ -241,12 +241,20 @@ fn rades_signs_cms_cades_and_its_asic_s_and_nothing_else_yet() {
 }
 
 #[test]
-fn without_a_mode_the_cms_carries_the_document_and_openssl_verifies_it() {
+fn without_a_mode_the_cms_leaves_the_document_out_like_autofirma() {
     let chain = a_chain_with(an_rsa_key());
 
-    let signature = a_cms(&chain, &SIGN);
+    let signature = a_cms(
+        &chain,
+        &Asked {
+            extra_params: "",
+            ..SIGN
+        },
+    );
 
-    assert_eq!(openssl_verifies(&signature, None), A_DOCUMENT);
+    let decoded = ::rades::cades::decode(&signature).expect("rades lee su CMS");
+    assert_eq!(decoded.content(), None);
+    openssl_verifies(&signature, Some(A_DOCUMENT));
 }
 
 #[test]

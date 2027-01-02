@@ -50,7 +50,8 @@ fn countersigned(format: Format, signature: &[u8], extra_params: &str) -> Vec<u8
 
 fn signed(format: Format, extra_params: &str) -> Vec<u8> {
     let sign = SignatureOperation::Sign;
-    done(format, sign, &a_signer(), A_DOCUMENT, extra_params)
+    let extra_params = format!("mode=implicit\n{extra_params}");
+    done(format, sign, &a_signer(), A_DOCUMENT, &extra_params)
 }
 
 /// Dos firmantes, y el primero con una contrafirma.
