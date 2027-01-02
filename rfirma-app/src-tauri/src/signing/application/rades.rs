@@ -10,6 +10,7 @@ mod admission;
 mod algorithm;
 mod asic_s;
 mod cosign;
+mod countersign;
 mod cycle;
 mod options;
 

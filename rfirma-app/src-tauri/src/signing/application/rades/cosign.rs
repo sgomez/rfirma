@@ -14,20 +14,29 @@ pub(super) fn pending(
     signing_time: SigningTime,
     options: &Options,
 ) -> Result<PendingSignature, BridgeError> {
-    let previous = cades::decode(signature)
-        .map_err(|error| BridgeError::DataRejected(DataRejection::NoSignData, error.to_string()))?;
+    let previous = previous_signature(signature)?;
     let content = match (previous.content(), algorithm.digest_algorithm()) {
         (None, Some(digest)) => Some(signed_digest(&previous, digest)?),
         _ => None,
     };
-    cades::co_sign(signature, content, signer, algorithm, signing_time, options).map_err(|error| {
-        match error {
-            ::rades::Error::ArchiveTimeStamp => {
-                BridgeError::NotSupported("cofirmar una firma con sello de archivo".to_owned())
-            }
-            other => rades_failed(other),
+    cades::co_sign(signature, content, signer, algorithm, signing_time, options)
+        .map_err(|error| unless_archived(error, "cofirmar"))
+}
+
+/// La firma que llega para multifirmarla.
+pub(super) fn previous_signature(signature: &[u8]) -> Result<DecodedSignature, BridgeError> {
+    cades::decode(signature)
+        .map_err(|error| BridgeError::DataRejected(DataRejection::NoSignData, error.to_string()))
+}
+
+/// El fallo de rades, que con un sello de archivo dice qué operación no admite.
+pub(super) fn unless_archived(error: ::rades::Error, operation: &str) -> BridgeError {
+    match error {
+        ::rades::Error::ArchiveTimeStamp => {
+            BridgeError::NotSupported(format!("{operation} una firma con sello de archivo"))
         }
-    })
+        other => rades_failed(other),
+    }
 }
 
 /// La huella del contenido que firmó un firmante anterior; la de una contrafirma no vale, porque es de otra firma.

@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use base64::Engine;
 use rfirma_lib::identity::adapters::pkcs11;
 use rfirma_lib::identity::domain::algorithm::SignatureAlgorithm;
 use rfirma_lib::identity::domain::certificate::TokenCertificate;
@@ -9,10 +10,11 @@ use rfirma_lib::identity::domain::protected_secret::ProtectedSecret;
 use rfirma_lib::signing::application::cycle::{self, SigningRequest};
 use rfirma_lib::signing::application::rades::Rades;
 use rfirma_lib::signing::domain::bridge::{Format, SignatureOperation};
+use rfirma_lib::signing::domain::document_signatures::{DocumentSignature, Validity};
 use rfirma_lib::signing::domain::{AdmissibleDocument, SignatureConfig, Waivers};
 
 use crate::support::native_cycle::{
-    a_cycle_signed_by, certificate_labelled, ecdsa_composed_for_the_ec_certificate,
+    a_cycle_signed_by, bridge, certificate_labelled, ecdsa_composed_for_the_ec_certificate,
     openssl_cms_finds_no_content_in, openssl_cms_verify, signing_certificate,
     the_original_validator_accepts, write_to_target, ACTIVE_EC, CHALLENGE, PIN,
 };
@@ -358,5 +360,128 @@ fn rades_cosigns_a_signature_of_autofirma_with_sha1_and_the_age_policy() {
     let signature = write_to_target("rades-cofirma-autofirma.p7s", &cosigned);
 
     assert_eq!(openssl_cms_verify(&signature, None), challenge);
+    the_original_validator_accepts(&signature);
+}
+
+fn assert_every_one_is_valid(signatures: &[DocumentSignature], name: &str) {
+    for signature in signatures {
+        assert_eq!(
+            signature.validity,
+            Validity::Valid,
+            "{name}: {:?}",
+            signature.validity_reason
+        );
+        assert_every_one_is_valid(&signature.countersignatures, name);
+    }
+}
+
+/// El puente lee válidos el firmante y cada una de sus contrafirmas, y openssl, el firmante.
+fn both_judges_accept_every_countersignature(signed: &[u8], name: &str) {
+    let signature = write_to_target(name, signed);
+    let report = bridge()
+        .previous_signatures(&base64::engine::general_purpose::STANDARD.encode(signed))
+        .expect("el puente lee las firmas");
+    assert_every_one_is_valid(report.signatures(), name);
+    assert_eq!(openssl_cms_verify(&signature, None), CHALLENGE, "{name}");
+    the_original_validator_accepts(&signature);
+}
+
+fn countersignatures_in(signers: &[rades::cades::Signer]) -> usize {
+    signers
+        .iter()
+        .map(|signer| {
+            signer.countersignatures().len() + countersignatures_in(signer.countersignatures())
+        })
+        .sum()
+}
+
+#[test]
+#[ignore = "grada C con la feature rades: necesita el token y librfirma_crypto.so"]
+fn rades_countersigns_the_leafs_and_the_tree_of_signatures_of_rades_and_of_the_bridge() {
+    let countersign = SignatureOperation::Countersign;
+    let rsa = signing_certificate();
+    let ec = certificate_labelled(ACTIVE_EC);
+    let signers = [
+        ("rsa", &rsa, SignatureAlgorithm::Sha256Rsa),
+        ("ecdsa", &ec, SignatureAlgorithm::Sha256Ecdsa),
+    ];
+
+    for (first_key, first_certificate, first_algorithm) in signers {
+        for format in [Format::Cades, Format::Cms] {
+            let by_rades = |operation, document: &[u8]| {
+                a_rades_cycle(
+                    format,
+                    operation,
+                    document,
+                    first_certificate,
+                    first_algorithm,
+                    &[("mode", "implicit")],
+                )
+            };
+            let by_the_bridge = |operation, document: &[u8]| {
+                a_cycle_signed_by(
+                    first_certificate,
+                    PIN,
+                    format,
+                    first_algorithm,
+                    document,
+                    operation,
+                    &[("mode", "implicit")],
+                )
+            };
+            let of_rades = by_rades(countersign, &by_rades(SignatureOperation::Sign, CHALLENGE));
+            let of_the_bridge = by_the_bridge(
+                countersign,
+                &by_the_bridge(SignatureOperation::Sign, CHALLENGE),
+            );
+            for (engine, once) in [("rades", of_rades), ("puente", of_the_bridge)] {
+                for (key, certificate, algorithm) in signers {
+                    for (target, expected) in [("leafs", 2), ("tree", 3)] {
+                        let countersigned = a_rades_cycle(
+                            format,
+                            countersign,
+                            &once,
+                            certificate,
+                            algorithm,
+                            &[("target", target)],
+                        );
+                        let name = format!(
+                            "rades-contrafirma-{format:?}-{target}-{engine}-{first_key}-{key}.p7s"
+                        );
+
+                        let decoded =
+                            rades::cades::decode(&countersigned).expect("rades lee la contrafirma");
+                        assert_eq!(countersignatures_in(decoded.signers()), expected, "{name}");
+                        both_judges_accept_every_countersignature(&countersigned, &name);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "grada C con la feature rades: necesita el token y librfirma_crypto.so"]
+fn rades_countersigns_with_sha1_and_the_age_policy_and_both_judges_accept_it() {
+    let certificate = signing_certificate();
+    let first = a_rades_signed_by(
+        Format::Cades,
+        &certificate,
+        SignatureAlgorithm::Sha256Rsa,
+        &[],
+    );
+
+    let countersigned = a_rades_cycle(
+        Format::Cades,
+        SignatureOperation::Countersign,
+        &first,
+        &certificate,
+        SignatureAlgorithm::Sha1Rsa,
+        &THE_AGE_POLICY,
+    );
+
+    // Del lector del puente no se pide nada: da por rota cualquier firma SHA-1, también las suyas.
+    let signature = write_to_target("rades-contrafirma-sha1.p7s", &countersigned);
+    assert_eq!(openssl_cms_verify(&signature, None), CHALLENGE);
     the_original_validator_accepts(&signature);
 }

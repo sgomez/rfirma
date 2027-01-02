@@ -7,6 +7,7 @@ use crate::site::domain::protocol::pairs_of;
 
 pub(super) const ASICS_FILENAME: &str = "asicsFilename";
 pub(super) const MODE: &str = "mode";
+pub(super) const TARGET: &str = "target";
 pub(super) const ONLY_THE_SIGNER: &str = "includeOnlySignningCertificate";
 pub(super) const PRECALCULATED_HASH: &str = "precalculatedHashAlgorithm";
 pub(super) const CONTENT_TYPE_OID: &str = "contentTypeOid";
@@ -33,16 +34,16 @@ const ALLOW_LT_SIGNATURE: &str = "allowSignLTSignature";
 const ONLY_IN_A_FIRST_SIGNATURE: [&str; 1] = [PRECALCULATED_HASH];
 const ONLY_IN_A_MULTISIGNATURE: [&str; 1] = [ALLOW_LT_SIGNATURE];
 const TSA_PREFIX: &str = "tsa";
-const CADES_KEYS: [&str; 14] = [
+const ONLY_IN_A_COUNTERSIGNATURE: [&str; 1] = [TARGET];
+/// Describen el contenido, que una contrafirma no firma.
+const ABOUT_THE_CONTENT: [&str; 3] = [CONTENT_TYPE_OID, CONTENT_DESCRIPTION, MIME_TYPE];
+const CADES_KEYS: [&str; 11] = [
     EXP_POLICY,
     POLICY_IDENTIFIER,
     POLICY_HASH,
     POLICY_HASH_ALGORITHM,
     POLICY_QUALIFIER,
-    CONTENT_TYPE_OID,
-    CONTENT_DESCRIPTION,
     INCLUDE_MIME_TYPE,
-    MIME_TYPE,
     COMMITMENTS,
     CLAIMED_ROLES,
     CITY,
@@ -53,6 +54,8 @@ const CADES_KEYS: [&str; 14] = [
 /// Las claves que valen en un formato y una operación.
 pub(super) struct AdmittedKeys {
     lists: &'static [&'static [&'static str]],
+    /// Las que entran salvo que valgan `true`.
+    never_true: &'static [&'static str],
     /// Si las claves de la TSA se admiten sin que cuenten (ADR-0030).
     ignores_the_tsa: bool,
 }
@@ -64,36 +67,55 @@ pub(super) fn keys_of(
     match (format, operation) {
         (Format::Cms, SignatureOperation::Sign) => Ok(AdmittedKeys {
             lists: &[&CMS_KEYS],
+            never_true: &[],
             ignores_the_tsa: false,
         }),
         (Format::Cades, SignatureOperation::Sign) => Ok(AdmittedKeys {
             lists: &[
                 &CMS_KEYS,
                 &CADES_KEYS,
+                &ABOUT_THE_CONTENT,
                 &ONLY_IN_A_FIRST_SIGNATURE,
                 &PROTOCOL_ONLY,
                 &ALWAYS_TRUE,
             ],
+            never_true: &[],
             ignores_the_tsa: false,
         }),
         (Format::Cades, SignatureOperation::Cosign) => Ok(AdmittedKeys {
             lists: &[
                 &CMS_KEYS,
                 &CADES_KEYS,
+                &ABOUT_THE_CONTENT,
                 &ONLY_IN_A_MULTISIGNATURE,
                 &PROTOCOL_ONLY,
                 &ALWAYS_TRUE,
             ],
+            never_true: &[ALLOW_LT_SIGNATURE],
+            ignores_the_tsa: true,
+        }),
+        (Format::Cades, SignatureOperation::Countersign) => Ok(AdmittedKeys {
+            lists: &[
+                &CMS_KEYS,
+                &CADES_KEYS,
+                &ONLY_IN_A_COUNTERSIGNATURE,
+                &ONLY_IN_A_MULTISIGNATURE,
+                &PROTOCOL_ONLY,
+                &ALWAYS_TRUE,
+            ],
+            never_true: &[ALLOW_LT_SIGNATURE, INCLUDE_MIME_TYPE],
             ignores_the_tsa: true,
         }),
         (Format::CadesAsicS, SignatureOperation::Sign) => Ok(AdmittedKeys {
             lists: &[
                 &CMS_KEYS,
                 &CADES_KEYS,
+                &ABOUT_THE_CONTENT,
                 &[ASICS_FILENAME],
                 &PROTOCOL_ONLY,
                 &ALWAYS_TRUE,
             ],
+            never_true: &[],
             ignores_the_tsa: false,
         }),
         _ => Err(BridgeError::UnsupportedOperation(format, operation)),
@@ -113,7 +135,7 @@ impl AdmittedKeys {
             }
             let is_true = value.eq_ignore_ascii_case("true");
             if (ALWAYS_TRUE.contains(&key_str) && !is_true)
-                || (key_str == ALLOW_LT_SIGNATURE && is_true)
+                || (self.never_true.contains(&key_str) && is_true)
             {
                 return Err(BridgeError::NotSupported(format!("{key}={value}")));
             }

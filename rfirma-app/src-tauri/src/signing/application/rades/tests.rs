@@ -224,6 +224,7 @@ mod asic_s;
 mod attributes;
 mod cades;
 mod cosign;
+mod countersign;
 mod sha1;
 
 #[test]
