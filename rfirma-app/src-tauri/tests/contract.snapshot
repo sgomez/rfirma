@@ -454,11 +454,16 @@ TIPOS QUE CRUZAN                          (<contexto>/adapters/views*.rs y order
   pub struct RoundNewsView
       rounds: Vec<RememberedRoundView>
       signed: Vec<RoundSignedView>
+      completed: Vec<CompletedRoundView>
 
   pub struct RoundSignedView
       id: String
       documentName: String
       name: String
+
+  pub struct CompletedRoundView
+      id: String
+      documentName: String
 
   pub struct CheckedRoundView
       id: String

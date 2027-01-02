@@ -2203,6 +2203,10 @@ msgstr "Quitar {{name}} da lista"
 msgid "rounds.someoneSigned"
 msgstr "{{name}} asinou {{document}}"
 
+#. {{document}} es el nombre del fichero.
+msgid "rounds.everyoneSigned"
+msgstr "Xa asinaron todos {{document}}. Garda a túa copia."
+
 #. Nombre accesible del diálogo donde se pega el mensaje.
 msgid "rounds.openLink"
 msgstr "Abrir ligazón"

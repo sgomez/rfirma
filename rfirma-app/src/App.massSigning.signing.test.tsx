@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { inMemoryRounds, type RoundsBackend } from "./rounds/round";
+import { aRememberedRound } from "./rounds/testing/remembered";
 import { inMemoryWindowClosing } from "./shell/windowClosing";
 import {
   inMemoryMassSigning,
@@ -159,8 +160,10 @@ describe("App, firmando la Firma en lote", () => {
 
   it("does not offer to see a joint signing while it signs", async () => {
     const user = userEvent.setup();
+    const ACTA = aRememberedRound("Acta.pdf");
     let change: Parameters<RoundsBackend["onChanged"]>[0] = () => {};
     const rounds = inMemoryRounds({
+      list: async () => [ACTA],
       onChanged: (listener) => {
         change = listener;
         return () => {};
@@ -169,7 +172,7 @@ describe("App, firmando la Firma en lote", () => {
     const { held } = await startSigning(user, aHeldSigning(), {}, rounds);
     await screen.findByText("Firmando 1 de 3");
 
-    act(() => change([], [{ id: "acta", documentName: "Acta.pdf", name: "Luis Peña" }]));
+    act(() => change([ACTA], [{ id: ACTA.id, documentName: "Acta.pdf", name: "Luis Peña" }], []));
 
     expect(await screen.findByText("Luis Peña ha firmado Acta.pdf")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ver" })).not.toBeInTheDocument();

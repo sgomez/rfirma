@@ -278,7 +278,7 @@ describe("who the person is", () => {
     now = { ...ROUND, signers: people({ [MARTA]: "signed", [ANA_FERRER]: "signed" }) };
     listed = [{ ...aRememberedRound("Contrato.pdf", { id: "contrato" }), news: true }];
     await act(async () => {
-      for (const tell of listeners) tell(listed, []);
+      for (const tell of listeners) tell(listed, [], []);
     });
     await sayWho(user, "Ana Ruiz");
 

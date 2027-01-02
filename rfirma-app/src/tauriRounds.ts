@@ -5,6 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { GoogleAccount, GoogleSession } from "./rounds/googleAccount";
 import type {
   CheckedRound,
+  CompletedRound,
   CreatedRound,
   RememberedRound,
   RoundParticipant,
@@ -27,6 +28,7 @@ const ROUNDS_CHECKED = "rounds-checked";
 interface RoundNews {
   rounds: RememberedRound[];
   signed: SomeoneSigned[];
+  completed: CompletedRound[];
 }
 
 export function tauriRounds(): RoundsBackend {
@@ -69,7 +71,9 @@ export function tauriRounds(): RoundsBackend {
     cancelSigning: (id) => invoke<void>("cancel_round_signing", { id }),
     checkSignature: (id) => invoke<RoundSigningResult>("check_round_signature", { id }),
     onChanged: (listener) =>
-      hearing<RoundNews>(ROUNDS_CHANGED, ({ rounds, signed }) => listener(rounds, signed)),
+      hearing<RoundNews>(ROUNDS_CHANGED, ({ rounds, signed, completed }) =>
+        listener(rounds, signed, completed),
+      ),
     check: () => invoke<CheckedRound[]>("check_rounds"),
     onChecking: (listener) => hearing<null>(ROUNDS_CHECKING, () => listener()),
     onChecked: (listener) => hearing<CheckedRound[]>(ROUNDS_CHECKED, listener),

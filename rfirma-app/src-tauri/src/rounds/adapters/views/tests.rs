@@ -60,7 +60,7 @@ fn the_window_tells_whoever_does_not_sign_from_whoever_has_to_be_asked() {
 }
 
 #[test]
-fn the_window_receives_the_list_as_it_is_now_and_who_has_signed() {
+fn the_window_receives_the_list_as_it_is_now_who_has_signed_and_what_is_complete() {
     let round = RememberedRound {
         id: "asa".to_owned(),
         document_name: "Contrato.pdf".to_owned(),
@@ -83,6 +83,10 @@ fn the_window_receives_the_list_as_it_is_now_and_who_has_signed() {
             document_name: "Contrato.pdf".to_owned(),
             name: "Luis Peña".to_owned(),
         }],
+        completed: vec![CompletedRound {
+            id: "otra".to_owned(),
+            document_name: "Acta.pdf".to_owned(),
+        }],
     };
 
     let view = serde_json::to_value(RoundNewsView::from(news)).expect("se escribe");
@@ -100,6 +104,7 @@ fn the_window_receives_the_list_as_it_is_now_and_who_has_signed() {
                 "person": 0,
             }],
             "signed": [{ "id": "asa", "documentName": "Contrato.pdf", "name": "Luis Peña" }],
+            "completed": [{ "id": "otra", "documentName": "Acta.pdf" }],
         })
     );
 }

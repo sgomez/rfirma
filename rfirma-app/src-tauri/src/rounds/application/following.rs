@@ -24,13 +24,24 @@ pub struct SomeoneSigned {
     pub name: String,
 }
 
+/// A una ronda recordada le faltaban firmas y ya no le falta ninguna.
+#[derive(Clone, PartialEq, Eq)]
+pub struct CompletedRound {
+    /// La huella de la ronda.
+    pub id: String,
+    /// El nombre del documento.
+    pub document_name: String,
+}
+
 /// Lo que ha cambiado en una consulta.
 #[derive(Clone)]
 pub struct RoundNews {
     /// La lista, tal como queda.
     pub rounds: Vec<RememberedRound>,
-    /// Las firmas nuevas en las rondas que organiza la persona.
+    /// Las firmas nuevas en las rondas que organiza la persona y a las que aún les faltan.
     pub signed: Vec<SomeoneSigned>,
+    /// Las rondas recién completadas, las organice quien las organice.
+    pub completed: Vec<CompletedRound>,
 }
 
 /// Cómo ha ido la consulta de una ronda.
@@ -175,17 +186,29 @@ impl Reading<'_> {
     }
 }
 
+/// Lo que ha cambiado en una ronda.
+enum Change {
+    /// Ya no le falta ninguna firma.
+    Completed(CompletedRound),
+    /// Cualquier otra cosa, con quién ha firmado si la organiza la persona.
+    Progress(Vec<SomeoneSigned>),
+}
+
 impl Remembered {
     /// Consulta todas las rondas y cuenta cómo ha ido con cada una y lo que ha cambiado.
     pub fn check(&self, reading: &Reading<'_>) -> RoundsCheck {
         let mut has_changed = false;
         let mut signed = Vec::new();
+        let mut completed = Vec::new();
         let mut rounds = Vec::new();
         for known in self.memory.rounds().rounds {
             let outcome = match self.check_one(reading, &known) {
-                Ok(Some(changes)) => {
+                Ok(Some(change)) => {
                     has_changed = true;
-                    signed.extend(changes);
+                    match change {
+                        Change::Completed(round) => completed.push(round),
+                        Change::Progress(signers) => signed.extend(signers),
+                    }
                     CheckOutcome::Checked
                 }
                 Ok(None) => CheckOutcome::Checked,
@@ -199,6 +222,7 @@ impl Remembered {
         let news = has_changed.then(|| RoundNews {
             rounds: self.list(),
             signed,
+            completed,
         });
         RoundsCheck { rounds, news }
     }
@@ -217,22 +241,22 @@ impl Remembered {
         }
     }
 
-    /// Consulta esa ronda, la apunta y, si ha cambiado, dice quién ha firmado.
+    /// Consulta esa ronda, la apunta y dice qué ha cambiado, si ha cambiado algo.
     fn check_one(
         &self,
         reading: &Reading<'_>,
         known: &RememberedRound,
-    ) -> Result<Option<Vec<SomeoneSigned>>, RoundError> {
+    ) -> Result<Option<Change>, RoundError> {
         let (now, round) = self.last_known_now(reading, known)?;
         if !self.is_noted(known, &now)? {
             return Ok(None);
         }
-        let signed = round.map(|round| {
-            let signed = who_signed_since(known, &now, &round);
+        let change = round.map(|round| {
+            let change = change_since(known, &now, &round);
             lock(&self.checkpoints).insert(known.id.clone(), Checkpoint::of(&round));
-            signed
+            change
         });
-        Ok((now != known.last).then(|| signed.unwrap_or_default()))
+        Ok((now != known.last).then(|| change.unwrap_or(Change::Progress(Vec::new()))))
     }
 
     /// Cómo va ahora esa ronda, con lo leído si ha hecho falta leerla.
@@ -300,6 +324,16 @@ fn still(known: &RememberedRound, shared: bool) -> LastKnown {
         shared,
         ..known.last.clone()
     }
+}
+
+fn change_since(known: &RememberedRound, now: &LastKnown, round: &OpenRound) -> Change {
+    if known.missing() > 0 && now.signed.len() >= known.signers {
+        return Change::Completed(CompletedRound {
+            id: known.id.clone(),
+            document_name: known.document_name.clone(),
+        });
+    }
+    Change::Progress(who_signed_since(known, now, round))
 }
 
 fn who_signed_since(

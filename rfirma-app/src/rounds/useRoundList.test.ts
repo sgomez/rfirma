@@ -76,7 +76,7 @@ describe("the list of joint signings", () => {
     "has attended after %s the notices from before, not the ones from meanwhile",
     async (_, order) => {
       let tell: Parameters<RoundsBackend["onChanged"]>[0] = () => {};
-      const notice = () => tell([{ ...MINE, news: true }], []);
+      const notice = () => tell([{ ...MINE, news: true }], [], []);
       let meanwhile = () => {};
       const signed = async () => {
         await Promise.resolve();

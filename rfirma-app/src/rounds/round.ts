@@ -98,6 +98,12 @@ export interface SomeoneSigned {
   name: string;
 }
 
+/** A una de la lista le faltaban firmas y ya no le falta ninguna. */
+export interface CompletedRound {
+  id: string;
+  documentName: string;
+}
+
 /** Por qué no se ha sabido cómo va una: no hay conexión, o no se ha podido por otra causa. */
 export type CheckTrouble = "offline" | "failed";
 
@@ -158,9 +164,13 @@ export interface RoundsBackend {
   save(id: string): Promise<SavedRound | null>;
   /** Olvida una recordada, con su enlace. */
   forget(id: string): Promise<void>;
-  /** Escucha las recordadas cada vez que alguna cambia, con quién ha firmado en las que organiza la persona; devuelve con qué dejar de escuchar. */
+  /** Escucha las recordadas cada vez que alguna cambia, con quién ha firmado en las que organiza la persona y las recién completadas; devuelve con qué dejar de escuchar. */
   onChanged(
-    listener: (rounds: readonly RememberedRound[], signed: readonly SomeoneSigned[]) => void,
+    listener: (
+      rounds: readonly RememberedRound[],
+      signed: readonly SomeoneSigned[],
+      completed: readonly CompletedRound[],
+    ) => void,
   ): () => void;
   /** Consulta ya todas las recordadas, o se une a la consulta en marcha. */
   check(): Promise<readonly CheckedRound[]>;
