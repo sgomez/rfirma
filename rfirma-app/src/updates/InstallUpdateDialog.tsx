@@ -17,9 +17,7 @@ interface InstallUpdateDialogProps {
 type FailedInstallation = Exclude<Installation, "installed">;
 
 type Phase =
-  | { kind: "confirming" }
-  | { kind: "installing" }
-  | { kind: "failed"; reason: FailedInstallation };
+  { kind: "confirming" } | { kind: "installing" } | { kind: "failed"; reason: FailedInstallation };
 
 /** Pide confirmación con la versión anunciada, instala y, si falla, lo explica sin cerrar la aplicación. */
 export function InstallUpdateDialog({ newVersion, versions, onClose }: InstallUpdateDialogProps) {

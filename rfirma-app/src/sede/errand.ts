@@ -89,11 +89,7 @@ export interface SiteDocument {
 
 /** Lo que puede hacer la persona tras un rechazo de la sede. */
 export type RefusalAction =
-  | "retry"
-  | "contactSite"
-  | "closeOther"
-  | "otherCertificate"
-  | "reloadPage";
+  "retry" | "contactSite" | "closeOther" | "otherCertificate" | "reloadPage";
 
 /** Cada rechazo propio de la sede, con la acción que lo cuenta. */
 export const REFUSAL_ACTION_OF = {
@@ -231,9 +227,7 @@ export type SigningKind = "pdf" | "challenge" | "xml" | "invoice";
  * backend: `commands::SignatureRoundView`, etiquetado por `kind` (ADR-0011).
  */
 export type SignatureRound =
-  | { kind: "sign" }
-  | { kind: "cosign" }
-  | { kind: "counter"; target: "tree" | "leafs" };
+  { kind: "sign" } | { kind: "cosign" } | { kind: "counter"; target: "tree" | "leafs" };
 
 /** Un elemento del lote local, tal como lo resume el backend: con el asa de su documento y sin ruta ni contenido. */
 export interface LocalBatchItem {

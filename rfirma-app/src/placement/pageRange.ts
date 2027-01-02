@@ -26,8 +26,7 @@ export type PageRangeError =
  * páginas».
  */
 export type PageRangeResult =
-  | { ok: true; pages: PageSet | null }
-  | { ok: false; error: PageRangeError };
+  { ok: true; pages: PageSet | null } | { ok: false; error: PageRangeError };
 
 /**
  * Lo tecleado → el conjunto, o la primera situación que lo impide.

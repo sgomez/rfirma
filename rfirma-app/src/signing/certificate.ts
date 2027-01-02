@@ -250,9 +250,7 @@ export function expiryMonthYear(notAfter: number): string {
 
 /** El certificado por defecto en las sedes: ninguno, el encontrado o uno guardado que no está en ningún almacén. */
 export type SiteDefault =
-  | { kind: "unset" }
-  | { kind: "found"; certificate: Certificate }
-  | { kind: "notFound" };
+  { kind: "unset" } | { kind: "found"; certificate: Certificate } | { kind: "notFound" };
 
 /** Leer, poner y quitar el certificado por defecto en las sedes. */
 export interface SiteDefaultStore {

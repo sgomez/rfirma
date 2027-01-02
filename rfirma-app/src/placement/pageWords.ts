@@ -20,8 +20,7 @@ type Run = Extract<Said, { kind: "page" | "pages" }>;
 
 /** Lo que dice el eco: las entradas tal como se escribieron o, si alguna no se dice en palabras, las páginas del documento delante. */
 export type PagesEcho =
-  | { inThisDocument: false; said: Said[] }
-  | { inThisDocument: true; said: Run[] };
+  { inThisDocument: false; said: Said[] } | { inThisDocument: true; said: Run[] };
 
 function saidOf({ first, last }: PageSpan): Said | null {
   if (!first.fromEnd && !last.fromEnd) {

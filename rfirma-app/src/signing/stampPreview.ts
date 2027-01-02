@@ -22,8 +22,7 @@ import type { SigningOrder } from "./flow";
 
 /** Lo que sale de componer el sello: el PDF en seco, o el fallo que lo impidió. */
 export type ComposedStamp =
-  | { ok: true; pdf: PdfDocument }
-  | { ok: false; failure: DocumentFailure };
+  { ok: true; pdf: PdfDocument } | { ok: false; failure: DocumentFailure };
 
 /**
  * Quien compone el sello: un ciclo en seco entero, que se tira.
@@ -50,9 +49,7 @@ export interface StampComposer {
  * sobre la hoja.
  */
 export type StampRequest =
-  | { kind: "noCertificate" }
-  | { kind: "unplaced" }
-  | { kind: "ready"; order: SigningOrder };
+  { kind: "noCertificate" } | { kind: "unplaced" } | { kind: "ready"; order: SigningOrder };
 
 /**
  * En qué estado está la vista previa.

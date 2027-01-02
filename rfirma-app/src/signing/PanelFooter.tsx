@@ -63,9 +63,7 @@ interface PanelFooterReadingProps extends PanelFooterExitsProps {
 }
 
 type PanelFooterProps =
-  | PanelFooterSigningProps
-  | PanelFooterAcknowledgementProps
-  | PanelFooterReadingProps;
+  PanelFooterSigningProps | PanelFooterAcknowledgementProps | PanelFooterReadingProps;
 
 /** El mensaje de destino no escribible, con la carpeta en negrita. */
 function unwritableMessage(message: string, folder: string) {
