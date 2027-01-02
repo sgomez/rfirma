@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { inMemoryRecents } from "./documents/recents";
-import { type RememberedRound, type RoundsBackend, type SharedRound } from "./rounds/round";
+import type { RememberedRound, RoundsBackend, SharedRound } from "./rounds/round";
 import {
   CONTRACT,
   center,
