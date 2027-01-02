@@ -229,7 +229,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 age = { version = "0.13", default-features = false }
 bech32 = { version = "0.12", default-features = false, features = ["alloc"] }
 # Tras la feature `rades`: CMS y CAdES firmados en Rust.
-rades = { version = "0.2", optional = true }
+rades = { version = "0.5", optional = true }
 
 # Lo que solo existe en un escritorio Linux; Windows y macOS llevan en su lugar
 # sus adaptadores o los pendientes (ADR-0035).

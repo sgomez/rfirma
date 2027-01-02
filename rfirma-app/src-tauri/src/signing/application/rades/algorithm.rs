@@ -1,0 +1,54 @@
+//! La traducción de los algoritmos que nombra la sede a los de rades.
+
+use ::rades::{DigestAlgorithm, PolicyHashAlgorithm};
+
+use super::admission::{POLICY_HASH_ALGORITHM, PRECALCULATED_HASH};
+use crate::identity::domain::algorithm::SignatureAlgorithm;
+use crate::signing::domain::bridge::BridgeError;
+
+pub(super) fn rades_algorithm(name: &str) -> Result<::rades::SignatureAlgorithm, BridgeError> {
+    use ::rades::SignatureAlgorithm::{Ecdsa, RsaPkcs1v15, RsaPss};
+    use DigestAlgorithm::{Sha256, Sha384, Sha512};
+    let not_supported = || BridgeError::NotSupported(name.to_owned());
+    Ok(
+        match SignatureAlgorithm::from_name(name).ok_or_else(not_supported)? {
+            SignatureAlgorithm::Sha1Rsa | SignatureAlgorithm::Sha1Ecdsa => {
+                return Err(not_supported())
+            }
+            SignatureAlgorithm::Sha256Rsa => RsaPkcs1v15(Sha256),
+            SignatureAlgorithm::Sha384Rsa => RsaPkcs1v15(Sha384),
+            SignatureAlgorithm::Sha512Rsa => RsaPkcs1v15(Sha512),
+            SignatureAlgorithm::Sha256RsaPss => RsaPss(Sha256),
+            SignatureAlgorithm::Sha384RsaPss => RsaPss(Sha384),
+            SignatureAlgorithm::Sha512RsaPss => RsaPss(Sha512),
+            SignatureAlgorithm::Sha256Ecdsa => Ecdsa(Sha256),
+            SignatureAlgorithm::Sha384Ecdsa => Ecdsa(Sha384),
+            SignatureAlgorithm::Sha512Ecdsa => Ecdsa(Sha512),
+        },
+    )
+}
+
+pub(super) fn digest_algorithm(name: &str) -> Result<DigestAlgorithm, BridgeError> {
+    match name.replace('-', "").to_ascii_uppercase().as_str() {
+        "SHA256" => Ok(DigestAlgorithm::Sha256),
+        "SHA384" => Ok(DigestAlgorithm::Sha384),
+        "SHA512" => Ok(DigestAlgorithm::Sha512),
+        _ => Err(BridgeError::NotSupported(format!(
+            "{PRECALCULATED_HASH}={name}"
+        ))),
+    }
+}
+
+pub(super) fn policy_hash_algorithm(name: &str) -> Result<PolicyHashAlgorithm, BridgeError> {
+    let normalized = name.to_ascii_lowercase().replace('-', "");
+    let tail = normalized.rsplit(['#', '/']).next().unwrap_or_default();
+    match tail {
+        "sha1" => Ok(PolicyHashAlgorithm::Sha1),
+        "sha256" => Ok(PolicyHashAlgorithm::Digest(DigestAlgorithm::Sha256)),
+        "sha384" => Ok(PolicyHashAlgorithm::Digest(DigestAlgorithm::Sha384)),
+        "sha512" => Ok(PolicyHashAlgorithm::Digest(DigestAlgorithm::Sha512)),
+        _ => Err(BridgeError::NotSupported(format!(
+            "{POLICY_HASH_ALGORITHM}={name}"
+        ))),
+    }
+}
