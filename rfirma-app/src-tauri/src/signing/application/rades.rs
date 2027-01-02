@@ -9,6 +9,7 @@ use crate::signing::domain::bridge::{BridgeError, Format};
 mod admission;
 mod algorithm;
 mod asic_s;
+mod cosign;
 mod cycle;
 mod options;
 

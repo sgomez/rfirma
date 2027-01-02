@@ -163,6 +163,37 @@ fn postsigned(
     })
 }
 
+fn completed(
+    format: Format,
+    operation: SignatureOperation,
+    chain: &Chain,
+    document: &[u8],
+    algorithm: &str,
+    extra_params: &str,
+) -> Result<Vec<u8>, BridgeError> {
+    let rades = Rades::at(|| AN_INSTANT);
+    let presigned = rades.presign(PreSignRequest {
+        format,
+        operation,
+        document_b64: &b64(document),
+        algorithm,
+        certificate_chain_b64: &chain.b64(),
+        extra_params,
+    })?;
+    let signatures = presigned
+        .signed_one_by_one(|pre| Ok::<_, ()>(token_signs(&chain.signer.key, algorithm, pre)))
+        .expect("el token firma");
+    let sealed = presigned
+        .sealed_with(signatures, presigned.stamp())
+        .expect("el sello vuelve intacto");
+    rades.postsign(PostSignRequest {
+        format,
+        document_b64: &b64(document),
+        certificate_chain_b64: &chain.b64(),
+        sealed: &sealed,
+    })
+}
+
 fn a_cms(chain: &Chain, asked: &Asked<'_>) -> Vec<u8> {
     let rades = Rades::at(|| AN_INSTANT);
     let presigned = presigned(&rades, chain, asked).expect("la prefirma sale");
@@ -192,6 +223,7 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
 mod asic_s;
 mod attributes;
 mod cades;
+mod cosign;
 mod sha1;
 
 #[test]
@@ -312,28 +344,6 @@ fn a_mode_that_is_neither_implicit_nor_explicit_is_refused_with_its_value() {
     .expect_err("no hay tal modo");
 
     assert!(refused.to_string().contains("mode=enveloped"), "{refused}");
-}
-
-#[test]
-fn a_cms_is_neither_cosigned_nor_countersigned_by_rades() {
-    let chain = a_chain_with(an_rsa_key());
-
-    for operation in [SignatureOperation::Cosign, SignatureOperation::Countersign] {
-        let refused = presigned(
-            &Rades::at(|| AN_INSTANT),
-            &chain,
-            &Asked { operation, ..SIGN },
-        )
-        .expect_err("rades todavía no multifirma");
-
-        assert!(
-            matches!(
-                refused,
-                BridgeError::UnsupportedOperation(Format::Cms, asked) if asked == operation
-            ),
-            "{operation:?}: {refused}"
-        );
-    }
 }
 
 #[test]
