@@ -20,11 +20,7 @@ export interface NewVersion {
 
 /** Lo que pasó al instalar la versión anunciada; `installed` cierra la aplicación. */
 export type Installation =
-  | "installed"
-  | "noUpdate"
-  | "networkFailure"
-  | "invalidSignature"
-  | "notAvailable";
+  "installed" | "noUpdate" | "networkFailure" | "invalidSignature" | "notAvailable";
 
 /** Quien sabe si hay una versión nueva y sabe instalarla. Ver [`NewVersion`]. */
 export interface VersionCheck {

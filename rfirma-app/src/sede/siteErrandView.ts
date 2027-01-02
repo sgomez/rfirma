@@ -136,8 +136,7 @@ export interface DescribedDocument {
  * clasificar y `refusalOf` lo traduce al mismo catálogo que el resto.
  */
 export type PortalResult<T> =
-  | { ok: true; value: T }
-  | { ok: false; failure: { situation: string; detail: string } };
+  { ok: true; value: T } | { ok: false; failure: { situation: string; detail: string } };
 
 /** El rechazo de una orden tal como cruza: la situación sin clasificar y el detalle crudo. */
 interface UnclassifiedFailure {

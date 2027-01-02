@@ -16,9 +16,7 @@ export type PhrasePart = { text: string } | { datum: Datum };
 
 /** El contenido del recuadro, por modelo; la frase de *Personalizada* viaja estructurada, no como comodines (ADR-0006). */
 export type VisibleContent =
-  | { model: "complete" }
-  | { model: "rubricOnly" }
-  | { model: "custom"; phrase: PhrasePart[] };
+  { model: "complete" } | { model: "rubricOnly" } | { model: "custom"; phrase: PhrasePart[] };
 
 /** Todo lo que decide el recuadro, tal como lo deja el panel. */
 export interface VisibleSignature {

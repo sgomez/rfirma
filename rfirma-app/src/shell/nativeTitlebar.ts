@@ -1,13 +1,7 @@
 //! El puerto de la barra de título nativa: el estado que la ventana le manda y las acciones que devuelve, con su doble en memoria y la barra ausente. Sin React.
 
 export type TitlebarActionName =
-  | "open"
-  | "status"
-  | "preferences"
-  | "feedback"
-  | "about"
-  | "clearRecents"
-  | "massSigningFolder";
+  "open" | "status" | "preferences" | "feedback" | "about" | "clearRecents" | "massSigningFolder";
 
 /** Lo que devuelve la barra: el control pulsado y, en una fila, su identificador. */
 export type TitlebarAction =

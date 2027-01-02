@@ -5,24 +5,14 @@ import { hasAReader, type ReaderStatus } from "../signing/certificate";
 import { type BrowserStoreMark, browserStoreLabel, isBrowserStoreMark } from "../signing/storeMark";
 
 export type Signal =
-  | "version"
-  | "siteSignature"
-  | "localCaCertificate"
-  | "userCertificates"
-  | "cardReader";
+  "version" | "siteSignature" | "localCaCertificate" | "userCertificates" | "cardReader";
 
 export type Verdict = "correct" | "attention" | "incorrect" | "notApplicable" | "checking";
 
 type ActionKind = "repair" | "choice" | "link";
 
 export type StoreBrand =
-  | BrowserStoreMark
-  | "sharedChromium"
-  | "nssdb"
-  | "card"
-  | "installed"
-  | "windows"
-  | "macos";
+  BrowserStoreMark | "sharedChromium" | "nssdb" | "card" | "installed" | "windows" | "macos";
 
 export interface StoreDetail {
   brand: StoreBrand;
@@ -100,9 +90,7 @@ export function cardReaderRow(reader: ReaderStatus): SignalRow {
 
 /** Qué pasó al retirar algo propio de rFirma de un sitio del sistema. */
 export type WithdrawalOutcome =
-  | { kind: "withdrawn" }
-  | { kind: "wasNotThere" }
-  | { kind: "failed"; reason: string };
+  { kind: "withdrawn" } | { kind: "wasNotThere" } | { kind: "failed"; reason: string };
 
 /** Un almacén NSS con el resultado de retirar de él la CA local de rFirma. */
 interface StoreWithdrawal {

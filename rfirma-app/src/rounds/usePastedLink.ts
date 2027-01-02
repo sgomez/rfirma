@@ -6,9 +6,7 @@ import type { SharedRound } from "./round";
 
 /** Por dónde va lo pegado. */
 export type PastedStage =
-  | { kind: "writing" }
-  | { kind: "opening" }
-  | { kind: "failed"; failure: NamedFailure };
+  { kind: "writing" } | { kind: "opening" } | { kind: "failed"; failure: NamedFailure };
 
 export interface PastedLink {
   text: string;

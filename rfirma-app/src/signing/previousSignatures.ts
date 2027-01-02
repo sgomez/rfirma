@@ -45,14 +45,11 @@ export type ValidityReason =
 
 /** La fecha de una firma: la declara quien firma o la prueba el sello de una TSA. */
 export type SigningDate =
-  | { kind: "declared"; at: string }
-  | { kind: "stamped"; at: string; tsa: string };
+  { kind: "declared"; at: string } | { kind: "stamped"; at: string; tsa: string };
 
 /** Lo que se encuentra en el documento entero y no es de ninguna firma. */
 export type DocumentFinding =
-  | "modifiedAfterLastSignature"
-  | "formFilledAfterSigning"
-  | "contentAddedOnTop";
+  "modifiedAfterLastSignature" | "formFilledAfterSigning" | "contentAddedOnTop";
 
 /** El tono del peor aviso, de menor a mayor gravedad. */
 type Tone = "information" | "attention";
