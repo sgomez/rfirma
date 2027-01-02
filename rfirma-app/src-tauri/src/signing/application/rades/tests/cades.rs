@@ -215,15 +215,16 @@ fn the_mime_type_attribute_carries_the_type_when_the_site_asks_for_it() {
 
 #[test]
 fn what_rades_does_not_do_yet_is_refused_before_the_token_with_the_key_that_asked_for_it() {
-    for declared in ["tsaURL=https\\://tsa.example\n"] {
-        let refused = refused_with(SignatureOperation::Sign, ALGORITHM, declared);
+    let refused = refused_with(
+        SignatureOperation::Sign,
+        ALGORITHM,
+        "tsaURL=https\\://tsa.example\n",
+    );
 
-        let key = declared.split('=').next().expect("una clave");
-        assert!(
-            matches!(&refused, BridgeError::NotSupported(_)) && refused.to_string().contains(key),
-            "{declared}: {refused}"
-        );
-    }
+    assert!(
+        matches!(&refused, BridgeError::NotSupported(what) if what == "tsaURL"),
+        "{refused}"
+    );
 }
 
 #[test]
