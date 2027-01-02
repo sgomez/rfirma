@@ -3,7 +3,9 @@
 use serde::Serialize;
 
 use crate::crossing::crossing;
-use crate::rounds::application::following::{CheckOutcome, RoundNews, RoundsCheck, SomeoneSigned};
+use crate::rounds::application::following::{
+    CheckOutcome, CompletedRound, RoundNews, RoundsCheck, SomeoneSigned,
+};
 use crate::rounds::domain::google::SessionState;
 use crate::rounds::domain::remembered::{RememberedRound, RoundStatus};
 use crate::rounds::domain::round::{CreatedRound, Progress};
@@ -364,8 +366,10 @@ crossing! {
     pub struct RoundNewsView {
         /// La lista entera, tal como queda.
         pub rounds: Vec<RememberedRoundView>,
-        /// Las firmas nuevas en las que organiza la persona.
+        /// Las firmas nuevas en las que organiza la persona y a las que aún les faltan.
         pub signed: Vec<RoundSignedView>,
+        /// Las recién completadas, las organice quien las organice.
+        pub completed: Vec<CompletedRoundView>,
     }
 }
 
@@ -380,6 +384,27 @@ crossing! {
         pub document_name: String,
         /// Quién ha firmado.
         pub name: String,
+    }
+}
+
+crossing! {
+    /// Una firma conjunta a la que ya no le falta ninguna firma.
+    #[derive(Clone, PartialEq, Eq, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct CompletedRoundView {
+        /// El asa de la firma conjunta.
+        pub id: String,
+        /// El nombre del documento.
+        pub document_name: String,
+    }
+}
+
+impl From<CompletedRound> for CompletedRoundView {
+    fn from(round: CompletedRound) -> Self {
+        Self {
+            id: round.id,
+            document_name: round.document_name,
+        }
     }
 }
 
@@ -398,6 +423,7 @@ impl From<RoundNews> for RoundNewsView {
         Self {
             rounds: news.rounds.into_iter().map(Into::into).collect(),
             signed: news.signed.into_iter().map(Into::into).collect(),
+            completed: news.completed.into_iter().map(Into::into).collect(),
         }
     }
 }

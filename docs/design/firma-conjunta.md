@@ -161,6 +161,11 @@ Historias: «5 · Encuentras las que tienes en marcha».
 - **Cerrar la pestaña no deja de compartir**: la fila sigue en la lista.
 - **Si alguien firma algo que compartes y no lo tienes delante**, sale un aviso
   abajo, «Luis Peña ha firmado Contrato de arrendamiento.pdf», con «Ver».
+- **Cuando han firmado todos**, lo recibe quien la tenga en la lista, la comparta
+  o no, si no la tiene delante: «Ya han firmado todos Contrato de
+  arrendamiento.pdf. Guarda tu copia.», con «Ver». Sustituye a los avisos de
+  quién ha firmado esa misma.
+- **Los avisos se retiran** al quitarla de la lista o si ya no se comparte.
 
 ## Componentes y tokens
 

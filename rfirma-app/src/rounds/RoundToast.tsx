@@ -1,4 +1,4 @@
-//! El aviso flotante de las firmas conjuntas, abajo en la ventana: quién ha firmado, que se está abriendo una o por qué no se ha podido.
+//! El aviso flotante de las firmas conjuntas, abajo en la ventana: quién ha firmado, que ya han firmado todos, que se está abriendo una o por qué no se ha podido.
 
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";

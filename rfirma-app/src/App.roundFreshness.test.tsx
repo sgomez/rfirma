@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   type CheckedRound,
   type CheckOutcome,
+  type CompletedRound,
   inMemoryRounds,
   type RememberedRound,
   type RoundsBackend,
@@ -56,14 +57,15 @@ function start({
   let found: readonly RememberedRound[] | null = null;
   const checking = listeners<[]>();
   const checked = listeners<[Told]>();
-  const changed = listeners<[readonly RememberedRound[], readonly SomeoneSigned[]]>();
+  const changed =
+    listeners<[readonly RememberedRound[], readonly SomeoneSigned[], readonly CompletedRound[]]>();
   const toldNow = (): Told => remembered.map(({ id }) => ({ id, outcome }));
   const check = vi.fn<RoundsBackend["check"]>(async () => {
     checking.tell();
     if (found !== null) {
       remembered = found;
       found = null;
-      changed.tell(remembered, []);
+      changed.tell(remembered, [], []);
     }
     const told = toldNow();
     checked.tell(told);
@@ -109,7 +111,7 @@ function start({
     change: (rounds: readonly RememberedRound[], signed: readonly SomeoneSigned[] = []) =>
       act(async () => {
         remembered = rounds;
-        changed.tell(rounds, signed);
+        changed.tell(rounds, signed, []);
       }),
   };
 }

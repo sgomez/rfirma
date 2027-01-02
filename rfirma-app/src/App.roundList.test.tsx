@@ -1,103 +1,27 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { inMemoryRecents } from "./documents/recents";
+import { type RememberedRound, type RoundsBackend, type SharedRound } from "./rounds/round";
 import {
-  inMemoryRounds,
-  type RememberedRound,
-  type RoundsBackend,
-  type SharedRound,
-  type SomeoneSigned,
-} from "./rounds/round";
+  CONTRACT,
+  center,
+  luisSigns,
+  MINUTES,
+  SIGNED,
+  sharedOf,
+  startListing as start,
+  tab,
+} from "./rounds/testing/listing";
 import { aRememberedRound } from "./rounds/testing/remembered";
 import { LOOK_AGAIN_MS } from "./rounds/useRoundsInHand";
 import { inMemoryNativeTitlebar } from "./shell/nativeTitlebar";
 import { reportOf } from "./signing/testing/harness";
-import { aCertificate, document, openPdf, pdfsOf, renderApp, row } from "./testing/harness";
+import { aCertificate, document, openPdf, pdfsOf, row } from "./testing/harness";
 
-const MINUTES = aRememberedRound("Acta.pdf", { status: "awaitsYou", missing: 3 });
-const CONTRACT = aRememberedRound("Contrato.pdf", { missing: 2, yours: true });
 const BUDGET = aRememberedRound("Presupuesto.pdf", { status: "signedByAll", missing: 0 });
 const AGREEMENT = aRememberedRound("Convenio.pdf", { status: "expired", missing: 1 });
 const ANNEX = aRememberedRound("Anexo.pdf", { status: "noLongerShared", missing: 4 });
-
-function sharedOf(
-  { id, documentName }: RememberedRound,
-  { luis = "pending" }: { luis?: SharedRound["signers"][number]["state"] } = {},
-): SharedRound {
-  const signer = { organizer: false, signature: null };
-  return {
-    id,
-    documentName,
-    signers: [
-      { ...signer, name: "Marta Soler", organizer: true, state: "signed" },
-      { ...signer, name: "Luis Peña", state: luis },
-      { ...signer, name: "Ana Ruiz", state: "pending" },
-    ],
-    expiresAt: new Date(2027, 0, 5, 12).getTime() / 1000,
-    expired: false,
-    signatures: reportOf([]),
-  };
-}
-
-type Options = Parameters<typeof renderApp>[0];
-
-function start(
-  known: readonly RememberedRound[],
-  overrides: Partial<RoundsBackend> = {},
-  options: Options = {},
-) {
-  let remembered = known;
-  type Listener = Parameters<RoundsBackend["onChanged"]>[0];
-  const listeners = new Set<Listener>();
-  const openAgain = vi.fn<RoundsBackend["openAgain"]>(async (id) => {
-    const round = known.find((one) => one.id === id) ?? MINUTES;
-    remembered = remembered.map((one) => (one.id === id ? { ...one, news: false } : one));
-    return sharedOf(round);
-  });
-  const forget = vi.fn(async (id: string) => {
-    remembered = remembered.filter((one) => one.id !== id);
-  });
-  const backend = inMemoryRounds({
-    list: async () => [...remembered],
-    openAgain,
-    forget,
-    onChanged: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    ...overrides,
-  });
-  const user = userEvent.setup();
-  renderApp({
-    rounds: backend,
-    pdfs: pdfsOf({
-      "Acta.pdf": 1,
-      "Contrato.pdf": 4,
-      "Presupuesto.pdf": 1,
-      "Convenio.pdf": 1,
-      "otro.pdf": 2,
-    }),
-    documents: [document("otro.pdf")],
-    ...options,
-  });
-  const change = async (rounds: readonly RememberedRound[], signed: SomeoneSigned[] = []) => {
-    remembered = rounds;
-    await act(async () => {
-      for (const listener of listeners) listener(rounds, signed);
-    });
-  };
-  return { user, openAgain, forget, change, remember: (now: typeof known) => (remembered = now) };
-}
-
-const center = () => screen.findByRole("region", { name: "Firmas conjuntas" });
-const tab = (name: string) => screen.findByRole("tab", { name, selected: true });
-const luisSigns: SomeoneSigned = {
-  id: CONTRACT.id,
-  documentName: "Contrato.pdf",
-  name: "Luis Peña",
-};
-const SIGNED = "Luis Peña ha firmado Contrato.pdf";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

@@ -11,7 +11,7 @@ use crate::rounds::application::following::{CheckMoment, RoundsCheck};
 use crate::rounds::{keep_checking, RoundsRoot};
 use crate::signing::SigningRoot;
 
-/// Nombre del evento con el que sale la lista cuando una ronda cambia, con quién ha firmado en las que organiza la persona.
+/// Nombre del evento con el que sale la lista cuando una ronda cambia, con quién ha firmado en las que organiza la persona y las recién completadas.
 pub const ROUNDS_CHANGED: &str = "rounds-changed";
 
 /// Nombre del evento que sale al empezar una consulta, sin nada dentro.

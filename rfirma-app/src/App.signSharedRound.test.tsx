@@ -274,7 +274,7 @@ describe("someone else signing", () => {
     expect(await screen.findByText("Luis Peña está firmando")).toBeInTheDocument();
 
     listed = [news];
-    await act(async () => tell(listed, []));
+    await act(async () => tell(listed, [], []));
 
     expect(await screen.findByText("Ya puedes firmar")).toBeInTheDocument();
     await readyToSign();
@@ -533,9 +533,11 @@ describe("while a shared document is being signed", () => {
   });
 
   it("tells that someone signed another one without offering to go there", async () => {
+    const ACTA = aRememberedRound("Acta.pdf");
     const signing = aSigning();
     let change: Parameters<RoundsBackend["onChanged"]>[0] = () => {};
     const { user } = start({
+      list: async () => [ACTA],
       sign: signing.sign,
       onChanged: (listener) => {
         change = listener;
@@ -544,7 +546,7 @@ describe("while a shared document is being signed", () => {
     });
     await pressSign(user);
 
-    act(() => change([], [{ id: "acta", documentName: "Acta.pdf", name: "Luis Peña" }]));
+    act(() => change([ACTA], [{ id: ACTA.id, documentName: "Acta.pdf", name: "Luis Peña" }], []));
 
     expect(await screen.findByText("Luis Peña ha firmado Acta.pdf")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Ver" })).not.toBeInTheDocument();
