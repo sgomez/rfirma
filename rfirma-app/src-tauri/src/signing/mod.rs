@@ -42,6 +42,14 @@ pub struct SigningRoot {
     pub stop_the_mass_signing: AtomicBool,
 }
 
+/// La sesión de firma del proceso; con rades, sella con la TSA que pida la sede (ADR-0030).
+pub fn session_of_this_process() -> SigningSession {
+    #[cfg(feature = "rades")]
+    return SigningSession::stamping_with(Arc::new(adapters::tsa::HttpTimestampAuthority));
+    #[cfg(not(feature = "rades"))]
+    SigningSession::default()
+}
+
 impl SigningRoot {
     /// Una instantánea de la configuración viva.
     pub fn configuration(&self) -> Configuration {

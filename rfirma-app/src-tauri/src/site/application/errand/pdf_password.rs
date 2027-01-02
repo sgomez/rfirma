@@ -57,7 +57,7 @@ pub(super) fn begun_with_the_pdf_password<E: FilterEngine, P: PolicyEngine>(
         let Some(password) = desk.neighbours.the_pdf_password(after_a_wrong_one) else {
             return Err(Unopened::Declined);
         };
-        from_the_site = unlocked_with(&from_the_site, &password);
+        from_the_site = unlocked_with(&from_the_site, &password).into();
         after_a_wrong_one = true;
     }
 }

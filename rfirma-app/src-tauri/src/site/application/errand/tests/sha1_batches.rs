@@ -204,6 +204,9 @@ fn a_local_batch_with_sha1(stop_on_error: bool) -> AfirmaUrl {
     url
 }
 
+/// Con rades, el CAdES del lote no cruza al puente.
+const ITEMS_ON_THE_BRIDGE: usize = if cfg!(feature = "rades") { 2 } else { 3 };
+
 /// Lo que pasa con un lote local: consentimiento, firmas del token, cruces al puente y resultado.
 struct LocalBatchRun {
     consent: Box<LocalBatchConsent>,
@@ -232,7 +235,9 @@ fn the_local_batch(url: &AfirmaUrl, allowed: bool, allowed_once: bool) -> LocalB
     let engine = AnEngine::answering(&[&[0], &[0]]);
     let policies = APolicyEngine::answering("");
     let scratch = home.path().join("errand");
-    let neighbours = neighbours_for_the_local_batch(home.path(), &listed, &opened, &memory, &ours);
+    let mut neighbours =
+        neighbours_for_the_local_batch(home.path(), &listed, &opened, &memory, &ours);
+    neighbours.signer = ATokenThatSigns::answering_in_ecdsa_der();
     let desk = a_desk(&engine, &policies, &neighbours, &scratch);
 
     let step = attend_operation(&desk, url, decoded(url), &live);
@@ -266,7 +271,7 @@ fn allowed_once_a_local_batch_signs_every_item_with_sha1_without_the_preference(
     let batch = the_local_batch(&a_local_batch_with_sha1(false), false, true);
 
     batch.finished.expect("el lote local contesta");
-    assert_eq!(batch.presigned.len(), 3);
+    assert_eq!(batch.presigned.len(), ITEMS_ON_THE_BRIDGE);
     assert_eq!(
         batch.signed_with,
         vec![SignatureAlgorithm::Sha1Ecdsa; 3],
@@ -294,8 +299,8 @@ fn with_the_preference_a_local_batch_signs_every_item_with_sha1_xades_included()
             "{result}"
         );
     }
-    assert_eq!(batch.presigned.len(), 3);
-    assert!(matches!(batch.presigned[2], Format::Xades(_)));
+    assert_eq!(batch.presigned.len(), ITEMS_ON_THE_BRIDGE);
+    assert!(matches!(batch.presigned.last(), Some(Format::Xades(_))));
     assert_eq!(
         batch.signed_with,
         vec![SignatureAlgorithm::Sha1Ecdsa; 3],

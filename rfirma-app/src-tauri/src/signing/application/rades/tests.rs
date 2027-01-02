@@ -96,7 +96,9 @@ impl Chain {
 
 /// Lo que haría el token: hashear y firmar con el mecanismo del algoritmo, ECDSA en DER.
 fn token_signs(key: &PKey<Private>, algorithm: &str, data: &[u8]) -> Vec<u8> {
-    let digest = if algorithm.starts_with("SHA512") {
+    let digest = if algorithm.starts_with("SHA1with") {
+        MessageDigest::sha1()
+    } else if algorithm.starts_with("SHA512") {
         MessageDigest::sha512()
     } else if algorithm.starts_with("SHA384") {
         MessageDigest::sha384()
@@ -126,7 +128,7 @@ struct Asked<'a> {
 const SIGN: Asked<'static> = Asked {
     operation: SignatureOperation::Sign,
     algorithm: "SHA256withRSA",
-    extra_params: "",
+    extra_params: "mode=implicit\n",
 };
 
 fn presigned(rades: &Rades, chain: &Chain, asked: &Asked<'_>) -> Result<PreSignature, BridgeError> {
@@ -161,6 +163,37 @@ fn postsigned(
     })
 }
 
+fn completed(
+    format: Format,
+    operation: SignatureOperation,
+    chain: &Chain,
+    document: &[u8],
+    algorithm: &str,
+    extra_params: &str,
+) -> Result<Vec<u8>, BridgeError> {
+    let rades = Rades::at(|| AN_INSTANT);
+    let presigned = rades.presign(PreSignRequest {
+        format,
+        operation,
+        document_b64: &b64(document),
+        algorithm,
+        certificate_chain_b64: &chain.b64(),
+        extra_params,
+    })?;
+    let signatures = presigned
+        .signed_one_by_one(|pre| Ok::<_, ()>(token_signs(&chain.signer.key, algorithm, pre)))
+        .expect("el token firma");
+    let sealed = presigned
+        .sealed_with(signatures, presigned.stamp())
+        .expect("el sello vuelve intacto");
+    rades.postsign(PostSignRequest {
+        format,
+        document_b64: &b64(document),
+        certificate_chain_b64: &chain.b64(),
+        sealed: &sealed,
+    })
+}
+
 fn a_cms(chain: &Chain, asked: &Asked<'_>) -> Vec<u8> {
     let rades = Rades::at(|| AN_INSTANT);
     let presigned = presigned(&rades, chain, asked).expect("la prefirma sale");
@@ -187,26 +220,41 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
         .any(|window| window == needle)
 }
 
+mod asic_s;
+mod attributes;
 mod cades;
+mod cosign;
+mod countersign;
+pub(crate) mod fake_tsa;
+mod sha1;
+mod timestamp;
 
 #[test]
-fn rades_signs_cms_and_cades_and_nothing_else_yet() {
+fn rades_signs_cms_cades_and_its_asic_s_and_nothing_else_yet() {
     for format in Format::ALL {
         assert_eq!(
-            Rades::signs(format),
-            matches!(format, Format::Cms | Format::Cades),
+            format.signed_with_rades(),
+            matches!(format, Format::Cms | Format::Cades | Format::CadesAsicS),
             "{format}"
         );
     }
 }
 
 #[test]
-fn without_a_mode_the_cms_carries_the_document_and_openssl_verifies_it() {
+fn without_a_mode_the_cms_leaves_the_document_out_like_autofirma() {
     let chain = a_chain_with(an_rsa_key());
 
-    let signature = a_cms(&chain, &SIGN);
+    let signature = a_cms(
+        &chain,
+        &Asked {
+            extra_params: "",
+            ..SIGN
+        },
+    );
 
-    assert_eq!(openssl_verifies(&signature, None), A_DOCUMENT);
+    let decoded = ::rades::cades::decode(&signature).expect("rades lee su CMS");
+    assert_eq!(decoded.content(), None);
+    openssl_verifies(&signature, Some(A_DOCUMENT));
 }
 
 #[test]
@@ -272,25 +320,6 @@ fn rsa_pkcs1_rsa_pss_and_ecdsa_sign_in_sha256_sha384_and_sha512() {
 }
 
 #[test]
-fn sha1_is_refused_before_the_token_with_an_error_that_names_it() {
-    let chain = a_chain_with(an_rsa_key());
-
-    for algorithm in ["SHA1withRSA", "SHA1withECDSA"] {
-        let refused = presigned(
-            &Rades::at(|| AN_INSTANT),
-            &chain,
-            &Asked { algorithm, ..SIGN },
-        )
-        .expect_err("rades no firma con SHA-1");
-
-        assert!(
-            matches!(&refused, BridgeError::NotSupported(what) if what == algorithm),
-            "{refused}"
-        );
-    }
-}
-
-#[test]
 fn a_key_rades_does_not_know_is_refused_before_the_token_with_its_name() {
     let chain = a_chain_with(an_rsa_key());
 
@@ -298,17 +327,17 @@ fn a_key_rades_does_not_know_is_refused_before_the_token_with_its_name() {
         &Rades::at(|| AN_INSTANT),
         &chain,
         &Asked {
-            extra_params: "mode=implicit\ntsaURL=https\\://tsa.example\n",
+            extra_params: "mode=implicit\notraClave=1\n",
             ..SIGN
         },
     )
-    .expect_err("rades no sella");
+    .expect_err("rades no conoce la clave");
 
     assert!(
-        matches!(&refused, BridgeError::NotSupported(what) if what == "tsaURL"),
+        matches!(&refused, BridgeError::NotSupported(what) if what == "otraClave"),
         "{refused}"
     );
-    assert!(refused.to_string().contains("tsaURL"), "{refused}");
+    assert!(refused.to_string().contains("otraClave"), "{refused}");
 }
 
 #[test]
@@ -326,28 +355,6 @@ fn a_mode_that_is_neither_implicit_nor_explicit_is_refused_with_its_value() {
     .expect_err("no hay tal modo");
 
     assert!(refused.to_string().contains("mode=enveloped"), "{refused}");
-}
-
-#[test]
-fn a_cms_is_neither_cosigned_nor_countersigned_by_rades() {
-    let chain = a_chain_with(an_rsa_key());
-
-    for operation in [SignatureOperation::Cosign, SignatureOperation::Countersign] {
-        let refused = presigned(
-            &Rades::at(|| AN_INSTANT),
-            &chain,
-            &Asked { operation, ..SIGN },
-        )
-        .expect_err("rades todavía no multifirma");
-
-        assert!(
-            matches!(
-                refused,
-                BridgeError::UnsupportedOperation(Format::Cms, asked) if asked == operation
-            ),
-            "{operation:?}: {refused}"
-        );
-    }
 }
 
 #[test]

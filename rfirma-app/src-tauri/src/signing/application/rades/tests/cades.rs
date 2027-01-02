@@ -10,7 +10,7 @@ use crate::signing::domain::bridge::{
 };
 use crate::signing::ports::Bridge;
 
-const ALGORITHM: &str = "SHA256withRSA";
+pub(super) const ALGORITHM: &str = "SHA256withRSA";
 const CONTENT_HINTS: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.2.840.113549.1.9.16.2.4");
 const MIME_TYPE: ObjectIdentifier = ObjectIdentifier::new_unwrap("0.4.0.1733.2.1");
 
@@ -42,11 +42,15 @@ fn cades_with(chain: &Chain, document: &[u8], algorithm: &str, extra_params: &st
         .expect("la postfirma sale")
 }
 
-fn a_cades(chain: &Chain, extra_params: &str) -> Vec<u8> {
+pub(super) fn a_cades(chain: &Chain, extra_params: &str) -> Vec<u8> {
     cades_with(chain, A_DOCUMENT, ALGORITHM, extra_params)
 }
 
-fn refused_with(operation: SignatureOperation, algorithm: &str, extra_params: &str) -> BridgeError {
+pub(super) fn refused_with(
+    operation: SignatureOperation,
+    algorithm: &str,
+    extra_params: &str,
+) -> BridgeError {
     let chain = a_chain_with(an_rsa_key());
     Rades::at(|| AN_INSTANT)
         .presign(PreSignRequest {
@@ -68,20 +72,23 @@ fn signed_attribute(signature: &[u8], oid: ObjectIdentifier) -> Option<Vec<Vec<u
 }
 
 #[test]
-fn rades_signs_cades_but_not_its_asic_s_container() {
-    assert!(Rades::signs(Format::Cades));
-    assert!(!Rades::signs(Format::CadesAsicS));
-}
-
-#[test]
-fn an_implicit_cades_is_the_default_and_openssl_verifies_it() {
+fn a_cades_without_mode_leaves_the_document_out_like_autofirma() {
     let chain = a_chain_with(an_rsa_key());
 
     let signature = a_cades(&chain, "");
 
-    assert_eq!(openssl_verifies(&signature, None), A_DOCUMENT);
     let decoded = ::rades::cades::decode(&signature).expect("rades lee su CAdES");
-    assert!(decoded.signers()[0].signing_certificate().is_some());
+    assert_eq!(decoded.content(), None);
+    assert_eq!(openssl_verifies(&signature, Some(A_DOCUMENT)), A_DOCUMENT);
+}
+
+#[test]
+fn an_implicit_cades_carries_the_document_and_openssl_verifies_it() {
+    let chain = a_chain_with(an_rsa_key());
+
+    let signature = a_cades(&chain, "mode=implicit");
+
+    assert_eq!(openssl_verifies(&signature, None), A_DOCUMENT);
 }
 
 #[test]
@@ -112,7 +119,7 @@ fn a_precalculated_hash_is_signed_as_a_detached_signature_over_the_data_it_diges
 }
 
 #[test]
-fn a_precalculated_hash_algorithm_rades_does_not_know_is_refused_with_its_name() {
+fn a_precalculated_hash_of_another_digest_than_the_signature_is_refused_with_its_key() {
     let refused = refused_with(
         SignatureOperation::Sign,
         ALGORITHM,
@@ -120,7 +127,8 @@ fn a_precalculated_hash_algorithm_rades_does_not_know_is_refused_with_its_name()
     );
 
     assert!(
-        matches!(&refused, BridgeError::NotSupported(what) if what.contains("SHA-1")),
+        matches!(&refused, BridgeError::NotSupported(what)
+            if what == "precalculatedHashAlgorithm=SHA-1"),
         "{refused}"
     );
 }
@@ -147,7 +155,7 @@ fn rsa_and_ecdsa_cades_verify_in_openssl() {
         (&rsa, "SHA256withRSAandMGF1"),
         (&ec, "SHA384withECDSA"),
     ] {
-        let signature = cades_with(chain, A_DOCUMENT, algorithm, "");
+        let signature = cades_with(chain, A_DOCUMENT, algorithm, "mode=implicit\n");
 
         assert_eq!(
             openssl_verifies(&signature, None),
@@ -211,21 +219,12 @@ fn the_mime_type_attribute_carries_the_type_when_the_site_asks_for_it() {
 
 #[test]
 fn what_rades_does_not_do_yet_is_refused_before_the_token_with_the_key_that_asked_for_it() {
-    for declared in [
-        "tsaURL=https\\://tsa.example\n",
-        "commitmentTypeIndication1Identifier=1.2.3\n",
-        "signerClaimedRoles=Director\n",
-        "signatureProductionCity=Sevilla\n",
-        "signatureProductionCountry=ES\n",
-    ] {
-        let refused = refused_with(SignatureOperation::Sign, ALGORITHM, declared);
+    let refused = refused_with(SignatureOperation::Sign, ALGORITHM, "otraClave=1\n");
 
-        let key = declared.split('=').next().expect("una clave");
-        assert!(
-            matches!(&refused, BridgeError::NotSupported(_)) && refused.to_string().contains(key),
-            "{declared}: {refused}"
-        );
-    }
+    assert!(
+        matches!(&refused, BridgeError::NotSupported(what) if what == "otraClave"),
+        "{refused}"
+    );
 }
 
 #[test]
@@ -253,7 +252,7 @@ fn the_values_rades_already_does_are_admitted() {
 
     let signature = a_cades(
         &chain,
-        "signingCertificateV2=true\nincludeSigningTimeAttribute=true\n",
+        "signingCertificateV2=true\nincludeSigningTimeAttribute=true\nmode=implicit\n",
     );
 
     assert_eq!(openssl_verifies(&signature, None), A_DOCUMENT);
@@ -272,34 +271,12 @@ fn the_protocol_keys_that_do_not_change_a_cades_are_admitted_without_effect() {
     assert_eq!(plain, with_protocol_keys);
 }
 
-#[test]
-fn a_cades_is_neither_cosigned_nor_countersigned_by_rades() {
-    for operation in [SignatureOperation::Cosign, SignatureOperation::Countersign] {
-        let refused = refused_with(operation, ALGORITHM, "");
-
-        assert!(
-            matches!(
-                refused,
-                BridgeError::UnsupportedOperation(Format::Cades, asked) if asked == operation
-            ),
-            "{operation:?}: {refused}"
-        );
-    }
-}
-
-#[test]
-fn sha1_is_refused_in_a_cades_with_the_algorithm_name() {
-    let refused = refused_with(SignatureOperation::Sign, "SHA1withRSA", "");
-
-    assert!(matches!(&refused, BridgeError::NotSupported(what) if what == "SHA1withRSA"));
-}
-
-const A_POLICY: &str = "policyIdentifier=urn:oid:1.2.3.4.5\n\
+pub(super) const A_POLICY: &str = "policyIdentifier=urn:oid:1.2.3.4.5\n\
     policyIdentifierHash=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\\=\n\
     policyIdentifierHashAlgorithm=http\\://www.w3.org/2001/04/xmlenc#sha256\n\
     policyQualifier=https\\://policy.example/doc.pdf\n";
 
-fn policy_of(signature: &[u8]) -> ::rades::SignaturePolicy {
+pub(super) fn policy_of(signature: &[u8]) -> ::rades::SignaturePolicy {
     let decoded = ::rades::cades::decode(signature).expect("rades lee su CAdES");
     decoded.signers()[0]
         .signature_policy()
@@ -311,7 +288,7 @@ fn policy_of(signature: &[u8]) -> ::rades::SignaturePolicy {
 fn the_four_policy_keys_are_the_signature_policy_identifier_of_the_signature() {
     let chain = a_chain_with(an_rsa_key());
 
-    let signature = a_cades(&chain, A_POLICY);
+    let signature = a_cades(&chain, &format!("{A_POLICY}mode=implicit\n"));
 
     let expected = ::rades::ExplicitPolicy::new(
         ObjectIdentifier::new_unwrap("1.2.3.4.5"),

@@ -9,7 +9,7 @@ use base64::engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig};
 use base64::Engine as _;
 
 use super::batch::TriphaseData;
-use super::protocol::SignatureRound;
+use super::protocol::{SignatureRound, Undisclosed};
 
 /// La clave de `properties` con la dirección del servidor.
 pub const SERVER_URL: &str = "serverUrl";
@@ -161,7 +161,7 @@ pub struct ServerCall<'a> {
     /// Los datos, o la firma previa en cofirma y contrafirma.
     pub document: &'a [u8],
     /// Los parámetros de la sede en formato `.properties`, si queda alguno.
-    pub params: Option<&'a str>,
+    pub params: Option<Undisclosed<&'a str>>,
 }
 
 /// El `serverUrl` que declaró la sede, si es una URL HTTP a la que se pueda llamar.

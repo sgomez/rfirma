@@ -40,5 +40,8 @@ mod sticky_selection;
 mod token_and_launch;
 mod triphase_server;
 mod triphase_untrusted;
+mod undisclosed_parameters;
 mod visible_area;
 mod websocket;
+#[cfg(feature = "rades")]
+mod with_rades;

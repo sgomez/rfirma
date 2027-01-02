@@ -57,7 +57,7 @@ pub fn signed_through_the_server(
         algorithm: &algorithm,
         certificate: run.certificate.der(),
         document: ask.document,
-        params: params.as_deref(),
+        params: params.as_deref().map(Into::into),
     };
 
     let answer = run

@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+#[cfg(feature = "rades")]
+use std::sync::Arc;
 use std::sync::Mutex;
 
 use crate::documents::domain::document::Document;
@@ -26,13 +28,17 @@ use crate::signing::domain::{
 };
 use crate::signing::domain::{Refusal, SignatureOperation, TokenSignatures, Waivers};
 use crate::signing::ports::ProtectedSecret;
-use crate::signing::ports::{DocumentBytes, IsolateHost, PreviousSignaturesEngine, Signer};
+#[cfg(feature = "rades")]
+use crate::signing::ports::TimestampAuthority;
+use crate::signing::ports::{Bridge, DocumentBytes, IsolateHost, PreviousSignaturesEngine, Signer};
 
 /// Sesión de firma activa entre la prefirma y la postfirma (ADR-0016).
 #[derive(Default)]
 pub struct SigningSession {
     open: Mutex<Option<InFlight>>,
     delivered: Mutex<Option<PathBuf>>,
+    #[cfg(feature = "rades")]
+    authority: Option<Arc<dyn TimestampAuthority>>,
 }
 
 struct InFlight {
@@ -52,6 +58,34 @@ pub struct DocumentToSign {
     pub handle: String,
     /// El documento tal como entró por el portal.
     pub document: Document,
+}
+
+impl SigningSession {
+    /// Una sesión que sella con esa TSA lo que no firma el puente (ADR-0030).
+    #[cfg(feature = "rades")]
+    pub fn stamping_with(authority: Arc<dyn TimestampAuthority>) -> Self {
+        Self {
+            authority: Some(authority),
+            ..Self::default()
+        }
+    }
+
+    fn on_the_bridge_of<T: Send + 'static>(
+        &self,
+        format: Format,
+        isolate: &impl IsolateHost,
+        task: impl FnOnce(&dyn Bridge) -> Result<T, CycleError> + Send + 'static,
+    ) -> Result<T, CycleFailure> {
+        if format.signed_without_the_bridge() {
+            return task(&BarePkcs1).map_err(CycleFailure::from);
+        }
+        #[cfg(feature = "rades")]
+        if format.signed_with_rades() {
+            let rades = Rades::on_the_system_clock().stamping_with(self.authority.clone());
+            return task(&rades).map_err(CycleFailure::from);
+        }
+        on_the_bridge(isolate, task)
+    }
 }
 
 /// Prefirma local: valida admisibilidad, prepara la configuración y abre el ciclo.
@@ -115,7 +149,7 @@ pub(crate) fn main_window_algorithm(
 }
 
 /// Lo que la sede declaró para esta firma: sus parámetros y si consintió cofirmar sobre lo que no se reconoce.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub struct DeclaredByTheSite<'a> {
     /// El formato de firma que pidió la sede.
     pub format: Format,
@@ -127,6 +161,17 @@ pub struct DeclaredByTheSite<'a> {
     pub parameters: &'a BTreeMap<String, String>,
     /// Si la sede consintió cofirmar sobre firmas que no se reconocen.
     pub allow_unregistered_signatures: bool,
+}
+
+/// Sin los parámetros, donde la sede puede mandar contraseñas.
+impl std::fmt::Debug for DeclaredByTheSite<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DeclaredByTheSite")
+            .field("format", &self.format)
+            .field("algorithm", &self.algorithm)
+            .field("operation", &self.operation)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Prefirma de un trámite de sede: invisible, con la geometría y la política que la sede declaró.
@@ -252,7 +297,7 @@ fn open_the_cycle(
     let chain = chosen.chain();
     let from_the_site = from_the_site.clone();
 
-    let cycle = on_the_bridge_of(format, isolate, move |bridge| {
+    let cycle = session.on_the_bridge_of(format, isolate, move |bridge| {
         let document = AdmissibleDocument::check_for(format, &bytes, waivers_of(&from_the_site))?;
         cycle::presign(
             bridge,
@@ -339,7 +384,7 @@ pub fn finish(
         signer_der,
     } = take_signed_cycle(session)?;
 
-    let completed = on_the_bridge_of(cycle.format(), isolate, move |bridge| {
+    let completed = session.on_the_bridge_of(cycle.format(), isolate, move |bridge| {
         cycle.postsign(bridge, signature, &seal)
     })?;
 
@@ -483,28 +528,9 @@ pub struct SignedCycle {
     pub signer_der: Vec<u8>,
 }
 
-fn on_the_bridge_of<T: Send + 'static>(
-    format: Format,
-    isolate: &impl IsolateHost,
-    task: impl FnOnce(&dyn crate::signing::ports::Bridge) -> Result<T, cycle::CycleError>
-        + Send
-        + 'static,
-) -> Result<T, CycleFailure> {
-    if format.signed_without_the_bridge() {
-        return task(&BarePkcs1).map_err(CycleFailure::from);
-    }
-    #[cfg(feature = "rades")]
-    if Rades::signs(format) {
-        return task(&Rades::on_the_system_clock()).map_err(CycleFailure::from);
-    }
-    on_the_bridge(isolate, task)
-}
-
 pub(crate) fn on_the_bridge<T: Send + 'static>(
     isolate: &impl IsolateHost,
-    task: impl FnOnce(&dyn crate::signing::ports::Bridge) -> Result<T, cycle::CycleError>
-        + Send
-        + 'static,
+    task: impl FnOnce(&dyn Bridge) -> Result<T, CycleError> + Send + 'static,
 ) -> Result<T, CycleFailure> {
     match isolate.run(task) {
         Err(gone) => Err(gone.into()),

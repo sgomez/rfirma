@@ -200,7 +200,7 @@ fn the_presign_asks_for_pre_with_the_operation_the_cades_format_and_the_data() {
 #[test]
 fn the_params_travel_as_base64_of_the_properties() {
     let call = ServerCall {
-        params: Some("mode=implicit\n"),
+        params: Some("mode=implicit\n".into()),
         ..a_call(SignatureRound::First)
     };
 

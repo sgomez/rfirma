@@ -5,11 +5,13 @@ use std::collections::BTreeMap;
 use crate::identity::domain::certificate::TokenCertificate;
 use crate::identity::domain::protected_secret::ProtectedSecret;
 use crate::signing::domain::bridge::Format;
-use crate::site::application::errand::desk::ErrandDesk;
+use crate::site::application::counter_target::crossing_target;
+use crate::site::application::errand::desk::{ErrandDesk, COUNTER_TARGET_KEY};
 use crate::site::application::session::SiteRefusal;
 use crate::site::domain::batch::{sha1_detail, LocalBatch, LocalBatchResult, LocalSingleSign};
 use crate::site::domain::protocol::{
     refuse_a_countersignature_outside_cades_and_xades, AlgorithmReading, AskedAlgorithm, SafCode,
+    SignatureRound,
 };
 use crate::site::domain::signing::SigningRefusal;
 use crate::site::ports::{FilterEngine, PolicyEngine, SiteSigningRequest};
@@ -101,7 +103,13 @@ fn sign_one<E: FilterEngine, P: PolicyEngine>(
         .map_err(|refusal| SiteRefusal::LocalBatch(refusal.to_string()))?;
     let format = Format::from(sign.effective_format());
 
-    let from_the_site: BTreeMap<String, String> = sign.extra_params().iter().cloned().collect();
+    let mut from_the_site: BTreeMap<String, String> = sign.extra_params().iter().cloned().collect();
+    if let SignatureRound::Counter { target } = sign.round() {
+        from_the_site.insert(
+            COUNTER_TARGET_KEY.to_owned(),
+            crossing_target(format, target, sign.declared_target()),
+        );
+    }
 
     desk.neighbours
         .begin(SiteSigningRequest {

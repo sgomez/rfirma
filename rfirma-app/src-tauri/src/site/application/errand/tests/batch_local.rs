@@ -51,7 +51,9 @@ fn a_local_batch_reaches_the_consent_with_a_summary_of_every_item() {
     let engine = AnEngine::answering(&[&[0], &[0]]);
     let policies = APolicyEngine::answering("");
     let scratch = home.path().join("errand");
-    let neighbours = neighbours_for_the_local_batch(home.path(), &listed, &opened, &memory, &ours);
+    let mut neighbours =
+        neighbours_for_the_local_batch(home.path(), &listed, &opened, &memory, &ours);
+    neighbours.signer = ATokenThatSigns::answering_in_ecdsa_der();
     let desk = a_desk(&engine, &policies, &neighbours, &scratch);
 
     let url = a_local_batch("");
@@ -97,12 +99,15 @@ fn a_local_batch_reaches_the_consent_with_a_summary_of_every_item() {
     );
     assert_eq!(
         neighbours.bridge.formats_of_the_presigns(),
-        vec![
+        [
             Format::Pades,
             Format::Cades,
             Format::Xades(XadesVariant::Enveloping)
-        ],
-        "cada elemento cruza al puente con su propio formato"
+        ]
+        .into_iter()
+        .filter(|format| !format.signed_with_rades())
+        .collect::<Vec<_>>(),
+        "cada elemento cruza al puente con su propio formato, salvo el que firma rades"
     );
     let result = the_batch_result(&mut wire);
     assert_eq!(result.matches("\"result\":\"DONE_AND_SAVED\"").count(), 3);
@@ -140,7 +145,7 @@ fn every_item_of_a_local_batch_reaches_the_consent_as_a_passing_document_with_it
 
     let expected = [
         ("001", A_LOCAL_PDF, DocumentType::Pdf),
-        ("002", A_LOCAL_BINARY, DocumentType::Unknown),
+        ("002", A_LOCAL_SIGNATURE, DocumentType::Unknown),
         ("003", A_LOCAL_XML, DocumentType::Xml),
     ];
     for (item, (id, bytes, detected)) in asked.items.iter().zip(expected) {
@@ -181,7 +186,9 @@ fn signing_the_local_batch_signs_the_documents_of_the_consent_without_writing_th
     let engine = AnEngine::answering(&[&[0], &[0]]);
     let policies = APolicyEngine::answering("");
     let scratch = home.path().join("errand");
-    let neighbours = neighbours_for_the_local_batch(home.path(), &listed, &opened, &memory, &ours);
+    let mut neighbours =
+        neighbours_for_the_local_batch(home.path(), &listed, &opened, &memory, &ours);
+    neighbours.signer = ATokenThatSigns::answering_in_ecdsa_der();
     let mut desk = a_desk(&engine, &policies, &neighbours, &scratch);
     let writes = Arc::new(CountingScratch::default());
     desk.scratch = writes.clone();

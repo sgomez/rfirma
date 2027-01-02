@@ -30,7 +30,7 @@ fn base64(bytes: &[u8]) -> String {
 }
 
 /// Lo que hace falta para abrir un ciclo de firma.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub struct SigningRequest<'a> {
     /// Formato de la firma que se pide.
     pub format: Format,
@@ -48,6 +48,18 @@ pub struct SigningRequest<'a> {
     pub from_the_site: &'a std::collections::BTreeMap<String, String>,
     /// Referencia al certificado con el que se firmará.
     pub certificate: &'a CertificateRef,
+}
+
+/// Sin lo que declaró la sede, donde puede mandar contraseñas.
+impl std::fmt::Debug for SigningRequest<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SigningRequest")
+            .field("format", &self.format)
+            .field("operation", &self.operation)
+            .field("algorithm", &self.algorithm)
+            .field("certificate", &self.certificate)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Errores posibles durante el ciclo trifásico de firma (ADR-0016).

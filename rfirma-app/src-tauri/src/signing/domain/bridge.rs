@@ -8,6 +8,7 @@ use base64::Engine;
 use super::{SealMismatch, SessionSeal};
 
 mod error;
+mod undisclosed;
 
 pub use error::{BridgeError, DataRejection};
 
@@ -196,6 +197,11 @@ impl Format {
         self == Self::Pkcs1
     }
 
+    /// Si lo firma rades en lugar del puente.
+    pub fn signed_with_rades(self) -> bool {
+        cfg!(feature = "rades") && matches!(self, Self::Cms | Self::Cades | Self::CadesAsicS)
+    }
+
     /// El formato si el original tiene validador de firmas para él, y si no la situación que lo niega.
     pub fn validated(self) -> Result<Self, BridgeError> {
         match self {
@@ -236,7 +242,7 @@ impl PreSignBlock {
 ///
 /// Una contrafirma prefirma una hoja o más, así que los bloques a firmar son
 /// una lista; PAdES y la firma CAdES son el caso de uno.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct PreSignature {
     pub(crate) session: String,
     pub(crate) blocks: Vec<PreSignBlock>,
@@ -359,7 +365,7 @@ impl SignedBlock {
 }
 
 /// Prefirma ya firmada por el token con su sello comprobado: lo único que acepta la postfirma.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct SealedPreSignature {
     session: String,
     signed: Vec<SignedBlock>,
@@ -407,7 +413,7 @@ impl CompletedCycle {
 }
 
 /// Parámetros para la llamada de prefirma.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub struct PreSignRequest<'a> {
     /// Formato de la firma que se pide.
     pub format: Format,
@@ -446,7 +452,7 @@ pub struct FilterRequest<'a> {
 }
 
 /// Parámetros para expandir la política de firma que declara la sede.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub struct ExpandRequest<'a> {
     /// Parámetros de la sede en formato de propiedades.
     pub extra_params: &'a str,

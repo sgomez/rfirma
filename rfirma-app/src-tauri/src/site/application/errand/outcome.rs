@@ -10,7 +10,7 @@ use crate::site::domain::connection_signs::ProbableCause;
 use crate::site::domain::protocol::{
     type_of, AfirmaUrl, AskedAlgorithm, BatchRequest, DocumentType, PendingSignRequest, Refusal,
     RequestedFormat, SignAndSaveRequest, SignatureRound, SiteFilter, SiteVisibleSignature,
-    StickyCertificate,
+    StickyCertificate, Undisclosed,
 };
 use crate::site::domain::triphase_server::{server_url_of, ServerFormat};
 
@@ -189,7 +189,7 @@ pub struct SigningConsent {
     /// Cuántos certificados de la persona no acepta la sede.
     pub not_accepted: usize,
     /// Parámetros adicionales de la sede, ya expandidos.
-    pub from_the_site: BTreeMap<String, String>,
+    pub from_the_site: Undisclosed<BTreeMap<String, String>>,
     /// Recuadro de firma visible decidido para la petición (ADR-0019).
     pub visible: SiteVisibleSignature,
     /// Filtro de certificados solicitado por la sede.
@@ -258,7 +258,7 @@ pub struct ConfirmationConsent {
     /// Modalidad de firma solicitada.
     pub round: SignatureRound,
     /// Parámetros que la sede declaró, sin expandir.
-    pub declared: Vec<(String, String)>,
+    pub declared: Undisclosed<Vec<(String, String)>>,
     /// Filtro de certificados solicitado por la sede.
     pub filter: SiteFilter,
     /// Lo que la sede pide sobre el certificado pegado.

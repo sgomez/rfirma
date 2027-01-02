@@ -13,6 +13,7 @@ pub(crate) struct ATokenThatSigns {
     signed_with: std::sync::Mutex<Vec<SignatureAlgorithm>>,
     locked_after: Option<usize>,
     attempts: std::sync::Mutex<usize>,
+    value: Vec<u8>,
 }
 
 impl Default for ATokenThatSigns {
@@ -29,6 +30,7 @@ impl ATokenThatSigns {
             signed_with: std::sync::Mutex::new(Vec::new()),
             locked_after: None,
             attempts: std::sync::Mutex::new(0),
+            value: vec![0x01; 256],
         }
     }
 
@@ -36,6 +38,14 @@ impl ATokenThatSigns {
     pub(crate) fn locked_after(signatures: usize) -> Self {
         Self {
             locked_after: Some(signatures),
+            ..Self::default()
+        }
+    }
+
+    /// Un token cuyo valor es un `ECDSA-Sig-Value` en DER, la forma que rades exige.
+    pub(crate) fn answering_in_ecdsa_der() -> Self {
+        Self {
+            value: vec![0x30, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01],
             ..Self::default()
         }
     }
@@ -106,6 +116,6 @@ impl Signer for ATokenThatSigns {
             ));
         }
         signed_with.push(algorithm);
-        Ok(vec![0x01; 256])
+        Ok(self.value.clone())
     }
 }

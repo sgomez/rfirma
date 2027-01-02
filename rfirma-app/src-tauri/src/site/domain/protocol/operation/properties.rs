@@ -2,6 +2,7 @@
 
 use super::super::codes::Parameter;
 use super::super::refusal::Refusal;
+use super::super::undisclosed::Undisclosed;
 use super::super::url::{decode_protocol_base64, AfirmaUrl};
 
 /// `properties`: extensiones admitidas por el diálogo de guardado de `signandsave`.
@@ -104,7 +105,7 @@ pub(super) fn verb_of(url: &AfirmaUrl) -> String {
 /// lanzador interpreta él mismo.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(super) struct DeclaredProperties {
-    crossing: Vec<(String, String)>,
+    crossing: Undisclosed<Vec<(String, String)>>,
     unattended: Unattended,
     actual_name: Option<String>,
 }
@@ -160,7 +161,7 @@ pub(super) fn declared_properties(url: &AfirmaUrl) -> DeclaredProperties {
     DeclaredProperties {
         unattended: unattended_as_declared(&all),
         actual_name: property_value(&all, FILENAME_ACTUAL_NAME),
-        crossing: without_the_launcher_keys(all),
+        crossing: without_the_launcher_keys(all).into(),
     }
 }
 

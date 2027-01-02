@@ -40,6 +40,7 @@ use super::outcome::{
 use super::replies::answering;
 use super::request::SiteRequest;
 use super::state::LiveErrand;
+use crate::site::application::counter_target::crossing_target;
 use crate::site::application::policies;
 use crate::site::application::session::SiteRefusal;
 pub use crate::site::ports::Neighbours;
@@ -353,7 +354,15 @@ fn consent_to_a_signature<E: FilterEngine, P: PolicyEngine>(
 
     from_the_site.extend(ask.confirmed.clone());
     if let SignatureRound::Counter { target } = ask.round {
-        from_the_site.insert(COUNTER_TARGET_KEY.to_owned(), target.name().to_owned());
+        let declared = ask
+            .declared_params
+            .iter()
+            .find(|(key, _)| key == COUNTER_TARGET_KEY)
+            .map(|(_, value)| value.as_str());
+        from_the_site.insert(
+            COUNTER_TARGET_KEY.to_owned(),
+            crossing_target(format, target, declared),
+        );
     }
 
     if asks_to_check_signatures(&mut from_the_site) {
@@ -434,7 +443,7 @@ fn consent_to_a_signature<E: FilterEngine, P: PolicyEngine>(
         round: ask.round,
         certificates,
         not_accepted,
-        from_the_site,
+        from_the_site: from_the_site.into(),
         visible,
         filter: ask.filter.clone(),
         unregistered_signatures,
@@ -451,7 +460,7 @@ fn consent_to_a_signature<E: FilterEngine, P: PolicyEngine>(
 }
 
 const UNREGISTERED_SIGNATURES: &str = "pdfHasUnregisteredSignatures";
-const COUNTER_TARGET_KEY: &str = "target";
+pub(in crate::site::application) const COUNTER_TARGET_KEY: &str = "target";
 const MIME_TYPE_KEY: &str = "mimeType";
 const HASH_SHA1: &str = "hash/sha1";
 const PRECALCULATED_HASH_KEY: &str = "precalculatedHashAlgorithm";

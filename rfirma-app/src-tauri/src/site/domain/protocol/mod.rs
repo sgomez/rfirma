@@ -50,6 +50,7 @@ pub mod operation;
 pub mod parameters;
 pub mod refusal;
 pub mod relay_parameters;
+pub mod undisclosed;
 pub mod url;
 pub mod version;
 pub mod visible;
@@ -90,6 +91,7 @@ pub use parameters::{
 };
 pub use refusal::{Refusal, RefusalSituation};
 pub use relay_parameters::operation_of_the_parameters_xml;
+pub use undisclosed::Undisclosed;
 pub use url::AfirmaUrl;
 pub use version::{Version, IMPLEMENTED_AUTOFIRMA_VERSION};
 pub use visible::{
