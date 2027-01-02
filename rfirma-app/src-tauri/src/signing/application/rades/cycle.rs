@@ -9,11 +9,12 @@ use serde::{Deserialize, Serialize};
 use super::admission::{keys_of, MODE, ONLY_THE_SIGNER, PRECALCULATED_HASH};
 use super::algorithm::{digest_algorithm, rades_algorithm};
 use super::cosign;
+use super::countersign::{self, Target};
 use super::options::options_of;
 use super::{decoded, rades_failed, Rades};
 use crate::signing::domain::bridge::{
     BridgeError, Format, PostSignRequest, PreSignBlock, PreSignRequest, PreSignature,
-    SignatureOperation,
+    SignatureOperation, SignedBlock,
 };
 use crate::signing::domain::SessionSeal;
 use crate::signing::ports::Bridge;
@@ -48,7 +49,7 @@ impl Bridge for Rades {
             algorithm: request.algorithm.to_owned(),
             extra_params: request.extra_params.to_owned(),
         };
-        let data_to_sign = phase_one(
+        let pending = pending_of(
             request.format,
             &session,
             request.document_b64,
@@ -59,10 +60,7 @@ impl Bridge for Rades {
         Ok(PreSignature {
             stamp: seal_of(&session),
             session,
-            blocks: vec![PreSignBlock {
-                id: hex_sha256(&data_to_sign),
-                pre: data_to_sign,
-            }],
+            blocks: blocks_of(&pending),
         })
     }
 
@@ -81,43 +79,50 @@ impl Bridge for Rades {
             request.document_b64,
             request.certificate_chain_b64,
         )?;
-        let [signed] = sealed.signed() else {
-            return Err(BridgeError::MalformedResponse(format!(
-                "una firma CMS lleva un PKCS#1, y llegaron {}",
-                sealed.signed().len()
-            )));
-        };
-        let [data_to_sign] = pending.data_to_sign() else {
-            return Err(BridgeError::Failed(
-                "rades pide más de un bloque".to_owned(),
-            ));
-        };
-        if signed.id() != hex_sha256(data_to_sign.bytes()) {
-            return Err(BridgeError::Failed(
-                "los datos a firmar no son los que firmó el token".to_owned(),
-            ));
-        }
-        let value = decoded(signed.pkcs1_b64(), "el PKCS#1")?;
-        pending
-            .complete(&[SignatureValue::new(value)])
-            .map_err(rades_failed)
+        let values = values_for(&blocks_of(&pending), sealed.signed())?;
+        pending.complete(&values).map_err(rades_failed)
     }
 }
 
-fn phase_one(
-    format: Format,
-    session: &Session,
-    document_b64: &str,
-    chain_b64: &str,
-) -> Result<Vec<u8>, BridgeError> {
-    let pending = pending_of(format, session, document_b64, chain_b64)?;
-    match pending.data_to_sign() {
-        [only] => Ok(only.bytes().to_vec()),
-        blocks => Err(BridgeError::Failed(format!(
-            "rades pide {} bloques y {format} firma uno",
-            blocks.len()
-        ))),
+/// Un bloque por dato a firmar; la posición distingue a dos con la misma huella.
+fn blocks_of(pending: &cades::PendingSignature) -> Vec<PreSignBlock> {
+    pending
+        .data_to_sign()
+        .iter()
+        .enumerate()
+        .map(|(position, data)| PreSignBlock {
+            id: format!("{position}-{}", hex_sha256(data.bytes())),
+            pre: data.bytes().to_vec(),
+        })
+        .collect()
+}
+
+/// El valor de cada bloque, en el orden de los bloques y casado por identificador.
+fn values_for(
+    blocks: &[PreSignBlock],
+    signed: &[SignedBlock],
+) -> Result<Vec<SignatureValue>, BridgeError> {
+    if signed.len() != blocks.len() {
+        return Err(BridgeError::MalformedResponse(format!(
+            "la firma pide {} PKCS#1, y llegaron {}",
+            blocks.len(),
+            signed.len()
+        )));
     }
+    blocks
+        .iter()
+        .map(|block| {
+            let matching = signed
+                .iter()
+                .find(|signed| signed.id() == block.id())
+                .ok_or_else(|| {
+                    BridgeError::Failed(
+                        "los datos a firmar no son los que firmó el token".to_owned(),
+                    )
+                })?;
+            decoded(matching.pkcs1_b64(), "el PKCS#1").map(SignatureValue::new)
+        })
+        .collect()
 }
 
 fn pending_of(
@@ -153,15 +158,31 @@ fn pending_of(
             .map_err(rades_failed);
     }
     let options = options_of(&parameters, digest)?.certificates(certificates);
-    if session.operation == SignatureOperation::Cosign {
-        is_explicit(&parameters)?;
-        return cosign::pending(&document, &signer, algorithm, signing_time, &options);
+    match session.operation {
+        SignatureOperation::Sign => {
+            let content = content_of(&parameters, &document, digest)?;
+            cades::sign(content, &signer, algorithm, signing_time, &options).map_err(rades_failed)
+        }
+        SignatureOperation::Cosign => {
+            is_explicit(&parameters)?;
+            cosign::pending(&document, &signer, algorithm, signing_time, &options)
+        }
+        SignatureOperation::Countersign => {
+            is_explicit(&parameters)?;
+            let target = Target::of(&parameters)?;
+            countersign::pending(
+                &document,
+                target,
+                &signer,
+                algorithm,
+                signing_time,
+                &options,
+            )
+        }
     }
-    let content = content_of(&parameters, &document, digest)?;
-    cades::sign(content, &signer, algorithm, signing_time, &options).map_err(rades_failed)
 }
 
-/// Un CMS sale como CAdES con SHA-1, que `sign_bare` no admite, y en la cofirma, como con el puente.
+/// Un CMS sale como CAdES con SHA-1, que `sign_bare` no admite, y al multifirmar, como con el puente.
 fn signed_as(
     format: Format,
     operation: SignatureOperation,
@@ -169,7 +190,9 @@ fn signed_as(
 ) -> Format {
     match (format, operation, digest) {
         (Format::Cms, SignatureOperation::Sign, Some(DigestAlgorithm::Sha1))
-        | (Format::Cms, SignatureOperation::Cosign, _) => Format::Cades,
+        | (Format::Cms, SignatureOperation::Cosign | SignatureOperation::Countersign, _) => {
+            Format::Cades
+        }
         _ => format,
     }
 }

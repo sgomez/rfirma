@@ -223,6 +223,7 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
 mod attributes;
 mod cades;
 mod cosign;
+mod countersign;
 mod sha1;
 
 #[test]
