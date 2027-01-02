@@ -172,6 +172,17 @@
       <groupId>es.gob.afirma</groupId>
       <artifactId>afirma-core-keystores</artifactId>
       <version>${autofirma.version}</version>
+      <exclusions>
+        <!-- El DNIe lo lee rdnie, en Rust (ADR-0040). -->
+        <exclusion>
+          <groupId>es.gob.afirma</groupId>
+          <artifactId>afirma-keystores-jmulticard-ui</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>es.gob.afirma.jmulticard</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
 
     <dependency>
@@ -185,6 +196,14 @@
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
       <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- Verifica en las pruebas lo que firma SpongyCastle; no llega a la imagen. -->
+    <dependency>
+      <groupId>org.bouncycastle</groupId>
+      <artifactId>bcpkix-jdk18on</artifactId>
+      <version>1.85</version>
       <scope>test</scope>
     </dependency>
   </dependencies>
