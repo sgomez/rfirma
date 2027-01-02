@@ -185,3 +185,30 @@ fn a_rades_cades_under_the_age_policy_carries_the_policy_and_the_data_and_valida
     assert_eq!(openssl_cms_verify(&signature, None), CHALLENGE);
     the_original_validator_accepts(&signature);
 }
+
+#[test]
+#[ignore = "grada C con la feature rades: necesita el token y librfirma_crypto.so"]
+fn rades_signs_with_sha1_and_the_bridge_and_openssl_accept_it() {
+    let rsa = signing_certificate();
+    let ec = certificate_labelled(ACTIVE_EC);
+    let challenge = write_to_target("rades-sha1-reto.bin", CHALLENGE);
+
+    for (key, certificate, algorithm) in [
+        ("rsa", &rsa, SignatureAlgorithm::Sha1Rsa),
+        ("ecdsa", &ec, SignatureAlgorithm::Sha1Ecdsa),
+    ] {
+        for (format, mode) in [
+            (Format::Cades, "implicit"),
+            (Format::Cades, "explicit"),
+            (Format::Cms, "implicit"),
+        ] {
+            let signed = a_rades_signed_by(format, certificate, algorithm, &[("mode", mode)]);
+            let name = format!("rades-sha1-{format:?}-{mode}-{key}.p7s");
+            let signature = write_to_target(&name, &signed);
+
+            let content = (mode == "explicit").then_some(challenge.as_path());
+            assert_eq!(openssl_cms_verify(&signature, content), CHALLENGE, "{name}");
+            the_original_validator_accepts(&signature);
+        }
+    }
+}

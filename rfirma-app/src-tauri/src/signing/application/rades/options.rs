@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use ::rades::cades::{ContentHints, Options};
-use ::rades::{ExplicitPolicy, ObjectIdentifier, PolicyQualifier};
+use ::rades::{DigestAlgorithm, ExplicitPolicy, ObjectIdentifier, PolicyQualifier};
 
 use super::admission::{
     CONTENT_DESCRIPTION, CONTENT_TYPE_OID, EXP_POLICY, INCLUDE_MIME_TYPE, MIME_TYPE, POLICY_HASH,
@@ -15,8 +15,13 @@ use crate::signing::domain::bridge::BridgeError;
 
 const OID_URN: &str = "urn:oid:";
 
-pub(super) fn options_of(parameters: &BTreeMap<String, String>) -> Result<Options, BridgeError> {
-    let mut options = Options::default();
+/// El permiso de SHA-1 se da ya decidido (ADR-0023), y solo si es la huella pedida.
+pub(super) fn options_of(
+    parameters: &BTreeMap<String, String>,
+    digest: Option<DigestAlgorithm>,
+) -> Result<Options, BridgeError> {
+    let legacy = digest.filter(|digest| *digest == DigestAlgorithm::Sha1);
+    let mut options = Options::default().legacy_digests(legacy);
     if let Some(policy) = policy_of(parameters)? {
         options = options.signature_policy(policy);
     }

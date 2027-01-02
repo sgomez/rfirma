@@ -96,7 +96,9 @@ impl Chain {
 
 /// Lo que haría el token: hashear y firmar con el mecanismo del algoritmo, ECDSA en DER.
 fn token_signs(key: &PKey<Private>, algorithm: &str, data: &[u8]) -> Vec<u8> {
-    let digest = if algorithm.starts_with("SHA512") {
+    let digest = if algorithm.starts_with("SHA1with") {
+        MessageDigest::sha1()
+    } else if algorithm.starts_with("SHA512") {
         MessageDigest::sha512()
     } else if algorithm.starts_with("SHA384") {
         MessageDigest::sha384()
@@ -188,6 +190,7 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
 }
 
 mod cades;
+mod sha1;
 
 #[test]
 fn rades_signs_cms_and_cades_and_nothing_else_yet() {
@@ -267,25 +270,6 @@ fn rsa_pkcs1_rsa_pss_and_ecdsa_sign_in_sha256_sha384_and_sha512() {
             openssl_verifies(&signature, None),
             A_DOCUMENT,
             "{algorithm}"
-        );
-    }
-}
-
-#[test]
-fn sha1_is_refused_before_the_token_with_an_error_that_names_it() {
-    let chain = a_chain_with(an_rsa_key());
-
-    for algorithm in ["SHA1withRSA", "SHA1withECDSA"] {
-        let refused = presigned(
-            &Rades::at(|| AN_INSTANT),
-            &chain,
-            &Asked { algorithm, ..SIGN },
-        )
-        .expect_err("rades no firma con SHA-1");
-
-        assert!(
-            matches!(&refused, BridgeError::NotSupported(what) if what == algorithm),
-            "{refused}"
         );
     }
 }
