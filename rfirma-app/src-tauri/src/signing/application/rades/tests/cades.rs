@@ -116,7 +116,7 @@ fn a_precalculated_hash_is_signed_as_a_detached_signature_over_the_data_it_diges
 }
 
 #[test]
-fn a_precalculated_hash_algorithm_rades_does_not_know_is_refused_with_its_name() {
+fn a_precalculated_hash_of_another_digest_than_the_signature_is_refused_with_its_key() {
     let refused = refused_with(
         SignatureOperation::Sign,
         ALGORITHM,
@@ -124,7 +124,8 @@ fn a_precalculated_hash_algorithm_rades_does_not_know_is_refused_with_its_name()
     );
 
     assert!(
-        matches!(&refused, BridgeError::NotSupported(what) if what.contains("SHA-1")),
+        matches!(&refused, BridgeError::NotSupported(what)
+            if what == "precalculatedHashAlgorithm=SHA-1"),
         "{refused}"
     );
 }
@@ -284,13 +285,6 @@ fn a_cades_is_neither_cosigned_nor_countersigned_by_rades() {
             "{operation:?}: {refused}"
         );
     }
-}
-
-#[test]
-fn sha1_is_refused_in_a_cades_with_the_algorithm_name() {
-    let refused = refused_with(SignatureOperation::Sign, "SHA1withRSA", "");
-
-    assert!(matches!(&refused, BridgeError::NotSupported(what) if what == "SHA1withRSA"));
 }
 
 pub(super) const A_POLICY: &str = "policyIdentifier=urn:oid:1.2.3.4.5\n\

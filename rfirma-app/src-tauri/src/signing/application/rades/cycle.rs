@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use ::rades::cades::{self, Certificates, Content};
-use ::rades::{Certificate, SignatureValue, SigningTime};
+use ::rades::{Certificate, DigestAlgorithm, SignatureValue, SigningTime};
 use serde::{Deserialize, Serialize};
 
 use super::admission::{keys_of, MODE, ONLY_THE_SIGNER, PRECALCULATED_HASH};
@@ -117,8 +117,9 @@ fn pending_of(
     document_b64: &str,
     chain_b64: &str,
 ) -> Result<cades::PendingSignature, BridgeError> {
-    let keys = keys_of(format, operation)?;
     let algorithm = rades_algorithm(&session.algorithm)?;
+    let format = signed_as(format, operation, algorithm.digest_algorithm());
+    let keys = keys_of(format, operation)?;
     let parameters = keys.admit(&session.extra_params)?;
     let document = decoded(document_b64, "el documento")?;
     let mut chain = chain_of(chain_b64)?;
@@ -126,7 +127,7 @@ fn pending_of(
         return Err(BridgeError::InvalidArgument("la cadena de certificados"));
     }
     let signer = chain.remove(0);
-    let content = content_of(&parameters, &document)?;
+    let content = content_of(&parameters, &document, algorithm.digest_algorithm())?;
     let certificates = if parameters
         .get(ONLY_THE_SIGNER)
         .is_some_and(|value| value.eq_ignore_ascii_case("true"))
@@ -139,7 +140,8 @@ fn pending_of(
         SigningTime::from_unix_seconds(session.signing_time).map_err(rades_failed)?;
     match format {
         Format::Cades => {
-            let options = options_of(&parameters)?.certificates(certificates);
+            let options =
+                options_of(&parameters, algorithm.digest_algorithm())?.certificates(certificates);
             cades::sign(content, &signer, algorithm, signing_time, &options)
         }
         _ => cades::sign_bare(content, &signer, algorithm, signing_time, &certificates),
@@ -147,13 +149,32 @@ fn pending_of(
     .map_err(rades_failed)
 }
 
+/// Un CMS con SHA-1 sale como CAdES: `sign_bare` no lo admite.
+fn signed_as(
+    format: Format,
+    operation: SignatureOperation,
+    digest: Option<DigestAlgorithm>,
+) -> Format {
+    match (format, operation, digest) {
+        (Format::Cms, SignatureOperation::Sign, Some(DigestAlgorithm::Sha1)) => Format::Cades,
+        _ => format,
+    }
+}
+
 fn content_of<'a>(
     parameters: &BTreeMap<String, String>,
     document: &'a [u8],
+    signed_with: Option<DigestAlgorithm>,
 ) -> Result<Content<'a>, BridgeError> {
     if let Some(name) = parameters.get(PRECALCULATED_HASH) {
+        let algorithm = digest_algorithm(name)?;
+        if Some(algorithm) != signed_with {
+            return Err(BridgeError::NotSupported(format!(
+                "{PRECALCULATED_HASH}={name}"
+            )));
+        }
         return Ok(Content::Digest {
-            algorithm: digest_algorithm(name)?,
+            algorithm,
             digest: document,
         });
     }

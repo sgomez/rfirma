@@ -8,13 +8,12 @@ use crate::signing::domain::bridge::BridgeError;
 
 pub(super) fn rades_algorithm(name: &str) -> Result<::rades::SignatureAlgorithm, BridgeError> {
     use ::rades::SignatureAlgorithm::{Ecdsa, RsaPkcs1v15, RsaPss};
-    use DigestAlgorithm::{Sha256, Sha384, Sha512};
+    use DigestAlgorithm::{Sha1, Sha256, Sha384, Sha512};
     let not_supported = || BridgeError::NotSupported(name.to_owned());
     Ok(
         match SignatureAlgorithm::from_name(name).ok_or_else(not_supported)? {
-            SignatureAlgorithm::Sha1Rsa | SignatureAlgorithm::Sha1Ecdsa => {
-                return Err(not_supported())
-            }
+            SignatureAlgorithm::Sha1Rsa => RsaPkcs1v15(Sha1),
+            SignatureAlgorithm::Sha1Ecdsa => Ecdsa(Sha1),
             SignatureAlgorithm::Sha256Rsa => RsaPkcs1v15(Sha256),
             SignatureAlgorithm::Sha384Rsa => RsaPkcs1v15(Sha384),
             SignatureAlgorithm::Sha512Rsa => RsaPkcs1v15(Sha512),
@@ -30,6 +29,7 @@ pub(super) fn rades_algorithm(name: &str) -> Result<::rades::SignatureAlgorithm,
 
 pub(super) fn digest_algorithm(name: &str) -> Result<DigestAlgorithm, BridgeError> {
     match name.replace('-', "").to_ascii_uppercase().as_str() {
+        "SHA1" => Ok(DigestAlgorithm::Sha1),
         "SHA256" => Ok(DigestAlgorithm::Sha256),
         "SHA384" => Ok(DigestAlgorithm::Sha384),
         "SHA512" => Ok(DigestAlgorithm::Sha512),
