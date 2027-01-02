@@ -1,10 +1,13 @@
 //! `Rades`, el `Bridge` de CMS, CAdES y CAdES-ASiC-S hecho en Rust sobre rades: prefirma y postfirma sin puente, y lo que rades no hace rechazado antes del PIN (ADR-0001, ADR-0016).
 
+use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use base64::Engine;
 
 use crate::signing::domain::bridge::{BridgeError, Format};
+use crate::signing::ports::TimestampAuthority;
+use timestamp::Stamp;
 
 mod admission;
 mod algorithm;
@@ -13,10 +16,12 @@ mod cosign;
 mod countersign;
 mod cycle;
 mod options;
+mod timestamp;
 
-/// El `Bridge` de rades, con el reloj del que toma la hora de firma.
+/// El `Bridge` de rades, con el reloj del que toma la hora de firma y quien llama a la TSA.
 pub struct Rades {
     unix_seconds: fn() -> u64,
+    authority: Option<Arc<dyn TimestampAuthority>>,
 }
 
 impl Rades {
@@ -28,12 +33,21 @@ impl Rades {
                     .duration_since(UNIX_EPOCH)
                     .map_or(0, |since| since.as_secs())
             },
+            authority: None,
         }
     }
 
     /// Uno que firma siempre a la hora que da `unix_seconds`.
     pub fn at(unix_seconds: fn() -> u64) -> Self {
-        Self { unix_seconds }
+        Self {
+            unix_seconds,
+            authority: None,
+        }
+    }
+
+    /// El mismo, con quien llama a la TSA; sin nadie, pedir un sello falla en la prefirma (ADR-0030).
+    pub fn stamping_with(self, authority: Option<Arc<dyn TimestampAuthority>>) -> Self {
+        Self { authority, ..self }
     }
 
     /// Si rades firma ese formato en lugar del puente.
@@ -66,14 +80,30 @@ impl Pending {
         }
     }
 
-    fn complete(self, values: &[::rades::SignatureValue]) -> Result<Vec<u8>, BridgeError> {
+    /// La firma entera, con el sello de tiempo si se pidió.
+    fn complete(
+        self,
+        values: &[::rades::SignatureValue],
+        stamp: Option<&Stamp<'_>>,
+    ) -> Result<Vec<u8>, BridgeError> {
         match self {
-            Self::Cades(pending) => (*pending).complete(values),
-            Self::AsicS(pending) => (*pending).complete(values).map(|(container, _)| container),
+            Self::Cades(pending) => {
+                let signature = (*pending).complete(values).map_err(rades_failed)?;
+                match stamp {
+                    Some(stamp) => stamp.on_a_cms(&signature),
+                    None => Ok(signature),
+                }
+            }
+            Self::AsicS(pending) => {
+                let (container, signature) = (*pending).complete(values).map_err(rades_failed)?;
+                match stamp {
+                    Some(stamp) => stamp.on_an_asic_s(&container, &signature),
+                    None => Ok(container),
+                }
+            }
         }
-        .map_err(rades_failed)
     }
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

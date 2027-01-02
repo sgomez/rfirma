@@ -60,6 +60,14 @@ Lo aplica el puente, `SignatureTimestamp`, con las clases públicas del
 original: `TsaParams`, `CMSTimestamper.addTimestamp` y
 `XAdESTspUtil.timestampXAdES`. No se toca el código del original (ADR-0002).
 
+En las firmas que hace rades, que solo se activa en desarrollo, lo aplica su
+adaptador con las mismas reglas: rades prepara la petición y comprueba la
+respuesta, y rFirma hace la llamada HTTP. Es más estricto que el puente en lo
+que no puede cumplir: una clave de TSA que no aplica, como el certificado de
+cliente, el almacén de confianza o una URL que no es `http` ni `https`, falla
+en la prefirma con su nombre. El error nombra la TSA por su servidor y nunca
+dice sus credenciales.
+
 ## Consequences
 
 - Una sede que pide sello y tiene su TSA en servicio recibe en XAdES lo mismo

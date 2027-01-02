@@ -120,7 +120,7 @@ fn composed_roots(paths: desktop::adapters::paths::Paths, invocation: Option<Inv
     let signing = SigningRoot {
         memory,
         isolate: signing::adapters::isolate::Isolate::start(),
-        session: signing::application::session::SigningSession::default(),
+        session: signing::session_of_this_process(),
         files: Arc::new(signing::adapters::files::RealDocumentBytes),
         prompter: prompter.clone(),
         stop_the_mass_signing: Default::default(),

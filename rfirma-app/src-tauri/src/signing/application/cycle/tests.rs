@@ -400,6 +400,27 @@ fn a_cosignature_names_its_operation_at_the_border() {
 }
 
 #[test]
+fn the_debug_of_a_request_leaves_out_what_the_site_declares() {
+    let declared =
+        std::collections::BTreeMap::from([("tsaPwd".to_owned(), "la-de-tsaPwd".to_owned())]);
+    let (chain, config) = ([b"DER".to_vec()], an_invisible_signature());
+    let certificate = a_certificate("FIRMA", b"der").reference().clone();
+    let request = SigningRequest {
+        from_the_site: &declared,
+        ..a_request(
+            Format::Cades,
+            AdmissibleDocument::check_for(Format::Cades, b"datos", Waivers::NONE)
+                .expect("CAdES admite cualquier dato"),
+            &chain,
+            &config,
+            &certificate,
+        )
+    };
+
+    assert!(!format!("{request:?}").contains("la-de-tsaPwd"));
+}
+
+#[test]
 fn cycle_error_display_formats_all_variants() {
     use crate::identity::domain::error::{Situation, TokenError};
     use crate::signing::application::cycle::CycleError;

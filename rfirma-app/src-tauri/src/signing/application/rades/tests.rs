@@ -225,7 +225,9 @@ mod attributes;
 mod cades;
 mod cosign;
 mod countersign;
+pub(crate) mod fake_tsa;
 mod sha1;
+mod timestamp;
 
 #[test]
 fn rades_signs_cms_cades_and_its_asic_s_and_nothing_else_yet() {
@@ -317,17 +319,17 @@ fn a_key_rades_does_not_know_is_refused_before_the_token_with_its_name() {
         &Rades::at(|| AN_INSTANT),
         &chain,
         &Asked {
-            extra_params: "mode=implicit\ntsaURL=https\\://tsa.example\n",
+            extra_params: "mode=implicit\notraClave=1\n",
             ..SIGN
         },
     )
-    .expect_err("rades no sella");
+    .expect_err("rades no conoce la clave");
 
     assert!(
-        matches!(&refused, BridgeError::NotSupported(what) if what == "tsaURL"),
+        matches!(&refused, BridgeError::NotSupported(what) if what == "otraClave"),
         "{refused}"
     );
-    assert!(refused.to_string().contains("tsaURL"), "{refused}");
+    assert!(refused.to_string().contains("otraClave"), "{refused}");
 }
 
 #[test]

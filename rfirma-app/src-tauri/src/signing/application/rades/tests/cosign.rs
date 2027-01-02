@@ -321,12 +321,12 @@ fn not_allowing_the_lt_signatures_is_the_default_and_is_admitted() {
     the_added_signer(&first, &both);
 }
 
-fn tlv(tag: u8, value: &[u8]) -> Vec<u8> {
+pub(super) fn tlv(tag: u8, value: &[u8]) -> Vec<u8> {
     let length = u32::try_from(value.len()).expect("cabe").to_be_bytes();
     [&[tag, 0x84][..], &length, value].concat()
 }
 
-fn header_and_length(der: &[u8]) -> (usize, usize) {
+pub(super) fn header_and_length(der: &[u8]) -> (usize, usize) {
     if der[1] < 0x80 {
         return (2, usize::from(der[1]));
     }

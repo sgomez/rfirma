@@ -210,14 +210,10 @@ fn the_mime_type_attribute_carries_the_type_when_the_site_asks_for_it() {
 
 #[test]
 fn what_rades_does_not_do_yet_is_refused_before_the_token_with_the_key_that_asked_for_it() {
-    let refused = refused_with(
-        SignatureOperation::Sign,
-        ALGORITHM,
-        "tsaURL=https\\://tsa.example\n",
-    );
+    let refused = refused_with(SignatureOperation::Sign, ALGORITHM, "otraClave=1\n");
 
     assert!(
-        matches!(&refused, BridgeError::NotSupported(what) if what == "tsaURL"),
+        matches!(&refused, BridgeError::NotSupported(what) if what == "otraClave"),
         "{refused}"
     );
 }

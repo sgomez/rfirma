@@ -1,4 +1,4 @@
-//! Puertos del contexto de firma: el puente (`Bridge`), que no tiene entrada que firme, el hilo que lo aloja (`IsolateHost`) y lo que el ciclo pide al token y al disco (`Signer`, `DocumentBytes`) (ADR-0001).
+//! Puertos del contexto de firma: el puente (`Bridge`), que no tiene entrada que firme, el hilo que lo aloja (`IsolateHost`), la TSA de rades (`TimestampAuthority`) y lo que el ciclo pide al token y al disco (`Signer`, `DocumentBytes`) (ADR-0001).
 
 use std::path::Path;
 
@@ -10,6 +10,8 @@ use crate::identity::domain::secret::{PinWarning, StoreSecret};
 use crate::signing::domain::bridge::{BridgeError, PostSignRequest, PreSignRequest, PreSignature};
 use crate::signing::domain::document_signatures::DocumentSignatures;
 use crate::signing::domain::isolate_gone::IsolateGone;
+#[cfg(feature = "rades")]
+use crate::signing::domain::tsa::Tsa;
 use crate::signing::domain::version_extension::VersionExtension;
 
 /// El puente nativo visto desde el ciclo: prefirma y postfirma, y ninguna entrada que firme (ADR-0001).
@@ -35,6 +37,13 @@ pub trait VersionExtensionEngine {
         previous_b64: &str,
         next_b64: &str,
     ) -> Result<VersionExtension, BridgeError>;
+}
+
+/// La TSA que sella las firmas que no pasan por el puente (ADR-0030).
+#[cfg(feature = "rades")]
+pub trait TimestampAuthority: Send + Sync {
+    /// Lo que contesta a `request`, un `TimeStampReq` en DER, sin leerlo; el error no dice las credenciales.
+    fn answer(&self, tsa: &Tsa, request: &[u8]) -> Result<Vec<u8>, String>;
 }
 
 /// El hilo dueño del puente: corre una tarea con el puente delante y devuelve lo que salió (ADR-0003).
