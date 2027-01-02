@@ -357,6 +357,15 @@ lint-rust: fmt-check-rust vcpkg-libs build-ts
 machete:
     cd {{ tauri }} && cargo machete
 
+# Busca en RustSec vulnerabilidades de los dos Cargo.lock, tambien las que Dependabot no conoce.
+[group('ci')]
+[script('bash')]
+audit-rust:
+    status=0
+    cargo audit --file "{{ tauri }}/Cargo.lock" || status=1
+    cargo audit --file "{{ conformance_suite }}/Cargo.lock" || status=1
+    exit "$status"
+
 # Compila el puente Java.
 [private]
 build-java: bootstrap
