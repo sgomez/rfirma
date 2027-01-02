@@ -149,6 +149,7 @@ to be fast.
 | warm | `Calienta la cache de la entrega` (`warm-release-cache.yml`) | Linux daily if `main` moved; Windows on the weekly cron; both on manual dispatch; never a PR |
 | cron | `Caducidad del kit FNMT` (`fnmt-kit-expiry.yml`) | weekly cron and manual dispatch only |
 | cron | `CVE del flatpak` (`flatpak-cves.yml`) | weekly cron and manual dispatch only; red when the NVD has a CVE for the OpenSC or pcsc-lite version pinned in the manifest (Grype, ignores in `packaging/flatpak/grype.yaml`) |
+| cron | `Vulnerabilidades de Cargo` (`cargo-audit.yml`) | daily cron, manual dispatch and a PR that touches a `Cargo.lock`, where it only warns; red when RustSec has a vulnerability for a crate in either `Cargo.lock`; Dependabot only knows the ones GitHub has reviewed |
 
 **Carriles por ficheros.** En un PR, `Alcance` pasa la lista de ficheros a
 `scripts/ci-lanes.sh`, y en un push a `main` la de lo cambiado desde el

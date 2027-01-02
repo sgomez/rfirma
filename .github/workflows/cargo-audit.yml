@@ -1,0 +1,31 @@
+# Avisa de las vulnerabilidades de RustSec en los Cargo.lock: Dependabot solo ve las que recoge la base de GitHub.
+name: Vulnerabilidades de Cargo
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '53 5 * * *'
+  pull_request:
+    paths:
+      - '**/Cargo.lock'
+      - .github/workflows/cargo-audit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Vulnerabilidades de Cargo
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-runner
+        with:
+          tools: audit
+          save-cache: false
+
+      # En una PR avisa sin bloquear: la vulnerabilidad puede venir de main.
+      - run: just audit-rust
+        continue-on-error: ${{ github.event_name == 'pull_request' }}

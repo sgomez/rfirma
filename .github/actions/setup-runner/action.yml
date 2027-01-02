@@ -15,7 +15,7 @@ inputs:
     description: none, tauri, test, verify, flatpak o repo.
     default: none
   tools:
-    description: Herramientas separadas por espacios; ruff, nfpm, diff-cover, llvm-cov, crap, machete o nextest.
+    description: Herramientas separadas por espacios; ruff, nfpm, diff-cover, audit, llvm-cov, crap, machete o nextest.
     default: ''
   autoscript:
     description: true o false.
@@ -68,7 +68,7 @@ runs:
             case "$tool" in
                 ruff | nfpm) install+=("$tool") ;;
                 diff-cover) install+=(uv pipx:diff-cover) ;;
-                llvm-cov | crap | machete | nextest) install+=(rust cargo-binstall "cargo:cargo-$tool") ;;
+                audit | llvm-cov | crap | machete | nextest) install+=(rust cargo-binstall "cargo:cargo-$tool") ;;
                 *)
                     echo "setup-runner: 'tools' no conoce '$tool'" >&2
                     failures=$((failures + 1))
