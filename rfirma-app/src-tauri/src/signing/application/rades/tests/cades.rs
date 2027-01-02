@@ -72,14 +72,23 @@ fn signed_attribute(signature: &[u8], oid: ObjectIdentifier) -> Option<Vec<Vec<u
 }
 
 #[test]
-fn an_implicit_cades_is_the_default_and_openssl_verifies_it() {
+fn a_cades_without_mode_leaves_the_document_out_like_autofirma() {
     let chain = a_chain_with(an_rsa_key());
 
     let signature = a_cades(&chain, "");
 
-    assert_eq!(openssl_verifies(&signature, None), A_DOCUMENT);
     let decoded = ::rades::cades::decode(&signature).expect("rades lee su CAdES");
-    assert!(decoded.signers()[0].signing_certificate().is_some());
+    assert_eq!(decoded.content(), None);
+    assert_eq!(openssl_verifies(&signature, Some(A_DOCUMENT)), A_DOCUMENT);
+}
+
+#[test]
+fn an_implicit_cades_carries_the_document_and_openssl_verifies_it() {
+    let chain = a_chain_with(an_rsa_key());
+
+    let signature = a_cades(&chain, "mode=implicit");
+
+    assert_eq!(openssl_verifies(&signature, None), A_DOCUMENT);
 }
 
 #[test]
@@ -146,7 +155,7 @@ fn rsa_and_ecdsa_cades_verify_in_openssl() {
         (&rsa, "SHA256withRSAandMGF1"),
         (&ec, "SHA384withECDSA"),
     ] {
-        let signature = cades_with(chain, A_DOCUMENT, algorithm, "");
+        let signature = cades_with(chain, A_DOCUMENT, algorithm, "mode=implicit\n");
 
         assert_eq!(
             openssl_verifies(&signature, None),
@@ -243,7 +252,7 @@ fn the_values_rades_already_does_are_admitted() {
 
     let signature = a_cades(
         &chain,
-        "signingCertificateV2=true\nincludeSigningTimeAttribute=true\n",
+        "signingCertificateV2=true\nincludeSigningTimeAttribute=true\nmode=implicit\n",
     );
 
     assert_eq!(openssl_verifies(&signature, None), A_DOCUMENT);
@@ -279,7 +288,7 @@ pub(super) fn policy_of(signature: &[u8]) -> ::rades::SignaturePolicy {
 fn the_four_policy_keys_are_the_signature_policy_identifier_of_the_signature() {
     let chain = a_chain_with(an_rsa_key());
 
-    let signature = a_cades(&chain, A_POLICY);
+    let signature = a_cades(&chain, &format!("{A_POLICY}mode=implicit\n"));
 
     let expected = ::rades::ExplicitPolicy::new(
         ObjectIdentifier::new_unwrap("1.2.3.4.5"),

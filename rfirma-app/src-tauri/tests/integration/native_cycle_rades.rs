@@ -21,6 +21,8 @@ use crate::support::native_cycle::{
     the_original_validator_accepts, write_to_target, ACTIVE_EC, CHALLENGE, PIN,
 };
 
+pub(crate) const IMPLICIT: [(&str, &str); 1] = [("mode", "implicit")];
+
 pub(crate) fn a_rades_signed_by(
     format: Format,
     certificate: &TokenCertificate,
@@ -31,7 +33,7 @@ pub(crate) fn a_rades_signed_by(
     a_rades_cycle(format, sign, CHALLENGE, certificate, algorithm, declared)
 }
 
-fn a_rades_cycle(
+pub(crate) fn a_rades_cycle(
     format: Format,
     operation: SignatureOperation,
     document: &[u8],
@@ -104,7 +106,7 @@ fn an_implicit_rades_cms_with_the_rsa_certificate_validates_in_the_bridge_and_in
         Format::Cms,
         &signing_certificate(),
         SignatureAlgorithm::Sha256Rsa,
-        &[],
+        &IMPLICIT,
     );
     let signature = write_to_target("rades-cms-implicito.p7s", &signed);
 
@@ -134,7 +136,7 @@ fn a_rades_cms_with_the_ec_certificate_validates_in_the_bridge_and_in_openssl() 
     let certificate = certificate_labelled(ACTIVE_EC);
     let algorithm = ecdsa_composed_for_the_ec_certificate(&certificate);
 
-    let signed = a_rades_signed_by(Format::Cms, &certificate, algorithm, &[]);
+    let signed = a_rades_signed_by(Format::Cms, &certificate, algorithm, &IMPLICIT);
     let signature = write_to_target("rades-cms-ecdsa.p7s", &signed);
 
     assert_eq!(openssl_cms_verify(&signature, None), CHALLENGE);
@@ -148,7 +150,7 @@ fn an_implicit_rades_cades_with_the_rsa_certificate_validates_in_the_bridge_and_
         Format::Cades,
         &signing_certificate(),
         SignatureAlgorithm::Sha256Rsa,
-        &[],
+        &IMPLICIT,
     );
     let signature = write_to_target("rades-cades-implicita.p7s", &signed);
 
@@ -179,14 +181,14 @@ fn a_rades_cades_with_the_ec_certificate_validates_in_the_bridge_and_in_openssl(
     let certificate = certificate_labelled(ACTIVE_EC);
     let algorithm = ecdsa_composed_for_the_ec_certificate(&certificate);
 
-    let signed = a_rades_signed_by(Format::Cades, &certificate, algorithm, &[]);
+    let signed = a_rades_signed_by(Format::Cades, &certificate, algorithm, &IMPLICIT);
     let signature = write_to_target("rades-cades-ecdsa.p7s", &signed);
 
     assert_eq!(openssl_cms_verify(&signature, None), CHALLENGE);
     the_original_validator_accepts(&signature);
 }
 
-const THE_AGE_POLICY: [(&str, &str); 4] = [
+pub(crate) const THE_AGE_POLICY: [(&str, &str); 4] = [
     ("policyIdentifier", "urn:oid:2.16.724.1.3.1.1.2.1.9"),
     ("policyIdentifierHash", "G7roucf600+f03r/o0bAOQ6WAs0="),
     (
@@ -206,7 +208,7 @@ fn a_rades_cades_under_the_age_policy_carries_the_policy_and_the_data_and_valida
         Format::Cades,
         &signing_certificate(),
         SignatureAlgorithm::Sha256Rsa,
-        &THE_AGE_POLICY,
+        &[&THE_AGE_POLICY[..], &IMPLICIT].concat(),
     );
     let signature = write_to_target("rades-cades-politica-age.p7s", &signed);
 
@@ -253,6 +255,7 @@ fn rades_signs_with_sha1_and_the_bridge_and_openssl_accept_it() {
 fn a_rades_cades_with_policy_commitment_roles_and_location_validates() {
     let declared = [
         &THE_AGE_POLICY[..],
+        &IMPLICIT,
         &[
             ("commitmentTypeIndications", "1"),
             ("commitmentTypeIndication0Identifier", "1"),
@@ -294,7 +297,7 @@ fn a_rades_asic_s_holds_a_signature_the_bridge_and_openssl_accept_with_rsa_and_e
         ("rsa", &rsa, SignatureAlgorithm::Sha256Rsa),
         ("ecdsa", &ec, ecdsa),
     ] {
-        let container = a_rades_signed_by(Format::CadesAsicS, certificate, algorithm, &[]);
+        let container = a_rades_signed_by(Format::CadesAsicS, certificate, algorithm, &IMPLICIT);
 
         let container = rades::asic::Container::open(&container).expect("rades abre su ASiC-S");
         assert_eq!(container.data_objects()[0].content(), CHALLENGE, "{key}");
@@ -397,7 +400,7 @@ fn assert_every_one_is_valid(signatures: &[DocumentSignature], name: &str) {
 }
 
 /// El puente lee válidos el firmante y cada una de sus contrafirmas, y openssl, el firmante.
-fn both_judges_accept_every_countersignature(signed: &[u8], name: &str) {
+pub(crate) fn both_judges_accept_every_countersignature(signed: &[u8], name: &str) {
     let signature = write_to_target(name, signed);
     let report = bridge()
         .previous_signatures(&base64::engine::general_purpose::STANDARD.encode(signed))
@@ -489,7 +492,7 @@ fn rades_countersigns_with_sha1_and_the_age_policy_and_both_judges_accept_it() {
         Format::Cades,
         &certificate,
         SignatureAlgorithm::Sha256Rsa,
-        &[],
+        &IMPLICIT,
     );
 
     let countersigned = a_rades_cycle(

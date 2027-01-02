@@ -30,7 +30,7 @@ fn cades_and_cms_are_signed_with_sha1_with_rsa_and_ec_keys_and_openssl_verifies_
         for (format, extra_params) in [
             (Format::Cades, "mode=implicit\n"),
             (Format::Cades, "mode=explicit\n"),
-            (Format::Cms, ""),
+            (Format::Cms, "mode=implicit\n"),
         ] {
             let what = format!("{format} {algorithm} {extra_params}");
 
