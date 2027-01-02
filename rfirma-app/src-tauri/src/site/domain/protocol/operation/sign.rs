@@ -7,6 +7,7 @@ use super::super::format::{format_of, RequestedFormat};
 use super::super::key_store::scope_named_by;
 use super::super::parameters::{sticky_certificate, StickyCertificate};
 use super::super::refusal::Refusal;
+use super::super::undisclosed::Undisclosed;
 use super::super::url::AfirmaUrl;
 use super::document::{optional_document, read_document};
 use super::guards::{
@@ -83,7 +84,7 @@ pub struct SignRequest {
     algorithm: AskedAlgorithm,
     format: RequestedFormat,
     document: Vec<u8>,
-    declared: Vec<(String, String)>,
+    declared: Undisclosed<Vec<(String, String)>>,
     filter: SiteFilter,
     sticky: StickyCertificate,
     unattended: Unattended,
@@ -158,7 +159,7 @@ pub struct PendingSignRequest {
     round: SignatureRound,
     algorithm: AskedAlgorithm,
     requested: Option<RequestedFormat>,
-    declared: Vec<(String, String)>,
+    declared: Undisclosed<Vec<(String, String)>>,
     filter: SiteFilter,
     sticky: StickyCertificate,
     unattended: Unattended,
@@ -269,7 +270,7 @@ pub(super) fn sign_request(
             load_description: property_value(&declared, FILENAME_DESCRIPTION),
             load_starting_folder: property_value(&declared, FILENAME_CURRENT_DIR),
             load_filename: properties.actual_name().map(str::to_owned),
-            declared,
+            declared: declared.into(),
             through_the_site_server,
         }));
     }
@@ -294,7 +295,7 @@ pub(super) fn sign_request(
         sticky,
         unattended: properties.unattended(),
         actual_name: properties.actual_name().map(str::to_owned),
-        declared,
+        declared: declared.into(),
         through_the_site_server,
     }))
 }

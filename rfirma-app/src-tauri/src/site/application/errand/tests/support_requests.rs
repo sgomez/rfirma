@@ -9,7 +9,7 @@ use crate::identity::application::certificates::ListedCertificates;
 use crate::identity::application::tests::{a_usable_certificate, listed_from};
 use crate::identity::domain::certificate::TokenCertificate;
 use crate::signing::adapters::memory::Memory;
-use crate::signing::application::tests::a_memory;
+use crate::signing::application::tests::{a_memory, A_CADES_SIGNATURE};
 use crate::site::application::errand::*;
 use crate::site::application::tests::read_operation;
 use crate::site::application::tests::InMemoryBatchServices;
@@ -213,6 +213,8 @@ pub(crate) fn a_desk_for_the_batch<'a>(
 
 pub(crate) const A_LOCAL_PDF: &[u8] = b"%PDF-1.4\n";
 pub(crate) const A_LOCAL_BINARY: &[u8] = b"\x00\x01\x02\x03";
+/// Lo que cofirma el lote local: una firma CAdES, sin cabecera de PDF ni de XML.
+pub(crate) const A_LOCAL_SIGNATURE: &[u8] = A_CADES_SIGNATURE;
 pub(crate) const A_LOCAL_XML: &[u8] = b"<?xml version=\"1.0\"?><a/>";
 
 /// El Base64 con el que la sede mete un documento dentro del JSON del lote.
@@ -220,7 +222,7 @@ pub(crate) fn in_the_batch(document: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(document)
 }
 
-/// Un lote local de tres elementos con `format=auto`: un PDF, un binario que se cofirma y un XML.
+/// Un lote local de tres elementos con `format=auto`: un PDF, una firma que se cofirma y un XML.
 pub(crate) fn a_local_batch(extra: &str) -> AfirmaUrl {
     let lote = format!(
         "{{\"algorithm\":\"SHA256\",\"format\":\"auto\",\"stoponerror\":false,\"singlesigns\":[\
@@ -228,7 +230,7 @@ pub(crate) fn a_local_batch(extra: &str) -> AfirmaUrl {
          {{\"id\":\"002\",\"datareference\":\"{}\",\"suboperation\":\"cosign\"}},\
          {{\"id\":\"003\",\"datareference\":\"{}\"}}]}}",
         in_the_batch(A_LOCAL_PDF),
-        in_the_batch(A_LOCAL_BINARY),
+        in_the_batch(A_LOCAL_SIGNATURE),
         in_the_batch(A_LOCAL_XML),
     );
     let text = format!(

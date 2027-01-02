@@ -334,7 +334,7 @@ fn downloading_everything_of_the_local_batch_writes_every_item_in_the_zip() {
     let entries = unpacked(&destination);
     assert_eq!(entries.len(), 4, "tres elementos y su SHA256SUMS");
     assert_eq!(entries[0].1, A_LOCAL_PDF.to_vec());
-    assert_eq!(entries[1].1, A_LOCAL_BINARY.to_vec());
+    assert_eq!(entries[1].1, A_LOCAL_SIGNATURE.to_vec());
     assert_eq!(entries[2].1, A_LOCAL_XML.to_vec());
     assert_eq!(entries[3].0, "SHA256SUMS");
 }

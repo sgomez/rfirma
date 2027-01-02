@@ -329,7 +329,6 @@ fn with_the_preference_a_signature_outside_xml_is_signed_with_sha1_on_the_token(
             a_request("op=sign&format=NONE&algorithm=SHA1", Some(A_PDF), ""),
             "sign en PKCS#1",
         ),
-        #[cfg(not(feature = "rades"))]
         (
             a_request(
                 "op=cosign&format=CAdES&algorithm=SHA1withECDSA",
@@ -338,7 +337,6 @@ fn with_the_preference_a_signature_outside_xml_is_signed_with_sha1_on_the_token(
             ),
             "cosign en CAdES",
         ),
-        #[cfg(not(feature = "rades"))]
         (
             a_request(
                 "op=countersign&format=CAdES&algorithm=1.3.14.3.2.26",

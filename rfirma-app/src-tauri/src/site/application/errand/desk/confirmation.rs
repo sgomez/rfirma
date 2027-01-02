@@ -83,7 +83,7 @@ pub(super) fn asking_to_confirm(
         requested: ask.format,
         algorithm: ask.algorithm,
         round: ask.round,
-        declared: ask.declared_params.to_vec(),
+        declared: ask.declared_params.to_vec().into(),
         filter: ask.filter.clone(),
         sticky: ask.sticky,
         headless: ask.headless,

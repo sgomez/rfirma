@@ -28,6 +28,7 @@ fn a_countersignature_asking_for(format: &str, target: &str, document: &[u8]) ->
     url
 }
 
+#[cfg(not(feature = "rades"))]
 #[test]
 fn a_cades_countersignature_reaches_the_bridge_as_a_countersignature_over_its_target() {
     let home = tempfile::tempdir().expect("deberia haber directorio temporal");
@@ -144,6 +145,7 @@ fn a_xades_countersignature_reaches_the_bridge_as_a_countersignature_over_its_ta
 }
 
 /// Los `extraParams` con los que cruza al puente una contrafirma CAdES con esas propiedades.
+#[cfg(not(feature = "rades"))]
 fn presign_params_of_a_countersignature_declaring(properties: &str) -> String {
     let home = tempfile::tempdir().expect("deberia haber directorio temporal");
     let memory = a_memory(home.path());
@@ -187,6 +189,7 @@ fn presign_params_of_a_countersignature_declaring(properties: &str) -> String {
     neighbours.bridge.extra_params_of_the_presign()
 }
 
+#[cfg(not(feature = "rades"))]
 fn target_lines_of(params: &str) -> Vec<&str> {
     params
         .lines()
@@ -194,6 +197,7 @@ fn target_lines_of(params: &str) -> Vec<&str> {
         .collect()
 }
 
+#[cfg(not(feature = "rades"))]
 #[test]
 fn a_countersignature_with_another_target_crosses_to_the_bridge_over_the_leafs() {
     let params = presign_params_of_a_countersignature_declaring("target=signers\n");
@@ -201,6 +205,7 @@ fn a_countersignature_with_another_target_crosses_to_the_bridge_over_the_leafs()
     assert_eq!(target_lines_of(&params), vec!["target=leafs"], "{params}");
 }
 
+#[cfg(not(feature = "rades"))]
 #[test]
 fn a_countersignature_without_target_crosses_to_the_bridge_over_the_leafs() {
     let params = presign_params_of_a_countersignature_declaring("mode=implicit\n");
@@ -208,6 +213,7 @@ fn a_countersignature_without_target_crosses_to_the_bridge_over_the_leafs() {
     assert_eq!(target_lines_of(&params), vec!["target=leafs"], "{params}");
 }
 
+#[cfg(not(feature = "rades"))]
 #[test]
 fn a_countersignature_over_the_tree_crosses_to_the_bridge_over_the_tree() {
     let params = presign_params_of_a_countersignature_declaring("target=TREE\n");

@@ -28,7 +28,21 @@ pub(super) const CITY: &str = "signatureProductionCity";
 pub(super) const COUNTRY: &str = "signatureProductionCountry";
 pub(super) const POSTAL_CODE: &str = "signatureProductionPostalCode";
 const ALWAYS_TRUE: [&str; 2] = ["signingCertificateV2", "includeSigningTimeAttribute"];
-const PROTOCOL_ONLY: [&str; 3] = ["format", "headless", "mandatoryCertSelection"];
+/// Lo que rFirma ya ha atendido al llegar aquí, y el puente pasa por alto.
+const ATTENDED_BEFORE_SIGNING: [&str; 11] = [
+    "format",
+    "headless",
+    "mandatoryCertSelection",
+    "filter",
+    "filters",
+    "filenameExts",
+    "filenameDescription",
+    "filenameCurrentDir",
+    "filenameSaveExts",
+    "filenameSaveDescription",
+    "filenameSaveCurrentDir",
+];
+const NUMBERED_FILTER_PREFIX: &str = "filters.";
 const CMS_KEYS: [&str; 2] = [MODE, ONLY_THE_SIGNER];
 const ALLOW_LT_SIGNATURE: &str = "allowSignLTSignature";
 const ONLY_IN_A_FIRST_SIGNATURE: [&str; 1] = [PRECALCULATED_HASH];
@@ -93,7 +107,6 @@ pub(super) fn keys_of(
                 &CADES_KEYS,
                 &ABOUT_THE_CONTENT,
                 &ONLY_IN_A_FIRST_SIGNATURE,
-                &PROTOCOL_ONLY,
                 &ALWAYS_TRUE,
             ],
             never_true: &[],
@@ -105,7 +118,6 @@ pub(super) fn keys_of(
                 &CADES_KEYS,
                 &ABOUT_THE_CONTENT,
                 &ONLY_IN_A_MULTISIGNATURE,
-                &PROTOCOL_ONLY,
                 &ALWAYS_TRUE,
             ],
             never_true: &[ALLOW_LT_SIGNATURE],
@@ -117,7 +129,6 @@ pub(super) fn keys_of(
                 &CADES_KEYS,
                 &ONLY_IN_A_COUNTERSIGNATURE,
                 &ONLY_IN_A_MULTISIGNATURE,
-                &PROTOCOL_ONLY,
                 &ALWAYS_TRUE,
             ],
             never_true: &[ALLOW_LT_SIGNATURE, INCLUDE_MIME_TYPE],
@@ -129,7 +140,6 @@ pub(super) fn keys_of(
                 &CADES_KEYS,
                 &ABOUT_THE_CONTENT,
                 &[ASICS_FILENAME],
-                &PROTOCOL_ONLY,
                 &ALWAYS_TRUE,
             ],
             never_true: &[],
@@ -150,7 +160,11 @@ impl AdmittedKeys {
             && parameters
                 .get(TSA_URL)
                 .is_some_and(|url| !url.trim().is_empty());
-        parameters.retain(|key, _| key != TSA_STAMP_KIND && (stamps || !is_about_the_tsa(key)));
+        parameters.retain(|key, _| {
+            key != TSA_STAMP_KIND
+                && !is_attended_before_signing(key)
+                && (stamps || !is_about_the_tsa(key))
+        });
         for (key, value) in &parameters {
             let key_str = key.as_str();
             if !self.contains(key_str) {
@@ -180,6 +194,13 @@ impl AdmittedKeys {
     }
 }
 
+fn is_attended_before_signing(key: &str) -> bool {
+    ATTENDED_BEFORE_SIGNING.contains(&key)
+        || key
+            .strip_prefix(NUMBERED_FILTER_PREFIX)
+            .is_some_and(is_an_index)
+}
+
 fn is_about_the_tsa(key: &str) -> bool {
     key.starts_with(TSA_PREFIX) || key == TSA_HOSTNAME_CHECK
 }
@@ -190,5 +211,9 @@ pub(super) fn commitment_index(key: &str) -> Option<&str> {
     let index = tail
         .strip_suffix(COMMITMENT_IDENTIFIER)
         .or_else(|| tail.strip_suffix(COMMITMENT_QUALIFIERS))?;
-    (!index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit())).then_some(index)
+    is_an_index(index).then_some(index)
+}
+
+fn is_an_index(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit())
 }

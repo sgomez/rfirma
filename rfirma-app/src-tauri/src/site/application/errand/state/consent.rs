@@ -7,7 +7,7 @@ use crate::signing::domain::bridge::{Format, SignatureOperation};
 use crate::site::application::session::ErrandPhase;
 use crate::site::domain::batch::LocalBatch;
 use crate::site::domain::protocol::{
-    AskedAlgorithm, BatchRequest, Refusal, SignatureRound, SiteFilter,
+    AskedAlgorithm, BatchRequest, Refusal, SignatureRound, SiteFilter, Undisclosed,
 };
 use crate::site::domain::signing::SiteSignature;
 use crate::site::domain::triphase_server::ServerFormat;
@@ -70,7 +70,7 @@ pub(in crate::site::application::errand) struct PendingSignature {
     /// Qué pidió hacer la sede con el documento.
     pub(in crate::site::application::errand) operation: SignatureOperation,
     /// Parámetros adicionales expandidos.
-    pub(in crate::site::application::errand) from_the_site: BTreeMap<String, String>,
+    pub(in crate::site::application::errand) from_the_site: Undisclosed<BTreeMap<String, String>>,
     /// Si el documento contiene firmas no reconocidas.
     pub(in crate::site::application::errand) unregistered_signatures: bool,
     /// Si la sede pidió `headless`: lo que haga falta preguntar se rechaza.

@@ -6,7 +6,7 @@ use base64::Engine as _;
 use super::json::Json;
 use crate::site::domain::protocol::{
     format_of, pairs_of, without_the_launcher_keys, CounterTarget, Parameter, Refusal,
-    RequestedFormat, SafCode, SignatureRound, AUTO, COSIGN, COUNTERSIGN, SIGN,
+    RequestedFormat, SafCode, SignatureRound, Undisclosed, AUTO, COSIGN, COUNTERSIGN, SIGN,
 };
 
 /// `extraParams`: a qué firmas alcanza la contrafirma.
@@ -19,7 +19,8 @@ pub struct LocalSingleSign {
     document: Vec<u8>,
     round: SignatureRound,
     format: Option<RequestedFormat>,
-    extra_params: Vec<(String, String)>,
+    extra_params: Undisclosed<Vec<(String, String)>>,
+    declared_target: Option<String>,
 }
 
 impl LocalSingleSign {
@@ -51,6 +52,11 @@ impl LocalSingleSign {
     /// Los `extraParams` ya expandidos, propios o heredados del lote.
     pub fn extra_params(&self) -> &[(String, String)] {
         &self.extra_params
+    }
+
+    /// El `target` tal como lo declaró la sede, sin resolver.
+    pub fn declared_target(&self) -> Option<&str> {
+        self.declared_target.as_deref()
     }
 }
 
@@ -180,9 +186,13 @@ fn single_sign(
         Some(encoded) => expand_extra_params(encoded)?,
         None => extra_params.to_vec(),
     };
+    let declared_target = extra_params
+        .iter()
+        .find(|(key, _)| key == TARGET)
+        .map(|(_, value)| value.clone());
     let round = match round {
         SignatureRound::Counter { .. } => SignatureRound::Counter {
-            target: with_the_counter_target_resolved(&mut extra_params),
+            target: with_the_counter_target_resolved(&mut extra_params, declared_target.as_deref()),
         },
         other => other,
     };
@@ -195,7 +205,8 @@ fn single_sign(
             Some(name) => format_named(name)?,
             None => format,
         },
-        extra_params,
+        extra_params: extra_params.into(),
+        declared_target,
     })
 }
 
@@ -215,11 +226,10 @@ fn round_named(name: &str) -> Result<SignatureRound, Refusal> {
 }
 
 /// El objetivo de la contrafirma del lote, que queda escrito en `target` para el firmador.
-fn with_the_counter_target_resolved(extra_params: &mut Vec<(String, String)>) -> CounterTarget {
-    let declared = extra_params
-        .iter()
-        .find(|(key, _)| key == TARGET)
-        .map(|(_, value)| value.as_str());
+fn with_the_counter_target_resolved(
+    extra_params: &mut Vec<(String, String)>,
+    declared: Option<&str>,
+) -> CounterTarget {
     let target = declared.map_or(CounterTarget::Leafs, CounterTarget::named);
     extra_params.retain(|(key, _)| key != TARGET);
     extra_params.push((TARGET.to_owned(), target.name().to_owned()));

@@ -8,6 +8,7 @@ use super::super::format::{format_of, RequestedFormat};
 use super::super::key_store::scope_named_by;
 use super::super::parameters::{sticky_certificate, StickyCertificate};
 use super::super::refusal::Refusal;
+use super::super::undisclosed::Undisclosed;
 use super::super::url::AfirmaUrl;
 use super::document::optional_document;
 use super::guards::{
@@ -40,7 +41,7 @@ pub struct SignAndSaveRequest {
     algorithm: AskedAlgorithm,
     document: Option<Vec<u8>>,
     requested: Option<RequestedFormat>,
-    declared: Vec<(String, String)>,
+    declared: Undisclosed<Vec<(String, String)>>,
     filter: SiteFilter,
     sticky: StickyCertificate,
     unattended: Unattended,
@@ -228,7 +229,7 @@ pub(super) fn sign_and_save_request(
         load_filename: properties.actual_name().map(str::to_owned),
         chosen_name: None,
         through_the_site_server: url.parameter("format").and_then(ServerFormat::named),
-        declared,
+        declared: declared.into(),
     }))
 }
 

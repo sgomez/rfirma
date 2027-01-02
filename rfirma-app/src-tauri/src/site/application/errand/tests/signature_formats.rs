@@ -6,9 +6,9 @@ use crate::documents::application::documents::{self, OpenedDocuments};
 use crate::identity::application::tests::{a_usable_certificate, listed_from};
 use crate::identity::domain::algorithm::SignatureAlgorithm;
 use crate::signing::application::session::{self};
-use crate::signing::application::tests::{
-    a_memory, A_CADES_SIGNATURE, A_FACTURAE_SIGNATURE, A_XADES_SIGNATURE,
-};
+#[cfg(not(feature = "rades"))]
+use crate::signing::application::tests::A_CADES_SIGNATURE;
+use crate::signing::application::tests::{a_memory, A_FACTURAE_SIGNATURE, A_XADES_SIGNATURE};
 use crate::signing::domain::bridge::{Format, XadesVariant};
 use crate::site::application::errand::*;
 use crate::site::domain::channel::ArrivalMode;
@@ -154,6 +154,7 @@ fn a_signature_with_the_algorithm(algorithm: &str) -> AfirmaUrl {
     url
 }
 
+#[cfg(not(feature = "rades"))]
 /// El trámite entero de una firma de sede sobre un binario, del canal al cable, con el puente doblado.
 fn the_whole_errand_asking_for(asked: &str, expected: Format) {
     the_whole_errand_asking_for_over(asked, A_CHALLENGE, expected, A_CADES_SIGNATURE);
@@ -251,6 +252,7 @@ fn the_whole_errand_asking_for_over(
     );
 }
 
+#[cfg(not(feature = "rades"))]
 #[test]
 fn a_cades_signature_goes_all_the_way_from_the_operation_to_the_wire() {
     the_whole_errand_asking_for("CAdES", Format::Cades);
@@ -262,6 +264,7 @@ fn a_cms_signature_goes_all_the_way_from_the_operation_to_the_wire() {
     the_whole_errand_asking_for("CMS/PKCS#7", Format::Cms);
 }
 
+#[cfg(not(feature = "rades"))]
 #[test]
 fn a_binary_under_format_auto_goes_out_as_a_cades_signature() {
     the_whole_errand_asking_for("auto", Format::Cades);

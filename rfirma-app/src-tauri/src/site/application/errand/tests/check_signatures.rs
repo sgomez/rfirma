@@ -324,7 +324,9 @@ fn a_local_batch_ignores_check_signatures_as_the_original_does() {
     let engine = AnEngine::answering(&[&[0], &[0]]);
     let policies = APolicyEngine::answering("checkSignatures=true\n");
     let scratch = home.path().join("errand");
-    let neighbours = neighbours_for_the_local_batch(home.path(), &listed, &opened, &memory, &ours);
+    let mut neighbours =
+        neighbours_for_the_local_batch(home.path(), &listed, &opened, &memory, &ours);
+    neighbours.signer = ATokenThatSigns::answering_in_ecdsa_der();
     let desk = a_desk(&engine, &policies, &neighbours, &scratch);
 
     let url = a_local_batch(&format!(

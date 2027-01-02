@@ -80,7 +80,7 @@ impl SigningSession {
             return task(&BarePkcs1).map_err(CycleFailure::from);
         }
         #[cfg(feature = "rades")]
-        if Rades::signs(format) {
+        if format.signed_with_rades() {
             let rades = Rades::on_the_system_clock().stamping_with(self.authority.clone());
             return task(&rades).map_err(CycleFailure::from);
         }

@@ -197,6 +197,11 @@ impl Format {
         self == Self::Pkcs1
     }
 
+    /// Si lo firma rades en lugar del puente.
+    pub fn signed_with_rades(self) -> bool {
+        cfg!(feature = "rades") && matches!(self, Self::Cms | Self::Cades | Self::CadesAsicS)
+    }
+
     /// El formato si el original tiene validador de firmas para él, y si no la situación que lo niega.
     pub fn validated(self) -> Result<Self, BridgeError> {
         match self {

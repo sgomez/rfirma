@@ -9,6 +9,7 @@ use super::super::filters::{site_filter, SiteFilter};
 use super::super::key_store::scope_named_by;
 use super::super::parameters::{check_servlet_url, sticky_certificate, StickyCertificate};
 use super::super::refusal::Refusal;
+use super::super::undisclosed::Undisclosed;
 use super::super::url::AfirmaUrl;
 use super::document::{data_of, is_base64_to_the_original, is_gzip};
 use super::properties::{declared_properties, required, Unattended};
@@ -27,8 +28,8 @@ const LOCAL_BATCH_PROCESS: &str = "localBatchProcess";
 /// recodificación de los bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BatchRequest {
-    lote: Vec<u8>,
-    lote_base64: String,
+    lote: Undisclosed<Vec<u8>>,
+    lote_base64: Undisclosed<String>,
     json: bool,
     local: bool,
     presigner_url: Option<String>,
@@ -137,8 +138,8 @@ pub(super) fn batch_request(
     };
     let declared = declared_properties(url);
     Ok(SiteOperation::Batch(BatchRequest {
-        lote,
-        lote_base64,
+        lote: lote.into(),
+        lote_base64: lote_base64.into(),
         json,
         local,
         presigner_url,

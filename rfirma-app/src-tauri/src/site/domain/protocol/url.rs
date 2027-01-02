@@ -7,6 +7,7 @@ use base64::{DecodeError, Engine as _};
 
 use super::codes::Parameter;
 use super::refusal::Refusal;
+use super::undisclosed::Undisclosed;
 
 const SCHEME: &str = "afirma://";
 
@@ -16,7 +17,7 @@ const LONGEST_TRACED_VALUE: usize = 80;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AfirmaUrl {
     verb: String,
-    parameters: BTreeMap<String, String>,
+    parameters: Undisclosed<BTreeMap<String, String>>,
 }
 
 impl AfirmaUrl {
@@ -60,7 +61,7 @@ impl AfirmaUrl {
 
         Ok(Self {
             verb: verb.to_owned(),
-            parameters,
+            parameters: parameters.into(),
         })
     }
 
@@ -74,7 +75,7 @@ impl AfirmaUrl {
     pub fn of(verb: &str, pairs: impl IntoIterator<Item = (String, String)>) -> Self {
         Self {
             verb: verb.to_owned(),
-            parameters: pairs.into_iter().collect(),
+            parameters: pairs.into_iter().collect::<BTreeMap<_, _>>().into(),
         }
     }
 
@@ -87,7 +88,7 @@ impl AfirmaUrl {
     pub fn abridged(&self) -> String {
         let mut line = format!("{SCHEME}{}", self.verb);
         let mut separator = '?';
-        for (name, value) in &self.parameters {
+        for (name, value) in self.parameters.iter() {
             line.push(separator);
             separator = '&';
             line.push_str(name);

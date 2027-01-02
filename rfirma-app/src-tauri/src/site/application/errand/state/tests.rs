@@ -53,7 +53,7 @@ fn a_pending_signature() -> PendingSignature {
         format: Format::Pades,
         algorithm: AskedAlgorithm::Sha256,
         operation: crate::signing::domain::bridge::SignatureOperation::Sign,
-        from_the_site: BTreeMap::new(),
+        from_the_site: BTreeMap::new().into(),
         unregistered_signatures: false,
         headless: false,
         sticky: false,

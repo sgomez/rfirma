@@ -233,7 +233,7 @@ mod timestamp;
 fn rades_signs_cms_cades_and_its_asic_s_and_nothing_else_yet() {
     for format in Format::ALL {
         assert_eq!(
-            Rades::signs(format),
+            format.signed_with_rades(),
             matches!(format, Format::Cms | Format::Cades | Format::CadesAsicS),
             "{format}"
         );

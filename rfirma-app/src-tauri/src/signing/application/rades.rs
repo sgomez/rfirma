@@ -5,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use base64::Engine;
 
-use crate::signing::domain::bridge::{BridgeError, Format};
+use crate::signing::domain::bridge::BridgeError;
 use crate::signing::ports::TimestampAuthority;
 use timestamp::Stamp;
 
@@ -48,11 +48,6 @@ impl Rades {
     /// El mismo, con quien llama a la TSA; sin nadie, pedir un sello falla en la prefirma (ADR-0030).
     pub fn stamping_with(self, authority: Option<Arc<dyn TimestampAuthority>>) -> Self {
         Self { authority, ..self }
-    }
-
-    /// Si rades firma ese formato en lugar del puente.
-    pub fn signs(format: Format) -> bool {
-        matches!(format, Format::Cms | Format::Cades | Format::CadesAsicS)
     }
 }
 
