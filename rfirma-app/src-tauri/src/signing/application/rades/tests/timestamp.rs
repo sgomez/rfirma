@@ -8,8 +8,8 @@ use x509_cert::der::Encode;
 use super::cades::A_POLICY;
 use super::fake_tsa::{Conduct, FakeTsa};
 use super::{
-    a_chain_with, an_rsa_key, b64, openssl_verifies, token_signs, Chain, Rades, AN_INSTANT,
-    A_DOCUMENT,
+    a_chain_with, an_rsa_key, b64, completed, openssl_verifies, token_signs, Chain, Rades,
+    AN_INSTANT, A_DOCUMENT,
 };
 use crate::signing::domain::bridge::{
     BridgeError, Format, PostSignRequest, PreSignRequest, PreSignature, SignatureOperation,
@@ -160,6 +160,34 @@ fn without_a_tsa_url_or_with_a_blank_one_nothing_is_asked_whatever_the_other_key
             let signer = only_signer(&cms_in(format, &signed));
             assert!(signer.unsigned_attributes().is_empty(), "{format} {url}");
             assert!(tsa.heard().is_empty(), "{format} {url}");
+        }
+    }
+}
+
+#[test]
+fn a_stamped_signature_is_cosigned_and_countersigned_keeping_its_only_stamp() {
+    for format in [Format::Cades, Format::Cms] {
+        let stamped =
+            postsigned(&FakeTsa::that(Conduct::Stamps), format, A_TSA).expect("la postfirma sale");
+        for operation in [SignatureOperation::Cosign, SignatureOperation::Countersign] {
+            let both = completed(
+                format,
+                operation,
+                &a_chain_with(an_rsa_key()),
+                &stamped,
+                ALGORITHM,
+                A_TSA,
+            )
+            .expect("la multifirma sale sin llamar a la TSA");
+
+            let decoded = ::rades::cades::decode(&both).expect("rades lee la firma");
+            let stamps: usize = decoded
+                .signers()
+                .iter()
+                .flat_map(|signer| std::iter::once(signer).chain(signer.countersignatures()))
+                .map(|signer| signer.signature_time_stamps().len())
+                .sum();
+            assert_eq!(stamps, 1, "{format} {operation:?}");
         }
     }
 }

@@ -4,7 +4,7 @@ use ::rades::ObjectIdentifier;
 use super::cades::A_POLICY;
 use super::{
     a_chain_with, an_ec_key, an_rsa_key, completed, contains, issued, openssl_verifies, presigned,
-    Asked, Chain, Rades, AN_INSTANT, A_DOCUMENT, SIGN,
+    Chain, Rades, AN_INSTANT, A_DOCUMENT, SIGN,
 };
 use crate::signing::domain::bridge::{
     BridgeError, DataRejection, Format, PreSignRequest, PreSignature, SignatureOperation,
@@ -12,7 +12,7 @@ use crate::signing::domain::bridge::{
 use crate::signing::ports::Bridge;
 
 const SHA1: ObjectIdentifier = ObjectIdentifier::new_unwrap("1.3.14.3.2.26");
-const A_TSA_THAT_IS_NOT_A_URL: &str =
+pub(super) const A_TSA_THAT_IS_NOT_A_URL: &str =
     "tsaURL=esto no es una URL\ntsaPolicy=x\ntsaPwd=secreto\ntsaOtra=1\n";
 const MULTISIGNABLE: [Format; 2] = [Format::Cades, Format::Cms];
 
@@ -358,7 +358,7 @@ fn appended_at(der: &[u8], depth: usize, extra: &[u8]) -> Vec<u8> {
     )
 }
 
-fn with_an_archive_time_stamp(signature: &[u8]) -> Vec<u8> {
+pub(super) fn with_an_archive_time_stamp(signature: &[u8]) -> Vec<u8> {
     const SIGNER_INFO_DEPTH: usize = 4;
     const ARCHIVE_TIME_STAMP_V3: [u8; 8] = [0x06, 0x06, 0x04, 0x00, 0x8d, 0x45, 0x02, 0x04];
     let values = tlv(0x31, &tlv(0x30, &[]));
@@ -428,26 +428,4 @@ fn the_certificates_of_the_cosigner_go_in_as_they_do_in_a_signature() {
         &ask("includeOnlySignningCertificate=true\n"),
         &cosigner.authority.der()
     ));
-}
-
-#[test]
-fn a_cms_is_not_countersigned_by_rades() {
-    let chain = a_chain_with(an_rsa_key());
-    let refused = presigned(
-        &Rades::at(|| AN_INSTANT),
-        &chain,
-        &Asked {
-            operation: SignatureOperation::Countersign,
-            ..SIGN
-        },
-    )
-    .expect_err("rades todavía no contrafirma");
-
-    assert!(
-        matches!(
-            refused,
-            BridgeError::UnsupportedOperation(Format::Cms, SignatureOperation::Countersign)
-        ),
-        "{refused}"
-    );
 }

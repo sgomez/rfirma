@@ -224,6 +224,7 @@ mod asic_s;
 mod attributes;
 mod cades;
 mod cosign;
+mod countersign;
 pub(crate) mod fake_tsa;
 mod sha1;
 mod timestamp;
